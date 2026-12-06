@@ -7,6 +7,7 @@ import { motionOK, rowPreview } from '../ui/reorderMotion';
 // It floats in the effect-window layer, or is docked left of the Playlist (`U.rackDock`); every
 // edit is an op and one undo step.
 import { createMemo, For, Show, untrack } from 'solid-js';
+import { EqPanel } from './StripEq';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import { TOTAL_BEATS, VOL_UNITY, type Channel } from '../api/types';
@@ -567,6 +568,8 @@ function Rack(props: { z: number; docked?: boolean }) {
                 onPointerDown={graphDown} onContextMenu={e => e.preventDefault()} />
             </div>
           </div>
+        {/* MSK: the master EQ lives at the bottom of the rack (fxCount -1: no effect rows share this panel) */}
+        <div class="rackeq"><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} />}</Show></div>
         <div class="pstatus mono">
           <span>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
           <span class="hintshort">{t('b.rk.hintShort')}</span>
