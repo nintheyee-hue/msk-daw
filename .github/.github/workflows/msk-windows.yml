@@ -1,0 +1,30 @@
+name: Build Project MSK (Windows .exe)
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: LLVM for the ASIO bindings
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files\LLVM\bin\libclang.dll")) { choco install llvm -y --no-progress }
+          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: ui/pnpm-lock.yaml }
+      - run: pnpm --dir ui install --frozen-lockfile
+      - run: node scripts/fetch-keys.mjs
+      - run: node scripts/build-demo-synth.mjs
+      - run: python scripts/install-loop-sketchpad.py --bundle
+      - uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: app
+          args: --bundles nsis --features asio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Project-MSK-windows-installer
+          path: target/release/bundle/nsis/*.exe
