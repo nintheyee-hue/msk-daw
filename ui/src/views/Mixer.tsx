@@ -3,7 +3,8 @@ import { AudibilityLight } from '../ui/AudibilityLight';
 import { motionOK } from '../ui/reorderMotion';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
-import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type Op } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op } from '../api/types';
+import { audioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
 import { stripLabel } from '../lib/mixer';
 import { t as tr, tName } from '../lib/i18n';
@@ -934,6 +935,45 @@ function chainDown(e: PointerEvent, ins: Insert) {
   }, 'grabbing');
 }
 
+/**
+ * FL's Input selector, under the effects and the EQ: which input of the audio interface feeds this
+ * insert. Stereo pairs first, then single (mono) inputs, like FL's list. Arm the insert to hear the
+ * input through its effects and to record it; it reaches the master only through the insert's own
+ * routing (its master link and sends), never directly.
+ */
+function InputRow(props: { m: Insert }) {
+  const chans = () => audioStatus()?.inputChannels ?? 0;
+  const keyOf = (i: InsertInput | null | undefined) => (i ? `${i.stereo ? 's' : 'm'}${i.ch}` : '');
+  const cur = () => keyOf(props.m.input);
+  const pairs = () => Array.from({ length: Math.floor(chans() / 2) }, (_, i) => i * 2);
+  const monos = () => Array.from({ length: chans() }, (_, i) => i);
+  /** The saved choice stays visible even when the interface is unplugged or has fewer inputs now. */
+  const orphan = () => {
+    const c = props.m.input;
+    if (!c) return false;
+    return c.stereo ? c.ch + 1 >= chans() : c.ch >= chans();
+  };
+  const orphanText = () => {
+    const c = props.m.input;
+    return !c ? '' : c.stereo ? tr('c.mix.inPair', { a: c.ch + 1, b: c.ch + 2 }) : tr('c.mix.inMono', { n: c.ch + 1 });
+  };
+  const pick = (v: string) => {
+    const input: InsertInput | null = v ? (v[0] === 's' ? { ch: +v.slice(1), stereo: true } : { ch: +v.slice(1) }) : null;
+    A.setInsert(props.m.id, { input }, tr('c.mix.inLabel'));
+  };
+  return (
+    <div class="iorow" title={chans() ? tr('c.mix.inTip') : tr('c.mix.inNoDevice')}>
+      <span class="iolbl">{tr('c.mix.inLabel')}</span>
+      <select class="sel iosel" aria-label={tr('c.mix.inLabel')} disabled={!chans() && !props.m.input} onChange={e => pick(e.currentTarget.value)}>
+        <option value="" selected={cur() === ''}>{tr('c.mix.inNone')}</option>
+        <Show when={orphan()}><option value={cur()} selected>{orphanText()}</option></Show>
+        <For each={pairs()}>{c => <option value={'s' + c} selected={cur() === 's' + c}>{tr('c.mix.inPair', { a: c + 1, b: c + 2 })}</option>}</For>
+        <For each={monos()}>{c => <option value={'m' + c} selected={cur() === 'm' + c}>{tr('c.mix.inMono', { n: c + 1 })}</option>}</For>
+      </select>
+    </div>
+  );
+}
+
 /** The selected insert's effects; its small header names the insert the slots belong to. */
 function FxChain() {
   const selIns = () => S.project.inserts.find(m => m.id === U.mixSel) ?? S.project.inserts[0];
@@ -957,6 +997,8 @@ function FxChain() {
           </div>
           {/* the track's own EQ, after the effects above (the signal path reads top to bottom) */}
           <EqPanel m={ins()} fxCount={ins().fx.length} />
+          {/* the audio interface input (not on the master: it is not an input track) */}
+          <Show when={ins().id !== 0}><InputRow m={ins()} /></Show>
         </div>
       )}
     </Show>

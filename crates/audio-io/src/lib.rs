@@ -247,9 +247,9 @@ struct Running {
     /// lost output.
     in_error: Arc<std::sync::Mutex<Option<String>>>,
     /// Hands a new input (or none) to the output callback.
-    swap: rtrb::Producer<Option<InputSide>>,
+    swap: rtrb::Producer<Option<InputSet>>,
     /// Inputs the output callback let go of, freed here and not on the audio thread.
-    trash: rtrb::Consumer<InputSide>,
+    trash: rtrb::Consumer<InputSet>,
     probe_tx: rtrb::Producer<Box<Probe>>,
     probe_back: rtrb::Consumer<Box<Probe>>,
     /// `recOffsetMs` as f32 bits, read by the output callback.
@@ -379,6 +379,8 @@ impl Device for Running {
 }
 
 const MAX_CALLBACK: usize = 8192;
+/// Most input channels captured at once, one lane each (an Apollo Twin has 10).
+const MAX_LANES: usize = 16;
 
 fn find(devs: Result<impl Iterator<Item = cpal::Device>, cpal::Error>, name: &str) -> Option<cpal::Device> {
     devs.ok()?.find(|d| dev_name(d).map(|n| n == name).unwrap_or(false))
@@ -386,7 +388,7 @@ fn find(devs: Result<impl Iterator<Item = cpal::Device>, cpal::Error>, name: &st
 
 struct OpenedInput {
     stream: cpal::Stream,
-    side: InputSide,
+    side: InputSet,
     name: Option<String>,
     channels: u16,
 }
@@ -450,13 +452,24 @@ fn build_device_input(
     let ich = ic.channels().max(1);
     let buffer = capture_buffer_size(host, buffer, rate);
     let isc = cpal::StreamConfig { channels: ich, sample_rate: rate, buffer_size: buffer };
-    let pick = cfg.input_channel.unwrap_or(0).min(ich - 1) as usize;
-    let (tx, rx) = rtrb::RingBuffer::new(rate as usize);
-    let clock = Arc::new(InClock::new(host));
-    let capture = InputCapture::new(tx, clock.clone(), rate);
-    let stream = build_input(d, &isc, ic.sample_format(), err, pick, capture, stats)?;
+    // Every channel of the device is captured on its own lane (up to MAX_LANES), so each mixer
+    // insert can pick its own input (FL Studio's Input selector). The Settings "input channel"
+    // is the lane used when the armed insert picked none.
+    let lanes_n = (ich as usize).min(MAX_LANES);
+    let primary = (cfg.input_channel.unwrap_or(0) as usize).min(lanes_n - 1);
     let periods = if host.eq_ignore_ascii_case("asio") { 1 } else { 2 };
-    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb: JitterBuf::new(rate, periods) }, name: dev_name(d), channels: ich })
+    let mut captures = Vec::with_capacity(lanes_n);
+    let mut lanes = Vec::with_capacity(lanes_n);
+    for _ in 0..lanes_n {
+        let (tx, rx) = rtrb::RingBuffer::new(rate as usize);
+        let clock = Arc::new(InClock::new(host));
+        captures.push(InputCapture::new(tx, clock.clone(), rate));
+        lanes.push(InputSide { ring: rx, clock, jb: JitterBuf::new(rate, periods) });
+    }
+    let stream = build_input(d, &isc, ic.sample_format(), err, captures, stats)?;
+    let bufs = (0..lanes_n).map(|_| vec![0f32; MAX_CALLBACK]).collect();
+    let set = InputSet { lanes, bufs, primary, spare_stats: Arc::new(IoStats::default()) };
+    Ok(OpenedInput { stream, side: set, name: dev_name(d), channels: ich })
 }
 
 fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Running, AudioStatus), OpenError> {
@@ -521,8 +534,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
 
     let error = Arc::new(std::sync::Mutex::new(None::<String>));
     let in_error = Arc::new(std::sync::Mutex::new(None::<String>));
-    let (mut swap_tx, swap_rx) = rtrb::RingBuffer::<Option<InputSide>>::new(16);
-    let (trash_tx, trash_rx) = rtrb::RingBuffer::<InputSide>::new(16);
+    let (mut swap_tx, swap_rx) = rtrb::RingBuffer::<Option<InputSet>>::new(16);
+    let (trash_tx, trash_rx) = rtrb::RingBuffer::<InputSet>::new(16);
     let (probe_tx, probe_rx) = rtrb::RingBuffer::<Box<Probe>>::new(1);
     let (back_tx, back_rx) = rtrb::RingBuffer::<Box<Probe>>::new(4);
     let offset_ms = Arc::new(AtomicU32::new(cfg.rec_offset_ms.unwrap_or(0.0).to_bits()));
@@ -674,6 +687,36 @@ struct InputSide {
     jb: JitterBuf,
 }
 
+/// All the captured channels of the input device, one lane each. Built off the audio thread
+/// (the buffers are allocated here), handed to the output callback whole.
+struct InputSet {
+    lanes: Vec<InputSide>,
+    /// One output-callback block per lane, filled every callback so no lane's ring backs up.
+    bufs: Vec<Vec<f32>>,
+    /// The lane of the Settings input channel: used when no insert picked an input, and the
+    /// one whose timing the latency measurement follows.
+    primary: usize,
+    /// Dropout counters of the lanes other than the primary one (the status counts one lane).
+    spare_stats: Arc<IoStats>,
+}
+
+/// Which two lanes feed the engine's left and right live input. The armed insert's pick: a mono
+/// channel feeds both sides, a stereo pair feeds left and right. No pick: the primary lane.
+fn pick_lanes(pick: Option<(u16, bool)>, primary: usize, lanes: usize) -> (usize, usize) {
+    let last = lanes.saturating_sub(1);
+    match pick {
+        Some((ch, true)) => {
+            let a = (ch as usize).min(last);
+            (a, (a + 1).min(last))
+        }
+        Some((ch, false)) => {
+            let a = (ch as usize).min(last);
+            (a, a)
+        }
+        None => (primary.min(last), primary.min(last)),
+    }
+}
+
 /// Round trip in frames for one output callback by the fallback rule: what the callback
 /// renders now is heard `out` frames later, and the oldest input it consumes was captured
 /// `backlog + input` frames ago. Hosts that report no timestamps get one buffer each way.
@@ -797,8 +840,8 @@ fn program_volume(l: &mut [f32], r: &mut [f32], cur: &mut f32, target: f32, k: f
 /// Everything the output callback talks to besides the engine.
 struct OutWires {
     shared: Arc<wave_engine::rt::Shared>,
-    swap: rtrb::Consumer<Option<InputSide>>,
-    trash: rtrb::Producer<InputSide>,
+    swap: rtrb::Consumer<Option<InputSet>>,
+    trash: rtrb::Producer<InputSet>,
     probe: rtrb::Consumer<Box<Probe>>,
     back: rtrb::Producer<Box<Probe>>,
     offset_ms: Arc<AtomicU32>,
@@ -819,7 +862,7 @@ fn build_output(
     let ch = sc.channels as usize;
     let rate = sc.sample_rate;
     let mut est = Estimator::new(rate);
-    let mut input: Option<InputSide> = None;
+    let mut input: Option<InputSet> = None;
     let mut probe: Option<Box<Probe>> = None;
     // the program volume, smoothed (~10 ms) so a knob move does not zipper
     let mut prog = w.shared.program_gain();
@@ -842,9 +885,10 @@ fn build_output(
         if probe.is_none() {
             probe = w.probe.pop().ok();
         }
-        let (pos, backlog) = input.as_ref().map_or((None, 0), |i| (i.jb.pos(), i.jb.fill(i.clock.end.load(Acquire)).max(0.0) as u32));
+        let main = input.as_ref().map(|s| &s.lanes[s.primary]);
+        let (pos, backlog) = main.map_or((None, 0), |i| (i.jb.pos(), i.jb.fill(i.clock.end.load(Acquire)).max(0.0) as u32));
         let now = if shared_clock { now_ns } else { f64::NAN };
-        let m = est.step(out_lat, frames as u32, now, input.as_ref().map(|i| &*i.clock), pos, backlog);
+        let m = est.step(out_lat, frames as u32, now, main.map(|i| &*i.clock), pos, backlog);
         let off = f32::from_bits(w.offset_ms.load(Relaxed));
         w.shared.set_io_latency(with_offset(m.shown, off, rate));
         if let Some(raw) = m.take {
@@ -859,11 +903,18 @@ fn build_output(
             let n = (frames - done).min(MAX_CALLBACK);
             // The jitter buffer bridges the input and output callback schedules.
             match input.as_mut() {
-                Some(inp) => {
-                    let end = inp.clock.end.load(Acquire);
-                    let packet = inp.clock.packet.load(Relaxed) as usize;
-                    inp.jb.pull(&mut inp.ring, &mut il[..n], w.buffer as usize, packet, end, &w.stats);
-                    ir[..n].copy_from_slice(&il[..n]);
+                Some(set) => {
+                    // every lane is pulled each callback (so none backs up), then the armed
+                    // insert's pick says which one(s) the engine hears
+                    for (k, (inp, buf)) in set.lanes.iter_mut().zip(set.bufs.iter_mut()).enumerate() {
+                        let end = inp.clock.end.load(Acquire);
+                        let packet = inp.clock.packet.load(Relaxed) as usize;
+                        let stats = if k == set.primary { &*w.stats } else { &*set.spare_stats };
+                        inp.jb.pull(&mut inp.ring, &mut buf[..n], w.buffer as usize, packet, end, stats);
+                    }
+                    let (a, b) = pick_lanes(w.shared.input_pick(), set.primary, set.lanes.len());
+                    il[..n].copy_from_slice(&set.bufs[a][..n]);
+                    ir[..n].copy_from_slice(&set.bufs[b][..n]);
                 }
                 None => {
                     il[..n].fill(0.0);
@@ -1003,17 +1054,25 @@ fn build_input(
     sc: &cpal::StreamConfig,
     fmt: cpal::SampleFormat,
     err: Arc<std::sync::Mutex<Option<String>>>,
-    pick: usize,
-    mut capture: InputCapture,
+    mut captures: Vec<InputCapture>,
     stats: Arc<IoStats>,
 ) -> Result<cpal::Stream, String> {
+    // lane k captures device channel k
     let ch = sc.channels as usize;
-    let pick = pick.min(ch - 1);
+    captures.truncate(ch);
     let rate = sc.sample_rate;
-    let clock = capture.clock.clone();
+    let clocks: Vec<Arc<InClock>> = captures.iter().map(|c| c.clock.clone()).collect();
     let on_err = move |e: cpal::Error| {
         if is_xrun(&e) {
-            clock.capture_xrun(&stats);
+            // one device glitch, counted once, marked on every lane
+            if let Some((first, rest)) = clocks.split_first() {
+                first.capture_xrun(&stats);
+                for c in rest {
+                    if c.wasapi {
+                        c.discontinuity.store(true, Relaxed);
+                    }
+                }
+            }
             return;
         }
         if let Ok(mut g) = err.lock() {
@@ -1026,10 +1085,13 @@ fn build_input(
                 *sc,
                 move |data: &[$t], info: &cpal::InputCallbackInfo| {
                     let ts = info.timestamp();
-                    capture.clock.lat.store(frames_of(ts.callback.duration_since(ts.capture), rate), Relaxed);
+                    let lat = frames_of(ts.callback.duration_since(ts.capture), rate);
                     let ns = ts.capture.as_nanos();
-                    let capture_ns = if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
-                    capture.push(capture_ns, data.chunks_exact(ch).map(|f| $conv(f[pick])));
+                    for (k, capture) in captures.iter_mut().enumerate() {
+                        capture.clock.lat.store(lat, Relaxed);
+                        let capture_ns = if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
+                        capture.push(capture_ns, data.chunks_exact(ch).map(|f| $conv(f[k])));
+                    }
                 },
                 on_err,
                 None,

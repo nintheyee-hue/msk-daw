@@ -50,6 +50,10 @@ pub struct Shared {
     pub(crate) finishing_take: AtomicBool,
     pub stopped_at_end: AtomicBool,
     in_level: AtomicU32,
+    /// The input the armed insert listens to, coded by [`crate::model::InsertInput::code`]
+    /// (0 = none chosen). The audio device layer reads it to pick which captured channel(s)
+    /// it hands the engine as the live input.
+    in_sel: AtomicU32,
     cpu: AtomicU32,
     /// Output underruns since the engine started: callbacks that took longer than the audio
     /// they rendered lasts (the device ran dry, a click), plus xruns the driver reported.
@@ -138,6 +142,7 @@ impl Shared {
             finishing_take: AtomicBool::new(false),
             stopped_at_end: AtomicBool::new(false),
             in_level: AtomicU32::new(0),
+            in_sel: AtomicU32::new(0),
             assist: AtomicBool::new(true),
             cpu: AtomicU32::new(0),
             underruns: AtomicU32::new(0),
@@ -207,6 +212,12 @@ impl Shared {
     }
     pub fn take_in_level(&self) -> f32 {
         f32::from_bits(self.in_level.swap(0, Relaxed))
+    }
+    /// The input channel(s) the armed insert picked: `(first channel, stereo pair)`, 0-based.
+    /// `None`: nothing picked, the device layer uses its default channel.
+    pub fn input_pick(&self) -> Option<(u16, bool)> {
+        let v = self.in_sel.load(Relaxed);
+        (v & 0xFFFF != 0).then(|| (((v & 0xFFFF) - 1) as u16, v >> 16 != 0))
     }
     pub fn cpu(&self) -> f32 {
         fget(&self.cpu)
@@ -575,6 +586,8 @@ pub struct Graph {
     pub monitor_track: Option<usize>,
     /// Armed mixer insert that takes the live input directly (see [`MixState::monitor_insert`]).
     pub monitor_insert: Option<usize>,
+    /// The input that insert picked (see [`MixState::monitor_input`]); 0 = none.
+    pub monitor_input: u32,
     /// Pre-chain PDC line of the low-latency monitored insert (`pdc` frames, see `InsertRt::low_lat`).
     mon: (Ring, Ring),
     /// Insert index currently in low-latency monitoring.
@@ -601,6 +614,7 @@ impl Graph {
             cleared_n: 0,
             monitor_track,
             monitor_insert: None,
+            monitor_input: 0,
             mon: (Ring::default(), Ring::default()),
             mon_ins: None,
             click: Ring::default(),
@@ -715,6 +729,9 @@ pub struct MixState {
     /// Index of the first armed mixer insert (never the master): the live input goes straight
     /// into it, with no playlist track needed (FL Studio's armed mixer track).
     pub monitor_insert: Option<usize>,
+    /// The input that armed insert picked (its `Insert::input`, coded by
+    /// `InsertInput::code`); 0 = none picked, the device's default channel is used.
+    pub monitor_input: u32,
     /// Channel (gain, pan, on), in the timeline's channel order.
     pub chans: Vec<(f32, f32, bool)>,
 }
@@ -2256,6 +2273,7 @@ impl Rt {
                     }
                     self.graph.monitor_track = m.monitor_track;
                     self.graph.monitor_insert = m.monitor_insert;
+                    self.graph.monitor_input = m.monitor_input;
                     if m.chans.len() == self.timeline.chans.len() {
                         for (c, &(gain, pan, on)) in self.timeline.chans.iter_mut().zip(m.chans.iter()) {
                             c.gain = gain;
@@ -3332,6 +3350,8 @@ impl Rt {
         }
 
         // ---- input level + monitoring
+        // tell the device layer which captured channel(s) the armed insert listens to
+        self.shared.in_sel.store(self.graph.monitor_input, Relaxed);
         // low-latency monitoring: the armed track's own insert (not the master) takes the
         // live input past its PDC delay and its look-ahead effects (see `InsertRt::low_lat`)
         let mon_ins = match input {
@@ -3397,16 +3417,9 @@ impl Rt {
                 ins.r[i] += tr[i] * t.gain;
             }
         }
-        // monitoring with no track to monitor through (nothing armed or being recorded): dry on the master
-        if self.monitor && g.monitor_track.is_none() && mon_ins.is_none() {
-            if let (Some((il, ir)), Some(m)) = (input, g.inserts.first_mut()) {
-                m.dirty = true;
-                for i in 0..n.min(il.len()) {
-                    m.l[i] += il[i];
-                    m.r[i] += ir[i];
-                }
-            }
-        }
+        // Monitoring with nothing armed: the input is NOT put on the master (FL Studio's master
+        // is not an input track). It is heard only through an armed mixer insert, and from there
+        // only where that insert is linked (its master link and sends).
 
         if let Some(k) = mon_ins {
             // playback on the monitored insert is compensated before the chain; the live

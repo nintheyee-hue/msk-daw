@@ -78,10 +78,12 @@ fn project() -> Project {
             width: 1.0,
             muted: false,
             solo: false,
+            arm: false,
             fx: vec![],
             sends: vec![],
             master: true,
             eq: Default::default(),
+            input: None,
         });
     }
     for k in 1..9 {

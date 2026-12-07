@@ -332,6 +332,9 @@ a { color: var(--blue); }
 .addIns { width: 44px; flex: none; border: 0; background: transparent; color: var(--fg5); font: 400 18px var(--sans); cursor: pointer; }
 .addIns:hover { color: var(--fg-hi); background: var(--bg4); }
 .fxchain { width: 320px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--sep); background: var(--bg4); min-height: 0; }
+.fxchain .iorow { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--sep); background: var(--bg4); }
+.fxchain .iolbl { flex: none; width: 44px; font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--fg3); }
+.fxchain .iosel { flex: 1; min-width: 0; }
 .fxchain .hd { height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--sep); }
 .slot { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--bg1); cursor: pointer; touch-action: none; }
 .slot:hover { background: var(--bg6); }

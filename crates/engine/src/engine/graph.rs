@@ -422,6 +422,17 @@ pub(crate) fn monitor_insert(p: &Project) -> Option<usize> {
     p.inserts.iter().skip(1).position(|m| m.arm).map(|i| i + 1)
 }
 
+/// The input the monitored insert picked (`Insert::input`), as `InsertInput::code`; 0 when none.
+/// The monitored insert is the armed one, else the one an armed playlist track plays into. The
+/// master never takes an input.
+pub(crate) fn monitor_input(p: &Project) -> u32 {
+    let k = monitor_insert(p).or_else(|| {
+        let t = p.tracks.get(monitor_track(p)?)?;
+        p.inserts.iter().position(|m| m.id == t.insert)
+    });
+    k.filter(|&k| k > 0).and_then(|k| p.inserts.get(k)).and_then(|m| m.input).map_or(0, |i| i.code())
+}
+
 pub(crate) fn mix_state(p: &Project) -> MixState {
     let sends = p
         .inserts
@@ -430,7 +441,7 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
             m.sends.iter().map(move |s| (m.id, s.to, if s.gain.is_finite() { s.gain.clamp(0.0, crate::routing::SEND_MAX) } else { 1.0 }))
         })
         .collect();
-    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), monitor_insert: monitor_insert(p), chans: audible_channels(p) }
+    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), monitor_insert: monitor_insert(p), monitor_input: monitor_input(p), chans: audible_channels(p) }
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:
@@ -742,6 +753,7 @@ pub(crate) fn build_graph(
         .with_latency(routes.at_master, lat.first().copied().unwrap_or(0))
         .with_keys(&sources, max_block);
     graph.monitor_insert = monitor_insert(p);
+    graph.monitor_input = monitor_input(p);
     graph
 }
 

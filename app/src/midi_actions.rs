@@ -216,6 +216,7 @@ impl InsertRouter {
                     sends: Vec::new(),
                     master: true,
                     eq: Default::default(),
+                    input: None,
                 };
                 let id = new.id;
                 (new, id)

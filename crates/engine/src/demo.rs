@@ -33,6 +33,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
             sends: vec![],
             master: true,
             eq: Default::default(),
+            input: None,
         }],
         patterns: vec![],
         sources: vec![],
@@ -63,6 +64,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
             sends: vec![],
             master: true,
             eq: Default::default(),
+            input: None,
         });
     }
     for (i, name) in names.iter().enumerate() {

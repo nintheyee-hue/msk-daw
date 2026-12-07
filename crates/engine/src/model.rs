@@ -192,6 +192,28 @@ pub struct Insert {
     /// width, pan and fader. Flat by default; old projects have none.
     #[serde(default, skip_serializing_if = "StripEq::is_flat_default")]
     pub eq: StripEq,
+    /// The audio interface input this insert listens to (FL Studio's mixer "Input" selector).
+    /// `None` is "(none)": the insert takes no external audio. Old projects have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<InsertInput>,
+}
+
+/// One hardware input choice of a mixer insert: a mono channel (heard on both sides) or a
+/// stereo pair starting at `ch` (`ch` left, `ch + 1` right). `ch` counts from 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InsertInput {
+    pub ch: u16,
+    #[serde(default)]
+    pub stereo: bool,
+}
+
+impl InsertInput {
+    /// The choice as one atomic word for the audio thread: the channel plus one in the low
+    /// 16 bits (so 0 means none), the stereo flag above them. See `Shared::input_pick`.
+    pub fn code(self) -> u32 {
+        (u32::from(self.ch) + 1).min(0xFFFF) | (u32::from(self.stereo) << 16)
+    }
 }
 
 /// How steep the strip EQ's high- and low-pass are: 12, 24 or 48 dB per octave.

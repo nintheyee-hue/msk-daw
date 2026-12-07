@@ -225,10 +225,12 @@ pub fn build_song(dir: &Path) -> Project {
             width: 1.0,
             muted: false,
             solo: false,
+            arm: false,
             fx,
             sends: vec![],
             master: true,
             eq: Default::default(),
+            input: None,
         });
         inserts.push(ins_id);
         let tid = p.alloc_id();
@@ -596,10 +598,12 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             width: 1.0,
             muted: false,
             solo: false,
+            arm: false,
             fx,
             sends: vec![],
             master: true,
             eq: Default::default(),
+            input: None,
         });
         p.tracks.push(Track {
             id: tid,

@@ -52,16 +52,29 @@ function SettingsDialog() {
     be().cliStatus().then(setCli).catch(() => {});
   });
   const settingsHost = createMemo(() => tab() === 'audio' ? st()?.host : undefined);
+  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  /** Reads the device list; an unchanged list leaves the open dropdowns alone. `quiet`: a failed refresh says nothing. */
+  const loadDevs = (host: string, alive: () => boolean, quiet: boolean) => {
+    be().audioDevices(host).then(devices => {
+      if (!alive()) return;
+      const now = devs();
+      if (!sameList(now.outputs, devices.outputs) || !sameList(now.inputs, devices.inputs)) setDevs(devices);
+    }).catch(e => { if (alive() && !quiet) setErr(String(e)); });
+  };
   effect(() => {
     const host = settingsHost();
     if (host === undefined) return;
     let current = true;
-    onCleanup(() => { current = false; });
+    // an interface plugged in (or pulled out) while this tab is open shows up on its own: the list
+    // is read again every couple of seconds (listing ASIO drivers only reads the registry)
+    const timer = setInterval(() => { if (!document.hidden) loadDevs(host, () => current, true); }, 2500);
+    onCleanup(() => { current = false; clearInterval(timer); });
     setDevs({ outputs: [], inputs: [] });
     setErr(null);
-    be().audioDevices(host).then(devices => { if (current) setDevs(devices); })
-      .catch(e => { if (current) setErr(String(e)); });
+    loadDevs(host, () => current, false);
   });
+  /** FL's "Refresh device list". */
+  const refreshDevs = () => { const host = st()?.host; if (host) loadDevs(host, () => true, false); };
   const apply = async (patch: Partial<AudioConfig>) => {
     const s = st(); if (!s) return;
     if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
@@ -114,6 +127,7 @@ function SettingsDialog() {
                   <Show when={!hosts().some(h => h.id === s().host)}><option value={s().host}>{s().host || t('d.set.default')}</option></Show>
                   <For each={hosts()}>{h => <option value={h.id}>{h.name}</option>}</For>
                 </select>
+                <button class="smallbtn" style={{ height: '28px' }} disabled={busy()} onClick={refreshDevs} title={t('d.set.devrefresh.tip')}>{t('d.set.devrefresh')}</button>
               </div>
               <Show when={!s().asioCompiled}><span /><span class="note warn">{t('d.set.noasio')}</span></Show>
               <label>{t('d.set.output')}</label>
