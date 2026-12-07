@@ -416,6 +416,12 @@ pub(crate) fn monitor_of(c: &Core) -> Option<usize> {
     monitor_track(&c.project).or_else(|| c.take.as_ref().map(|t| t.track))
 }
 
+/// Index of the first armed mixer insert (the master, index 0, is never one): the live input is
+/// monitored through it directly, even with no playlist track routed there.
+pub(crate) fn monitor_insert(p: &Project) -> Option<usize> {
+    p.inserts.iter().skip(1).position(|m| m.arm).map(|i| i + 1)
+}
+
 pub(crate) fn mix_state(p: &Project) -> MixState {
     let sends = p
         .inserts
@@ -424,7 +430,7 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
             m.sends.iter().map(move |s| (m.id, s.to, if s.gain.is_finite() { s.gain.clamp(0.0, crate::routing::SEND_MAX) } else { 1.0 }))
         })
         .collect();
-    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), chans: audible_channels(p) }
+    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), monitor_insert: monitor_insert(p), chans: audible_channels(p) }
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:
@@ -732,9 +738,11 @@ pub(crate) fn build_graph(
         .map(|(t, (gain, on))| TrackRt { insert: p.inserts.iter().position(|m| m.id == t.insert).unwrap_or(0), gain, on })
         .collect();
     let sources: Vec<usize> = order.keys.iter().map(|e| e.0).collect();
-    Graph::new(inserts, tracks, monitor_track(p), max_block)
+    let mut graph = Graph::new(inserts, tracks, monitor_track(p), max_block)
         .with_latency(routes.at_master, lat.first().copied().unwrap_or(0))
-        .with_keys(&sources, max_block)
+        .with_keys(&sources, max_block);
+    graph.monitor_insert = monitor_insert(p);
+    graph
 }
 
 /// `takes`: loaded audio by source id of every comp take and sampler channel.

@@ -1643,8 +1643,18 @@ impl Engine {
         if let Some(i) = p.tracks.iter().position(|t| p.inserts.iter().any(|m| m.id == t.insert && m.arm)) {
             return i;
         }
-        // 3) Free track in the range
-        if let Some(i) = free_track(p, from, until) {
+        // 3) Free track in the range. With a mixer insert armed (and no track routed to it, or
+        //    those busy), only a track routed to that insert qualifies: the take must land on
+        //    the armed insert, not on whichever track happens to be free (that one plays on Master).
+        let armed = p.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id);
+        let free = match armed {
+            Some(id) => (0..p.tracks.len()).find(|&i| {
+                p.tracks[i].insert == id
+                    && !p.clips.iter().any(|c| c.track as usize == i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9)
+            }),
+            None => free_track(p, from, until),
+        };
+        if let Some(i) = free {
             return i;
         }
         // 4) Create a new track; route it to the first armed insert if one exists
@@ -1654,6 +1664,7 @@ impl Engine {
             .project
             .inserts
             .iter()
+            .skip(1)
             .find(|m| m.arm)
             .map(|m| m.id)
             .unwrap_or(0); // Master

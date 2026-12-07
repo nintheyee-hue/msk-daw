@@ -573,6 +573,8 @@ pub struct Graph {
     cleared_n: usize,
     /// Track index whose insert receives the live input when monitoring.
     pub monitor_track: Option<usize>,
+    /// Armed mixer insert that takes the live input directly (see [`MixState::monitor_insert`]).
+    pub monitor_insert: Option<usize>,
     /// Pre-chain PDC line of the low-latency monitored insert (`pdc` frames, see `InsertRt::low_lat`).
     mon: (Ring, Ring),
     /// Insert index currently in low-latency monitoring.
@@ -598,6 +600,7 @@ impl Graph {
             track_dirty,
             cleared_n: 0,
             monitor_track,
+            monitor_insert: None,
             mon: (Ring::default(), Ring::default()),
             mon_ins: None,
             click: Ring::default(),
@@ -709,6 +712,9 @@ pub struct MixState {
     pub sends: Vec<(Id, Id, f32)>,
     pub tracks: Vec<(f32, bool)>,
     pub monitor_track: Option<usize>,
+    /// Index of the first armed mixer insert (never the master): the live input goes straight
+    /// into it, with no playlist track needed (FL Studio's armed mixer track).
+    pub monitor_insert: Option<usize>,
     /// Channel (gain, pan, on), in the timeline's channel order.
     pub chans: Vec<(f32, f32, bool)>,
 }
@@ -2249,6 +2255,7 @@ impl Rt {
                         t.on = on;
                     }
                     self.graph.monitor_track = m.monitor_track;
+                    self.graph.monitor_insert = m.monitor_insert;
                     if m.chans.len() == self.timeline.chans.len() {
                         for (c, &(gain, pan, on)) in self.timeline.chans.iter_mut().zip(m.chans.iter()) {
                             c.gain = gain;
@@ -3330,12 +3337,19 @@ impl Rt {
         let mon_ins = match input {
             // a pre-roll block has no device input: the monitoring set-up stays as it is
             _ if ahead => self.graph.mon_ins,
+            // an armed mixer insert takes the live input itself (FL Studio style); else the
+            // armed or recording playlist track's insert does
             Some(_) if self.monitor => self
                 .graph
-                .monitor_track
-                .and_then(|t| self.graph.tracks.get(t))
-                .map(|t| t.insert)
-                .filter(|&k| k > 0 && k < self.graph.inserts.len()),
+                .monitor_insert
+                .filter(|&k| k > 0 && k < self.graph.inserts.len())
+                .or_else(|| {
+                    self.graph
+                        .monitor_track
+                        .and_then(|t| self.graph.tracks.get(t))
+                        .map(|t| t.insert)
+                        .filter(|&k| k > 0 && k < self.graph.inserts.len())
+                }),
             _ => None,
         };
         if mon_ins != self.graph.mon_ins {
@@ -3384,7 +3398,7 @@ impl Rt {
             }
         }
         // monitoring with no track to monitor through (nothing armed or being recorded): dry on the master
-        if self.monitor && g.monitor_track.is_none() {
+        if self.monitor && g.monitor_track.is_none() && mon_ins.is_none() {
             if let (Some((il, ir)), Some(m)) = (input, g.inserts.first_mut()) {
                 m.dirty = true;
                 for i in 0..n.min(il.len()) {
@@ -3401,10 +3415,18 @@ impl Rt {
             ins.dirty = true;
             g.mon.0.run(&mut ins.l[..n]);
             g.mon.1.run(&mut ins.r[..n]);
-            if let (Some(t), Some((il, ir))) = (g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on), input) {
-                for i in 0..n.min(il.len()) {
-                    ins.l[i] += il[i] * t.gain;
-                    ins.r[i] += ir[i] * t.gain;
+            if let Some((il, ir)) = input {
+                // a playlist track routed to this very insert scales and mutes the live input like
+                // its playback; an armed insert with no such track takes it at unity
+                let gain = match g.monitor_track.and_then(|t| g.tracks.get(t)) {
+                    Some(t) if t.insert == k => t.on.then_some(t.gain),
+                    _ => Some(1.0),
+                };
+                if let Some(gain) = gain {
+                    for i in 0..n.min(il.len()) {
+                        ins.l[i] += il[i] * gain;
+                        ins.r[i] += ir[i] * gain;
+                    }
                 }
             }
         }
