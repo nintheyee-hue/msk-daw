@@ -92,7 +92,7 @@ export class UpdateController {
    * which the question must not interrupt; it is then not asked later either.
    */
   offerWelcome(untouched: boolean) {
-    if (this.fresh && untouched) this.set({ welcome: true });
+    void untouched; // first-run welcome (Synkopa's demo song) is not shown in Project MSK
     this.fresh = false;
   }
   closeWelcome() { this.set({ welcome: false }); }

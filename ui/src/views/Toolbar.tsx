@@ -25,7 +25,6 @@ import { S } from '../state/store';
 import { curBeat, tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
-import { checkUpdates, showWhatsNew } from '../state/updates';
 import { toggleMixer, toggleMixView } from '../state/mixView';
 import { dockMenu, resetLayout } from '../state/docking';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
@@ -33,8 +32,7 @@ import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
 import { UpdateChip } from './Updates';
-import { AskButton, AskSlot, askChatGPT } from './Ask';
-import { openAbout } from './About';
+import { AskButton, AskSlot } from './Ask';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
 import { MiniKnob } from '../ui/Knob';
@@ -528,7 +526,6 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.open'), glyph: G.open, kbd: 'Ctrl+O', disabled: U.openingProject, act: () => void A.projectOpen() },
       { t: 'sub', label: t('a.mn.openRecent'), glyph: G.open, items: recentItems() },
       { t: 'sub', label: t('a.mn.newTemplate'), glyph: G.new, items: templateItems() },
-      { t: 'item', label: t('a.mn.openDemo'), glyph: G.open, title: t('a.mn.openDemoTip'), disabled: U.openingProject, act: () => void A.projectNew(true) },
       { t: 'sep' },
       { t: 'item', label: t('a.mn.save'), glyph: G.save, kbd: 'Ctrl+S', act: () => void A.projectSave(false) },
       { t: 'item', label: t('a.mn.saveAs'), glyph: G.saveAs, kbd: 'Ctrl+Shift+S', act: () => void A.projectSave(true) },
@@ -598,17 +595,8 @@ function MenuBar() {
       })) },
     ]],
     ['a.mn.help', () => [
-      { t: 'item', label: t('a.mn.docs'), glyph: G.docs, act: () => void be().openDocs().catch(e => notify(t('a.mn.docsFailed', { error: String(e) }))) },
-      { t: 'item', label: t('d.ask.button'), glyph: G.ask, kbd: 'F1', act: () => void askChatGPT() },
       { t: 'item', label: t('a.cmd.title'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
       { t: 'item', label: t('a.mn.shortcuts'), glyph: G.shortcuts, kbd: '?', act: () => setU('help', true) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.updates'), glyph: G.updates, act: () => void checkUpdates() },
-      { t: 'item', label: t('a.mn.whatsNew'), glyph: G.whatsNew, act: () => void showWhatsNew() },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.discord'), glyph: G.discord, act: () => void be().openDiscord().catch(e => notify(t('a.mn.discordFailed', { error: String(e) }))) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.about'), glyph: G.about, act: () => openAbout() },
     ]],
   ];
   setCommandMenus(menus);

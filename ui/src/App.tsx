@@ -393,7 +393,7 @@ export function App() {
     if (U.musicWin?.fxId != null && !findFx(U.musicWin!.fxId)) setU('musicWin', null);
     if (STEMS.win != null && !S.project.clips.some(c => c.id === STEMS.win)) closeStems();
   });
-  effect(() => { be().setTitle((S.path ? baseName(S.path) : tl('a.tb.untitled')) + (S.dirty ? ' •' : '') + ' — Synkopa'); });
+  effect(() => { be().setTitle((S.path ? baseName(S.path) : tl('a.tb.untitled')) + (S.dirty ? ' •' : '') + ' — Project MSK'); });
 
   return (
     <>
