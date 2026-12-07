@@ -191,8 +191,35 @@ function midLightTheme(id: string, name: string, h: number, s: number, accent: [
   return { id, name, light: true, t, css, swatch: [t.bg2, t.bg6, accent[0]] };
 }
 
+/** Project MSK's own look: near-black with deep purple surfaces. Panels sit well above the wells,
+ *  lines are bright enough to see, and text is near white with a lavender tint so everything
+ *  reads clearly. Every CSS variable is set explicitly (nothing falls through to Grafit). */
+const MSK_T: Tokens = {
+  bg0: '#0a0710', bg1: '#120d1c', bg2: '#181226', bg3: '#1e1630', bg4: '#221a37', bg5: '#271e3e', bg6: '#332853', bg7: '#3e3166',
+  line: '#41346a', line2: '#54447d', line3: '#665494',
+  fg: '#ece7f8', fgHi: '#ffffff', fg2: '#d9d1ef', fg3: '#c2b7e2', fg4: '#ab9ed1', fg5: '#9082ba', fg6: '#7567a0',
+  blue: '#a98bff', blueHi: '#cdbcff', green: '#5fe0a4', amber: '#f2b95a', pan: '#e08cff', red: '#ff6a85', onBg: '#3b2d63',
+  viz: '#0c0814', vizPanel: '#130d20', vizGrid: '#20173a', vizGrid2: '#2c2150', vizAxis: '#44366f', vizLabel: '#9a8cc4',
+  ink: '#ffffff', pre: '#c2b7e2', post: '#cdbcff', playhead: '#ffffff', onFill: '#0d0817',
+  grid: '#181226', gridBar: '#46386e', gridBeat: '#281f42', laneAlt: '#1c1530', rulerBg: '#1e1630', rulerText: '#b4a8da', clipBody: '#130d20',
+  shade: 'rgba(5,2,12,.55)',
+  keyW: '#d2c9e8', keyB: '#1e1630', keyWText: '#170f26', keyBText: '#f1edff', onBand: '#0d0817', tint: 1,
+  clipBase: '#130d20', clipBodyPct: 22, clipHeadPct: 55, clipHeadSelPct: 80, clipHeadSelTo: '#ffffff',
+  clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#ffffff', clipTextSel: '#0d0817', laneArm: '#2d1530', gridShade: 'rgba(255,255,255,.05)',
+};
+const MSK: ThemeDef = {
+  id: 'msk', name: 'MSK', light: false, t: MSK_T, swatch: [MSK_T.bg2, MSK_T.bg6, MSK_T.blue],
+  css: {
+    '--sel-bg': '#4a3a7e', '--sel-bg2': '#3a2d63', '--sel-ring': '#8f78d6', '--drag-bg': '#54428f', '--mixer-bg': '#150f22', '--dialog-bg': '#2a2044',
+    '--on-accent': '#0d0817', '--on-warm': '#0d0817', '--danger': '#ff7a93', '--arm-bg': '#3a1a34', '--playhead': MSK_T.playhead,
+    '--knob-track': '#54447d', '--knob-cap': '#665494', '--knob-ptr': '#ffffff', '--fader-cap': '#e6def8', '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.45)',
+    '--viz': MSK_T.viz, '--win-close': '#c42b1c', '--on-band': MSK_T.onBand,
+  },
+};
+
 /** Every theme the settings offer. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
+  MSK,
   { id: 'dark', name: 'Grafit', light: false, t: DARK, css: {}, swatch: [DARK.bg2, DARK.bg6, DARK.blue] },
   SLATE,
   midDarkTheme('dim', 'Przyciemniony', 220, 5, ['#6fa3ff', '#b0ccff']),
@@ -223,10 +250,10 @@ export const T: Tokens = { ...DARK };
 export type ThemeMode = string;
 export const theme = { epoch: 0, light: false };
 const [themeVersion, setThemeVersion] = createSignal(0);
-const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('dark');
+const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('msk');
 export { themeMode, themeVersion };
 
-const KEY = 'wave.theme';
+const KEY = 'msk.theme';
 let mq: MediaQueryList | null = null;
 let cssSet: string[] = [];
 
@@ -266,7 +293,7 @@ export function setTheme(mode: ThemeMode) {
 export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
-  let mode: ThemeMode = 'dark';
+  let mode: ThemeMode = 'msk';
   try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   setThemeModeSig(mode);
   apply(resolve(mode));

@@ -298,7 +298,7 @@ function GeneralSection() {
       </div>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('dark'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('msk'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );

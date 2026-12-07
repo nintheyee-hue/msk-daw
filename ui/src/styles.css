@@ -2858,8 +2858,8 @@ button.chip { color: var(--fg); }
 /* Project MSK */
 .rackeq { height: 210px; flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .rackeq > .eqpanel { flex: 1; min-height: 0; }
-.msksplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: radial-gradient(circle at 50% 40%, #2a1216, #0b0b0e 70%); color: #ece6d6; transition: opacity .5s; }
+.msksplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: radial-gradient(circle at 50% 40%, #3a2470, #0a0710 70%); color: #efe9ff; transition: opacity .5s; }
 .msksplash.fade { opacity: 0; pointer-events: none; }
 .msksplash svg { width: min(28vw, 260px); }
 .msksplash h1 { margin: 8px 0 0; font: 800 clamp(80px, 18vw, 220px)/1 var(--sans); letter-spacing: .06em; }
-.msksplash p { margin: 18px 0 0; color: #8b8f9c; font: 500 13px var(--sans); }
+.msksplash p { margin: 18px 0 0; color: #b4a8da; font: 500 13px var(--sans); }

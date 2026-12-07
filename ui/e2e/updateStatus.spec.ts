@@ -33,7 +33,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 },
 
 for (const theme of ['dark', 'light']) {
   test(`on the narrowest bar (${theme}) the ready update is a filled icon button with its name`, async ({ page }) => {
-    await page.addInitScript(th => localStorage.setItem('wave.theme', th), theme);
+    await page.addInitScript(th => localStorage.setItem('msk.theme', th), theme);
     await boot(page, { width: 760, height: 600 });
     const update = page.getByRole('button', { name: 'Restart to update' });
     await expect(update).toBeVisible({ timeout: 30_000 });
