@@ -3386,6 +3386,22 @@ impl Rt {
             g.mon.1.clear();
             g.mon_ins = mon_ins;
         }
+        // FL Studio style: plugins on the recorded insert must work. An insert holding a
+        // look-ahead effect (Auto-Tune and the like) is monitored through its normal chain
+        // (with the plugin's own latency) instead of having that effect bypassed.
+        if let Some(k) = mon_ins {
+            let g = &mut *self.graph;
+            if let Some(ins) = g.inserts.get_mut(k) {
+                let want = !ins.fx.iter().any(|s| !s.bypass && !s.dly_l.is_empty());
+                if ins.low_lat != want {
+                    ins.pdc_l.fill(0.0);
+                    ins.pdc_r.fill(0.0);
+                    g.mon.0.clear();
+                    g.mon.1.clear();
+                    ins.low_lat = want;
+                }
+            }
+        }
         if let Some((il, ir)) = input {
             let pk = il.iter().chain(ir.iter()).fold(0f32, |a, b| a.max(b.abs()));
             fmax(&self.shared.in_level, pk);

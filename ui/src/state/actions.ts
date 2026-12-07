@@ -642,6 +642,9 @@ export function armInsert(id: Id) {
   const m = S.project.inserts.find(x => x.id === id); if (!m) return;
   const on = !m.arm;
   setInsert(id, { arm: on }, t('d.act.op.arm'));
+  // FL: an armed insert is heard live, so the input line opens (and the Input list fills) as soon as it is armed
+  if (on && !S.transport.monitor) void setTransportFlag('monitor', true);
+  else if (!on && S.transport.monitor && !S.project.inserts.some(x => x.id !== id && x.arm)) void setTransportFlag('monitor', false);
   say(on ? t('d.act.recon2', { name: m.name || `Ins ${id}` }) : t('d.act.disarmed'));
 }
 /** Mute and solo are mutually exclusive per channel: turning one on clears the other (one undo step). */
