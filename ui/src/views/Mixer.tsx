@@ -375,7 +375,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
             onClick={e => { e.stopPropagation(); A.armInsert(m().id); }}
             title={m().arm ? tr('c.mix.disarmTip') || 'Disarm recording' : tr('c.mix.armTip') || 'Arm for recording'}
             aria-label={m().arm ? 'Disarm' : 'Arm for recording'}
-            aria-pressed={!!m().arm}
+            aria-pressed={m().arm ? 'true' : 'false'}
           >
             <span class="armdot" />
           </button>
