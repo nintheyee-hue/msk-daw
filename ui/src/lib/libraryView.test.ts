@@ -26,10 +26,8 @@ describe('library search', () => {
     expect(matches(snare, searchTerms('werble'), () => 'Werble')).toBe(true);
     expect(matches(snare, searchTerms('werble'))).toBe(false);
   });
-  it('finds the orchestra hits and the 808 basses in the standard library', () => {
-    const hits = groupFiles(std, searchTerms('orchestra hit'));
-    expect(hits.map(g => g.name)).toEqual(['Orchestra']);
-    expect(hits[0].files.map(x => x.name)).toEqual(['Orchestra Hit', 'Orchestra Hit Minor', 'Orchestra Hit Major']);
+  it('finds the 808 basses in the standard library, and not the hidden groups', () => {
+    expect(groupFiles(std, searchTerms('orchestra hit'))).toEqual([]);
     expect(groupFiles(std, searchTerms('808 bass'))[0].files.map(f => f.name)).toEqual(['808 Bass', '808 Bass Short']);
     expect(groupFiles(std, searchTerms('808 zay')).map(g => g.name)).toEqual(['808']);
     expect(groupFiles(std, searchTerms('zzz'))).toEqual([]);
@@ -39,7 +37,7 @@ describe('library search', () => {
 describe('library groups', () => {
   it('keeps the order of the list and counts every file', () => {
     const groups = groupFiles(std);
-    expect(groups.map(g => g.name)).toEqual(['Kicks', 'Snares', 'Claps', 'Hats', 'Cymbals', 'Toms', 'Percussion', '808', 'Tonal', 'Orchestra', 'FX', 'Perc Loops', 'Loops']);
+    expect(groups.map(g => g.name)).toEqual(['Kicks', 'Snares', 'Claps', 'Hats', 'Toms', '808', 'Tonal', 'Loops']);
     expect(groups.reduce((n, g) => n + g.total, 0)).toBe(std.length);
   });
   it('keeps every file of a huge folder: the list is virtualized, not cut', () => {
@@ -168,8 +166,8 @@ describe('library icons', () => {
   });
   it('lists which standard-library files play a note', () => {
     const pitched = std.filter(x => x.pitched).map(x => x.group);
-    expect(new Set(pitched)).toEqual(new Set(['808', 'Tonal', 'Orchestra']));
-    expect(std.find(x => x.name === 'Gong')?.pitched).toBe(false);
-    expect(std.find(x => x.name === 'Orchestra Hit')?.pitched).toBe(true);
+    expect(new Set(pitched)).toEqual(new Set(['808', 'Tonal']));
+    expect(std.find(x => x.name === '808 Kick')?.pitched).toBe(false);
+    expect(std.find(x => x.name === '808 Bass')?.pitched).toBe(true);
   });
 });

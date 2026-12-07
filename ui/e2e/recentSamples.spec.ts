@@ -11,7 +11,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
     await expect(row).toBeVisible();
     const path = await row.getAttribute('data-path');
     await row.click({ button: 'right' });
-    await app.getByText('Add as sampler channel', { exact: true }).click();
+    await app.getByText('New channel with it', { exact: true }).click();
     await expect.poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('wave.browser.recent') ?? '[]')[0]?.path)).toBe(path);
     await search.fill('');
     return path;
@@ -50,7 +50,7 @@ test('the keyboard follows the selected Library row when its sample also appears
   if (await group.getAttribute('aria-expanded') === 'false') await group.click();
   const first = files.locator('.fitem').first();
   await first.click({ button: 'right' });
-  await app.getByText('Add as sampler channel', { exact: true }).click();
+  await app.getByText('New channel with it', { exact: true }).click();
 
   const recent = browser.locator('.brecent .fitem').first();
   await expect(recent).toHaveAttribute('data-path', (await first.getAttribute('data-path'))!);

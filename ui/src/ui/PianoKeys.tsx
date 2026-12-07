@@ -27,6 +27,8 @@ export function PianoKeys(props: {
   hint?: number; hintTitle?: string;
   /** Keyswitches (Kontakt-style): tinted, the active one brighter; they pick an articulation instead of sounding. */
   switches?: readonly { key: number; name: string; on: boolean }[];
+  /** A letter on a key (the computer key that plays it, MSK's piano pop-up). */
+  letters?: ReadonlyMap<number, string>;
 }) {
   let el!: HTMLDivElement;
   const [down, setDown] = createSignal<number | null>(null);
@@ -94,10 +96,13 @@ export function PianoKeys(props: {
           <Show when={isRoot(k) || (k % 12 === 0 && (props.root == null || Math.abs(k - props.root) > 2))}>
             <span class="lbl">{noteName(k)}</span>
           </Show>
+          <Show when={props.letters?.get(k)}>{l => <span class="ltr">{l()}</span>}</Show>
         </div>
       )}</For>
       <For each={blacks()}>{b => (
-        <div class={['b', cls(b.key)]} title={sw(b.key)?.name ?? (hinted(b.key) ? props.hintTitle : undefined)} style={{ left: 'calc(' + (b.at / whites().length) * 100 + '% - ' + (32 / whites().length) + '%)', width: 64 / whites().length + '%' }} />
+        <div class={['b', cls(b.key)]} title={sw(b.key)?.name ?? (hinted(b.key) ? props.hintTitle : undefined)} style={{ left: 'calc(' + (b.at / whites().length) * 100 + '% - ' + (32 / whites().length) + '%)', width: 64 / whites().length + '%' }}>
+          <Show when={props.letters?.get(b.key)}>{l => <span class="ltr">{l()}</span>}</Show>
+        </div>
       )}</For>
     </div>
   );

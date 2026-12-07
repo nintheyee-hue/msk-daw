@@ -8,7 +8,7 @@ const ins = (id: number) => (s: Awaited<ReturnType<typeof engine>>) => s.project
 test('add Bloom from the picker, move a macro, drag the spray, change preset', async ({ app }) => {
   await app.locator('.strip[data-ins="1"] .nmrow').click();
   const n0 = ins(1)(await engine(app)).fx.length;
-  await app.getByText('Add effect', { exact: true }).click();
+  await app.getByLabel('Add effect', { exact: true }).click();
   const search = app.getByPlaceholder('Search effects, presets and plugins');
   // the name of a well-known granular plugin finds it
   await search.fill('portal');
@@ -99,7 +99,7 @@ test('add Bloom from the picker, move a macro, drag the spray, change preset', a
 test('in a small window every Bloom control stays reachable', async ({ app }) => {
   await app.setViewportSize({ width: 900, height: 900 });
   await app.locator('.strip[data-ins="1"] .nmrow').click();
-  await app.getByText('Add effect', { exact: true }).click();
+  await app.getByLabel('Add effect', { exact: true }).click();
   const search = app.getByPlaceholder('Search effects, presets and plugins');
   await search.fill('bloom');
   await search.press('Enter');

@@ -180,7 +180,7 @@ test.describe('Mixer', () => {
     // select insert 1: the side panel shows its chain
     await app.locator('.strip[data-ins="1"] .nmrow').click();
     const n0 = ins(1)(await engine(app)).fx.length;
-    await app.getByText('Add effect', { exact: true }).click();
+    await app.getByLabel('Add effect', { exact: true }).click();
     const search = app.getByPlaceholder('Search effects, presets and plugins');
     await expect(search).toBeFocused();
     await search.fill('delay');
@@ -211,7 +211,7 @@ test.describe('Mixer', () => {
   test('the parameter slider of a hosted plugin follows a whole drag', async ({ app }) => {
     await app.locator('.strip[data-ins="1"] .nmrow').click();
     const n0 = ins(1)(await engine(app)).fx.length;
-    await app.getByText('Add effect', { exact: true }).click();
+    await app.getByLabel('Add effect', { exact: true }).click();
     const search = app.getByPlaceholder('Search effects, presets and plugins');
     await search.fill('Decapitator');
     await search.press('Enter');

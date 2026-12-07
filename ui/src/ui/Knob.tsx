@@ -51,7 +51,7 @@ const DIM: Record<KnobSize, { s: number; stroke: number; cap: number; ptr: numbe
  * middle = the default, right = its menu. Two quick nudges are not a double click
  * (`knobDblPress`). The drag hides the pointer and gives it back where it pressed.
  */
-function knobDown(e: PointerEvent, p: Pick<KnobProps, 't' | 'key' | 'onStart' | 'onChange' | 'onEnd' | 'onReset' | 'onMenu'>) {
+export function knobDown(e: PointerEvent, p: Pick<KnobProps, 't' | 'key' | 'onStart' | 'onChange' | 'onEnd' | 'onReset' | 'onMenu'>) {
   e.stopPropagation();
   if (e.button === 2) { e.preventDefault(); p.onMenu?.(e.clientX, e.clientY); return; }
   const reset = () => { p.onReset(); resetAccent(e.currentTarget as HTMLElement); };
@@ -72,7 +72,7 @@ function knobDown(e: PointerEvent, p: Pick<KnobProps, 't' | 'key' | 'onStart' | 
 /** The browser's own menu stays shut on a knob; a knob with a menu of its own (opened on the
  * press, `knobDown`) also keeps the event from a row or panel around it, whose menu would
  * otherwise replace the knob's (a Channel Rack row opens the channel menu on `contextmenu`). */
-function knobContextMenu(e: MouseEvent, p: Pick<KnobProps, 'onMenu'>) {
+export function knobContextMenu(e: MouseEvent, p: Pick<KnobProps, 'onMenu'>) {
   e.preventDefault();
   if (p.onMenu) e.stopPropagation();
 }

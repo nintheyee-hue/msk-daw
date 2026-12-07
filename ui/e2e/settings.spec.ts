@@ -56,7 +56,7 @@ test('Plugin settings remember an extra search folder across tab switches and re
   const plugins = dialog.getByRole('tab', { name: 'Plugins', exact: true });
   await plugins.click();
   const find = dialog.getByRole('button', { name: 'Find installed plugins' });
-  const search = dialog.getByRole('searchbox');
+  const search = dialog.getByRole('searchbox', { name: 'Search plugins or vendors…' });
   await search.fill('Xfer');
   await expect(dialog.getByText('Serum', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Pro-Q 3', { exact: true })).toHaveCount(0);
@@ -69,7 +69,7 @@ test('Plugin settings remember an extra search folder across tab switches and re
   await dialog.getByText('VST3 search folders').click();
   await dialog.getByRole('button', { name: 'Add folder…' }).click();
   await expect(dialog.getByRole('button', { name: /^Remove folder/ })).toHaveCount(1);
-  await dialog.getByRole('tab', { name: 'General' }).click();
+  await dialog.getByRole('tab', { name: 'Studio' }).click();
   await plugins.click();
   await dialog.getByText('VST3 search folders').click();
   await dialog.getByRole('button', { name: /^Remove folder/ }).click();

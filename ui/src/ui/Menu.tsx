@@ -79,7 +79,7 @@ export function ContextMenu() {
       {/* a menu that fails to build says so in its place (a press there keeps it, like the menu's own) */}
       {menu => (
         <PopupBoundary name={t('d.ui.pn.menu')} x={menu.x} y={menu.y} close={closeMenu} class="ctxmenu">
-          <MenuList items={menu.items} x={menu.x} y={menu.y} cls={menu.cls} />
+          <MenuList items={menu.items} x={menu.x} y={menu.y} cls={menu.cls} accent={menu.accent} />
         </PopupBoundary>
       )}
     </Show>
@@ -87,7 +87,7 @@ export function ContextMenu() {
 }
 
 /** One menu panel (`ctxmenu` marks it for the press dismissal; `sub` items open a nested panel on hover). */
-function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; cls?: string; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void }) {
+function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; cls?: string; accent?: string; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void }) {
   const [open, setOpen] = createSignal<{ i: number; x: number; y: number } | null>(null);
   let el!: HTMLDivElement;
   const [pos, setPos] = createSignal({ x: props.x, y: props.y });
@@ -163,10 +163,15 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
     }
     previous = p;
   };
+  /** MSK: the colour of the section a row is in (its last 'sec' header above it), for coloured sections. */
+  const secColor = (it: MenuItem) => {
+    for (let k = props.items.indexOf(it); k >= 0; k--) { const s = props.items[k]; if (s.t === 'sec') return s.color; }
+    return undefined;
+  };
   const glyph = (it: { label: string; glyph?: MenuGlyph; checked?: boolean }) => it.checked != null ? (it.checked ? CHECK_GLYPH : null) : it.glyph ?? menuGlyph(it.label);
   return (
     <>
-          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', props.cls, { submenu: !!props.sub }]} style={{ left: pos().x + 'px', top: pos().y + 'px' }} onPointerDown={e => e.stopPropagation()}>
+          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', props.cls, { submenu: !!props.sub }]} style={{ left: pos().x + 'px', top: pos().y + 'px', ...(props.accent ? { '--accent': props.accent } : {}) }} onPointerDown={e => e.stopPropagation()}>
             <For each={props.items}>
               {it => (
                 <Switch>
@@ -188,12 +193,12 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                     )}
                   </Match>
                   <Match when={it.t === 'sep'}><div class="ms" /></Match>
-                  <Match when={it.t === 'sec' && it}>{i => <div class="msec">{i().label}</div>}</Match>
+                  <Match when={it.t === 'sec' && it}>{i => <div class="msec" style={i().color ? { '--sc': i().color } : undefined}>{i().label}</div>}</Match>
                   <Match when={it.t === 'sub' && it}>
                     {i => {
                       const idx = props.items.indexOf(i());
                       return (
-                        <button class={['mi', { hot: open()?.i === idx }]} onPointerEnter={e => { const row = e.currentTarget; if (open()?.i === idx) cancelAim(); else hover(e, () => openSub(idx, row)); }} onClick={e => { cancelAim(); openSub(idx, e.currentTarget); }}>
+                        <button class={['mi', { hot: open()?.i === idx }]} style={secColor(i()) ? { '--sc': secColor(i()) } : undefined} onPointerEnter={e => { const row = e.currentTarget; if (open()?.i === idx) cancelAim(); else hover(e, () => openSub(idx, row)); }} onClick={e => { cancelAim(); openSub(idx, e.currentTarget); }}>
                           <span class="row" style={{ gap: '8px' }}><Show when={i().device} fallback={<MenuIco g={glyph(i())} />}>{d => <MenuDev d={d()} />}</Show><span>{i().label}</span></span>
                           <span class="kbd">›</span>
                         </button>
@@ -202,7 +207,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                   </Match>
                   <Match when={it.t === 'item' && it}>
                     {i => (
-                      <button role={i().checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={ariaBool(i().checked)} aria-disabled={ariaBool(i().disabled)} class={['mi', { danger: !!i().danger, dis: !!i().disabled }]} title={i().title ?? ''} onPointerEnter={e => hover(e, () => setOpen(null))}
+                      <button role={i().checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={ariaBool(i().checked)} aria-disabled={ariaBool(i().disabled)} class={['mi', { danger: !!i().danger, dis: !!i().disabled }]} style={secColor(i()) ? { '--sc': secColor(i()) } : undefined} title={i().title ?? ''} onPointerEnter={e => hover(e, () => setOpen(null))}
                         onClick={() => { if (i().disabled) return; closeMenu(); i().act(); }}>
                         <span class="row" style={{ gap: '8px' }}>
                           <Show when={!i().device && i().icon} fallback={<Show when={i().device} fallback={<MenuIco g={glyph(i())} />}>{d => <MenuDev d={d()} />}</Show>}>
@@ -216,6 +221,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                       </button>
                     )}
                   </Match>
+                  <Match when={it.t === 'el' && it}>{i => i().el()}</Match>
                   <Match when={it.t === 'swatches' && it}>
                     {i => <SwatchRow current={i().current} pick={c => { i().pick(c); closeMenu(); }} />}
                   </Match>

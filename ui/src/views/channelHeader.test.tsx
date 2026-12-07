@@ -116,7 +116,7 @@ describe('one window for a sample, from the Playlist or the Channel Rack', () =>
     await syncEngine(mock, store, edit); settle();
     expect(store.S.project.channels!.length).toBe(before + 1);
     expect(ui.U.editor?.kind).toBe('channel');
-    expect(tabs()).toEqual(['Sample', 'Shape', 'Slice', 'Functions']);
+    expect(tabs()).toEqual(['Sample', 'Shape', 'Functions', 'Slice']);
     expect(document.querySelector('.smpwin [data-to-sampler]')).toBeNull();
     // how a held key plays it: one line of three choices
     expect(document.querySelectorAll('.smpwin .smpplay [role=radio]').length).toBe(3);

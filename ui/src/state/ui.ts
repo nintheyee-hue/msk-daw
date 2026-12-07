@@ -3,6 +3,7 @@ import { createRoot } from 'solid-js';
 import { createSignal, createStore, effect } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import type { AutoTarget, ClipKind, Id } from '../api/types';
+import type { JSX } from '@solidjs/web';
 import type { MenuGlyph } from '../ui/menuIcons';
 import type { DeviceRef } from '../ui/deviceIcons';
 import { parseLayout, type Geo } from '../lib/layout';
@@ -38,7 +39,7 @@ export type MenuItem =
   | { t: 'title'; label: string; detail?: string; rename?: { label: string; title?: string; act: () => void } }
   | { t: 'sep' }
   /** Small section heading inside a menu. */
-  | { t: 'sec'; label: string }
+  | { t: 'sec'; label: string; /** MSK: the section's colour (its label and the icons of the rows under it) */ color?: string }
   /** Opens a nested menu on hover. `glyph` overrides the icon guessed from the label. */
   | { t: 'sub'; label: string; items: MenuItem[]; glyph?: MenuGlyph; device?: DeviceRef }
   /** `icon` (24×24 stroke path in a coloured tile) wins over `glyph`, which wins over the label guess. */
@@ -54,11 +55,13 @@ export type MenuItem =
   | { t: 'icons'; current?: string | null; suggested?: string | null; color?: string; pick: (id: string | null) => void }
   | { t: 'gain'; clipId: Id }
   | { t: 'rename'; value: string; done: (v: string) => void }
+  /** MSK: a block of the menu's own (the browser's Sound Card header: play, name, star, waveform). */
+  | { t: 'el'; el: () => JSX.Element }
   /** A row of small toggle buttons (one click picks, menu stays coherent with the current value). */
   | { t: 'chips'; label?: string; options: string[]; optionLabels?: string[]; active: number; pick: (i: number) => void; disabled?: boolean; close?: boolean };
 
 /** `cls`: an extra class on the menu panel, for a menu with its own look (the pattern menu). */
-export interface Menu { x: number; y: number; items: MenuItem[]; cls?: string }
+export interface Menu { x: number; y: number; items: MenuItem[]; cls?: string; /** MSK: an accent colour for the panel (a channel's colour down its side) */ accent?: string }
 
 export interface UiState {
   tool: Tool; snap: number; bw: number;
@@ -218,8 +221,8 @@ export function shiftTakesOpen(ids: readonly Id[], i: number, movedId: Id) {
 export function menuPos(x: number, y: number, h: number) {
   return { x: Math.max(4, Math.min(x, window.innerWidth - 240)), y: Math.max(4, Math.min(y, window.innerHeight - h)) };
 }
-export function openMenu(x: number, y: number, items: MenuItem[], h = 300, cls?: string) {
-  setU('menu', { ...menuPos(x, y, h), items, cls });
+export function openMenu(x: number, y: number, items: MenuItem[], h = 300, cls?: string, accent?: string) {
+  setU('menu', { ...menuPos(x, y, h), items, cls, accent });
 }
 export function openRename(x: number, y: number, value: string, done: (v: string) => void, title = t('d.ui.renameTitle')) {
   openMenu(x, y, [{ t: 'title', label: title }, { t: 'rename', value, done }], 80);

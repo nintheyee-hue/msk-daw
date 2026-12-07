@@ -90,7 +90,7 @@ test('right-click a library sample: Send to selected sampler replaces the select
   const count = (await engine(app)).project.channels!.length;
 
   await row.click({ button: 'right' });
-  const send = app.getByRole('menuitem', { name: /^Send to selected sampler/ });
+  const send = app.getByRole('menuitem', { name: /^Load into my sampler/ });
   await expect(send).toHaveAttribute('aria-disabled', 'false');
   await expect(send).toHaveAttribute('title', /Hat/);
   await send.click();

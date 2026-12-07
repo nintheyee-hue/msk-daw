@@ -36,7 +36,6 @@ import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
 import { drawRuler, drawSigChips, rulerCursor, rulerDown as rulerPress, sigHit, RULER_H, type RulerHost } from '../ui/timeRuler';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
 import { FitViewButton } from '../ui/FitViewButton';
-import { PlaylistTools } from './PlaylistTools';
 import { playlistRightDown, type PlRightEv } from './playlistRight';
 import type { ZRange } from '../lib/zoomBar';
 import { laneOverlaps } from '../lib/overlaps';
@@ -809,8 +808,11 @@ export function Playlist() {
         const fi = cx + c.fadeIn / spb * bw, fo = cx + cwid - c.fadeOut / spb * bw;
         if (x >= fi - 1 && x <= fi + 8) edge = 'fi';
         else if (x >= fo - 8 && x <= fo + 1) edge = 'fo';
-        // the gain bump, in the middle of the top of the wave (drag it up / down)
-        else if (cwid >= GAIN_MIN_W && Math.abs(x - (cx + cwid / 2)) <= 8) edge = 'gain';
+      }
+      // the gain bump, in the middle of the clip's bottom edge (drag it up / down)
+      if (!edge && (c.kind === 'audio' || c.kind === 'comp') && editable() && cwid >= GAIN_MIN_W && Math.abs(x - (cx + cwid / 2)) <= 11) {
+        const ch = (S.project.tracks[c.track]?.h ?? 0) - 2;
+        if (ch > 30 && y >= cy + ch - 11 && y <= cy + ch + 1) edge = 'gain';
       }
       if (!edge && c.kind === 'comp' && editable() && y - cy >= 15) {
         const cp = compById(c.ref);
@@ -2132,8 +2134,9 @@ export function Playlist() {
 
   return (
     <div class="plwrap" onPointerDown={() => A.playlistFront()}>
+      {/* the edit tools, Snap and Edges are in the top bar (MSK all-in-one); the overview stays here */}
       <div class="ovrow tools">
-        <PlaylistTools />
+        <div class="pltoolsgap" style={{ width: U.headW + 'px' }} />
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
           paint={paintOverview} paintKey={ovVer} />
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />

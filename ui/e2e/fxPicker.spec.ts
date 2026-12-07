@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 const ins = (id: number) => (s: Awaited<ReturnType<typeof engine>>) => s.project.inserts.find(m => m.id === id)!;
 const open = async (app: Page, id: number) => {
   await app.locator(`.strip[data-ins="${id}"] .nmrow`).click();
-  await app.getByText('Add effect', { exact: true }).click();
+  await app.getByLabel('Add effect', { exact: true }).click();
   const search = app.getByPlaceholder('Search effects, presets and plugins');
   await expect(search).toBeFocused();
   return search;

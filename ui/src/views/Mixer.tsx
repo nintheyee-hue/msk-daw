@@ -26,7 +26,7 @@ import { tele } from '../state/telemetry';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { dragCursor, KNOB_TRAVEL, knobDblPress, knobDrag, lockDrag, track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
-import { FXMETA, Icon, ICONS } from '../ui/icons';
+import { FXMETA, Icon } from '../ui/icons';
 import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
@@ -345,7 +345,7 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
           </div>
         )}</For>
         <Show when={props.m.fx.length > fit()} fallback={
-          <div class="sfxr add" title={tr('c.mix.addFxTip')} onClick={e => openFxMenu(e.clientX, e.clientY, props.m.id)}>+ {tr('c.mix.addFxShort')}</div>
+          <div class="sfxr add" title={tr('c.mix.addFxTip')} aria-label={tr('c.mix.addFxTip')} onClick={e => openFxMenu(e.clientX, e.clientY, props.m.id)}>+</div>
         }>
           <div class="sfxr more" title={tr('c.mix.fxMoreTip')} onClick={() => A.selectInsert(props.m.id)}>{tr('c.mix.fxMore', { n: props.m.fx.length - fit() })}</div>
         </Show>
@@ -476,6 +476,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
       {/* one row: the insert's number and name (a default "Insert 7" is just its number), the effect count on the right */}
       <div class="nmrow" title={tName(label().full) + ' — ' + tr('c.mix.nameTip')} onDblClick={rename}>
         <Show when={label().num}><span class={['num', { only: !label().name && (props.full || !sources()) }]}>{label().num}</span></Show>
+        <Show when={m().id === 0}><span class="num mnum">M</span></Show>
         {/* docked, an insert without its own name: what is routed to it, quiet, after the number */}
         <Show when={!props.full && !label().name && sources()}>
           <span class="nm src" title={sources()}>{sources()}</span>
@@ -537,6 +538,8 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
               onClick={() => resetMasterClip()}>{masterClip() ? '+' + masterClip()!.overDb.toFixed(1) : 'CLIP'}</button>
           </Show>
         </div>
+        {/* pan above width (MSK: stacked, not side by side) */}
+        <div class="kcol">
         <Show when={lay().knobs === 'full' || wide() || m().id !== 0}>
           <div class="kn" data-k={tr('c.mix.panShort')}>
             <div class={['pandial', { auto: isAutomated(panT()), 'loc-pulse': locateMatches(panT()) }]} onPointerDown={panDown} onWheel={wheel('pan')} onContextMenu={e => e.preventDefault()} title={tr('c.mix.panTip')}>
@@ -563,6 +566,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
             <span class={['pantxt', { def: widText(wid()) === widText(1) }]}>{widText(wid())}</span>
           </div>
         </Show>
+        </div>
       </div>
       </Show>
       {/* the fader takes the room the rest leaves. Docked, the effect rows first get the room the
@@ -586,6 +590,8 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
           )}</For>
           <div class="cap" style={{ top: `calc(${1 - shownVol()} * (100% - 14px))` }}><div /></div>
         </div>
+        {/* FL console: the track's name written upright beside its fader (the number is on top) */}
+        <span class="vname" title={tName(label().full)} onDblClick={rename}>{tName(label().name) || 'Insert ' + label().num}</span>
       </div>
       <Show when={lay().foot}><span class={['db', { unity: Math.abs(shownVol() - VOL_UNITY) < 1e-4 }]}>{volText(shownVol())}</span></Show>
       <Show when={lay().props}><StripProps m={m()} /></Show>
@@ -746,8 +752,8 @@ export interface StripLayout { knobs: 'none' | 'mini' | 'full'; foot: boolean; s
 export interface StripShow { fx: boolean; eq: boolean; vals: boolean; foot: boolean; routing: boolean }
 const SHOW_ALL: StripShow = { fx: true, eq: true, vals: true, foot: true, routing: true };
 const stripShow = (): StripShow => { const p = prefs(); return { fx: p.mixFxRows, eq: p.mixStripEq, vals: p.mixKnobVals, foot: p.mixDbFoot, routing: p.mixRouting }; };
-/** Heights (px) the layout counts with; they match styles.css (`.strip`, `.sctl`, `.seq`). `knobsBare`: full knobs without their values; `route` / `port`: the Mix view's foot (what plays into the insert; the send dot and "M"). */
-const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare: 30, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50, props: 18 };
+/** Heights (px) the layout counts with; they match styles.css (`.strip`, `.sctl`, `.seq`). `knobs` / `knobsBare`: one knob with / without its value (pan and width are stacked, `kgap` apart); `route` / `port`: the Mix view's foot (what plays into the insert; the send dot and "M"). */
+const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare: 30, kgap: 10, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50, props: 18 };
 /**
  * The strip's layout for a strip row `h` px tall (0 = not measured yet: everything). One list in
  * the order a mix needs it: the fader always; then, each only while the fader keeps a good
@@ -768,7 +774,8 @@ export function stripLayout(size: MixStrip, h: number, full = false, show: Strip
   const mini = take(L.mini + L.gap, 96);
   const foot = show.foot && mini && take(L.foot + L.gap, 88);
   // full knobs replace the small row; a wide strip keeps the light beside them, the others give it a row of its own
-  const kh = show.vals ? L.knobs : L.knobsBare;
+  // pan and width stacked: two knobs and the room between them
+  const kh = 2 * (show.vals ? L.knobs : L.knobsBare) + L.kgap;
   const knobs = mini && (foot || !show.foot) && take(size === 'wide' ? kh - L.mini : kh + L.gap + L.led - L.mini, 104);
   const line = want !== 'none' && knobs && take(L.eqLine + L.gap, 96);
   const fx = show.fx && knobs && (full ? take((FX_ROWS_FULL + 1) * FX_ROW + L.gap, 120) : take(3 * FX_ROW + L.gap, FADER_H));
@@ -1179,15 +1186,15 @@ function FxChain() {
           <Show when={ins().id !== 0}><InputRow m={ins()} /></Show>
           <div style={{ flex: 1, 'min-height': 0, overflow: 'auto' }}>
             <For each={ins().fx}>{(f, i) => <FxSlot f={f} n={i() + 1} insId={ins().id} />}</For>
-            <div class="slot addslot" title={tr('c.mix.addFxTip')} onPointerDown={e => { if (e.button === 0) openFxMenu(e.clientX, e.clientY, ins().id); }}>
+            <div class="slot addslot" title={tr('c.mix.addFxTip')} aria-label={tr('c.mix.addFxLabel')} role="button" onPointerDown={e => { if (e.button === 0) openFxMenu(e.clientX, e.clientY, ins().id); }}>
               <span class="n">{ins().fx.length + 1}</span>
-              <span class="tile addtile"><Icon d={ICONS.plus} /></span>
-              <span style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg2)' }}>{tr('c.mix.addFxLabel')}</span>
+              {/* MSK: just the plus, no "Add effect" text (its name is in the tooltip and for screen readers) */}
+              <span class="addplus">+</span>
             </div>
             {/* FL's ten numbered slots: the free ones wait as "<empty>" (a click adds an effect there, at the end of the chain) */}
             <For each={Array.from({ length: Math.max(0, 10 - ins().fx.length - 1) }, (_, i) => ins().fx.length + 2 + i)}>{n => (
               <div class="slot emptyslot" title={tr('c.mix.addFxTip')} onPointerDown={e => { if (e.button === 0) openFxMenu(e.clientX, e.clientY, ins().id); }}>
-                <span class="en">{n}</span><span class="et">{'<empty>'}</span>
+                <span class="en">{n}</span><span class="et">+</span>
               </div>
             )}</For>
           </div>

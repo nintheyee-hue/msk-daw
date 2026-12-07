@@ -310,6 +310,9 @@ PIZZ = [
 T = {"tune": True}
 SOFT = {"soft": True}
 UNLISTED = {"unlisted": True}
+# MSK: whole groups and single sounds left out of the browser (still embedded for saved projects)
+MSK_HIDDEN_GROUPS = {"Percussion", "Cymbals", "Orchestra", "FX", "Perc Loops"}
+MSK_HIDDEN_FILES = {"bass-808-oak.flac", "bass-808-clip.flac", "bass-808-pierre.flac", "bass-808-roar.flac", "bass-808-ctm.flac", "bass-808-cuff.flac", "bass-808-plugg.flac", "bass-808-tube.flac"}
 SG = "stargate:stargate-sample-pack/fugue-state-audio/drums/"
 TR8 = "mck:TR8/"
 
@@ -1063,8 +1066,8 @@ def main():
             f.write(f'    FactoryFile {{ file: "{out}", name: "{name}", group: "{group}", root: {root}, pitched: {pitched}, dur: {dur:.4f}, ch: {ch}, bytes: include_bytes!("../library/{out}") }},\n')
         f.write("];\n")
         f.write("\npub(super) const UNLISTED: &[&str] = &[\n")
-        for out, _, _, _, _, _, *rest in PICKS:
-            if rest and rest[0].get("unlisted"):
+        for out, _, group, _, _, _, *rest in PICKS:
+            if (rest and rest[0].get("unlisted")) or group in MSK_HIDDEN_GROUPS or out in MSK_HIDDEN_FILES:
                 f.write(f'    "{out}",\n')
         f.write("];\n")
     print(f"{len(rows)} files ({kept} unchanged), {total / 1e6:.2f} MB")

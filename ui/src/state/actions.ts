@@ -979,7 +979,8 @@ export function openEditor(id: Id) {
 }
 export function openSampleEditor(target: SampleTarget, position?: { x: number; y: number }) {
   if (U.previewing) void be().previewStop();
-  const w = Math.min(U.editor?.w ?? 620, window.innerWidth - 20);
+  // a sampler channel opens wider: FL's two columns of boxes (MSK)
+  const w = Math.min(U.editor?.w ?? (target.kind === 'channel' ? 720 : 620), window.innerWidth - 20);
   const x = U.editor?.x ?? position?.x ?? (window.innerWidth - w) / 2;
   const y = U.editor?.y ?? position?.y ?? 64;
   const z = U.zTop + 1;

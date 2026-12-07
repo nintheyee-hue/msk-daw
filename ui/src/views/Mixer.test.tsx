@@ -104,13 +104,13 @@ describe('a strip shows less in a shorter mixer', () => {
     expect(stripLayout('normal', 172)).toMatchObject({ knobs: 'mini', foot: false });
     // then the dB readout, full knobs, the EQ line, the effect rows
     expect(stripLayout('normal', 192)).toMatchObject({ knobs: 'mini', foot: true, eq: 'none', fx: false });
-    expect(stripLayout('normal', 252)).toMatchObject({ knobs: 'full', foot: true, eq: 'none', fx: false });
-    expect(stripLayout('normal', 272)).toMatchObject({ knobs: 'full', eq: 'line', fx: false });
-    expect(stripLayout('normal', 432)).toMatchObject({ knobs: 'full', eq: 'line', fx: true });
+    expect(stripLayout('normal', 304)).toMatchObject({ knobs: 'full', foot: true, eq: 'none', fx: false });
+    expect(stripLayout('normal', 324)).toMatchObject({ knobs: 'full', eq: 'line', fx: false });
+    expect(stripLayout('normal', 484)).toMatchObject({ knobs: 'full', eq: 'line', fx: true });
     // a wide strip has its light beside the knobs, so both come sooner; its EQ knobs come last
-    expect(stripLayout('wide', 228)).toMatchObject({ knobs: 'full', eq: 'none' });
-    expect(stripLayout('wide', 272)).toMatchObject({ knobs: 'full', eq: 'line', fx: false });
-    expect(stripLayout('wide', 432)).toMatchObject({ eq: 'knobs', fx: true });
+    expect(stripLayout('wide', 280)).toMatchObject({ knobs: 'full', eq: 'none' });
+    expect(stripLayout('wide', 324)).toMatchObject({ knobs: 'full', eq: 'line', fx: false });
+    expect(stripLayout('wide', 484)).toMatchObject({ eq: 'knobs', fx: true });
     expect(stripLayout('compact', 900)).toMatchObject({ knobs: 'full', eq: 'none', fx: true });
     const rank = (l: ReturnType<typeof stripLayout>) => +l.foot + ['none', 'mini', 'full'].indexOf(l.knobs) + +l.scale + +l.fx + ['none', 'line', 'knobs'].indexOf(l.eq);
     for (const size of ['compact', 'normal', 'wide'] as const) for (const full of [false, true]) {
@@ -126,14 +126,14 @@ describe('a strip shows less in a shorter mixer', () => {
     expect(stripLayout('normal', 900, false, { ...all, fx: false })).toMatchObject({ knobs: 'full', eq: 'line', fx: false });
     // the EQ off the strips: none on any width, and the effect rows come sooner
     expect(stripLayout('wide', 900, false, { ...all, eq: false })).toMatchObject({ eq: 'none', fx: true });
-    expect(stripLayout('normal', 370, false, all).fx).toBe(false);
-    expect(stripLayout('normal', 370, false, { ...all, eq: false }).fx).toBe(true);
+    expect(stripLayout('normal', 420, false, all).fx).toBe(false);
+    expect(stripLayout('normal', 420, false, { ...all, eq: false }).fx).toBe(true);
     // no dB readout: the full knobs do not wait for it, and come 20 px sooner
-    expect(stripLayout('normal', 236, false, all)).toMatchObject({ knobs: 'mini', foot: true });
-    expect(stripLayout('normal', 236, false, { ...all, foot: false })).toMatchObject({ knobs: 'full', foot: false });
-    // knobs without their values are 12 px lower
-    expect(stripLayout('normal', 240, false, all).knobs).toBe('mini');
-    expect(stripLayout('normal', 240, false, { ...all, vals: false }).knobs).toBe('full');
+    expect(stripLayout('normal', 285, false, all)).toMatchObject({ knobs: 'mini', foot: true });
+    expect(stripLayout('normal', 285, false, { ...all, foot: false })).toMatchObject({ knobs: 'full', foot: false });
+    // knobs without their values are 12 px lower each (pan and width are stacked)
+    expect(stripLayout('normal', 280, false, all).knobs).toBe('mini');
+    expect(stripLayout('normal', 280, false, { ...all, vals: false }).knobs).toBe('full');
     // the maximized mixer always keeps its send dots: the docked cables switch does not free that row
     expect(stripLayout('normal', 450, true, all).fx).toBe(false);
     expect(stripLayout('normal', 450, true, { ...all, routing: false }).fx).toBe(false);

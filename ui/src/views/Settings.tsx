@@ -1,3 +1,7 @@
+// Settings, MSK "Command Center": search first, an icon rail of tabs, one-line rows. Every row
+// carries its explanation (the full text shows in the panel at the bottom for the row under the
+// pointer or the focus), an amber dot when it differs from the default and ↺ to put it back.
+// Typing in the search box looks through every tab at once (Plugins has its own search).
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
@@ -11,19 +15,19 @@ import { DEFAULT_FIXED_VELOCITY, keyName, midiClockPorts, midiFlash, midiFollow,
 import { S } from '../state/store';
 import { say, setU, U } from '../state/ui';
 import './Settings.css';
-import { SettingsHeading } from './SettingsHeading';
-import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
+import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { setTheme, THEMES, themeMode, themeName, type ThemeDef } from '../ui/theme';
-import { mix } from '../lib/color';
+import { setTheme, THEMES, themeMode, themeName } from '../ui/theme';
 import { t } from '../lib/i18n';
-import { UpdatesSettings } from './Updates';
+import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
 import { PluginSettings } from './PluginSettings';
 import { VelocityCurveRows } from './VelocityCurveEditor';
 import type { TranslationKey } from '../lib/i18n';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
+import { aura, setAura } from '../state/aura';
+import { Icon } from '../ui/icons';
 
 const RATES = [44100, 48000, 88200, 96000];
 const BUFFERS = [32, 64, 128, 256, 512, 1024, 2048];
@@ -32,253 +36,177 @@ export function Settings() {
   return <Show when={U.settings}><DialogBoundary name={t('d.set.title')} close={() => setU('settings', false)}><SettingsDialog /></DialogBoundary></Show>;
 }
 
+type Tab = 'general' | 'workflow' | 'look' | 'audio' | 'record' | 'midi' | 'plugins' | 'updates';
+interface TabDef { id: Tab; label: TranslationKey; desc: TranslationKey; icon: string }
+const TABS: TabDef[] = [
+  { id: 'general', label: 'd.set.tab.general', desc: 'd.set.tab.general.desc', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
+  { id: 'workflow', label: 'd.set.tab.workflow', desc: 'd.set.tab.workflow.desc', icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z M13.5 7l3.5 3.5' },
+  { id: 'look', label: 'd.set.tab.look', desc: 'd.set.tab.look.desc', icon: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01' },
+  { id: 'audio', label: 'd.set.tab.audio', desc: 'd.set.tab.audio.desc', icon: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19.5 5.5a9 9 0 0 1 0 13' },
+  { id: 'record', label: 'd.set.tab.record', desc: 'd.set.tab.record.desc', icon: 'M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+  { id: 'midi', label: 'd.set.tab.midi', desc: 'd.set.tab.midi.desc', icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M3 13h18' },
+  { id: 'plugins', label: 'd.ps.tab', desc: 'd.ps.desc', icon: 'M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4' },
+  { id: 'updates', label: 'd.upd.sec', desc: 'd.set.tab.updates.desc', icon: 'M20 12a8 8 0 1 1-2.35-5.65 M20 4v5h-5 M12 8v4l2.5 2.5' },
+];
+/** The tabs a search looks through (Plugins has a search of its own). */
+const SEARCHED: Tab[] = ['general', 'workflow', 'look', 'audio', 'record', 'midi', 'updates'];
+let lastTab: Tab = 'general';
+
+// what the search box and the "changed" filter show, and the row the explanation panel is about
+const [query, setQuery] = createSignal('');
+const [onlyChanged, setOnlyChanged] = createSignal(false);
+const [info, setInfo] = createSignal<{ label: string; desc: string } | null>(null);
+const searching = () => !!query().trim() || onlyChanged();
+/** Every word of the search in `text` (case ignored). */
+const hit = (text: string) => { const q = query().trim().toLowerCase(); if (!q) return true; const s = text.toLowerCase(); return q.split(/\s+/).every(w => s.includes(w)); };
+
+/** The preferences a row here can change (the amber "changed" count). */
+const COUNTED: (keyof Prefs)[] = ['autosaveMin', 'clockTime', 'hints', 'noteAudition', 'dblPatternRoll', 'routeFreeInsert', 'mixRouting', 'mixAssistant', 'uiScale', 'startFullscreen', 'rackSpacing', 'clipIcons', 'tempoLane', 'rollKeyHl', 'cpuMeter'];
+const changedCount = () => COUNTED.filter(k => prefs()[k] !== PREF_DEFAULTS[k]).length + (aura() ? 0 : 1) + (themeMode() === 'nebula' ? 0 : 1);
+
 function SettingsDialog() {
-  const [hosts, setHosts] = createSignal<AudioHost[]>([]);
-  const [devs, setDevs] = createSignal<AudioDevices>({ outputs: [], inputs: [] });
-  const [err, setErr] = createSignal<string | null>(null);
   // the request itself is taken by the effect below (no write while rendering)
   if (audioTabRequested()) lastTab = 'audio';
   const [tab, setTab] = createSignal<Tab>(lastTab);
-  const pickTab = (next: Tab) => { lastTab = next; setTab(next); };
+  const pickTab = (next: Tab) => { lastTab = next; setTab(next); setInfo(null); };
   // "Audio settings" on a notice while Settings is already open switches it to the Audio tab
-  effect(() => { if (audioTabRequested() && takeAudioTabRequest()) pickTab('audio'); });
+  effect(() => { if (audioTabRequested() && takeAudioTabRequest()) { setQuery(''); setOnlyChanged(false); pickTab('audio'); } });
+  onCleanup(() => { setQuery(''); setOnlyChanged(false); setInfo(null); });
   const cur = () => TABS.find(x => x.id === tab()) ?? TABS[0];
-  const st = audioStatus;
-  const busy = audioBusy;
-  onMount(() => {
-    void refreshAudioStatus();
-    be().audioHosts().then(setHosts).catch(e => setErr(String(e)));
-  });
-  const settingsHost = createMemo(() => tab() === 'audio' ? st()?.host : undefined);
-  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
-  /** Reads the device list; an unchanged list leaves the open dropdowns alone. `quiet`: a failed refresh says nothing. */
-  const loadDevs = (host: string, alive: () => boolean, quiet: boolean) => {
-    be().audioDevices(host).then(devices => {
-      if (!alive()) return;
-      const now = devs();
-      if (!sameList(now.outputs, devices.outputs) || !sameList(now.inputs, devices.inputs)) setDevs(devices);
-    }).catch(e => { if (alive() && !quiet) setErr(String(e)); });
-  };
-  effect(() => {
-    const host = settingsHost();
-    if (host === undefined) return;
-    let current = true;
-    // an interface plugged in (or pulled out) while this tab is open shows up on its own: the list
-    // is read again every couple of seconds (listing ASIO drivers only reads the registry)
-    const timer = setInterval(() => { if (!document.hidden) loadDevs(host, () => current, true); }, 2500);
-    onCleanup(() => { current = false; clearInterval(timer); });
-    setDevs({ outputs: [], inputs: [] });
-    setErr(null);
-    loadDevs(host, () => current, false);
-  });
-  // the Windows outputs Send to Windows audio can use (read when the list opens, and once now)
-  const [mirrorOuts, setMirrorOuts] = createSignal<string[]>([]);
-  const loadMirrorOuts = () => { be().audioDevices('wasapi').then(d => setMirrorOuts(d.outputs)).catch(() => {}); };
-  loadMirrorOuts();
-  /** FL's "Refresh device list". */
-  const refreshDevs = () => { const host = st()?.host; if (host) loadDevs(host, () => true, false); };
-  const apply = async (patch: Partial<AudioConfig>) => {
-    const s = st(); if (!s) return;
-    if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
-    const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, ...patch };
-    if (cfg.host !== s.host) { cfg.output = null; cfg.input = null; }
-    return applyAudioConfig(cfg);
-  };
-  const opt = (v: string | number | null) => v == null ? '' : String(v);
-  let hostSel!: HTMLSelectElement, outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement, bufSel!: HTMLSelectElement;
+  onMount(() => { void refreshAudioStatus(); });
+  const close = () => setU('settings', false);
+  const title = () => onlyChanged() ? t('d.set.r.changedTitle') : query().trim() ? t('d.set.r.results', { q: query().trim() }) : t(cur().label);
   return (
-    <div class="overlay" onPointerDown={() => setU('settings', false)}>
-      <div class="dialog setdlg" aria-label={t('d.set.title')} ref={el => modal(el, { close: () => setU('settings', false) })} onPointerDown={e => e.stopPropagation()}>
-        <nav class="settabs" role="tablist" aria-orientation="vertical" onKeyDown={e => {
-          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-          e.preventDefault();
-          const i = TABS.findIndex(x => x.id === tab()), next = TABS[(i + (e.key === 'ArrowDown' ? 1 : TABS.length - 1)) % TABS.length];
-          pickTab(next.id);
-          (e.currentTarget.querySelector(`[data-tab="${next.id}"]`) as HTMLElement | null)?.focus();
-        }}>
-          <div class="settitle">{t('d.set.title')}</div>
-          <For each={TABS}>{x => (
-            <button role="tab" data-tab={x.id} aria-label={t(x.label)} aria-selected={tab() === x.id ? 'true' : 'false'} tabindex={tab() === x.id ? 0 : -1} data-autofocus={tab() === x.id || undefined} class={{ on: tab() === x.id }} onClick={() => pickTab(x.id)}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg>
-              <span>{t(x.label)}</span>
-            </button>
-          )}</For>
-        </nav>
-        <div class="setmain">
-          <header class="setph">
-            <div class="setphtx"><h2>{t(cur().label)}</h2><p>{t(cur().desc)}</p></div>
-            <button class="setx" aria-label={t('d.upd.btn.close')} title={t('d.upd.btn.close')} onClick={() => setU('settings', false)}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-          </header>
-          {/* keyed: each tab gets its own scroll box, so it starts at the top even while the old one
-              is still finishing a smooth End / Page Down scroll (resetting scrollTop does not stop that) */}
-          <Show when={tab()} keyed>{_tab => <div class="setpane" role="tabpanel" aria-label={t(cur().label)} tabindex="0">
-            <Show when={tab() === 'general'}><GeneralSection /></Show>
-            <Show when={tab() === 'look'}><LookSection /></Show>
-            <Show when={tab() === 'updates'}><UpdatesSettings OnOff={OnOff} /></Show>
-            <Show when={tab() === 'audio'}>
-        <Show when={st()} fallback={<span class="note">{err() ?? t('d.set.loading')}</span>}>
-          {s => (
-            <>
-            <SettingsHeading icon="device" label={t('d.set.sec.device')} />
-            <div class="form">
-              <label>{t('d.set.driver')}</label>
-              <div class="row" style={{ gap: '8px' }}>
-                <select aria-label={t('d.set.driver')} ref={hostSel} class="sel" value={kept(hostSel, s().host)} disabled={busy()} onChange={e => apply({ host: e.currentTarget.value })}>
-                  <Show when={!hosts().some(h => h.id === s().host)}><option value={s().host}>{s().host || t('d.set.default')}</option></Show>
-                  <For each={hosts()}>{h => <option value={h.id}>{h.name}</option>}</For>
-                </select>
-                <button class="smallbtn" style={{ height: '28px' }} disabled={busy()} onClick={refreshDevs} title={t('d.set.devrefresh.tip')}>{t('d.set.devrefresh')}</button>
-              </div>
-              <Show when={!s().asioCompiled}><span /><span class="note warn">{t('d.set.noasio')}</span></Show>
-              <label>{t('d.set.output')}</label>
-              <div class="ctl"><select aria-label={t('d.set.output')} ref={outSel} class="sel" value={kept(outSel, opt(s().output))} disabled={busy()} onChange={e => apply({ output: e.currentTarget.value || null })}>
-                <option value="">{t('d.set.default')}</option>
-                <Show when={s().output}>{output => <Show when={!devs().outputs.includes(output())}>
-                  <option value={output()}>{output()}</option>
-                </Show>}</Show>
-                <For each={devs().outputs}>{d => <option value={d}>{d}</option>}</For>
-              </select></div>
-              <label>{t('d.set.input')}</label>
-              <Show when={s().host !== 'asio'} fallback={<span class="note">{t('d.set.asio.sharedinput')}</span>}>
-                <div class="ctl"><select aria-label={t('d.set.input')} ref={inSel} class="sel" value={kept(inSel, opt(s().input))} disabled={busy()} onChange={e => apply({ input: e.currentTarget.value || null })}>
-                  <option value="">{t('d.set.defaultnone')}</option>
-                  <For each={devs().inputs}>{d => <option value={d}>{d}</option>}</For>
-                </select></div>
-              </Show>
-              <label>{t('d.set.inchan')}</label>
-              <div class="ctl"><select aria-label={t('d.set.inchan')} ref={chanSel} class="sel" value={kept(chanSel, String(s().inputChannel ?? 0))} disabled={busy() || s().inputChannels < 2}
-                title={s().inputChannels ? t('d.set.inchan.tip') : t('d.set.inchan.tip0')}
-                onChange={e => apply({ inputChannel: +e.currentTarget.value })}>
-                <For each={Array.from({ length: Math.max(s().inputChannels, (s().inputChannel ?? 0) + 1) }, (_, i) => i)}>{i => <option value={String(i)}>{t('d.set.inmono', { n: i + 1 })}</option>}</For>
-              </select></div>
-            </div>
-            {/* MSK: Vox (Larp), the copy to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
-            <Show when={s().host === 'asio'}>
-              <SettingsHeading icon="device" label={t('d.set.sec.mirror')} />
-              <div class="form">
-                <label title={t('d.set.mirror.tip')}>{t('d.set.mirror')}</label>
-                <span class="ctl" title={t('d.set.mirror.tip')}><OnOff label={t('d.set.mirror')} on={() => !!s().mirror} set={v => void apply({ mirror: v })} /></span>
-                <label>{t('d.set.mirrorOut')}</label>
-                <div class="ctl"><select aria-label={t('d.set.mirrorOut')} class="sel" value={opt(s().mirrorOutput ?? null)} disabled={busy() || !s().mirror}
-                  onPointerDown={loadMirrorOuts} onChange={e => apply({ mirrorOutput: e.currentTarget.value || null })}>
-                  <option value="">{t('d.set.mirrorDefault')}</option>
-                  <Show when={s().mirrorOutput}>{o => <Show when={!mirrorOuts().includes(o())}><option value={o()}>{o()}</option></Show>}</Show>
-                  <For each={mirrorOuts()}>{d => <option value={d}>{d}</option>}</For>
-                </select></div>
-                <span />
-                <span class={['note', { warn: !!s().mirror && !s().mirrorActive }]}>
-                  {s().mirror ? (s().mirrorActive ? t('d.set.mirror.on', { dev: s().mirrorActive! }) : t('d.set.mirror.off')) : t('d.set.mirror.hint')}
-                </span>
+    <div class="overlay" onPointerDown={close}>
+      <div class={['dialog setdlg cmd', { searching: searching() }]} aria-label={t('d.set.title')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
+        <header class="cmdhd">
+          <span class="cmdtitle">{t('d.set.title')}</span>
+          <label class="cmdsearch">
+            <Icon d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" size={14} />
+            <input type="search" aria-label={t('d.set.search')} placeholder={t('d.set.r.search')} value={query()}
+              onInput={e => { setQuery(e.currentTarget.value); setOnlyChanged(false); }}
+              onKeyDown={e => { if (e.key === 'Escape' && query()) { e.preventDefault(); e.stopPropagation(); setQuery(''); } }} />
+          </label>
+          <Show when={changedCount()}>
+            <button class={['cmdchg', { on: onlyChanged() }]} aria-pressed={onlyChanged() ? 'true' : 'false'} title={t('d.set.r.changedTip')}
+              onClick={() => { setQuery(''); setOnlyChanged(!onlyChanged()); }}><span class="dot" />{t('d.set.r.changed', { n: changedCount() })}</button>
+          </Show>
+          <button class="setx" aria-label={t('d.upd.btn.close')} title={t('d.upd.btn.close')} onClick={close}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+        <div class="cmdbody">
+          <nav class="settabs" role="tablist" aria-orientation="vertical" onKeyDown={e => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            const i = TABS.findIndex(x => x.id === tab()), next = TABS[(i + (e.key === 'ArrowDown' ? 1 : TABS.length - 1)) % TABS.length];
+            setQuery(''); setOnlyChanged(false); pickTab(next.id);
+            (e.currentTarget.querySelector(`[data-tab="${next.id}"]`) as HTMLElement | null)?.focus();
+          }}>
+            <For each={TABS}>{x => (
+              <button role="tab" data-tab={x.id} aria-label={t(x.label)} aria-selected={tab() === x.id ? 'true' : 'false'} tabindex={tab() === x.id ? 0 : -1}
+                data-autofocus={tab() === x.id || undefined} class={{ on: tab() === x.id && !searching() }}
+                onClick={() => { setQuery(''); setOnlyChanged(false); pickTab(x.id); }}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg>
+                <span>{t(x.label)}</span>
+              </button>
+            )}</For>
+          </nav>
+          <div class="setmain">
+            <div class="setph"><h2>{title()}</h2><Show when={!searching()}><p>{t(cur().desc)}</p></Show></div>
+            {/* keyed: each tab gets its own scroll box, so it starts at the top even while the old one
+                is still finishing a smooth End / Page Down scroll (resetting scrollTop does not stop that) */}
+            <Show when={searching()} fallback={
+              <Show when={tab()} keyed>{id => <div class="setpane" role="tabpanel" aria-label={t(cur().label)} tabindex="0"><TabBody tab={id} /></div>}</Show>
+            }>
+              <div class="setpane" role="tabpanel" aria-label={title()} tabindex="0">
+                <For each={SEARCHED}>{id => <TabBody tab={id} />}</For>
+                <p class="snone">{t('d.set.r.none')}</p>
               </div>
             </Show>
-            <SettingsHeading icon="perf" label={t('d.set.sec.perf')} />
-            <div class="form">
-              <label>{t('d.set.rate')}</label>
-              <div class="ctl"><select aria-label={t('d.set.rate')} ref={rateSel} class="sel" value={kept(rateSel, opt(s().sampleRate))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => apply({ sampleRate: e.currentTarget.value ? +e.currentTarget.value : null })}>
-                <option value="">{t('d.set.auto')}</option>
-                <For each={RATES}>{r => <option value={String(r)}>{r} Hz</option>}</For>
-              </select></div>
-              <label>{t('d.set.buffer')}</label>
-              <div class="ctl"><select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => apply({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
-                <option value="">{t('d.set.auto')}</option>
-                <For each={BUFFERS}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
-              </select></div>
-              {/* FL's "Underruns" sits by the buffer length: a larger buffer is the cure */}
-              <label title={t('d.set.underruns.tip')}>{t('d.set.underruns')}</label>
-              <span class="note underruns" title={t('d.set.underruns.tip')}>
-                <span class={{ warn: underruns() > 0 }}>{underruns() ? t('d.set.underruns.note', { n: underruns() }) : t('d.set.underruns.none')}</span>
-                <Show when={underruns() > 0}>
-                  <button class="smallbtn" onClick={resetUnderruns}>{t('d.set.underruns.reset')}</button>
-                </Show>
-              </span>
-              <label title={t('d.set.cpumeter.tip')}>{t('d.set.cpumeter')}</label>
-              <span class="ctl" title={t('d.set.cpumeter.tip')}><OnOff label={t('d.set.cpumeter')} on={() => prefs().cpuMeter} set={v => setPref('cpuMeter', v)} /></span>
-              <label>{t('d.set.state')}</label>
-              <span class="note mono" style={{ color: s().running ? 'var(--green)' : 'var(--danger)' }}>
-                {t('d.set.statline', { state: s().running ? t('d.set.running') : t('d.set.stopped'), rate: s().actualRate, buf: s().actualBuffer, ms: s().latencyMs.toFixed(1), ch: s().inputChannels })}
-              </span>
-              <Show when={s().unavailableOutput}>{device => <><span /><div class="audio-warning" role="status">
-                <span>{t('d.audio.unavailable', { device: device() })}</span>
-                <Show when={s().host === 'asio'}>
-                  <button class="smallbtn primary" disabled={busy()} onClick={() => apply({ host: 'wasapi' })}>{t('d.audio.wasapi')}</button>
-                  <button class="smallbtn" disabled={busy()} onClick={() => apply({})}>{t('d.audio.retry')}</button>
-                </Show>
-              </div></>}</Show>
-              <Show when={s().error}><span /><span class="note err">{s().host === 'wasapi' && s().error === 'no output device'
-                ? t('d.audio.wasapi.nooutput') : s().error}</span></Show>
-              <Show when={s().inputError}>{e => <><span /><span class="note warn">{t('d.audio.inputLost', { err: e() })}</span></>}</Show>
-              <Show when={s().note}><span /><span class="note">{s().note}</span></Show>
-              <Show when={audioApplyError() ?? err()}>{error => <><span /><span class="note err">{error()}</span></>}</Show>
-            </div>
-            <SettingsHeading icon="rec" label={t('d.set.sec.rec')} />
-            <div class="form">
-              <label>{t('d.set.recoffset')}</label>
-              <RecCalib st={s()} apply={apply} busy={busy()} />
-              <Show when={s().inputUnderruns || s().inputOverruns}>
-                <label>{t('d.set.dropouts')}</label>
-                <span class="note warn">{t('d.set.dropouts.note', { n: (s().inputUnderruns ?? 0) + (s().inputOverruns ?? 0) })}</span>
+            <div class="sinfo" aria-live="polite">
+              <Show when={info()} fallback={<span>{searching() ? t('d.set.r.searchHint') : t(cur().desc)}</span>}>
+                {i => <span><b>{i().label}</b>{i().desc ? ' — ' + i().desc : ''}</span>}
               </Show>
             </div>
-            </>
-          )}
-        </Show>
-            </Show>
-            <Show when={tab() === 'plugins'}><PluginSettings /></Show>
-            <Show when={tab() === 'midi'}><MidiSection /></Show>
-          </div>}</Show>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-type Tab = 'general' | 'look' | 'audio' | 'midi' | 'updates' | 'plugins';
-interface TabDef { id: Tab; label: TranslationKey; desc: TranslationKey; icon: string }
-const TABS: TabDef[] = [
-  { id: 'general', label: 'd.set.tab.general', desc: 'd.set.tab.general.desc', icon: 'M4 6h9 M17 6h3 M4 12h3 M11 12h9 M4 18h11 M19 18h1 M15 4v4 M9 10v4 M17 16v4' },
-  { id: 'look', label: 'd.set.tab.look', desc: 'd.set.tab.look.desc', icon: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01' },
-  { id: 'audio', label: 'd.set.tab.audio', desc: 'd.set.tab.audio.desc', icon: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19.5 5.5a9 9 0 0 1 0 13' },
-  { id: 'midi', label: 'd.set.tab.midi', desc: 'd.set.tab.midi.desc', icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M3 13h18' },
-  { id: 'plugins', label: 'd.ps.tab', desc: 'd.ps.desc', icon: 'M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4' },
-  { id: 'updates', label: 'd.upd.sec', desc: 'd.set.tab.updates.desc', icon: 'M20 12a8 8 0 1 1-2.35-5.65 M20 4v5h-5 M12 8v4l2.5 2.5' },
-];
-let lastTab: Tab = 'general';
-
-/** One settings row: the label with an always-visible explanation, and its control. */
-function Row(p: { label: string; desc?: string; children: JSX.Element }) {
+function TabBody(p: { tab: Tab }) {
   return (
     <>
-      <div class="lab"><span>{p.label}</span><Show when={p.desc}><small>{p.desc}</small></Show></div>
-      <div class="ctl">{p.children}</div>
+      <Show when={p.tab === 'general'}><StudioTab /></Show>
+      <Show when={p.tab === 'workflow'}><WorkflowTab /></Show>
+      <Show when={p.tab === 'look'}><LookTab /></Show>
+      <Show when={p.tab === 'audio'}><AudioTab /></Show>
+      <Show when={p.tab === 'record'}><RecordTab /></Show>
+      <Show when={p.tab === 'midi'}><MidiTab /></Show>
+      <Show when={p.tab === 'plugins'}><PluginSettings /></Show>
+      <Show when={p.tab === 'updates'}><UpdatesTab /></Show>
     </>
   );
 }
 
-const OnOff = (p: { label: string; on: () => boolean; set: (v: boolean) => void; title?: string }) =>
-  <button type="button" class="setswitch" role="switch" aria-label={p.label} aria-checked={p.on() ? 'true' : 'false'}
-    title={p.title} onClick={() => p.set(!p.on())} />;
+/** A group of rows under a quiet heading; while searching, the heading names the tab too, and a
+ *  group whose tab or heading matches shows all its rows. */
+function Group(p: { tab: Tab; title?: string; children: JSX.Element }) {
+  const tabName = () => t(TABS.find(x => x.id === p.tab)!.label);
+  const groupHit = () => !!query().trim() && !onlyChanged() && hit(tabName() + ' ' + (p.title ?? ''));
+  return (
+    <section class={['sgrp', { hit: groupHit() }]}>
+      <Show when={p.title || searching()}><div class="sghd">{searching() ? tabName() + (p.title ? ' · ' + p.title : '') : p.title}</div></Show>
+      {p.children}
+    </section>
+  );
+}
+
+/** One setting on one line: the amber dot (changed), its name, its explanation, the control, ↺. */
+function Row(p: { label: string; desc?: string; changed?: boolean; reset?: () => void; wide?: boolean; children: JSX.Element }) {
+  const hidden = () => (onlyChanged() && !p.changed) || !hit(p.label + ' ' + (p.desc ?? ''));
+  const show = () => setInfo({ label: p.label, desc: p.desc ?? '' });
+  return (
+    <div class={['srow', { chg: !!p.changed, wide: !!p.wide }]} data-hidden={hidden() ? '' : undefined} onPointerEnter={show} ref={el => el.addEventListener('focusin', show)}>
+      <span class="sdot" aria-hidden="true" />
+      <span class="sname">{p.label}</span>
+      <span class="sdesc">{p.desc}</span>
+      <div class="sctl">{p.children}</div>
+      <Show when={p.changed && p.reset} fallback={<span class="sreset" aria-hidden="true" />}>
+        <button class="sreset" title={t('d.set.r.reset')} aria-label={t('d.set.r.reset') + ': ' + p.label} onClick={() => p.reset!()}>↺</button>
+      </Show>
+    </div>
+  );
+}
+
+const OnOff = (p: { label: string; on: () => boolean; set: (v: boolean) => void; title?: string; disabled?: boolean }) =>
+  <button type="button" class="setswitch" role="switch" aria-label={p.label} aria-checked={p.on() ? 'true' : 'false'} disabled={p.disabled}
+    title={p.title} onClick={() => p.set(!p.on())}>{p.on() ? t('d.set.r.on') : t('d.set.r.off')}</button>;
+
+type BoolPref = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs];
+/** A row with an on / off preference: marked when it differs from the default, ↺ puts it back. */
+function PrefSwitch(p: { k: BoolPref; label: TranslationKey; desc?: TranslationKey }) {
+  return (
+    <Row label={t(p.label)} desc={p.desc ? t(p.desc) : undefined} changed={prefs()[p.k] !== PREF_DEFAULTS[p.k]} reset={() => setPref(p.k, PREF_DEFAULTS[p.k])}>
+      <OnOff label={t(p.label)} on={() => prefs()[p.k]} set={v => setPref(p.k, v)} />
+    </Row>
+  );
+}
 
 /** JACK (and PipeWire's JACK) runs every client at the server's rate and period. */
 const serverFixed = (host: string) => host === 'jack';
 const AUTOSAVE = [0, 1, 2, 5, 10];
 const RACK_SPACING_KEYS = Object.keys(RACK_SPACINGS) as RackSpacing[];
 
-function GeneralSection() {
+function StudioTab() {
   let language: HTMLSelectElement | undefined;
   let autosave: HTMLSelectElement | undefined;
   let clock: HTMLSelectElement | undefined;
-  // off until the saved choice arrives; a failed save puts the switch back
-  const [noCert, setNoCert] = createSignal(false);
-  onMount(() => { be().netIgnoreCertErrors().then(setNoCert).catch(() => {}); });
-  const pickNoCert = (on: boolean) => {
-    const was = noCert(); setNoCert(on);
-    be().netSetIgnoreCertErrors(on).catch(e => { setNoCert(was); say(String(e)); });
-  };
   return (
     <>
-      <div class="form">
+      <Group tab="general">
         <Row label={t('settings.language')}>
           <div class="language-field" data-flag={prefs().lang}><select class="sel setchoice setlanguage" aria-label={t('settings.language')} ref={language}
             value={kept(language, prefs().lang)} onChange={e => setPref('lang', e.currentTarget.value === 'pl' ? 'pl' : 'en')}>
@@ -286,127 +214,276 @@ function GeneralSection() {
             <option value="pl">{t('settings.polish')}</option>
           </select></div>
         </Row>
-      </div>
-      <SettingsHeading icon="project" label={t('d.set.sec.project')} />
-      <div class="form">
-        <Row label={t('d.set.autosave')} desc={t('d.set.autosave.tip')}>
+      </Group>
+      <Group tab="general" title={t('d.set.sec.saving')}>
+        <Row label={t('d.set.autosave')} desc={t('d.set.autosave.tip')} changed={prefs().autosaveMin !== PREF_DEFAULTS.autosaveMin} reset={() => setPref('autosaveMin', PREF_DEFAULTS.autosaveMin)}>
           <select class="sel setchoice" aria-label={t('d.set.autosave')} ref={autosave}
             value={kept(autosave, String(prefs().autosaveMin))} onChange={e => setPref('autosaveMin', Number(e.currentTarget.value))}>
             <For each={AUTOSAVE}>{m => <option value={String(m)}>{m ? t('d.set.min', { n: m }) : t('d.set.off')}</option>}</For>
           </select>
         </Row>
-        <Row label={t('d.set.clockFormat')}>
+        <Row label={t('d.set.clockFormat')} desc={t('d.set.r.clock.tip')} changed={prefs().clockTime !== PREF_DEFAULTS.clockTime} reset={() => setPref('clockTime', PREF_DEFAULTS.clockTime)}>
           <select class="sel setchoice" aria-label={t('d.set.clockFormat')} ref={clock}
             value={kept(clock, prefs().clockTime ? 'time' : 'bars')} onChange={e => setPref('clockTime', e.currentTarget.value === 'time')}>
             <option value="bars">{t('d.set.clockBars')}</option>
             <option value="time">{t('d.set.clockTime')}</option>
           </select>
         </Row>
-      </div>
-      <SettingsHeading icon="edit" label={t('d.set.sec.edit')} />
-      <div class="form">
-        <Row label={t('d.set.audition')} desc={t('d.set.audition.tip')}><OnOff label={t('d.set.audition')} on={() => prefs().noteAudition} set={v => setPref('noteAudition', v)} /></Row>
-        <Row label={t('d.set.dblRoll')} desc={t('d.set.dblRoll.tip')}><OnOff label={t('d.set.dblRoll')} on={() => prefs().dblPatternRoll} set={v => setPref('dblPatternRoll', v)} /></Row>
-        <Row label={t('d.set.mixAssist')} desc={t('d.set.mixAssist.tip')}><OnOff label={t('d.set.mixAssist')} on={() => prefs().mixAssistant} set={v => setPref('mixAssistant', v)} /></Row>
-        <Row label={t('d.set.routeFree')} desc={t('d.set.routeFree.tip')}><OnOff label={t('d.set.routeFree')} on={() => prefs().routeFreeInsert} set={v => setPref('routeFreeInsert', v)} /></Row>
-        <Row label={t('d.set.mixRoute')} desc={t('d.set.mixRoute.tip')}><OnOff label={t('d.set.mixRoute')} on={() => prefs().mixRouting} set={v => setPref('mixRouting', v)} /></Row>
-        <Row label={t('d.set.hints')} desc={t('d.set.hints.tip')}><OnOff label={t('d.set.hints')} on={() => prefs().hints} set={v => setPref('hints', v)} /></Row>
-      </div>
-      <SettingsHeading icon="rec" label={t('d.set.sec.rec')} />
-      <div class="form">
-        <Row label={t('d.set.metro')}><OnOff label={t('d.set.metro')} on={() => S.transport.metro} set={v => void A.setTransportFlag('metro', v)} /></Row>
-        <Row label={t('d.set.countin')} desc={t('d.set.countin.tip')}><OnOff label={t('d.set.countin')} on={() => S.transport.countIn} set={v => void A.setTransportFlag('countIn', v)} /></Row>
-      </div>
-      <SettingsHeading icon="net" label={t('d.set.sec.net')} />
-      <div class="form">
-        <Row label={t('d.set.nocert')} desc={t('d.set.nocert.tip')}><OnOff label={t('d.set.nocert')} on={noCert} set={pickNoCert} /></Row>
-      </div>
+      </Group>
+      <Group tab="general" title={t('d.set.sec.help')}>
+        <PrefSwitch k="hints" label="d.set.hints" desc="d.set.hints.tip" />
+      </Group>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('nebula'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('nebula'); setAura(true); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
+    </>
+  );
+}
+
+function WorkflowTab() {
+  return (
+    <>
+      <Group tab="workflow" title={t('d.set.sec.pianoRack')}>
+        <PrefSwitch k="noteAudition" label="d.set.audition" desc="d.set.audition.tip" />
+        <PrefSwitch k="dblPatternRoll" label="d.set.dblRoll" desc="d.set.dblRoll.tip" />
+      </Group>
+      <Group tab="workflow" title={t('d.set.sec.mixer')}>
+        <PrefSwitch k="routeFreeInsert" label="d.set.routeFree" desc="d.set.routeFree.tip" />
+        <PrefSwitch k="mixRouting" label="d.set.mixRoute" desc="d.set.mixRoute.tip" />
+        <PrefSwitch k="mixAssistant" label="d.set.mixAssist" desc="d.set.mixAssist.tip" />
+      </Group>
     </>
   );
 }
 
 const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
+/** The MSK themes offered (the light ones and "follow the system" are gone; a theme picked before
+ *  still works, it is just not listed). */
+const THEME_PICKS = ['nebula', 'msk', 'dark', 'midnight', 'violet', 'oled'];
 
-/** A theme as a miniature of the app in its own colours: toolbar, browser, playlist lanes with clips. */
-function ThemeCard(p: { th: ThemeDef }) {
-  const k = () => p.th.t;
+function ThemeChips() {
+  const list = THEMES.filter(x => THEME_PICKS.includes(x.id));
+  const cur = () => THEMES.find(x => x.id === themeMode());
   return (
-    <button class={['themecard', { on: themeMode() === p.th.id }]} role="radio" aria-checked={themeMode() === p.th.id ? 'true' : 'false'}
-      onClick={() => pickTheme(p.th.id, themeName(p.th))} title={themeName(p.th)}>
-      <span class="tprev" style={{ background: k().bg1, 'border-color': k().line }}>
-        <span class="tbar" style={{ background: k().bg5 }}><i style={{ background: k().blue }} /><i style={{ background: k().fg5 }} /><i style={{ background: k().fg5 }} /></span>
-        <span class="tbody">
-          <span class="tside" style={{ background: k().bg3 }}><i style={{ background: k().fg4 }} /><i style={{ background: k().fg5 }} /><i style={{ background: k().fg5 }} /></span>
-          <span class="tlanes" style={{ background: k().grid }}>
-            <i style={{ background: mix(k().blue, 55, k().clipBase), left: '6%', width: '40%' }} />
-            <i style={{ background: mix(k().green, 55, k().clipBase), left: '30%', width: '34%' }} />
-            <i style={{ background: mix(k().amber, 55, k().clipBase), left: '14%', width: '56%' }} />
-            <b style={{ background: k().playhead }} />
-          </span>
-        </span>
-      </span>
-      <span class="nm">
-        <span class="ell">{themeName(p.th)}</span>
-        <Show when={themeMode() === p.th.id}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg></Show>
-      </span>
-    </button>
+    <div class="thchips" role="radiogroup" aria-label={t('d.set.sec.theme')}>
+      <For each={list}>{th => (
+        <button class={['thchip', { on: themeMode() === th.id }]} role="radio" aria-checked={themeMode() === th.id ? 'true' : 'false'} aria-label={themeName(th)} title={themeName(th)}
+          style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 45%, ${th.swatch[1]} 45% 75%, ${th.swatch[2]} 75%)` }}
+          onClick={() => pickTheme(th.id, themeName(th))} />
+      )}</For>
+      <span class="thname">{cur() ? themeName(cur()!) : '—'}</span>
+    </div>
   );
 }
 
-function LookSection() {
+function LookTab() {
   let scale: HTMLSelectElement | undefined;
   let spacing: HTMLSelectElement | undefined;
-  let plugIcons: HTMLSelectElement | undefined;
-  const dark = THEMES.filter(x => !x.light), light = THEMES.filter(x => x.light);
   return (
     <>
-      <SettingsHeading icon="theme" label={t('d.set.sec.theme')} />
-      <div class="themegroup" role="radiogroup" aria-label={t('d.set.sec.theme')}>
-        <div class="tglab">{t('d.set.theme.darkgrp')}</div>
-        <div class="themegrid"><For each={dark}>{th => <ThemeCard th={th} />}</For></div>
-        <div class="tglab">{t('d.set.theme.lightgrp')}</div>
-        <div class="themegrid"><For each={light}>{th => <ThemeCard th={th} />}</For></div>
-        <button class={['themesys', { on: themeMode() === 'system' }]} role="radio" aria-checked={themeMode() === 'system' ? 'true' : 'false'}
-          onClick={() => { setTheme('system'); say(t('d.set.say.theme.sys')); }}>
-          <span class="sw" />
-          <span class="systx"><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></span>
-        </button>
-      </div>
-      <SettingsHeading icon="ui" label={t('d.set.sec.ui')} />
-      <div class="form">
-        <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')}>
+      <Group tab="look" title={t('d.set.sec.theme')}>
+        <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'nebula'} reset={() => pickTheme('nebula', themeName(THEMES[0]))}>
+          <ThemeChips />
+        </Row>
+      </Group>
+      <Group tab="look" title={t('d.set.sec.screen')}>
+        <Row label={t('d.set.r.aura')} desc={t('d.set.r.aura.tip')} changed={!aura()} reset={() => setAura(true)}>
+          <OnOff label={t('d.set.r.aura')} on={aura} set={setAura} />
+        </Row>
+        <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')} changed={prefs().uiScale !== PREF_DEFAULTS.uiScale} reset={() => setPref('uiScale', PREF_DEFAULTS.uiScale)}>
           <select class="sel setchoice" ref={scale} aria-label={t('d.set.scale')}
             value={kept(scale, String(prefs().uiScale))} onChange={e => setPref('uiScale', Number(e.currentTarget.value))}>
             <For each={UI_SCALES}>{z => <option value={String(z)}>{Math.round(z * 100)}%</option>}</For>
           </select>
         </Row>
-        <Row label={t('d.set.rackspacing')} desc={t('d.set.rackspacing.tip')}>
+        <PrefSwitch k="startFullscreen" label="d.set.fullscreen" desc="d.set.fullscreen.tip" />
+      </Group>
+      <Group tab="look" title={t('d.set.sec.editors')}>
+        <Row label={t('d.set.rackspacing')} desc={t('d.set.rackspacing.tip')} changed={prefs().rackSpacing !== PREF_DEFAULTS.rackSpacing} reset={() => setPref('rackSpacing', PREF_DEFAULTS.rackSpacing)}>
           <select class="sel setchoice" ref={spacing} aria-label={t('d.set.rackspacing')}
             value={kept(spacing, prefs().rackSpacing)} onChange={e => setPref('rackSpacing', e.currentTarget.value as RackSpacing)}>
             <For each={RACK_SPACING_KEYS}>{k => <option value={k}>{t(`d.set.rackspacing.${k}`)}</option>}</For>
           </select>
         </Row>
-        <Row label={t('d.set.pluginicons')} desc={t('d.set.pluginicons.tip')}>
-          <select class="sel setchoice" ref={plugIcons} aria-label={t('d.set.pluginicons')}
-            value={kept(plugIcons, prefs().pluginIcons)} onChange={e => setPref('pluginIcons', e.currentTarget.value === 'letters' ? 'letters' : 'glyph')}>
-            <option value="glyph">{t('d.set.pluginicons.glyph')}</option>
-            <option value="letters">{t('d.set.pluginicons.letters')}</option>
-          </select>
-        </Row>
-        <Row label={t('d.set.clipicons')} desc={t('d.set.clipicons.tip')}><OnOff label={t('d.set.clipicons')} on={() => prefs().clipIcons} set={v => setPref('clipIcons', v)} /></Row>
-        <Row label={t('d.set.tempoLane')} desc={t('d.set.tempoLane.tip')}><OnOff label={t('d.set.tempoLane')} on={() => prefs().tempoLane} set={v => setPref('tempoLane', v)} /></Row>
-        <Row label={t('d.set.rollKeyHl')} desc={t('d.set.rollKeyHl.tip')}><OnOff label={t('d.set.rollKeyHl')} on={() => prefs().rollKeyHl} set={v => setPref('rollKeyHl', v)} /></Row>
-        <Row label={t('d.set.fullscreen')} desc={t('d.set.fullscreen.tip')}><OnOff label={t('d.set.fullscreen')} on={() => prefs().startFullscreen} set={v => setPref('startFullscreen', v)} /></Row>
-      </div>
+        <PrefSwitch k="clipIcons" label="d.set.clipicons" desc="d.set.clipicons.tip" />
+        <PrefSwitch k="tempoLane" label="d.set.tempoLane" desc="d.set.tempoLane.tip" />
+        <PrefSwitch k="rollKeyHl" label="d.set.rollKeyHl" desc="d.set.rollKeyHl.tip" />
+      </Group>
     </>
   );
 }
 
-function MidiSection() {
+/** Applies a change to the audio setup (the driver, a device, the rate or the buffer). */
+const applyAudio = async (patch: Partial<AudioConfig>) => {
+  const s = audioStatus(); if (!s) return;
+  if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
+  const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, ...patch };
+  if (cfg.host !== s.host) { cfg.output = null; cfg.input = null; }
+  return applyAudioConfig(cfg);
+};
+const opt = (v: string | number | null) => v == null ? '' : String(v);
+
+function AudioTab() {
+  const [hosts, setHosts] = createSignal<AudioHost[]>([]);
+  const [devs, setDevs] = createSignal<AudioDevices>({ outputs: [], inputs: [] });
+  const [err, setErr] = createSignal<string | null>(null);
+  const st = audioStatus;
+  const busy = audioBusy;
+  onMount(() => { be().audioHosts().then(setHosts).catch(e => setErr(String(e))); });
+  const host = createMemo(() => st()?.host);
+  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  /** Reads the device list; an unchanged list leaves the open dropdowns alone. `quiet`: a failed refresh says nothing. */
+  const loadDevs = (h: string, alive: () => boolean, quiet: boolean) => {
+    be().audioDevices(h).then(devices => {
+      if (!alive()) return;
+      const now = devs();
+      if (!sameList(now.outputs, devices.outputs) || !sameList(now.inputs, devices.inputs)) setDevs(devices);
+    }).catch(e => { if (alive() && !quiet) setErr(String(e)); });
+  };
+  effect(() => {
+    const h = host();
+    if (h === undefined) return;
+    let current = true;
+    // an interface plugged in (or pulled out) while this tab is open shows up on its own: the list
+    // is read again every couple of seconds (listing ASIO drivers only reads the registry)
+    const timer = setInterval(() => { if (!document.hidden) loadDevs(h, () => current, true); }, 2500);
+    onCleanup(() => { current = false; clearInterval(timer); });
+    setDevs({ outputs: [], inputs: [] });
+    setErr(null);
+    loadDevs(h, () => current, false);
+  });
+  // the Windows outputs Vox (Larp) can use (read when the list opens, and once now)
+  const [mirrorOuts, setMirrorOuts] = createSignal<string[]>([]);
+  const loadMirrorOuts = () => { be().audioDevices('wasapi').then(d => setMirrorOuts(d.outputs)).catch(() => {}); };
+  loadMirrorOuts();
+  /** FL's "Refresh device list". */
+  const refreshDevs = () => { const h = st()?.host; if (h) loadDevs(h, () => true, false); };
+  let hostSel!: HTMLSelectElement, outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement, bufSel!: HTMLSelectElement;
+  return (
+    <Show when={st()} fallback={<Group tab="audio"><span class="note snote">{err() ?? t('d.set.loading')}</span></Group>}>
+      {s => (
+        <>
+          <Group tab="audio" title={t('d.set.sec.device')}>
+            <Row label={t('d.set.driver')} desc={t('d.set.r.driver.tip')}>
+              <div class="row" style={{ gap: '6px' }}>
+                <select aria-label={t('d.set.driver')} ref={hostSel} class="sel" value={kept(hostSel, s().host)} disabled={busy()} onChange={e => applyAudio({ host: e.currentTarget.value })}>
+                  <Show when={!hosts().some(h => h.id === s().host)}><option value={s().host}>{s().host || t('d.set.default')}</option></Show>
+                  <For each={hosts()}>{h => <option value={h.id}>{h.name}</option>}</For>
+                </select>
+                <button class="smallbtn" disabled={busy()} onClick={refreshDevs} title={t('d.set.devrefresh.tip')}>{t('d.set.devrefresh')}</button>
+              </div>
+            </Row>
+            <Show when={!s().asioCompiled}><span class="note warn snote">{t('d.set.noasio')}</span></Show>
+            <Row label={t('d.set.output')}>
+              <select aria-label={t('d.set.output')} ref={outSel} class="sel" value={kept(outSel, opt(s().output))} disabled={busy()} onChange={e => applyAudio({ output: e.currentTarget.value || null })}>
+                <option value="">{t('d.set.default')}</option>
+                <Show when={s().output}>{output => <Show when={!devs().outputs.includes(output())}>
+                  <option value={output()}>{output()}</option>
+                </Show>}</Show>
+                <For each={devs().outputs}>{d => <option value={d}>{d}</option>}</For>
+              </select>
+            </Row>
+            <Row label={t('d.set.input')}>
+              <Show when={s().host !== 'asio'} fallback={<span class="note">{t('d.set.asio.sharedinput')}</span>}>
+                <select aria-label={t('d.set.input')} ref={inSel} class="sel" value={kept(inSel, opt(s().input))} disabled={busy()} onChange={e => applyAudio({ input: e.currentTarget.value || null })}>
+                  <option value="">{t('d.set.defaultnone')}</option>
+                  <For each={devs().inputs}>{d => <option value={d}>{d}</option>}</For>
+                </select>
+              </Show>
+            </Row>
+            <Row label={t('d.set.inchan')} desc={s().inputChannels ? t('d.set.inchan.tip') : t('d.set.inchan.tip0')}>
+              <select aria-label={t('d.set.inchan')} ref={chanSel} class="sel" value={kept(chanSel, String(s().inputChannel ?? 0))} disabled={busy() || s().inputChannels < 2}
+                onChange={e => applyAudio({ inputChannel: +e.currentTarget.value })}>
+                <For each={Array.from({ length: Math.max(s().inputChannels, (s().inputChannel ?? 0) + 1) }, (_, i) => i)}>{i => <option value={String(i)}>{t('d.set.inmono', { n: i + 1 })}</option>}</For>
+              </select>
+            </Row>
+          </Group>
+          <Group tab="audio" title={t('d.set.sec.perf')}>
+            <Row label={t('d.set.rate')}>
+              <select aria-label={t('d.set.rate')} ref={rateSel} class="sel" value={kept(rateSel, opt(s().sampleRate))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => applyAudio({ sampleRate: e.currentTarget.value ? +e.currentTarget.value : null })}>
+                <option value="">{t('d.set.auto')}</option>
+                <For each={RATES}>{r => <option value={String(r)}>{r} Hz</option>}</For>
+              </select>
+            </Row>
+            <Row label={t('d.set.buffer')} desc={t('d.set.r.buffer.tip')}>
+              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
+                <option value="">{t('d.set.auto')}</option>
+                <For each={BUFFERS}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
+              </select>
+            </Row>
+            {/* FL's "Underruns" sits by the buffer length: a larger buffer is the cure */}
+            <Row label={t('d.set.underruns')} desc={t('d.set.underruns.tip')}>
+              <span class="note underruns">
+                <span class={{ warn: underruns() > 0 }}>{underruns() ? t('d.set.underruns.note', { n: underruns() }) : t('d.set.underruns.none')}</span>
+                <Show when={underruns() > 0}><button class="smallbtn" onClick={resetUnderruns}>{t('d.set.underruns.reset')}</button></Show>
+              </span>
+            </Row>
+            <PrefSwitch k="cpuMeter" label="d.set.cpumeter" desc="d.set.cpumeter.tip" />
+            <Row label={t('d.set.state')}>
+              <span class="note mono" style={{ color: s().running ? 'var(--green)' : 'var(--danger)' }}>
+                {t('d.set.statline', { state: s().running ? t('d.set.running') : t('d.set.stopped'), rate: s().actualRate, buf: s().actualBuffer, ms: s().latencyMs.toFixed(1), ch: s().inputChannels })}
+              </span>
+            </Row>
+            <Show when={s().unavailableOutput}>{device => <div class="audio-warning snote" role="status">
+              <span>{t('d.audio.unavailable', { device: device() })}</span>
+              <Show when={s().host === 'asio'}>
+                <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ host: 'wasapi' })}>{t('d.audio.wasapi')}</button>
+                <button class="smallbtn" disabled={busy()} onClick={() => applyAudio({})}>{t('d.audio.retry')}</button>
+              </Show>
+            </div>}</Show>
+            <Show when={s().error}><span class="note err snote">{s().host === 'wasapi' && s().error === 'no output device' ? t('d.audio.wasapi.nooutput') : s().error}</span></Show>
+            <Show when={s().inputError}>{e => <span class="note warn snote">{t('d.audio.inputLost', { err: e() })}</span>}</Show>
+            <Show when={s().note}><span class="note snote">{s().note}</span></Show>
+            <Show when={audioApplyError() ?? err()}>{error => <span class="note err snote">{error()}</span>}</Show>
+          </Group>
+          {/* MSK: Vox (Larp), the copy to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
+          <Show when={s().host === 'asio'}>
+            <Group tab="audio" title={t('d.set.sec.mirror')}>
+              <Row label={t('d.set.mirror')} desc={t('d.set.mirror.tip')}>
+                <OnOff label={t('d.set.mirror')} on={() => !!s().mirror} set={v => void applyAudio({ mirror: v })} />
+              </Row>
+              <Row label={t('d.set.mirrorOut')} desc={s().mirror ? (s().mirrorActive ? t('d.set.mirror.on', { dev: s().mirrorActive! }) : t('d.set.mirror.off')) : t('d.set.mirror.hint')}>
+                <select aria-label={t('d.set.mirrorOut')} class="sel" value={opt(s().mirrorOutput ?? null)} disabled={busy() || !s().mirror}
+                  onPointerDown={loadMirrorOuts} onChange={e => applyAudio({ mirrorOutput: e.currentTarget.value || null })}>
+                  <option value="">{t('d.set.mirrorDefault')}</option>
+                  <Show when={s().mirrorOutput}>{o => <Show when={!mirrorOuts().includes(o())}><option value={o()}>{o()}</option></Show>}</Show>
+                  <For each={mirrorOuts()}>{d => <option value={d}>{d}</option>}</For>
+                </select>
+              </Row>
+            </Group>
+          </Show>
+        </>
+      )}
+    </Show>
+  );
+}
+
+function RecordTab() {
+  const st = audioStatus;
+  return (
+    <>
+      <Group tab="record" title={t('d.set.sec.click')}>
+        <Row label={t('d.set.metro')} desc={t('d.set.r.metro.tip')}><OnOff label={t('d.set.metro')} on={() => S.transport.metro} set={v => void A.setTransportFlag('metro', v)} /></Row>
+        <Row label={t('d.set.countin')} desc={t('d.set.countin.tip')}><OnOff label={t('d.set.countin')} on={() => S.transport.countIn} set={v => void A.setTransportFlag('countIn', v)} /></Row>
+      </Group>
+      <Group tab="record" title={t('d.set.sec.timing')}>
+        <Show when={st()} fallback={<span class="note snote">{t('d.set.loading')}</span>}>{s => <>
+          <Row label={t('d.set.recoffset')} desc={t('d.set.offset.tip')} wide>
+            <RecCalib st={s()} apply={applyAudio} busy={audioBusy()} />
+          </Row>
+          <Show when={s().inputUnderruns || s().inputOverruns}>
+            <Row label={t('d.set.dropouts')}>
+              <span class="note warn">{t('d.set.dropouts.note', { n: (s().inputUnderruns ?? 0) + (s().inputOverruns ?? 0) })}</span>
+            </Row>
+          </Show>
+        </>}</Show>
+      </Group>
+    </>
+  );
+}
+
+function MidiTab() {
   const [devs, setDevs] = createSignal<MidiDevice[]>([]);
   const [err, setErr] = createSignal<string | null>(null);
   const refresh = () => be().midiListDevices().then(setDevs).catch(e => setErr(String(e)));
@@ -423,50 +500,29 @@ function MidiSection() {
     setMidiFollow(false); run(setMidiTarget(v === '' ? null : +v));
   };
   return (
-    <>
-      <SettingsHeading icon="midi" label={t('d.set.sec.midi')} />
-      <div class="form">
-        <label>{t('d.set.device')}</label>
-        <div class="row" style={{ gap: '8px' }}>
-          <select aria-label={t('d.set.device')} ref={devSel} class="sel" style={{ flex: 1 }} value={kept(devSel, st()?.selected?.id ?? '')} onChange={e => run(selectMidiDevice(e.currentTarget.value || null))}>
+    <Group tab="midi" title={t('d.set.sec.midi')}>
+      <Row label={t('d.set.device')} desc={t('d.set.r.midiDev.tip')}>
+        <div class="row" style={{ gap: '6px' }}>
+          <select aria-label={t('d.set.device')} ref={devSel} class="sel" value={kept(devSel, st()?.selected?.id ?? '')} onChange={e => run(selectMidiDevice(e.currentTarget.value || null))}>
             <option value="">{t('d.set.none')}</option>
             <Show when={st()?.selected && !devs().some(d => d.id === st()!.selected!.id)}>
               <option value={st()!.selected!.id}>{t('d.set.disconnected', { name: st()!.selected!.name })}</option>
             </Show>
             <For each={devs()}>{d => <option value={d.id}>{d.name}</option>}</For>
           </select>
-          <button class="smallbtn" style={{ height: '26px' }} onClick={refresh} title={t('d.set.refresh.tip')}>{t('d.set.refresh')}</button>
+          <button class="smallbtn" onClick={refresh} title={t('d.set.refresh.tip')}>{t('d.set.refresh')}</button>
         </div>
-        <label>{t('d.set.outputs')}</label>
-        <div class="row" style={{ gap: '8px' }} title={t('d.set.clockTip')}>
-          <div style={{ flex: 1, display: 'grid', gap: '2px' }}>
-            <Show when={midiOutputs().length} fallback={<span style={{ color: 'var(--fg4)' }}>{t('d.set.noout')}</span>}>
-              <For each={midiOutputs()}>
-                {d => (
-                  <label class="row" style={{ gap: '6px', 'justify-content': 'flex-start' }}>
-                    <input type="checkbox" checked={midiClockPorts().includes(d.name)} onChange={e => {
-                      const names = e.currentTarget.checked ? [...midiClockPorts(), d.name] : midiClockPorts().filter(n => n !== d.name);
-                      setMidiClockPorts(names);
-                    }} />
-                    <span>{d.name}</span>
-                    <span class="note" style={{ color: 'var(--fg4)' }}>{t('d.set.clock')}</span>
-                  </label>
-                )}
-              </For>
-            </Show>
-          </div>
-          <button class="smallbtn" style={{ height: '26px' }} onClick={() => run(refreshMidiOutputs())} title={t('d.set.refresh.tip')}>{t('d.set.refresh')}</button>
-        </div>
-        <label>{t('d.set.playson')}</label>
-        <div class="ctl"><select aria-label={t('d.set.playson')} ref={targetSel} class="sel" value={kept(targetSel, targetVal())} onChange={e => pickTarget(e.currentTarget.value)}
-          title={t('d.set.playson.tip')}>
+      </Row>
+      <Row label={t('d.set.playson')} desc={t('d.set.playson.tip')}>
+        <select aria-label={t('d.set.playson')} ref={targetSel} class="sel" value={kept(targetSel, targetVal())} onChange={e => pickTarget(e.currentTarget.value)}>
           <option value="follow">{t('d.set.follow')}</option>
           <option value="">{t('d.set.firstinst')}</option>
           <For each={pitched()}>{c => <option value={String(c.id)}>{c.name}</option>}</For>
-        </select></div>
-        <label>{t('d.set.vel')}</label>
-        <div class="row" style={{ gap: '8px' }} title={t('d.set.vel.tip')}>
-          <select aria-label={t('d.set.vel')} ref={velSel} class="sel" style={{ flex: 1 }} value={kept(velSel, st()?.fixedVelocity == null ? 'kbd' : 'fixed')}
+        </select>
+      </Row>
+      <Row label={t('d.set.vel')} desc={t('d.set.vel.tip')}>
+        <div class="row" style={{ gap: '6px' }}>
+          <select aria-label={t('d.set.vel')} ref={velSel} class="sel" value={kept(velSel, st()?.fixedVelocity == null ? 'kbd' : 'fixed')}
             onChange={e => run(setMidiVelocity(e.currentTarget.value === 'fixed' ? lastFixed : null))}>
             <option value="kbd">{t('d.set.vel.kbd')}</option>
             <option value="fixed">{t('d.set.vel.fixed')}</option>
@@ -482,8 +538,31 @@ function MidiSection() {
               }} />
           </Show>
         </div>
-        <Show when={st()?.fixedVelocity == null}><VelocityCurveRows run={run} /></Show>
-        <label>{t('d.set.state')}</label>
+      </Row>
+      {/* the keyboard's own touch (curve, range, live preview): label / control pairs of their own */}
+      <Show when={st()?.fixedVelocity == null}><div class="form ssub"><VelocityCurveRows run={run} /></div></Show>
+      <Row label={t('d.set.outputs')} desc={t('d.set.clockTip')} wide>
+        <div class="row" style={{ gap: '8px', 'align-items': 'flex-start' }}>
+          <div style={{ flex: 1, display: 'grid', gap: '2px' }}>
+            <Show when={midiOutputs().length} fallback={<span class="note">{t('d.set.noout')}</span>}>
+              <For each={midiOutputs()}>
+                {d => (
+                  <label class="row" style={{ gap: '6px', 'justify-content': 'flex-start' }}>
+                    <input type="checkbox" checked={midiClockPorts().includes(d.name)} onChange={e => {
+                      const names = e.currentTarget.checked ? [...midiClockPorts(), d.name] : midiClockPorts().filter(n => n !== d.name);
+                      setMidiClockPorts(names);
+                    }} />
+                    <span>{d.name}</span>
+                    <span class="note">{t('d.set.clock')}</span>
+                  </label>
+                )}
+              </For>
+            </Show>
+          </div>
+          <button class="smallbtn" onClick={() => run(refreshMidiOutputs())} title={t('d.set.refresh.tip')}>{t('d.set.refresh')}</button>
+        </div>
+      </Row>
+      <Row label={t('d.set.state')}>
         <span class="note mono row" style={{ gap: '6px' }}>
           <span class={['midiled', { on: !!st()?.connected, hit: midiFlash() }]} />
           <Show when={st()?.connected} fallback={<span style={{ color: 'var(--fg4)' }}>{st()?.selected ? t('d.set.waiting') : t('d.set.notchosen')}</span>}>
@@ -491,8 +570,43 @@ function MidiSection() {
           </Show>
           <Show when={st()?.lastNote}>{n => <span>{t('d.set.last', { key: keyName(n().key), vel: n().on ? ' v' + n().velocity : '' })}</span>}</Show>
         </span>
-        <Show when={st()?.error || err()}><span /><span class="note err">{st()?.error ?? err()}</span></Show>
-      </div>
+      </Row>
+      <Show when={st()?.error || err()}><span class="note err snote">{st()?.error ?? err()}</span></Show>
+    </Group>
+  );
+}
+
+function UpdatesTab() {
+  const s = () => upd();
+  // off until the saved choice arrives; a failed save puts the switch back
+  const [noCert, setNoCert] = createSignal(false);
+  onMount(() => { be().netIgnoreCertErrors().then(setNoCert).catch(() => {}); });
+  const pickNoCert = (on: boolean) => {
+    const was = noCert(); setNoCert(on);
+    be().netSetIgnoreCertErrors(on).catch(e => { setNoCert(was); say(String(e)); });
+  };
+  return (
+    <>
+      <Group tab="updates" title={t('d.set.sec.version')}>
+        <Row label={t('d.upd.version')}><b class="mono">{s().current || '—'}</b></Row>
+        <Row label={t('d.upd.auto')} desc={t('d.upd.auto.tip')}><OnOff label={t('d.upd.auto')} on={() => s().autoUpdate} set={v => void setAutoUpdate(v)} /></Row>
+        <Row label={t('d.upd.check')} wide>
+          <div class="updrow">
+            <button class="smallbtn" disabled={s().phase !== 'idle' && s().phase !== 'available'} onClick={() => void checkUpdates(true)}>{s().phase === 'checking' ? t('d.upd.checking') : t('d.upd.check')}</button>
+            <Show when={s().phase === 'available'}>
+              <span>{t('d.upd.found', { v: s().info?.version ?? '' })}</span><button class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
+            </Show>
+            <Show when={s().phase === 'downloading' || s().phase === 'ready' || s().phase === 'installing'}>
+              <button class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
+            </Show>
+            <Show when={s().phase !== 'available' && s().error}><span class="err" role="alert">{t('d.upd.err', { err: s().error! })}</span></Show>
+            <Show when={s().phase !== 'available' && !s().error && s().upToDateAt != null}><span class="muted">{t('d.upd.uptodate')}</span></Show>
+          </div>
+        </Row>
+      </Group>
+      <Group tab="updates" title={t('d.set.sec.conn')}>
+        <Row label={t('d.set.nocert')} desc={t('d.set.nocert.tip')}><OnOff label={t('d.set.nocert')} on={noCert} set={pickNoCert} /></Row>
+      </Group>
     </>
   );
 }
@@ -572,9 +686,9 @@ function RecCalib(props: { st: AudioStatus; apply: (p: Partial<AudioConfig>) => 
           title={t('d.set.offset.tip')}
           onChange={e => { const v = parseFloat(e.currentTarget.value); if (isFinite(v)) set(v); }} />
         <span class="note">ms</span>
-        <button class="smallbtn primary" style={{ height: '26px' }} disabled={meas() || props.busy} onClick={measure}
+        <button class="smallbtn primary" disabled={meas() || props.busy} onClick={measure}
           title={t('d.set.measure.tip')}>{meas() ? t('d.set.measuring.btn') : t('d.set.measure')}</button>
-        <Show when={off() !== 0}><button class="smallbtn" style={{ height: '26px' }} onClick={() => set(0)}>{t('d.set.zero')}</button></Show>
+        <Show when={off() !== 0}><button class="smallbtn" onClick={() => set(0)}>{t('d.set.zero')}</button></Show>
       </div>
       <Show when={msg()}><span class="note">{msg()}</span></Show>
     </div>

@@ -298,18 +298,28 @@ export function renameCurrent(x: number, y: number) {
 
 /** What can be done to one pattern: rename, clone, split by channel, length, colour, delete. */
 export function patItems(p: Pattern, x: number, y: number): MenuItem[] {
-  const last = S.project.patterns.length < 2;
+  return [...patActions(p, x, y), ...patShape(p), { t: 'sep' }, patDelete(p)];
+}
+/** Rename, Duplicate, Split per sound, Save as MIDI. */
+function patActions(p: Pattern, x: number, y: number): MenuItem[] {
   return [
-    { t: 'item', label: t('b.pm.rename'), kbd: p.id === curPat()?.id ? 'F2' : undefined, act: () => openRename(x, y, p.name, v => renamePattern(p, v)) },
-    { t: 'item', label: t('b.pm.clone'), kbd: p.id === curPat()?.id ? 'Shift+Ctrl+C' : undefined, act: () => clonePattern(p) },
-    { t: 'item', label: t('b.pm.split'), disabled: new Set(p.notes.map(n => n.ch)).size < 2, title: t('b.pm.splitTitle'), act: () => splitByChannel(p) },
-    { t: 'item', label: t('d.midi.mnExportPat'), disabled: !p.notes.length, act: () => void midiExport(p.id) },
-    { t: 'item', label: t('b.pm.addBar'), kbd: barsText(p.len / barOf(p)), act: () => addBar(p) },
-    { t: 'item', label: t('b.pm.removeBar'), disabled: p.len <= 4, title: t('b.pm.removeBarTitle'), act: () => removeBar(p) },
-    { t: 'swatches', current: p.color, pick: col => recolorPattern(p, col) },
-    { t: 'sep' },
-    { t: 'item', label: t('b.pm.delete'), danger: true, disabled: last, title: last ? t('b.pm.lastOne') : '', act: () => deletePattern(p) },
+    { t: 'item', label: t('b.pm.rename'), kbd: p.id === curPat()?.id ? 'F2' : undefined, icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z', act: () => openRename(x, y, p.name, v => renamePattern(p, v)) },
+    { t: 'item', label: t('b.pm.clone'), kbd: p.id === curPat()?.id ? 'Shift+Ctrl+C' : undefined, icon: 'M8 8h12v12H8z M4 16V4h12', act: () => clonePattern(p) },
+    { t: 'item', label: t('b.pm.split'), icon: 'M8 4v16 M16 4v16', disabled: new Set(p.notes.map(n => n.ch)).size < 2, title: t('b.pm.splitTitle'), act: () => splitByChannel(p) },
+    { t: 'item', label: t('d.midi.mnExportPat'), icon: 'M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', disabled: !p.notes.length, act: () => void midiExport(p.id) },
   ];
+}
+/** Length as one "− 1 bar +" control, and the colour. */
+function patShape(p: Pattern): MenuItem[] {
+  return [
+    { t: 'chips', label: t('b.pm.length'), options: ['−', barsText(p.len / barOf(p)), '+'], active: 1,
+      pick: i => { if (i === 2) addBar(p); else if (i === 0) { if (p.len > 4) removeBar(p); else say(t('b.pm.removeBarTitle')); } } },
+    { t: 'swatches', current: p.color, pick: col => recolorPattern(p, col) },
+  ];
+}
+function patDelete(p: Pattern): MenuItem {
+  const last = S.project.patterns.length < 2;
+  return { t: 'item', label: t('b.pm.delete'), danger: true, icon: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', disabled: last, title: last ? t('b.pm.lastOne') : '', act: () => deletePattern(p) };
 }
 /** Right-click on a pattern in the browser (FL's picker panel): open it, then everything in `patItems`. */
 export function patternItemMenu(p: Pattern, x: number, y: number) {
@@ -323,20 +333,25 @@ export function patternItemMenu(p: Pattern, x: number, y: number) {
 export function patternMenu(x: number, y: number, showRack = false) {
   const cur = curPat();
   const andRack = (f: () => void) => () => { f(); if (showRack) openRack(); };
-  // MSK order: make a pattern first, then what to do with this one, then every pattern to switch to
+  // MSK: colour-coded sections like the Channel Rack's menu: Create (teal), this pattern (violet),
+  // its length and colour (amber), every pattern to switch to (pink)
   const items: MenuItem[] = [
+    { t: 'sec', label: t('b.pm.secCreate'), color: '#22d3b6' },
     { t: 'item', label: t('b.pat.new'), icon: 'M12 5v14 M5 12h14', act: andRack(newPattern) },
     { t: 'item', label: t('b.pm.nextEmpty'), kbd: 'F4', icon: 'M5 12h14 M13 6l6 6-6 6', act: andRack(nextEmptyPattern) },
   ];
-  if (cur) items.push({ t: 'sep' }, { t: 'title', label: cur.name }, ...patItems(cur, x, y));
-  items.push({ t: 'sep' }, { t: 'title', label: t('b.pm.title') });
+  if (cur) items.push(
+    { t: 'sec', label: cur.name, color: '#b9a6ff' }, ...patActions(cur, x, y),
+    { t: 'sec', label: t('b.pm.secLength'), color: '#fbbf24' }, ...patShape(cur), patDelete(cur),
+  );
+  items.push({ t: 'sec', label: t('b.pm.title'), color: '#f472b6' });
   S.project.patterns.forEach((p, i) => items.push({
     t: 'item', label: (i < 9 ? i + 1 + ' · ' : '') + p.name, icon: PAT_SKULL_PATH, iconColor: p.color,
     kbd: p.id === cur?.id ? '●' : p.notes.length ? barsText(p.len / barOf(p)) : t('b.pm.empty'),
     act: andRack(() => setCurPattern(p.id)),
   }));
   const h = Math.min(window.innerHeight - 20, 40 + items.length * 28);
-  openMenu(x, y, items, h, 'patmenu');
+  openMenu(x, y, items, h, 'patmenu chmenu', cur?.color);
 }
 
 /** A small skull (stroke paths, as menu icons are drawn): every pattern in the menu wears one in its colour. */

@@ -502,7 +502,6 @@ function Rack(props: { z: number; docked?: boolean }) {
     }
     openMenu(x, y, items);
   };
-  const notesCount = createMemo(() => { arrVersion(); return rawOf(pt()).notes.length; });
   // Shift+wheel over the title bar: previous / next pattern (FL). A plain wheel does nothing here, so
   // scrolling the channel list and drifting onto the title bar no longer switches the pattern
   let headAcc = 0;

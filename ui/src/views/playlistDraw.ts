@@ -396,15 +396,15 @@ export function drawFades(g: CanvasRenderingContext2D, v: View, p: Project) {
       g.fillStyle = rgba(T.ink, on || fo ? 0.85 : 0.28);
       const ow = on || fo ? 9 : 6;
       g.beginPath(); g.roundRect(cx + cw - fo - ow + 1, by, ow, ow, [0, 0, 0, 3]); g.fill();
-      // the gain bump: a half-round tab hanging from the top of the wave, in the middle; lit (and the dB
-      // beside it) when the clip has gain, so a turned-down clip is seen at a glance
+      // the gain bump (FL): a little hill rising from the bottom edge, in the middle of the clip; drag it
+      // up for louder. Lit (and the dB beside it) when the clip has gain, so a changed clip shows at a glance
       if (cw >= 60) {
-        const mx = cx + cw / 2, set = Math.abs(c.gain) > 0.05;
-        g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.75 : 0.32);
-        g.beginPath(); g.arc(mx, by, 6, 0, Math.PI); g.closePath(); g.fill();
+        const mx = cx + cw / 2, yb = cy + ch, set = Math.abs(c.gain) > 0.05;
+        g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.8 : 0.45);
+        g.beginPath(); g.moveTo(mx - 11, yb); g.bezierCurveTo(mx - 5, yb, mx - 5, yb - 8, mx, yb - 8); g.bezierCurveTo(mx + 5, yb - 8, mx + 5, yb, mx + 11, yb); g.closePath(); g.fill();
         if (set && !on) { // a selected clip already shows its gain in its corner
           g.fillStyle = rgba(T.ink, 0.9); g.font = MONO9; g.textAlign = 'left'; g.textBaseline = 'middle';
-          g.fillText((c.gain > 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', mx + 9, by + 4);
+          g.fillText((c.gain > 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', mx + 13, yb - 5);
         }
       }
     }

@@ -46,6 +46,9 @@ import { mskSkull } from '../art/mskSkull';
 import { cpuBand, cpuText, resetUnderruns, underrunFlash, underruns } from '../state/underruns';
 import { audioStatus, openAudioSettings } from '../state/audioWatch';
 import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
+import { Portal } from '@solidjs/web';
+import { PlaylistTools } from './PlaylistTools';
+import { pianoOpen, togglePiano } from './PianoPop';
 import { PosReadout, PreviewLine, SongPos } from './ToolbarParts';
 import { shownPreview } from '../state/previewWave';
 import { ChipBoundary, DialogBoundary } from '../ui/PanelBoundary';
@@ -221,26 +224,56 @@ export function Toolbar() {
       { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', checked: typingOn(), act: () => setTypingOn(!typingOn()) },
     ]);
   };
+  /** Sets the base tempo (clamped) as one undo step and says it. */
+  const setB = (nb: number, label = 'Tempo') => {
+    const c = clampBpm(nb);
+    void commit([{ op: 'setBpm', bpm: c }], label);
+    say('Tempo ' + c.toFixed(2) + ' BPM');
+  };
+  // MSK "Tempo Dial": the right-click on the tempo opens a small panel (not a list): the tempo big with
+  // − / + beside it, buttons for typing, tapping, half and double time and finding the tempo, and presets
+  const [tempoPop, setTempoPop] = createSignal<{ x: number; y: number } | null>(null);
   const bpmMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    const b = S.project.bpm;
-    const setB = (nb: number, label = 'Tempo') => {
-      const c = clampBpm(nb);
-      commit([{ op: 'setBpm', bpm: c }], label);
-      say('Tempo ' + c.toFixed(2) + ' BPM');
-    };
-    const hasAudio = S.project.clips.some(c => c.kind === 'audio');
-    openMenu(e.clientX, e.clientY, [
-      { t: 'title', label: 'Tempo · ' + b.toFixed(2) + ' BPM' + (mapped() ? ' · ' + t('a.tb.baseTag') : '') },
-      { t: 'item', label: t('a.tb.bpmEnter'), act: editBpm },
-      { t: 'item', label: t('a.tb.tapMenu'), kbd: t('a.tb.tapKbd'), act: () => doTap() },
-      { t: 'item', label: t('a.tb.detectProj'), disabled: !hasAudio, act: () => A.openMusicAnalysis({}) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.tb.halfTempo', { bpm: clampBpm(b / 2).toFixed(1) }), disabled: b / 2 < 20, act: () => setB(b / 2, t('a.tb.halfLabel')) },
-      { t: 'item', label: t('a.tb.doubleTempo', { bpm: clampBpm(b * 2).toFixed(1) }), disabled: b * 2 > 999, act: () => setB(b * 2, t('a.tb.doubleLabel')) },
-      { t: 'sep' },
-      { t: 'chips', label: t('a.tb.quickPick'), options: ['80', '90', '100', '110', '120', '128', '140', '160'], active: [80, 90, 100, 110, 120, 128, 140, 160].indexOf(Math.round(b)), pick: i => setB([80, 90, 100, 110, 120, 128, 140, 160][i]) },
-    ], 260);
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setTempoPop({ x: Math.max(8, Math.min(r.left, window.innerWidth - 336)), y: r.bottom + 6 });
+  };
+  const closeTempo = () => setTempoPop(null);
+  const nudge = (d: number, e: MouseEvent) => setB(S.project.bpm + d * (e.shiftKey ? 0.1 : 1), d > 0 ? t('a.td.up') : t('a.td.down'));
+  const TEMPO_PRESETS: [number, string][] = [[80, 'lo-fi'], [90, 'boom bap'], [100, ''], [110, ''], [120, 'house'], [128, 'EDM'], [140, 'trap'], [160, 'drill']];
+  const tempoDial = (pos: { x: number; y: number }) => {
+    const b = () => S.project.bpm;
+    const hasAudio = () => S.project.clips.some(c => c.kind === 'audio');
+    return (
+      <Portal mount={document.body}>
+        <div class="tdialback" onPointerDown={closeTempo} onContextMenu={e => { e.preventDefault(); closeTempo(); }} />
+        <div class="tdial" role="dialog" aria-label={t('a.td.title')} tabindex={-1} style={{ left: pos.x + 'px', top: pos.y + 'px' }}
+          ref={el => requestAnimationFrame(() => el.focus())} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); closeTempo(); } }}>
+          <div class="tdhead">
+            <div class="tdtag">{t('a.td.title')}<Show when={mapped()}><span> · {t('a.tb.baseTag')}</span></Show></div>
+            <div class="tdrow">
+              <button class="tdnudge" aria-label={t('a.td.down')} title={t('a.td.down')} onClick={e => nudge(-1, e)}>−</button>
+              <button class="tdbpm mono" title={t('a.tb.bpmEnter')} onClick={() => { closeTempo(); editBpm(); }}>{b().toFixed(2)}</button>
+              <button class="tdnudge" aria-label={t('a.td.up')} title={t('a.td.up')} onClick={e => nudge(1, e)}>+</button>
+            </div>
+            <div class="tdhint">{t('a.td.hint')}</div>
+          </div>
+          <div class="tdgrid">
+            <button onClick={() => { closeTempo(); editBpm(); }}><span class="tdg">⌨</span>{t('a.tb.bpmEnter')}</button>
+            <button class={{ on: tapping() }} title={t('a.tb.tapKbd')} onClick={e => doTap(e)}><span class="tdg">◉</span>{t('a.tb.tapMenu')}</button>
+            <button disabled={b() / 2 < 20} onClick={() => setB(b() / 2, t('a.tb.halfLabel'))}><span class="tdg">½</span>{t('a.tb.halfTempo', { bpm: clampBpm(b() / 2).toFixed(1) })}</button>
+            <button disabled={b() * 2 > 999} onClick={() => setB(b() * 2, t('a.tb.doubleLabel'))}><span class="tdg">×2</span>{t('a.tb.doubleTempo', { bpm: clampBpm(b() * 2).toFixed(1) })}</button>
+            <button class="wide" disabled={!hasAudio()} onClick={() => { closeTempo(); A.openMusicAnalysis({}); }}><span class="tdg">✦</span>{t('a.tb.detectProj')}</button>
+          </div>
+          <div class="tdtag tdsec">{t('a.tb.quickPick')}</div>
+          <div class="tdpresets">
+            <For each={TEMPO_PRESETS}>{([v, g]) => (
+              <button class={{ on: Math.round(b()) === v }} onClick={() => setB(v)}><b class="mono">{v}</b><small>{g}</small></button>
+            )}</For>
+          </div>
+        </div>
+      </Portal>
+    );
   };
   const T = () => S.transport;
   // custom title bar: empty toolbar areas and the project name drag the window, 2× click maximises
@@ -290,6 +323,10 @@ export function Toolbar() {
             {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
             <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
           </ChipBoundary>
+        </div>
+        {/* MSK all-in-one bar: the Playlist's edit tools, Snap and Edges sit here, beside the menus */}
+        <div class="tbc tbtools">
+          <ChipBoundary name={t('d.ui.pn.panels')}><PlaylistTools /></ChipBoundary>
         </div>
         {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
         <div class="tbc tbstatus" data-drag>
@@ -374,10 +411,11 @@ export function Toolbar() {
               </button>
               <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
               {/* an input mode, like record and monitor: with the transport's switches */}
-              <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
-                onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
+              {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
+              <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
+                onClick={togglePiano} onContextMenu={typingMenu}>
                 <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
-                <span class="lbl">{t('a.tb.typLabel')}</span>
+                <span class="lbl">{t('a.tb.pianoLabel')}</span>
                 <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
               </button>
             </ChipBoundary>
@@ -450,6 +488,7 @@ export function Toolbar() {
           </ChipBoundary>
         </div>
       </div>
+      <Show when={tempoPop()}>{pos => tempoDial(pos())}</Show>
       <Show when={win}>
         <div class="winbtns">
           <button title={t('a.tb.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
@@ -826,35 +865,6 @@ export function Help() {
   );
 }
 
-/** Meter position (0..1) of a linear peak: −60 … +6 dBFS, the mixer meters' scale. */
-const meterPos = (v: number) => clamp(((v > 1e-5 ? 20 * Math.log10(v) : -90) + 60) / 66, 0, 1);
-/** Where 0 dBFS sits on that scale. */
-const FULL_POS = meterPos(1);
-
-/** The master's output level (FL Studio's toolbar peak meter) and its clip latch: red with how far
- *  over 0 dBFS the mix went, until clicked, because an export clips exactly there. */
-function MasterOut() {
-  let l!: HTMLDivElement, r!: HTMLDivElement;
-  let hl = -1, hr = -1;
-  onMount(() => onCleanup(addFrameTask(() => {
-    const e = tele.frame.ins.get(0);
-    const nl = Math.max(e?.l ?? 0, hl * 0.9), nr = Math.max(e?.r ?? 0, hr * 0.9);
-    if (nl === hl && nr === hr) return;
-    hl = nl < 1e-5 ? 0 : nl; hr = nr < 1e-5 ? 0 : nr;
-    l.style.transform = `scaleX(${1 - meterPos(hl)})`;
-    r.style.transform = `scaleX(${1 - meterPos(hr)})`;
-  })));
-  // a clip belongs to the mix it happened in
-  watch(() => S.path, () => resetMasterClip(), { defer: true });
-  return (
-    <div class="masterout" title={t('a.tb.masterOut')} aria-label={t('a.tb.masterOut')}>
-      <span class="mobars" style={{ '--full': FULL_POS }}>
-        <span class="mobar"><span ref={l} /></span>
-        <span class="mobar"><span ref={r} /></span>
-      </span>
-    </div>
-  );
-}
 
 /**
  * FL Studio's main volume knob next to the transport: how loud the app plays (the song, pattern and
@@ -892,12 +902,12 @@ function MainVolume() {
   );
 }
 
-/** The output section of the Mixer's title bar (MSK): MASTER OUT, the master's stereo level and the CPU load (the main volume is the knob on the left of the top bar). */
+/** The output section of the Mixer's title bar (MSK): the CPU load (MASTER OUT is gone; clips get their gain bump in the Playlist) (the main volume is the knob on the left of the top bar). */
 export function OutDeck() {
+  // a clip belongs to the mix it happened in
+  watch(() => S.path, () => resetMasterClip(), { defer: true });
   return (
     <div class="outdeck" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
-      <span class="odlab">MASTER OUT</span>
-      <MasterOut />
       <Show when={prefs().cpuMeter}><CpuMeter /></Show>
     </div>
   );

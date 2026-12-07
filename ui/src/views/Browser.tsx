@@ -21,7 +21,8 @@ import { patternPreview } from './playlistDraw';
 import { setPreviewWave } from '../state/previewWave';
 import { addSampler, addSamplerFiles, chanById, channels, curPat, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
 import { libGroup, STD_KIT } from '../state/library';
-import { browserSources, FACTORY_FILES } from '../lib/factory';
+import { browserSources, FACTORY_FILES, factoryFile } from '../lib/factory';
+import { PreviewLine } from './ToolbarParts';
 import { flatten, groupFiles, groupKeys, groupOpen, GHEAD_H, matches, ROW_H, searchTerms, stepIndex, TREE_INDENT, windowRange, type FlatItem, type TreeGroup } from '../lib/libraryView';
 import { KEYS_CATALOG } from '../lib/keysCatalog';
 import { noteName } from '../lib/pitch';
@@ -458,7 +459,10 @@ const revealAt = (i: number) => {
 /** Bumped by the shared scroll container, its content resizing (a group or section opening elsewhere, a load finishing), and viewport resize: every drawn window follows. */
 const [layoutTick, bumpLayout] = createSignal(0, { equals: false });
 
+/** The last sound previewed: the deck player at the bottom of the Library replays it. */
+const [deckFile, setDeckFile] = createSignal<LibFile | null>(null);
 function startPreview(f: LibFile) {
+  setDeckFile(f);
   setU('previewPath', f.path);
   be().previewFile(f.path).then(w => setPreviewWave(f.path, f.name, w)).catch(e => say(t('d.br.preverr', { err: String(e) })));
   say(t('d.br.prev', { name: f.name }));
@@ -493,7 +497,7 @@ function onListKey(e: KeyboardEvent) {
     e.preventDefault(); e.stopPropagation();
     const row = Array.from(listEl?.querySelectorAll<HTMLElement>('.fitem') ?? []).find(el => el.dataset.path === r.f.path);
     const rect = row?.getBoundingClientRect();
-    openMenu(rect ? Math.round(rect.left) : 200, rect ? Math.round(rect.bottom + 4) : 200, fileRowMenu(r.f), 90);
+    openRowMenu(rect ? Math.round(rect.left) : 200, rect ? Math.round(rect.bottom + 4) : 200, r.f);
   }
 }
 
@@ -632,17 +636,46 @@ function sendToSamplerItem(item: SamplerLoad): MenuItem {
     act: () => void loadIntoSampler(item) };
 }
 
-/** The row's menu, shared by the pointer (right-click) and the keyboard (ContextMenu / Shift+F10). */
+/** The row's menu, shared by the pointer (right-click) and the keyboard (ContextMenu / Shift+F10).
+ *  MSK "Sound Card": a header to hear and star the sound (its real waveform while it plays), then four big buttons. */
 function fileRowMenu(f: LibFile): MenuItem[] {
   const starred = isFav(f.path);
   return [
-    { t: 'title', label: f.name },
-    sendToSamplerItem({ file: f }),
-    { t: 'item', label: t('d.br.addsampler'), title: t('d.br.addsampler.tip'), act: () => void addSamplerFiles([f]) },
-    { t: 'item', label: t(starred ? 'd.br.unfav' : 'd.br.fav'), title: t('d.br.fav.tip'),
+    { t: 'el', el: () => <SoundCardHead f={f} /> },
+    { ...sendToSamplerItem({ file: f }), icon: 'M4 12h11 M11 7l5 5-5 5 M20 5v14' },
+    { t: 'item', label: t('d.br.addsampler'), icon: 'M12 5v14 M5 12h14', title: t('d.br.addsampler.tip'), act: () => void addSamplerFiles([f]) },
+    { t: 'item', label: t(starred ? 'd.br.unfav' : 'd.br.fav'), icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', title: t('d.br.fav.tip'),
       act: () => { toggleFav(f); bumpWalk(1); } },
-    { t: 'item', label: t('d.br.similar'), title: sampleInfo(f.path) ? t('d.br.similar.tip') : t('d.br.similar.wait'), disabled: !sampleInfo(f.path), act: () => void findSimilar(f) },
+    { t: 'item', label: t('d.br.similar'), icon: 'M3 9c3-3 6 3 9 0s6-3 9 0 M3 15c3-3 6 3 9 0s6-3 9 0', title: sampleInfo(f.path) ? t('d.br.similar.tip') : t('d.br.similar.wait'), disabled: !sampleInfo(f.path), act: () => void findSimilar(f) },
   ];
+}
+const openRowMenu = (x: number, y: number, f: LibFile) => openMenu(x, y, fileRowMenu(f), 300, 'soundcard');
+
+/** The Sound Card's header: play / stop, the name, group and length, the star, and the sound's own waveform while it plays. */
+function SoundCardHead(props: { f: LibFile }) {
+  const f = props.f, color = GROUP_COLOR.get(f.group) ?? '#22d3b6', ff = factoryFile(f.path);
+  const playing = () => U.previewing && U.previewPath === f.path;
+  return (
+    <div class="schead" style={{ '--c': color }}>
+      <div class="scrow">
+        <button type="button" class={['scplay', { on: playing() }]} aria-label={playing() ? t('d.br.deck.stop') : t('d.br.card.play')} title={playing() ? t('d.br.deck.stop') : t('d.br.card.play')}
+          onClick={() => { if (playing()) A.stopSamplePreview(); else startPreview(f); }}>
+          <Show when={playing()} fallback={<svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>}>
+            <svg width="9" height="9" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg>
+          </Show>
+        </button>
+        <div class="scinfo">
+          <span class="scname ell">{f.name.replace(/\.[^.]+$/, '')}</span>
+          <span class="scmeta ell">{[f.group ? libGroup(f.group) : '', ff ? durText(ff.dur) : ''].filter(Boolean).join(' · ')}</span>
+        </div>
+        <button type="button" class={['scstar', { on: isFav(f.path) }]} aria-pressed={isFav(f.path) ? 'true' : 'false'} aria-label={t(isFav(f.path) ? 'd.br.unfav' : 'd.br.fav')} title={t(isFav(f.path) ? 'd.br.unfav' : 'd.br.fav')}
+          onClick={() => { toggleFav(f); bumpWalk(1); }}>{isFav(f.path) ? '★' : '☆'}</button>
+      </div>
+      <div class="scwave">
+        <Show when={playing()} fallback={<span class="schint">{t('d.br.card.hint')}</span>}><PreviewLine /></Show>
+      </div>
+    </div>
+  );
 }
 
 /** "Loop: 124 BPM, 16 beats — tempo from the file name, key Am detected by listening". */
@@ -656,6 +689,8 @@ function loopTip(i: { tempo: SampleTempo; key?: SampleKey }) {
 const folderPad = (depth: number) => 8 + depth * TREE_INDENT;
 const filePad = (depth: number) => (depth ? 30 + (depth - 1) * TREE_INDENT : 10);
 
+const durText = (d: number) => (d < 10 ? d.toFixed(1) : String(Math.round(d))) + 's';
+
 function FileRow(props: { f: LibFile; k: string; depth: number }) {
   const f = props.f, color = GROUP_COLOR.get(f.group);
   // a loop shows its tempo and key (from the background analysis) where a one-shot shows its note
@@ -665,7 +700,7 @@ function FileRow(props: { f: LibFile; k: string; depth: number }) {
       {...middleLoad(() => ({ file: f }))}
       onContextMenu={e => {
         e.preventDefault(); setLib('sel', { key: props.k, path: f.path });
-        openMenu(e.clientX, e.clientY, fileRowMenu(f), 90);
+        openRowMenu(e.clientX, e.clientY, f);
       }}
       onPointerDown={e => {
         if (e.button !== 0) return;
@@ -680,6 +715,8 @@ function FileRow(props: { f: LibFile; k: string; depth: number }) {
       <Show when={loopInfo()} fallback={<Show when={f.pitched && f.root != null}><span class="fkey" title={t('d.br.key.tip')}>{noteName(f.root!)}</span></Show>}>
         {i => <span class="fbpm" title={loopTip(i())}>{bpmText(i().tempo.bpm)}<Show when={i().key}>{k => <b>{shortKey(k())}</b>}</Show></span>}
       </Show>
+      {/* MSK sound deck: every standard sound shows its length */}
+      <Show when={factoryFile(f.path)}>{ff => <span class="fdur mono">{durText(ff().dur)}</span>}</Show>
     </div>
   );
 }
@@ -688,7 +725,7 @@ function GroupHead(props: { k: string; g: TreeGroup; open: boolean; depth: numbe
   const key = () => props.k + '|' + props.g.key;
   const choices = () => (narrowed() ? 'sopen' : 'gopen');
   return (
-    <div class="grow" role="button" aria-expanded={props.open ? 'true' : 'false'} title={(props.g.key !== props.g.name ? props.g.key + '\n' : '') + t('d.br.group.tip', { n: props.g.total })} style={{ '--c': GROUP_COLOR.get(props.g.key) ?? 'var(--fg3)', 'padding-left': folderPad(props.depth) + 'px' }}
+    <div class="grow" data-g={key()} role="button" aria-expanded={props.open ? 'true' : 'false'} title={(props.g.key !== props.g.name ? props.g.key + '\n' : '') + t('d.br.group.tip', { n: props.g.total })} style={{ '--c': GROUP_COLOR.get(props.g.key) ?? 'var(--fg3)', 'padding-left': folderPad(props.depth) + 'px' }}
       onClick={() => { setLib(choices(), key(), !props.open); if (!narrowed()) saveBrowserOpen(); }}>
       <Chev open={props.open} />
       <span class="gico"><Glyph g={libGroupGlyph(props.g.name)} size={11} /></span>
@@ -757,6 +794,41 @@ function FileList(props: { k: string }) {
           <Show when={lib.trunc[props.k]}><div class="fnote">{t('d.br.truncated', { n: (all()?.length ?? 0).toLocaleString() })}</div></Show>
         </Show>
       </Show>
+    </div>
+  );
+}
+
+/** The standard library's groups, in the list's order. */
+const stdGroups = createMemo(() => [...new Set((lib.files[STD] ?? []).map(f => f.group))]);
+/** A group pill: that group open alone (a second click closes it), the section open, the group scrolled to. */
+function jumpGroup(g: string) {
+  const key = STD + '|' + g;
+  const only = lib.gopen[key] !== true || stdGroups().some(x => x !== g && lib.gopen[STD + '|' + x] === true);
+  batch(() => { for (const x of stdGroups()) setLib('gopen', STD + '|' + x, only ? x === g : false); });
+  if (U.browserSec.std) setU('browserSec', 'std', undefined);
+  saveBrowserOpen();
+  if (only) requestAnimationFrame(() => listEl?.querySelector<HTMLElement>(`.grow[data-g="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start' }));
+}
+
+/** The deck player under the list: the last sound previewed, play / stop, its real waveform while it plays. */
+function DeckPlayer() {
+  const f = deckFile;
+  const ff = () => { const x = f(); return x ? factoryFile(x.path) : undefined; };
+  return (
+    <div class="bdeckp">
+      <button type="button" class={['bdplay', { on: U.previewing }]} disabled={!f()} aria-label={U.previewing ? t('d.br.deck.stop') : t('d.br.deck.play')} title={U.previewing ? t('d.br.deck.stop') : t('d.br.deck.play')}
+        onClick={() => { const x = f(); if (U.previewing) A.stopSamplePreview(); else if (x) startPreview(x); }}>
+        <Show when={U.previewing} fallback={<svg width="10" height="10" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>}>
+          <svg width="9" height="9" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg>
+        </Show>
+      </button>
+      <div class="bdinfo">
+        <Show when={f()} fallback={<span class="bdhint">{t('d.br.deck.hint')}</span>}>{x => <>
+          <span class="bdname ell">{x().name.replace(/\.[^.]+$/, '')}</span>
+          <span class="bdmeta ell">{[x().group ? libGroup(x().group) : '', ff() ? durText(ff()!.dur) : '', t('d.br.deck.drag')].filter(Boolean).join(' · ')}</span>
+        </>}</Show>
+      </div>
+      <div class="bdwave"><PreviewLine /></div>
     </div>
   );
 }
@@ -923,6 +995,15 @@ function LibraryTab() {
           {t('d.br.f.fits')} <span class="mono">{bpmText(song().bpm)}<Show when={song().key}>{k => ' · ' + shortKey(k())}</Show></span>
         </button>
       </div>
+      {/* MSK sound deck: the standard library's groups as pills; one opens that group alone and scrolls to it */}
+      <Show when={!narrowed() && stdGroups().length}>
+        <div class="bpills" role="group" aria-label={t('d.br.stdlib')}>
+          <For each={stdGroups()}>{g => (
+            <button type="button" class={{ on: lib.gopen[STD + '|' + g] === true }} aria-pressed={lib.gopen[STD + '|' + g] === true ? 'true' : 'false'}
+              style={{ '--c': GROUP_COLOR.get(g) ?? 'var(--fg3)' }} onClick={() => jumpGroup(g)}>{libGroup(g)}</button>
+          )}</For>
+        </div>
+      </Show>
       <div class="scroll" ref={listEl} tabindex={0} onKeyDown={onListKey}>
         <Show when={filtering() && analysisPending() > 0}><div class="bnote banalyse">{t('d.br.f.analysing', { n: analysisPending() })}</div></Show>
         <Show when={lib.similar}>
@@ -1015,6 +1096,7 @@ function LibraryTab() {
         {/* MSK: the instruments' own sample kits are not listed here (the instruments use them) */}
         </div>
       </div>
+      <DeckPlayer />
     </>
   );
 }
