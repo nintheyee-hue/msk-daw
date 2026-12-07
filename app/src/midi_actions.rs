@@ -211,6 +211,7 @@ impl InsertRouter {
                     width: 1.0,
                     muted: false,
                     solo: false,
+                    arm: false,
                     fx: Vec::new(),
                     sends: Vec::new(),
                     master: true,

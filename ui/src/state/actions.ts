@@ -637,6 +637,13 @@ export function armTrack(i: number) {
   commit(ops, t('d.act.op.arm'));
   say(on ? t('d.act.recon2', { name: S.project.tracks[i].name }) : t('d.act.disarmed'));
 }
+/** Arm a mixer insert for recording (FL Studio style). Multiple inserts can be armed. */
+export function armInsert(id: Id) {
+  const m = S.project.inserts.find(x => x.id === id); if (!m) return;
+  const on = !m.arm;
+  setInsert(id, { arm: on }, t('d.act.op.arm'));
+  say(on ? t('d.act.recon2', { name: m.name || `Ins ${id}` }) : t('d.act.disarmed'));
+}
 /** Mute and solo are mutually exclusive per channel: turning one on clears the other (one undo step). */
 export function toggleTrackMute(i: number) {
   const t = S.project.tracks[i]; if (!t) return;

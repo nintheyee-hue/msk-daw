@@ -308,6 +308,7 @@ mod tests {
             width: 1.0,
             muted: false,
             solo: false,
+            arm: false,
             fx: vec![],
             sends: sends.iter().map(|&(to, gain)| InsertSend { to, gain }).collect(),
             master,

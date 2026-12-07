@@ -97,6 +97,8 @@ export interface Insert {
   /** Stereo width (M/S side gain): 0 mono, 1 unchanged (default when absent), 2 extra wide. */
   width?: number;
   muted: boolean; solo: boolean;
+  /** Armed for recording (FL Studio mixer style). Absent = false. */
+  arm?: boolean;
   fx: Fx[];
   /** Post-fader sends to other inserts (FL's mixer routing; absent = none). See lib/routing.ts. */
   sends?: InsertSend[];

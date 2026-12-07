@@ -176,6 +176,10 @@ pub struct Insert {
     pub width: f32,
     pub muted: bool,
     pub solo: bool,
+    /// Armed for recording (FL Studio mixer style). When true, live input is monitored
+    /// through this insert and a recording lands on a playlist track routed here.
+    #[serde(default)]
+    pub arm: bool,
     pub fx: Vec<Fx>,
     /// Post-fader sends to other inserts (FL Studio's mixer routing, see `crate::routing`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

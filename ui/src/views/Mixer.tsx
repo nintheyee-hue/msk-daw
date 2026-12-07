@@ -106,6 +106,8 @@ function openStripMenu(x: number, y: number, id: Id) {
     { t: 'item', label: tr('c.mix.rename'), act: () => openRename(x, y, m.name, v => A.setInsert(id, { name: v }, tr('c.mix.undoName'))) },
     { t: 'swatches', current: m.color, pick: col => A.setInsert(id, { color: col }, tr('c.mix.undoColor')) },
     { t: 'sep' },
+    { t: 'item', label: m.arm ? (tr('c.mix.disarm') || 'Disarm') : (tr('c.mix.arm') || 'Arm for recording'), checked: !!m.arm, act: () => A.armInsert(id) },
+    { t: 'sep' },
     { t: 'item', label: tr('c.mix.addFx'), act: () => openFxMenu(x, y, id) },
     { t: 'sub', label: tr('c.mix.fxChain'), items: chainItems(x, y, m) },
     { t: 'item', label: tr('c.mix.resetVolPan'), act: () => A.setInsert(id, { vol: VOL_UNITY, pan: 0 }, tr('c.mix.undoReset')) },
@@ -366,6 +368,17 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
         <div class="ledg">
           <AudibilityLight class="mixled" name={insName(m())} audible={audible()} muted={m().muted} solo={m().solo}
             onToggle={() => A.toggleInsertLed(m().id)} onSolo={m().id === 0 ? undefined : () => A.soloInsertLed(m().id)} />
+          {/* FL-style record arm: click to arm this insert for recording */}
+          <button
+            class={['armbtn', { on: !!m().arm }]}
+            onPointerDown={stop}
+            onClick={e => { e.stopPropagation(); A.armInsert(m().id); }}
+            title={m().arm ? tr('c.mix.disarmTip') || 'Disarm recording' : tr('c.mix.armTip') || 'Arm for recording'}
+            aria-label={m().arm ? 'Disarm' : 'Arm for recording'}
+            aria-pressed={!!m().arm}
+          >
+            <span class="armdot" />
+          </button>
           {/* the master's clip LED: latched over 0 dBFS, where an export clips */}
           <Show when={m().id === 0}>
             <button class={['clipcap', { on: !!masterClip() }]} onPointerDown={stop}

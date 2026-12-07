@@ -1628,17 +1628,36 @@ impl Engine {
         t
     }
 
-    /// The track a recording starting at `from` goes to: the armed one ("Record into this
-    /// track"), else, as in FL, the first track with nothing on it from `from` to `until`
-    /// (the loop end, or for good), else a new track added below the others.
+    /// The track a recording starting at `from` goes to (FL Studio style):
+    /// 1. A playlist track that is itself armed
+    /// 2. A playlist track whose mixer insert is armed
+    /// 3. The first free track in the range
+    /// 4. A new track (routed to the first armed insert if any, else Master)
     fn rec_target(&self, c: &mut Core, from: f64, until: f64) -> usize {
         let p = &c.project;
-        if let Some(i) = p.tracks.iter().position(|t| t.arm).or_else(|| free_track(p, from, until)) {
+        // 1) Explicitly armed playlist track
+        if let Some(i) = p.tracks.iter().position(|t| t.arm) {
             return i;
         }
+        // 2) Track whose mixer insert is armed (FL mixer arm)
+        if let Some(i) = p.tracks.iter().position(|t| p.inserts.iter().any(|m| m.id == t.insert && m.arm)) {
+            return i;
+        }
+        // 3) Free track in the range
+        if let Some(i) = free_track(p, from, until) {
+            return i;
+        }
+        // 4) Create a new track; route it to the first armed insert if one exists
         let n = c.project.tracks.len();
         let id = c.project.alloc_id();
-        c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#8b93a1", 0));
+        let insert_id = c
+            .project
+            .inserts
+            .iter()
+            .find(|m| m.arm)
+            .map(|m| m.id)
+            .unwrap_or(0); // Master
+        c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#8b93a1", insert_id));
         c.rec_added = Some(id);
         c.revision += 1;
         self.sync(c, Dirty { timeline: true, mixer: true, params: true });
@@ -2340,8 +2359,15 @@ fn midi_channel(c: &Core) -> Option<Id> {
 }
 
 /// Mixer insert index of the first armed track (where the keyboard is heard through).
+/// Mixer insert index that should receive live input / monitoring.
+/// Prefer an explicitly armed insert (FL mixer arm); fall back to the insert of an armed track.
 fn armed_insert(c: &Core) -> Option<usize> {
     let p = &c.project;
+    // 1) Direct mixer-insert arm (FL style)
+    if let Some(i) = p.inserts.iter().position(|m| m.arm) {
+        return Some(i);
+    }
+    // 2) Insert of an armed playlist track
     let t = p.tracks.iter().find(|t| t.arm)?;
     p.inserts.iter().position(|m| m.id == t.insert)
 }

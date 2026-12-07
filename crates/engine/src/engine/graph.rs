@@ -397,8 +397,17 @@ fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>) -> usi
     }
 }
 
+/// Playlist track used for monitoring / recording target selection.
+/// Preference order (FL Studio style):
+/// 1. A track that is itself armed
+/// 2. A track whose mixer insert is armed
+/// 3. None (caller may fall back to the active take)
 fn monitor_track(p: &Project) -> Option<usize> {
-    p.tracks.iter().position(|t| t.arm)
+    if let Some(i) = p.tracks.iter().position(|t| t.arm) {
+        return Some(i);
+    }
+    // Mixer-insert arm (FL style): use the first playlist track that routes into an armed insert.
+    p.tracks.iter().position(|t| p.inserts.iter().any(|m| m.id == t.insert && m.arm))
 }
 
 /// The track the live input is monitored through: the armed one, else the one being recorded
