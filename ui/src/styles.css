@@ -4071,3 +4071,110 @@ html.noaura #msk-aura { display: none; }
 
 /* the login fields take typing and a caret although the app around them is not selectable */
 .login input { user-select: text; -webkit-user-select: text; pointer-events: auto; }
+
+/* ---- Infinite Audios faceplates (views/fxHardware.ts: every built-in effect, data-form="inf") ---- */
+:root:root:root .fxwin.mskfx[data-form="inf"] { padding: 0; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--fxc) 35%, #2c2b3a); color: #ecebf3;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .7); overflow: hidden; }
+:root:root:root .fxwin.mskfx[data-form="inf"]::before, :root:root:root .fxwin.mskfx[data-form="inf"]::after { display: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] > .winhd { height: 48px; padding: 0 10px 0 14px; gap: 10px; background: rgba(0, 0, 0, .35); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate { align-items: center; gap: 8px; font-family: var(--sans); }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate::before { content: ''; flex: none; width: 34px; height: 13px; background: url(/infinite-mark.png) center / contain no-repeat; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate b { font: 800 8.5px var(--sans); letter-spacing: .24em; color: rgba(255, 255, 255, .55); }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate i { font: 600 9.5px var(--mono, ui-monospace, monospace); letter-spacing: .04em; opacity: .5; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate .hwname { margin-left: 4px; font: 900 16px var(--sans); letter-spacing: .07em; color: var(--fxc); }
+:root:root:root .fxwin.mskfx[data-form="inf"] .hwplate .hwkind { font: 600 10.5px var(--sans); letter-spacing: 0; opacity: .6; }
+:root:root:root .fxwin.mskfx[data-form="inf"] > .winhd .sub { color: #ecebf3; opacity: .55; }
+:root:root:root .fxwin.mskfx[data-form="inf"] > .winhd .pwr { border: 2px solid var(--fxc); background: transparent; box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] > .winhd .pwr:not(.off) { background: var(--fxc); border-color: var(--fxc); box-shadow: 0 0 8px var(--fxc); }
+:root:root:root .fxwin.mskfx[data-form="inf"] > .winhd .pwr.off { border-color: #4a4958; background: transparent; box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .presetbar, :root:root:root .fxwin.mskfx[data-form="inf"] .mixctl { background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .09); border-radius: 9px; color: #ecebf3; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .closebtn { color: #ecebf3; border-radius: 8px; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .fxsecs { gap: 10px; padding: 12px 14px 14px; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .fxsec { background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .07); border-radius: 12px; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .fxsec-h { color: var(--fxc); font: 800 9.5px var(--sans); letter-spacing: .2em; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .fxsec-h::before { display: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .fxsec-h::after { background: rgba(255, 255, 255, .08); }
+:root:root:root .fxwin.mskfx[data-form="inf"] .vizcv, :root:root:root .fxwin.mskfx[data-form="inf"] .eqgraph { border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .cap { background: #24232e; border: 1px solid #3a3946; box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .ptr { background: #fff; width: 2.5px; box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .dial svg circle:first-child { stroke: #2a2935 !important; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .dial svg circle:not(:first-child) { stroke: var(--fxc) !important; opacity: 1; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .lab { font: 700 9.5px var(--sans); letter-spacing: .06em; color: rgba(255, 255, 255, .62); opacity: 1; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .knob .val { background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .06); border-radius: 5px; color: #fff; }
+:root:root:root .fxwin.mskfx[data-form="inf"] .smallbtn.on, :root:root:root .fxwin.mskfx[data-form="inf"] .seg2 > button.on { background: var(--fxc); border-color: var(--fxc); color: #0b0b10; }
+
+/* Infinite Audios mixer: plain. Meters in one calm colour (no red clip zone, no peak cap), no glow
+   or moving light on the strips */
+.meter > .rms, :root[data-skin="nebula"] .meter > .rms { background: linear-gradient(0deg, #1f8f7c, #22d3b6) !important; }
+.meter > .peakcap { display: none; }
+.mixer *, .mixwin *, .mixer, .strip { animation: none !important; }
+.strip, .strip * { text-shadow: none !important; }
+.strip .knob .ptr, .strip .mixled { box-shadow: none !important; }
+
+/* FX picker: Suggested as a grid of tiles (FxPicker.tsx .fxp-sgrid) */
+.fxp-sgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+:root .fxp-sgrid > .fxp-row.fxp-s { flex-direction: row; align-items: center; justify-content: flex-start; height: auto; min-height: 54px; margin: 0; padding: 8px 10px; gap: 9px; text-align: left; border-radius: 12px; }
+.fxp-sgrid .fxp-st { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.fxp-sgrid .fxp-rn { font-weight: 700; }
+.fxp-sgrid .fxp-ctx { font-size: 11px; }
+.fxp-sgrid .fxp-pre { display: none; }
+@media (max-width: 700px) { .fxp-sgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Infinite Audios Channel Rack: FL classic (grey rows, small green light, grey knobs, orange
+   mixer number, grey name buttons with a thin colour tag; the steps are drawn in patternDraw.ts) ---- */
+:root:root:root:root .rackwin { --rk-bg: #3b4148; --rk-head: #2e3339; --rk-line: #1c1f23; }
+:root:root:root:root .rackwin .rack, :root:root:root:root .rackwin .rackbody, :root:root:root:root .rackwin .rackgrid, :root:root:root:root .rackwin .rackleft { background: var(--rk-bg); border-color: var(--rk-line); }
+:root:root:root:root .rackwin > .winhd, :root:root:root:root .rackwin .winhd { background: var(--rk-head); border-bottom: 1px solid var(--rk-line); box-shadow: none; }
+:root:root:root:root .rackwin .wintitle { font: 600 12px var(--sans); letter-spacing: 0; color: #cfd3d8; text-transform: none; }
+:root:root:root:root .rackwin .barslab { padding: 0 2px 0 8px; font: 600 11px var(--sans); color: #cfd3d8; }
+:root:root:root:root .rackwin .crow:not(.addrow) { background: transparent; border-bottom: 0; }
+:root:root:root:root .rackwin .crow:not(.addrow)::before { display: none; }
+:root:root:root:root .rackwin .crow.sel { background: rgba(255, 255, 255, .05); }
+:root:root:root:root .rackwin .crow .cstrip::before { opacity: 0; box-shadow: none; }
+:root:root:root:root .rackwin .rkled > span { width: 10px; height: 10px; border-radius: 50%; }
+:root:root:root:root .rackwin .crow .cins { background: #24282d; border: 1px solid #15181b; border-radius: 3px; color: #e9b44c; }
+:root:root:root:root .rackwin .crow .cins.auto { color: #9aa0a7; }
+:root:root:root:root .rackwin .crow .cname { position: relative; height: 24px; border: 1px solid #2a2e33; border-radius: 3px; background: linear-gradient(180deg, #5a626b, #4a5159); color: #f2f2f2; box-shadow: none; }
+:root:root:root:root .rackwin .crow .cname::before { content: ''; flex: none; width: 4px; height: 13px; border-radius: 1px; background: var(--cc); }
+:root:root:root:root .rackwin .crow .cname:hover { background: linear-gradient(180deg, #646c75, #545b63); }
+:root:root:root:root .rackwin .crow .cname.sel { border-color: #c9cdd2; color: #fff; background: linear-gradient(180deg, #6a727b, #5a6169); }
+:root:root:root:root .rackwin .crow.muted .cname { color: #9aa0a7; }
+:root:root:root:root .rackwin .crow .cname .ell { font-weight: 600; }
+:root:root:root:root .rackwin .rackbar { background: var(--rk-head); border-top: 1px solid var(--rk-line); }
+:root:root:root:root .rackwin .rackbar .rkbtn, :root:root:root:root .rackwin .rackbar .rktr { border-radius: 3px; border-color: #1a1d21; background: #24282d; color: #cfd3d8; }
+:root:root:root:root .rackwin .rackbar .rktr.on { color: #fff; background: #4a5159; border-color: #1a1d21; }
+:root:root:root:root .rackwin .rackbar .rkswing input::-webkit-slider-thumb { background: #cfd3d8; box-shadow: none; }
+
+/* Keyboard shortcuts (the ? window): one card per group, two columns */
+.helpdlg { width: min(980px, 94vw); }
+.helplist.helpcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; padding: 4px 12px 14px; margin: 0; align-items: start; }
+.sccard { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 8px; }
+.sccard h4 { margin: 0 0 4px; font: 800 10px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--blue-hi); }
+.sccard .sc { margin: 0; padding: 5px 0; border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.sccard .sc:last-child { border-bottom: 0; }
+
+/* Find a command: category chips under the search */
+.cmdcats { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.cmdcat { flex: none; height: 24px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line2); background: var(--bg2); color: var(--fg3); font: 600 11.5px var(--sans); cursor: pointer; white-space: nowrap; }
+.cmdcat:hover { color: var(--fg-hi); }
+.cmdcat.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, var(--bg2)); color: var(--fg-hi); }
+
+/* ===== Infinite Audios top bar (C · two rows): a slim row with the mark, the menus, the main volume
+   and the status line, then a taller row with the tools, the deck in the middle and the window buttons,
+   each group with a small caption under it ===== */
+:root:root:root .toolbar { height: 86px; background: linear-gradient(180deg, #0d0c12 0 32px, #121119 32px); border-bottom: 1px solid #1f1e29; }
+:root:root:root .toolbar::after { display: none; }
+:root:root:root .toolbar .tbgrid { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) max-content max-content;
+  grid-template-rows: 32px 54px; row-gap: 0; column-gap: 14px; padding: 0 12px 0 0; align-items: center; }
+:root:root:root .toolbar .tbmenus { grid-area: 1 / 1 / 2 / 3; height: 32px; }
+:root:root:root .toolbar .tbstatus { grid-area: 1 / 3 / 2 / 7; height: 32px; justify-content: center; color: var(--fg4); }
+:root:root:root .toolbar .tbtools { grid-area: 2 / 1; }
+:root:root:root .toolbar .tbdeck { grid-area: 2 / 3; }
+:root:root:root .toolbar .tbview { grid-area: 2 / 5; }
+:root:root:root .toolbar .tbpanels { grid-area: 2 / 6; }
+:root:root:root .toolbar .winbtns { align-self: flex-start; height: 32px; border-left: 0; }
+:root:root:root .toolbar [data-cap] { position: relative; padding-bottom: 12px; height: auto; align-self: center; }
+:root:root:root .toolbar [data-cap]::after { content: attr(data-cap); position: absolute; left: 0; right: 0; bottom: -2px; text-align: center; pointer-events: none;
+  font: 700 8.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #5d5a70; white-space: nowrap; }
+:root:root:root .toolbar .tbdeck[data-cap]::after { bottom: -10px; }
+:root:root:root .toolbar .tbdeck { box-shadow: none; }

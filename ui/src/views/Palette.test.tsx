@@ -34,9 +34,10 @@ describe('Palette', () => {
   it('opens as a dialog listing every command, with submenu paths and shortcuts, the first one selected', async () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     const names = screen.getAllByRole('option').map(o => o.querySelector('.name')!.textContent);
-    expect(names).toEqual(['New project', 'Open project', 'Audio file', 'Locked thing']);
+    // Open (Ctrl+O) is a common command: it comes first, under Common
+    expect(names).toEqual(['Open project', 'New project', 'Audio file', 'Locked thing']);
     expect(screen.getByText('Export')).toBeTruthy(); // the submenu path, as a badge
-    expect(selected()).toContain('New project');
+    expect(selected()).toContain('Open project');
     await Promise.resolve(); // focus is moved in a microtask
     expect(document.activeElement).toBe(input());
   });
@@ -48,12 +49,12 @@ describe('Palette', () => {
 
   it('arrows move the selection (wrapping) and Enter runs it, closing the palette', () => {
     key('ArrowDown');
-    expect(selected()).toContain('Open project');
+    expect(selected()).toContain('New project');
     key('ArrowUp'); key('ArrowUp');
     expect(selected()).toContain('Locked thing');
     key('ArrowDown'); key('ArrowDown');
     key('Enter');
-    expect(acts.open).toHaveBeenCalledOnce();
+    expect(acts.newP).toHaveBeenCalledOnce();
     expect(paletteOpen()).toBe(false);
   });
 

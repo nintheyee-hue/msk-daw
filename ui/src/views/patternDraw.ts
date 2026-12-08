@@ -30,17 +30,18 @@ function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 export interface RackGeo { cw: number; sx: number; sy: number; rh: number; steps: number; end: number; rows: number; /** a step button's inset in its cell (half the gap between buttons) */ pad: number }
 
 const STEP_VPAD = 5, STEP_R = 3;
-/** Unlit step colours: alternating groups of four (beats), like FL's. */
+/** Unlit step colours: alternating groups of four (beats), grey and a hint of red, like FL's (Infinite Audios). */
 function stepOff(s: number) {
-  return mix(T.fg5, Math.floor(s / 4) % 2 ? (theme.light ? 14 : 9) : (theme.light ? 34 : 30), T.bg2);
+  return Math.floor(s / 4) % 2 ? '#5d4c4f' : '#535a62';
 }
-/** A lit step: one neutral colour for every channel (the channel colour is the row's strip); velocity = brightness. */
+/** A lit step: light grey like FL, for every channel (the channel colour is the tag on its name); velocity = brightness. */
 function stepOn(v: number, dim: boolean, accent: string | null = null) {
-  const c = accent ? mix(accent, Math.round(55 + 45 * v), T.bg7) : mix(theme.light ? T.fg2 : T.fgHi, Math.round(45 + 50 * v), T.bg7);
-  return dim ? mix(c, 45, T.bg7) : c;
+  const c = accent ? mix(accent, Math.round(55 + 45 * v), T.bg7) : mix('#f2f3f5', Math.round(55 + 45 * v), '#7a8088');
+  return dim ? mix(c, 45, '#4a5057') : c;
 }
 /** The Nebula skin (theme.ts sets `data-skin`): lit pads in the accents, teal and violet by row, with a glow. */
-const nebulaSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
+// Infinite Audios: the Channel Rack is FL-classic in every skin (grey pads, no glass lanes in the channel colours)
+const nebulaSkin = (): boolean => false;
 
 /** MSK glass lanes: the height of a step pill in a row. */
 const pillH = (G: RackGeo) => Math.max(7, Math.round((G.rh - 2 * STEP_VPAD) * 0.5));

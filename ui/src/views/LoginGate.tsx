@@ -6,6 +6,9 @@ import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import { authMessage, authState, bypassLogin, sendReset, signIn, signUp } from '../state/auth';
 import { Icon } from '../ui/icons';
+import { be } from '../api/backend';
+import * as A from '../state/actions';
+import { programVolume } from '../state/programVolume';
 
 type Mode = 'in' | 'up' | 'reset';
 
@@ -24,6 +27,14 @@ function Gate() {
   const [busy, setBusy] = createSignal(false);
   const [err, setErr] = createSignal('');
   const [note, setNote] = createSignal('');
+  // signed out = silent: the song stops, previews stop, and the output (input monitoring too) is
+  // muted until someone signs in; the main volume comes back as it was (nothing is saved)
+  onMount(() => {
+    void A.stop().catch(() => {});
+    A.stopSamplePreview();
+    void be().setProgramVolume(0, false).catch(() => {});
+    onCleanup(() => { void be().setProgramVolume(programVolume(), false).catch(() => {}); });
+  });
   // keys stop here: typing in the form works, the studio's shortcuts behind it never fire
   onMount(() => {
     const stop = (e: KeyboardEvent) => {

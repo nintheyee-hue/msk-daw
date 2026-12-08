@@ -24,7 +24,6 @@ import {
   rackChannels, rackFilter, setRackFilter, selectedChannels,
 } from '../state/pattern';
 import * as A from '../state/actions';
-import { mskSkull } from '../art/mskSkull';
 import { arrVersion, rawOf, S } from '../state/store';
 import { ensurePluginScan } from '../state/pluginScan';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
@@ -518,9 +517,7 @@ function Rack(props: { z: number; docked?: boolean }) {
       snapW={w => rackSnapWidth(w, { left: RACK_LEFT, cw: stepW(), pad: RACK_FRAME_X, min: RACK_MIN_W, max: window.innerWidth - (U.rackWin?.x ?? 0) - 10 })} fixedH={() => prefs().rackAutoH} docked={props.docked} dockId="rack" front={rackFront} onKey={onKey} onHeadWheel={headWheel}
       controls={<WinControls dock={paneDock('rack')} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
-        {/* the MSK mark: the skull and "MSK RACK" (the rack is the first window people see) */}
-        <span class="rackskull" aria-hidden="true" innerHTML={mskSkull('rkh-')} />
-        <span class="wintitle"><b class="mskbadge">INFINITE</b>Channel rack</span>
+        <span class="wintitle">Channel rack</span>
         <PatternChip pat={pt()} />
         <button class={['chip groupchip', { on: rackFilter() != null }]} title={t('b.rk.groupTip')} aria-haspopup="menu"
           onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); groupFilterMenu(r.left, r.bottom + 4); }}>
@@ -529,6 +526,7 @@ function Rack(props: { z: number; docked?: boolean }) {
           <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
         </button>
         <div class="bars" title={t('b.rk.barsTitle')}>
+          <span class="barslab">{t('b.rk.length')}</span>
           <button disabled={pt().len <= 4} onClick={() => removeBar(pt())} title={t('b.pm.removeBarTitle')}>−</button>
           <span class="mono">{barsText(pt().len / barOf(pt()))}</span>
           <button onClick={() => addBar(pt())} title={t('b.pm.addBarTitle')}>+</button>
@@ -552,7 +550,6 @@ function Rack(props: { z: number; docked?: boolean }) {
           </div>
           <div ref={gridWrap} class="rackgrid">
             {/* a faint MSK skull behind the steps (the canvas draws only the pads, so it shows through) */}
-            <div class="rackmark" aria-hidden="true" innerHTML={mskSkull('rkw-')} />
             <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'pointer' }}
               onPointerDown={gridDown} onContextMenu={e => e.preventDefault()} />
             <canvas ref={head} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'pointer-events': 'none' }} />

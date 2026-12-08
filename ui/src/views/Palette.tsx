@@ -34,6 +34,15 @@ function flatten(items: MenuItem[], menu: string, sub: string, out: Cmd[]) {
   }
 }
 
+/** Where each app menu goes in the list (before the selection's commands when < 2). */
+const MENU_ORDER: Record<string, number> = { 'a.mn.file': 0, 'a.mn.edit': 1, 'a.mn.view': 2, 'a.mn.help': 3 };
+const menuRank = (k: string) => MENU_ORDER[k] ?? 2.5;
+/** The palette's own names for the app menus. */
+const MENU_NAME: Record<string, string> = { 'a.mn.file': 'a.cmd.gProject', 'a.mn.edit': 'a.cmd.gEdit', 'a.mn.view': 'a.cmd.gWindows', 'a.mn.help': 'a.cmd.gHelp' };
+const menuName = (k: string) => t((MENU_NAME[k] ?? k) as never);
+/** The shortcuts of the commands shown first, as "Common", in this order. */
+const COMMON_KEYS = ['Ctrl+S', 'Ctrl+Shift+S', 'Ctrl+O', 'Ctrl+Shift+N', 'Ctrl+Shift+R', 'Ctrl+Z', 'Ctrl+Shift+Z'];
+
 export function Palette() {
   const [q, setQ] = createSignal('');
   const [at, setAt] = createSignal(0);
@@ -42,9 +51,20 @@ export function Palette() {
   const all = createMemo(() => {
     const out: Cmd[] = []; if (!paletteOpen()) return out;
     // first, what can be done with what is selected right now: the Playlist selection, the current pattern
+    // Infinite Audios order: Common, Project & files, Edit, what is selected right now, then
+    // Windows & view and Help; the app's menus get plainer names here
+    const menus = [...source].sort((a, b) => menuRank(a[0]) - menuRank(b[0]));
+    for (const [name, items] of menus.filter(m => menuRank(m[0]) < 2)) flatten(items(), menuName(name), '', out);
     for (const [name, , items] of context()) flatten(items, name, '', out);
-    for (const [name, items] of source) flatten(items(), t(name), '', out);
-    return out;
+    for (const [name, items] of menus.filter(m => menuRank(m[0]) >= 2)) flatten(items(), menuName(name), '', out);
+    // Infinite Audios: what people do most comes first (save, open, new, export, undo), in this order,
+    // each listed once (taken out of its own menu's group)
+    const common: Cmd[] = [];
+    for (const k of COMMON_KEYS) {
+      const i = out.findIndex(c => c.kbd === k);
+      if (i >= 0) common.push({ ...out.splice(i, 1)[0], menu: t('a.cmd.common') });
+    }
+    return [...common, ...out];
   });
   /** The context sections as [title, colour of its dot, commands]. A declaration (hoisted): `all` above reads it at once when the palette mounts already open. */
   function context(): [string, string, MenuItem[]][] {
@@ -61,7 +81,10 @@ export function Palette() {
     return out;
   }
   const dotOf = (menu: string) => context().find(c => c[0] === menu)?.[1];
-  const shown = createMemo(() => all().filter(c => matchCommand(c.menu + ' ' + c.sub + ' ' + c.label, q())));
+  /** The category chip picked (null: All). */
+  const [cat, setCat] = createSignal<string | null>(null);
+  const cats = createMemo(() => [...new Set(all().map(c => c.menu))]);
+  const shown = createMemo(() => all().filter(c => (cat() == null || c.menu === cat()) && matchCommand(c.menu + ' ' + c.sub + ' ' + c.label, q())));
   /** The commands by menu, each with its place in the flat list the arrow keys walk. */
   const groups = createMemo(() => {
     const by = new Map<string, { c: Cmd; i: number }[]>();
@@ -72,7 +95,8 @@ export function Palette() {
   // MSK: no Ask ChatGPT row (typed text only filters the commands)
   const asks = () => false;
   const rows = () => shown().length + (asks() ? 1 : 0);
-  effect(() => { if (!paletteOpen()) setQ(''); });
+  effect(() => { if (!paletteOpen()) { setQ(''); setCat(null); } });
+  effect(() => { cat(); setAt(0); });
   effect(() => { q(); setAt(0); });
   const close = () => setPaletteOpen(false);
   const run = (c: Cmd | undefined) => { if (!c || c.disabled) return; close(); c.act(); };
@@ -104,6 +128,10 @@ export function Palette() {
             <input type="search" data-autofocus value={q()} onInput={e => setQ(e.currentTarget.value)}
               placeholder={t('a.cmd.placeholder')} aria-label={t('a.cmd.title')} spellcheck="false" />
             <kbd>Esc</kbd>
+          </div>
+          <div class="cmdcats" role="group" aria-label={t('a.cmd.title')}>
+            <button type="button" class={['cmdcat', { on: cat() == null }]} aria-pressed={cat() == null ? 'true' : 'false'} onClick={() => setCat(null)}>{t('a.cmd.all')}</button>
+            <For each={cats()}>{c => <button type="button" class={['cmdcat', { on: cat() === c }]} aria-pressed={cat() === c ? 'true' : 'false'} onClick={() => setCat(x => (x === c ? null : c))}>{c}</button>}</For>
           </div>
           <div class="cmdlist" ref={list} role="listbox">
             <For each={groups()}>{([menu, items]) => (

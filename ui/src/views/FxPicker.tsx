@@ -338,18 +338,23 @@ function FxPicker(props: { insId: Id }) {
                 {/* MSK quick search: one list of rows (suggestions, then each group, then your plugins); type to narrow it */}
                 <Show when={suggested().length}>
                   <div class="fxp-h">{tr('c.picker.suggested')}<Show when={soundLabel(sound())}><span> · {soundLabel(sound())}</span></Show></div>
+                  {/* Infinite Audios: the suggestions as tiles, three to a row (they used to be squeezed into list rows and overlap) */}
+                  <div class="fxp-sgrid">
                   <For each={suggested()}>
                     {(it, i) => (
                       <div class={['fxp-row fxp-s', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), it.e)}>
-                        <EntryIcon e={it.e} size={22} />
-                        <span class="fxp-rn ell">{it.e.name}</span>
-                        <span class={['fxp-ctx ell', { pin: it.why?.kind === 'pinned' }]}>{whyText(it.why)}</span>
+                        <EntryIcon e={it.e} size={26} />
+                        <span class="fxp-st">
+                          <span class="fxp-rn ell">{it.e.name}</span>
+                          <span class={['fxp-ctx ell', { pin: it.why?.kind === 'pinned' }]}>{whyText(it.why)}</span>
+                        </span>
                         <span class="grow" />
                         <Show when={it.e.builtin && (presetCache().get(it.e.builtin)?.length ?? 0) > 1}><span class="fxp-pre">{tr('c.picker.presetsArrow')}</span></Show>
                         <Show when={i() < 9}><kbd class="fxp-k">Alt {i() + 1}</kbd></Show>
                       </div>
                     )}
                   </For>
+                  </div>
                 </Show>
                 <For each={groups()}>
                   {(g, gi) => (

@@ -8,7 +8,6 @@ import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
 import { stripLabel } from '../lib/mixer';
 import { t as tr, tName } from '../lib/i18n';
-import { masterClip, masterClipTip, resetMasterClip } from '../state/masterClip';
 import { routeSelectedChannels, selectedChannels } from '../state/pattern';
 import { hideMixer, mixFront, revealed, toggleMixView } from '../state/mixView';
 import { openDockMenu, paneDock, paneHeadDown } from '../state/docking';
@@ -532,12 +531,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
             <span class="armdot" />
           </button>
           </Show>
-          {/* the master's clip LED: latched over 0 dBFS, where an export clips */}
-          <Show when={m().id === 0}>
-            <button class={['clipcap', { on: !!masterClip() }]} onPointerDown={stop}
-              title={masterClipTip()}
-              onClick={() => resetMasterClip()}>{masterClip() ? '+' + masterClip()!.overDb.toFixed(1) : 'CLIP'}</button>
-          </Show>
+          {/* Infinite Audios: no clip light on the master (the meters say how loud it is) */}
         </div>
         {/* pan above width (MSK: stacked, not side by side) */}
         <div class="kcol">

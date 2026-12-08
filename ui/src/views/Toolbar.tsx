@@ -326,7 +326,7 @@ export function Toolbar() {
           </ChipBoundary>
         </div>
         {/* MSK all-in-one bar: the Playlist's edit tools, Snap and Edges sit here, beside the menus */}
-        <div class="tbc tbtools">
+        <div class="tbc tbtools" data-cap={t('a.tb.capTools')}>
           <ChipBoundary name={t('d.ui.pn.panels')}><PlaylistTools /></ChipBoundary>
         </div>
         {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
@@ -353,7 +353,7 @@ export function Toolbar() {
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
             (PAT over SONG), the big transport, the tempo display, the time over the song position, and the
             pattern over the transport's switches */}
-        <div class="tbdeck">
+        <div class="tbdeck" data-cap={t('a.tb.capDeck')}>
           <div class="tbc tbmode">
             <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg patsong" title={t('a.tb.patSongTip')}>
@@ -410,7 +410,7 @@ export function Toolbar() {
               <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
                 <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
               </button>
-              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
+              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>COUNT-IN</button>
               {/* an input mode, like record and monitor: with the transport's switches */}
               {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
               <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
@@ -424,7 +424,7 @@ export function Toolbar() {
         </div>
         <div class="tbc tbfill" data-drag />
         {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
-        <div class="tbc tbpanels">
+        <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
           <ChipBoundary name={t('d.ui.pn.panels')}>
             <Show when={wins()}>
               <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
@@ -713,120 +713,142 @@ function PatSelector() {
   );
 }
 
-const shortcuts = (): [string, string][] => [
-  ['Play / Stop', t('a.sc.1')],
-  [t('a.mn.shortcuts'), 'F1'],
-  [t('a.sc.2'), 'F9'],
-  [t('a.sc.routeCh'), 'Ctrl+L'],
-  [t('a.sc.spreadCh'), 'Shift+Ctrl+L'],
-  [t('a.sc.selCh'), t('a.sc.selChKeys')],
-  [t('a.sc.3'), 'F5'],
-  [t('a.sc.4'), t('a.sc.5')],
-  [t('a.sc.107'), 'F7'],
-  [t('a.sc.108'), 'F4 · F2'],
-  [t('a.sc.109'), 'Num 1–9 · Num + −'],
-  [t('a.sc.110'), 'Shift+Ctrl+C'],
-  [t('a.sc.111'), 'G'],
-  [t('a.sc.6'), 'Shift+F9'],
-  [t('a.sc.7'), t('a.sc.8')],
-  [t('a.sc.9'), 'R'],
-  [t('a.sc.164'), 'Ctrl+T'],
-  [t('a.sc.160'), t('a.sc.161')],
-  [t('a.sc.162'), t('a.sc.163')],
-  [t('a.sc.10'), 'F'],
-  [t('a.sc.11'), 'Home'],
-  ['Browser', 'Alt+F8'],
-  [t('d.br.search'), 'Ctrl+F'],
-  [t('a.sc.12'), 'F8'],
-  [t('a.mn.fullscreen'), 'F11'],
-  [t('a.sc.13'), t('a.sc.14')],
-  [t('a.sc.15'), t('a.sc.16')],
-  [t('a.sc.17'), 'Esc'],
-  [t('a.sc.18'), 'P · B · D'],
-  [t('a.sc.19'), 'T · S · C · E'],
-  [t('a.sc.20'), t('a.sc.21')],
-  [t('a.sc.22'), t('a.sc.23')],
-  [t('a.sc.24'), 'Ctrl+A'],
-  [t('a.sc.25'), 'Esc'],
-  [t('a.sc.26'), t('a.sc.27')],
-  [t('a.sc.28'), t('a.sc.29')],
-  [t('a.sc.30'), 'Ctrl+B'],
-  [t('a.sc.deselect'), 'Ctrl+D'],
-  [t('a.sc.31'), 'Ctrl+C · X · V'],
-  [t('a.sc.32'), 'Del'],
-  [t('a.sc.33'), 'Alt+M'],
-  [t('a.sc.mkAdd'), 'Alt+T'],
-  [t('a.sc.mkJump'), 'Alt + ← → · Alt+Num / *'],
-  [t('a.sc.mkStrip'), t('a.sc.mkStripKeys')],
-  [t('a.mn.metro'), 'Ctrl+M'],
-  [t('a.sc.stretchMode'), 'Shift+M'],
-  [t('a.sc.34'), 'Shift + ← →'],
-  [t('a.sc.35'), 'Shift + ↑ ↓'],
-  [t('a.sc.36'), 'Ctrl+Z · Ctrl+Shift+Z'],
-  [t('a.sc.37'), t('a.sc.38')],
-  [t('a.sc.39'), t('a.sc.40')],
-  [t('a.sc.41'), t('a.sc.14')],
-  [t('a.sc.42'), t('a.sc.43')],
-  [t('a.sc.44'), t('a.sc.45')],
-  [t('a.sc.46'), t('a.sc.47')],
-  [t('a.sc.48'), t('a.sc.49')],
-  [t('a.sc.50'), t('a.sc.51')],
-  [t('a.sc.52'), t('a.sc.53')],
-  [t('a.sc.54'), t('a.sc.55')],
-  [t('a.sc.56'), 'Ctrl+Shift+N · Ctrl+O'],
-  [t('a.mn.saveVersion'), 'Ctrl+N'],
-  [t('a.sc.57'), 'Ctrl+S · Ctrl+Shift+S'],
-  [t('a.sc.58'), 'Ctrl+Shift+R'],
-  [t('a.sc.59'), t('a.sc.60')],
-  [t('a.sc.61'), t('a.sc.62')],
-  ['Comping (swipe)', t('a.sc.63')],
-  [t('a.sc.64'), t('a.sc.65')],
-  [t('a.sc.66'), 'Ctrl + ↑ ↓'],
-  [t('a.sc.67'), t('a.sc.68')],
-  [t('a.sc.69'), t('a.sc.70')],
-  [t('a.sc.71'), t('a.sc.72')],
-  [t('a.sc.73'), t('a.sc.74')],
-  [t('a.sc.75'), '1–6'],
-  [t('a.sc.76'), 'F'],
-  [t('a.sc.77'), t('a.sc.78')],
-  [t('a.sc.79'), t('a.sc.80')],
-  [t('a.sc.81'), t('a.sc.82')],
-  [t('a.sc.83'), t('a.sc.84')],
-  [t('a.sc.85'), t('a.sc.86')],
-  ['Velocity', t('a.sc.87')],
-  [t('a.sc.88'), 'P · B · E · D'],
-  [t('a.sc.89'), 'Shift + ↑ ↓ · Ctrl + ↑ ↓'],
-  [t('a.sc.90'), 'Ctrl+B'],
-  [t('a.sc.91'), 'Ctrl+C · X · V'],
-  [t('a.sc.112'), t('a.sc.113')],
-  [t('a.sc.170'), t('a.sc.171')],
-  [t('a.sc.172'), t('a.sc.173')],
-  [t('a.sc.174'), t('a.sc.175')],
-  [t('a.sc.176'), t('a.sc.177')],
-  [t('a.sc.178'), t('a.sc.179')],
-  [t('a.sc.180'), t('a.sc.181')],
-  [t('a.sc.182'), t('a.sc.183')],
-  [t('a.sc.184'), t('a.sc.185')],
-  [t('a.sc.186'), t('a.sc.187')],
-  [t('a.sc.188'), t('a.sc.189')],
-  [t('a.sc.114'), t('a.sc.115')],
-  [t('a.sc.140'), t('a.sc.141')],
-  [t('a.sc.142'), 'PgUp · PgDn'],
-  [t('a.sc.143'), 'Shift+1 2 3 · Shift+4'],
-  [t('a.sc.144'), t('a.sc.145')],
-  [t('a.sc.146'), t('a.sc.147')],
-  [t('a.sc.148'), t('a.sc.149')],
-  [t('a.sc.150'), 'Alt + ↑ ↓'],
-  [t('a.sc.151'), 'Ctrl+C · X · V'],
-  [t('a.sc.152'), t('a.sc.153')],
-  [t('a.sc.92'), t('a.sc.93')],
-  [t('a.sc.94'), t('a.sc.95')],
-  [t('a.sc.96'), t('a.sc.97')],
-  [t('a.sc.98'), t('a.sc.29')],
-  [t('a.sc.99'), t('a.sc.100')],
-  [t('a.sc.101'), t('a.sc.102')],
-  [t('a.sc.103'), t('a.sc.104')],
-  [t('a.sc.105'), t('a.sc.106')],
+/** The keyboard shortcuts, in groups (Infinite Audios: the ? window shows one card per group). */
+const shortcutGroups = (): [string, [string, string][]][] => [
+  [t('a.scg.play'), [
+    ['Play / Stop', t('a.sc.1')],
+    [t('a.sc.9'), 'R'],
+    [t('a.mn.metro'), 'Ctrl+M'],
+    [t('a.sc.164'), 'Ctrl+T'],
+    [t('a.sc.10'), 'F'],
+    [t('a.sc.11'), 'Home'],
+    [t('a.sc.99'), t('a.sc.100')],
+  ]],
+  [t('a.scg.windows'), [
+    [t('a.sc.2'), 'F9'],
+    [t('a.sc.3'), 'F5'],
+    [t('a.sc.4'), t('a.sc.5')],
+    [t('a.sc.107'), 'F7'],
+    [t('a.sc.7'), t('a.sc.8')],
+    [t('a.sc.6'), 'Shift+F9'],
+    ['Browser', 'Alt+F8'],
+    [t('d.br.search'), 'Ctrl+F'],
+    [t('a.sc.12'), 'F8'],
+    [t('a.mn.fullscreen'), 'F11'],
+    [t('a.mn.shortcuts'), 'F1'],
+  ]],
+  [t('a.scg.project'), [
+    [t('a.sc.56'), 'Ctrl+Shift+N · Ctrl+O'],
+    [t('a.sc.57'), 'Ctrl+S · Ctrl+Shift+S'],
+    [t('a.mn.saveVersion'), 'Ctrl+N'],
+    [t('a.sc.58'), 'Ctrl+Shift+R'],
+  ]],
+  [t('a.scg.edit'), [
+    [t('a.sc.36'), 'Ctrl+Z · Ctrl+Shift+Z'],
+    [t('a.sc.31'), 'Ctrl+C · X · V'],
+    [t('a.sc.32'), 'Del'],
+    [t('a.sc.30'), 'Ctrl+B'],
+    [t('a.sc.24'), 'Ctrl+A'],
+    [t('a.sc.deselect'), 'Ctrl+D · Esc'],
+    [t('a.sc.33'), 'Alt+M'],
+    [t('a.sc.20'), t('a.sc.21')],
+    [t('a.sc.22'), t('a.sc.23')],
+    [t('a.sc.26'), t('a.sc.27')],
+    [t('a.sc.28'), t('a.sc.29')],
+    [t('a.sc.39'), t('a.sc.40')],
+  ]],
+  [t('a.scg.playlist'), [
+    [t('a.sc.18'), 'P · B · D'],
+    [t('a.sc.19'), 'T · S · C · E'],
+    [t('a.sc.160'), t('a.sc.161')],
+    [t('a.sc.162'), t('a.sc.163')],
+    [t('a.sc.37'), t('a.sc.38')],
+    [t('a.sc.34'), 'Shift + ← →'],
+    [t('a.sc.35'), 'Shift + ↑ ↓'],
+    [t('a.sc.stretchMode'), 'Shift+M'],
+    [t('a.sc.41'), t('a.sc.14')],
+    [t('a.sc.42'), t('a.sc.43')],
+    [t('a.sc.44'), t('a.sc.45')],
+    [t('a.sc.48'), t('a.sc.49')],
+    [t('a.sc.140'), t('a.sc.141')],
+    [t('a.sc.142'), 'PgUp · PgDn'],
+    [t('a.sc.143'), 'Shift+1 2 3 · Shift+4'],
+    [t('a.sc.144'), t('a.sc.145')],
+    [t('a.sc.146'), t('a.sc.147')],
+    [t('a.sc.46'), t('a.sc.47')],
+    [t('a.sc.92'), t('a.sc.93')],
+    [t('a.sc.94'), t('a.sc.95')],
+    [t('a.sc.96'), t('a.sc.97')],
+    [t('a.sc.mkAdd'), 'Alt+T'],
+    [t('a.sc.mkJump'), 'Alt + ← → · Alt+Num / *'],
+    [t('a.sc.mkStrip'), t('a.sc.mkStripKeys')],
+  ]],
+  [t('a.scg.rack'), [
+    [t('a.sc.77'), t('a.sc.78')],
+    [t('a.sc.79'), t('a.sc.80')],
+    [t('a.sc.81'), t('a.sc.82')],
+    [t('a.sc.148'), t('a.sc.149')],
+    [t('a.sc.83'), t('a.sc.84')],
+    [t('a.sc.85'), t('a.sc.86')],
+    [t('a.sc.selCh'), t('a.sc.selChKeys')],
+    [t('a.sc.150'), 'Alt + ↑ ↓'],
+    [t('a.sc.151'), 'Ctrl+C · X · V'],
+    [t('a.sc.152'), t('a.sc.153')],
+    [t('a.sc.111'), 'G'],
+    ['Velocity', t('a.sc.87')],
+    [t('a.sc.routeCh'), 'Ctrl+L'],
+    [t('a.sc.spreadCh'), 'Shift+Ctrl+L'],
+    [t('a.sc.108'), 'F4 · F2'],
+    [t('a.sc.109'), 'Num 1–9 · Num + −'],
+    [t('a.sc.110'), 'Shift+Ctrl+C'],
+  ]],
+  [t('a.scg.roll'), [
+    [t('a.sc.88'), 'P · B · E · D'],
+    [t('a.sc.89'), 'Shift + ↑ ↓ · Ctrl + ↑ ↓'],
+    [t('a.sc.90'), 'Ctrl+B'],
+    [t('a.sc.91'), 'Ctrl+C · X · V'],
+    [t('a.sc.112'), t('a.sc.113')],
+    [t('a.sc.178'), t('a.sc.179')],
+    [t('a.sc.180'), t('a.sc.181')],
+    [t('a.sc.98'), t('a.sc.29')],
+    [t('a.sc.182'), t('a.sc.183')],
+    [t('a.sc.184'), t('a.sc.185')],
+    [t('a.sc.186'), t('a.sc.187')],
+    [t('a.sc.188'), t('a.sc.189')],
+    [t('a.sc.170'), t('a.sc.171')],
+    [t('a.sc.172'), t('a.sc.173')],
+    [t('a.sc.174'), t('a.sc.175')],
+    [t('a.sc.176'), t('a.sc.177')],
+    [t('a.sc.114'), t('a.sc.115')],
+  ]],
+  [t('a.scg.takes'), [
+    [t('a.sc.59'), t('a.sc.60')],
+    [t('a.sc.61'), t('a.sc.62')],
+    ['Comping (swipe)', t('a.sc.63')],
+    [t('a.sc.64'), t('a.sc.65')],
+    [t('a.sc.66'), 'Ctrl + ↑ ↓'],
+    [t('a.sc.67'), t('a.sc.68')],
+  ]],
+  [t('a.scg.fx'), [
+    [t('a.sc.69'), t('a.sc.70')],
+    [t('a.sc.71'), t('a.sc.72')],
+    [t('a.sc.50'), t('a.sc.51')],
+    [t('a.sc.52'), t('a.sc.53')],
+    [t('a.sc.101'), t('a.sc.102')],
+    [t('a.sc.103'), t('a.sc.104')],
+    [t('a.sc.105'), t('a.sc.106')],
+    [t('a.sc.54'), t('a.sc.55')],
+  ]],
+  [t('a.scg.pitch'), [
+    [t('a.sc.73'), t('a.sc.74')],
+    [t('a.sc.75'), '1–6'],
+    [t('a.sc.76'), 'F'],
+  ]],
+  [t('a.scg.notebook'), [
+    [t('a.sc.13'), t('a.sc.14')],
+    [t('a.sc.15'), t('a.sc.16')],
+    [t('a.sc.17'), 'Esc'],
+  ]],
 ];
 
 /**
@@ -844,6 +866,13 @@ function KeyCombo(props: { k: string }) {
   );
 }
 
+/** Inside its own group a shortcut drops the group's name in front ("Piano roll: duplicate" → "Duplicate" under Piano roll). */
+function shortName(a: string, group: string) {
+  const m = /^([^:]{2,30}):\s+(.+)$/.exec(a);
+  if (!m || !group.toLowerCase().includes(m[1].toLowerCase())) return a;
+  return m[2].charAt(0).toUpperCase() + m[2].slice(1);
+}
+
 export function Help() {
   // the list is for reading; finding a command by a word is the command palette's job (Ctrl+K), linked from the title
   const close = () => setU('help', false);
@@ -855,9 +884,16 @@ export function Help() {
           <div class="hd"><span>{t('a.tb.helpTitle')}</span>
             <button class="chip helpcmd" onClick={() => { close(); setPaletteOpen(true); }}>{t('a.cmd.title')}<kbd>Ctrl K</kbd></button>
             <button aria-label={t('a.tb.close')} onClick={close}>×</button></div>
-          <div class="helplist">
-            <For each={shortcuts()}>
-              {([a, k]) => <div class="sc"><span class="a">{a}</span><span class="k">{k.split(' · ').map(x => <KeyCombo k={x} />)}</span></div>}
+          <div class="helplist helpcards">
+            <For each={shortcutGroups()}>
+              {([g, rows]) => (
+                <section class="sccard">
+                  <h4>{g}</h4>
+                  <For each={rows}>
+                    {([a, k]) => <div class="sc"><span class="a">{shortName(a, g)}</span><span class="k">{k.split(' · ').map(x => <KeyCombo k={x} />)}</span></div>}
+                  </For>
+                </section>
+              )}
             </For>
           </div>
         </div>

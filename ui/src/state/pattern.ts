@@ -944,4 +944,16 @@ function keepOnScreen() {
     const x = clamp(w.x, 0, Math.max(0, window.innerWidth - 120)), y = clamp(w.y, 0, Math.max(0, window.innerHeight - 80));
     if (x !== w.x || y !== w.y) setU(k, v => v && { ...v, x, y });
   }
+  // effect windows, the sample editor and the floating mixer too: leaving full screen used to strand
+  // them past the right or bottom edge, title bar and all, with no way to grab them back
+  const cx = (x: number, w: number) => clamp(x, Math.min(0, window.innerWidth - w), Math.max(0, window.innerWidth - Math.min(w, 160)));
+  const cy = (y: number) => clamp(y, 0, Math.max(0, window.innerHeight - 60));
+  for (const pw of U.plugs) {
+    const x = cx(pw.x, pw.w), y = cy(pw.y);
+    if (x !== pw.x || y !== pw.y) setU('plugs', p => p.fxId === pw.fxId, { x, y });
+  }
+  const ed = U.editor;
+  if (ed) { const x = cx(ed.x, ed.w), y = cy(ed.y); if (x !== ed.x || y !== ed.y) setU('editor', v => v && { ...v, x, y }); }
+  const mw = U.mixWin;
+  { const x = cx(mw.x, mw.w), y = cy(mw.y); if (x !== mw.x || y !== mw.y) setU('mixWin', v => ({ ...v, x, y })); }
 }

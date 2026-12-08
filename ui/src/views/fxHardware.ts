@@ -5,13 +5,13 @@
 // The plain names (Compressor, Reverb, …) stay in lists and the picker, where they are searched.
 import type { FxKind } from '../api/types';
 
-export type HwForm = 'rack' | 'module' | 'pedal';
-export type HwKnob = 'silver' | 'black' | 'chicken' | 'cream' | 'pedal';
+export type HwForm = 'rack' | 'module' | 'pedal' | 'inf';
+export type HwKnob = 'silver' | 'black' | 'chicken' | 'cream' | 'pedal' | 'ring';
 export interface Hw { name: string; model: string; form: HwForm; face: string; ink: string; knob: HwKnob; font?: string; light?: boolean }
 
 const brushed = (a: string, b: string) => `repeating-linear-gradient(90deg, ${a} 0 1px, ${b} 1px 3px), ${a}`;
 
-export const HW: Partial<Record<FxKind, Hw>> = {
+const HARDWARE: Partial<Record<FxKind, Hw>> = {
   comp: { name: 'CRUSHER', model: 'CR-76', form: 'rack', face: '#151515', ink: '#e8e8e8', knob: 'silver' },
   fet: { name: 'CRUSHER', model: 'CR-76 FET', form: 'rack', face: '#151515', ink: '#e8e8e8', knob: 'silver' },
   gate: { name: 'GATEKEEPER', model: 'DG-1', form: 'rack', face: 'linear-gradient(180deg, #5b6a7a, #465463)', ink: '#e8eef4', knob: 'black' },
@@ -37,3 +37,12 @@ export const HW: Partial<Record<FxKind, Hw>> = {
   sat: { name: 'INFERNO', model: 'IN-3', form: 'pedal', face: 'linear-gradient(180deg, #b3191e, #7d0f12)', ink: '#ffd9a0', knob: 'pedal', font: '900 22px Impact, Arial, sans-serif' },
   patina: { name: 'Dusty', model: 'DU-78', form: 'pedal', face: 'linear-gradient(180deg, #d8c7a3, #b69c6e)', ink: '#3a2410', knob: 'pedal', font: '700 23px Georgia, serif', light: true },
 };
+
+// Infinite Audios faceplates: every built-in effect keeps its name and model, on one family of dark
+// panels tinted with the effect's own colour (`--fxc`): the mark and name in the header, ring knobs,
+// screens in rounded wells. styles.css `[data-form="inf"]`. The hardware table above stays as the source
+// of the names; its faces, forms and knob kinds are not used any more.
+const INF_FACE = 'linear-gradient(180deg, color-mix(in srgb, var(--fxc) 15%, #15141c), #0d0d13 70%)';
+export const HW: Partial<Record<FxKind, Hw>> = Object.fromEntries(
+  Object.entries(HARDWARE).map(([k, h]) => [k, { name: h!.name, model: h!.model, form: 'inf' as const, face: INF_FACE, ink: '#ecebf3', knob: 'ring' as const }]),
+);
