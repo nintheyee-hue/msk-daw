@@ -29,15 +29,15 @@ function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
  */
 export interface RackGeo { cw: number; sx: number; sy: number; rh: number; steps: number; end: number; rows: number; /** a step button's inset in its cell (half the gap between buttons) */ pad: number }
 
-const STEP_VPAD = 5, STEP_R = 3;
-/** Unlit step colours: alternating groups of four (beats), grey and a hint of red, like FL's (Infinite Audios). */
+const STEP_VPAD = 5, STEP_R = 4; // board 2A: 20px steps in a 30px row, 4px corners
+/** Unlit step colours (board 2A): alternating groups of four (beats), two dark greys. */
 function stepOff(s: number) {
-  return Math.floor(s / 4) % 2 ? '#5d4c4f' : '#535a62';
+  return Math.floor(s / 4) % 2 ? '#20242b' : '#272b33';
 }
-/** A lit step: light grey like FL, for every channel (the channel colour is the tag on its name); velocity = brightness. */
+/** A lit step (board 2A): the channel's own colour; velocity = brightness. Muted channels go dull. */
 function stepOn(v: number, dim: boolean, accent: string | null = null) {
-  const c = accent ? mix(accent, Math.round(55 + 45 * v), T.bg7) : mix('#f2f3f5', Math.round(55 + 45 * v), '#7a8088');
-  return dim ? mix(c, 45, '#4a5057') : c;
+  const c = accent ? mix(accent, Math.round(55 + 45 * v), '#1b1e24') : mix('#f2f3f5', Math.round(55 + 45 * v), '#7a8088');
+  return dim ? mix(c, 45, '#2a2f37') : c;
 }
 /** The Nebula skin (theme.ts sets `data-skin`): lit pads in the accents, teal and violet by row, with a glow. */
 // Infinite Audios: the Channel Rack is FL-classic in every skin (grey pads, no glass lanes in the channel colours)
@@ -92,8 +92,6 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
   const r0 = Math.max(0, Math.floor(G.sy / G.rh)), r1 = Math.min(chans.length - 1, Math.ceil((G.sy + H) / G.rh));
   for (let r = r0; r <= r1; r++) {
     const c = chans[r], y = r * G.rh - G.sy;
-    // MSK glass lanes: every lit step in the channel's own colour, on the channel's lane
-    const acc = neb ? c.color : null;
     const dim = c.mute || (anySolo && !c.solo);
     if (neb) glassLane(g, G, y, c.color, c.id === selCh);
     else if (c.id === selCh) { g.fillStyle = rgba(T.blue, theme.light ? 0.07 : 0.06); g.fillRect(0, y, W, G.rh); }
@@ -161,11 +159,9 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
       const x = stepX(step, G.cw) - G.sx, cw = G.cw * (spanOf.get(n) ?? 1);
       if (x > W || x + cw < 0) return;
       g.globalAlpha = alpha;
-      g.fillStyle = stepOn(velOf(n), dim, acc);
-      if (acc && !dim && alpha === 1) { g.shadowColor = rgba(acc, 0.85); g.shadowBlur = 10; }
-      if (acc) { const ph = pillH(G); g.beginPath(); rr(g, x + G.pad + 1, y + (G.rh - ph) / 2, Math.max(3, cw - 2 * G.pad - 2), ph, ph / 2); g.fill(); }
-      else { g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(STEP_R, cw / 4)); g.fill(); }
-      g.shadowBlur = 0;
+      // board 2A: a lit step is a flat rounded square in the channel's colour
+      g.fillStyle = stepOn(velOf(n), dim, c.color);
+      g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(STEP_R, cw / 4)); g.fill();
       // a step with its own key (graph editor): its note name, or a tick when the cell is narrow
       if (n.p != null && n.p !== c.root) {
         g.fillStyle = T.onFill;

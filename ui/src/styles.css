@@ -3354,24 +3354,6 @@ button.chip { color: var(--fg); }
 .devicon.ext .art > svg { display: block; }
 .devicon.own .art { width: 88%; height: 88%; }
 
-/* ---- the MSK aura over the whole studio (index.html #msk-aura, state/aura.ts) ----
-   The start-up screen's look kept on: a slow teal / violet / pink nebula screened over the
-   interface, a glowing rim and fine film grain. Never takes a pointer; only transforms move
-   (compositor-only), and a reduced-motion setting holds it still. */
-#msk-aura { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; overflow: hidden; }
-#msk-aura .glow { position: absolute; inset: -25%; mix-blend-mode: screen; opacity: .5; will-change: transform;
-  background: radial-gradient(30% 26% at 18% 22%, rgba(34, 211, 182, .20), transparent 70%),
-              radial-gradient(32% 28% at 84% 80%, rgba(143, 107, 255, .24), transparent 70%),
-              radial-gradient(22% 18% at 70% 18%, rgba(244, 160, 171, .10), transparent 70%),
-              radial-gradient(26% 22% at 30% 86%, rgba(143, 107, 255, .10), transparent 70%);
-  animation: msk-aura-drift 26s ease-in-out infinite alternate; }
-#msk-aura .rim { position: absolute; inset: 0; box-shadow: inset 0 0 90px rgba(143, 107, 255, .16), inset 0 0 26px rgba(34, 211, 182, .10); }
-#msk-aura .grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@keyframes msk-aura-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 3%, 0) scale(1.06); } }
-html.noaura #msk-aura { display: none; }
-@media (prefers-reduced-motion: reduce) { #msk-aura .glow { animation: none; } }
-
 /* ---- MSK app menus (Project · Studio · Edit · Guide): glass panels with named sections ---- */
 :root:root .menubar .mbtn { height: 24px; padding: 0 10px; border-radius: 7px; font: 700 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--fg3); }
 :root:root .menubar .mbtn:hover { background: rgba(143, 107, 255, .14); color: var(--fg-hi); }
@@ -4457,3 +4439,4 @@ html.noaura #msk-aura { display: none; }
 .toolbar .tbguide { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; margin: 0 6px; border-radius: 7px; border: 0; background: #22d3b6; color: #04221d; font: 800 10.5px var(--sans); letter-spacing: .1em; cursor: pointer; flex: none; box-shadow: 0 0 0 3px #22d3b622; }
 .toolbar .tbguide:hover { filter: brightness(1.1); }
 .menu.ctxmenu:not(.submenu):not(.mdetached) > .mt:first-of-type { padding-right: 34px; }
+

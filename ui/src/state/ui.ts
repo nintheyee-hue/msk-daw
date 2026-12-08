@@ -174,7 +174,7 @@ export const [U, setU] = createStore<UiState>({
   openingProject: false,
   projectZipBusy: false,
   readout: t('d.ui.ready'),
-  headW: 196, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
+  headW: 138, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], rackWin: null, rollWin: null,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
@@ -190,6 +190,9 @@ createRoot(() => effect(() => { const ready = t('d.ui.ready'); if (readoutPristi
 // reset on every launch (the mixer reopened, the browser went back to the Project tab, ...).
 const LAYOUT_KEY = 'wave.layout';
 try { setU(parseLayout(localStorage.getItem(LAYOUT_KEY))); } catch { /* private window */ }
+// Infinite (board 9A): the playlist's header column is the classic 126px plus its 12px divider
+// strip, once after this update; a width the user drags after that is kept
+try { if (!localStorage.getItem('inf.plHead')) { setU('headW', 138); localStorage.setItem('inf.plHead', '1'); } } catch { /* private window */ }
 const geo = (w: PatWin): Geo => ({ x: w.x, y: w.y, w: w.w, h: w.h });
 createRoot(() => effect(() => {
   const s = JSON.stringify({ tool: U.tool, snap: U.snap, bw: U.bw, follow: U.follow, mixMin: U.mixMin, headW: U.headW, pickW: U.pickW, pickOpen: U.pickOpen, browserTab: U.browserTab, browserSec: U.browserSec,

@@ -330,7 +330,7 @@ export function addChannelMenu(x: number, y: number) {
     );
     return cardMenu(items);
   };
-  openMenu(x, y, build(), 560, 'addmenu pcardmenu');
+  openMenu(x, y, build(), 400, 'addmenu pcardmenu'); // board 3: a 400px panel
   const menu = U.menu;
   if (!pluginScan()) {
     // The rack starts scanning on mount. Keep this menu open and update it when that scan arrives.

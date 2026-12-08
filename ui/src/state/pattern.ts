@@ -32,7 +32,7 @@ import { leaveMixView } from './mixView';
 import { planRoute, rangeSelect, routeNewChannels, toggleSelect } from '../lib/mixer';
 
 /** Channel Rack geometry shared with the view (sizes the window to its content). */
-export const RACK_LEFT = 212, RACK_HEAD = 34, RACK_ROW = 32;
+export const RACK_LEFT = 244, RACK_HEAD = 34, RACK_ROW = 30; // board 2A: 30px rows, the left column fits the 130px name pill
 /** Frame around the step grid (px): left of the first step and right of the last; above and below the rows. */
 export const RACK_PAD_X = 10, RACK_PAD_Y = 8;
 /** The column of select lights right of the step grid (FL), px. */
@@ -229,7 +229,8 @@ export function openRoll(ch?: Id) {
   // full screen by default, like FL's piano roll (a melody needs the room; the Channel Rack stays
   // one F6 away). A window the user made smaller reopens where they left it.
   if (g && !U.rollMax) {
-    const w = clamp(g.w, 640, Math.max(640, W - 20)), h = clamp(g.h, 360, Math.max(360, H - 20));
+    // Infinite: never reopens small: at least 75% of the window wide and 70% tall
+    const w = clamp(Math.max(g.w, Math.round(W * 0.75)), 640, Math.max(640, W - 20)), h = clamp(Math.max(g.h, Math.round(H * 0.7)), 360, Math.max(360, H - 20));
     setU({ zTop: z, rollWin: { x: clamp(g.x, 0, Math.max(0, W - 120)), y: clamp(g.y, 0, Math.max(0, H - 80)), w, h, z } });
     return;
   }

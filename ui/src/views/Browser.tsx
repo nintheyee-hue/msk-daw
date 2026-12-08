@@ -79,10 +79,30 @@ function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => 
  * Press on a Project-tab item: it becomes the playlist brush; a click (no drag) runs `onClick`.
  * Dragged, a pattern lands in the Playlist; audio lands there or, over the Channel Rack, becomes a sampler.
  */
+/**
+ * MSK: a sound picked in the browser is the playlist brush only until the next press outside the
+ * browser. Clicking off the browser means "done": the brush goes back to what it was, so a later
+ * click in the playlist never stamps the sound you only meant to hear. Dragging still places it.
+ */
+let brushBefore: typeof U.cur | undefined;
+function browserBrush(cur: NonNullable<typeof U.cur>) {
+  if (brushBefore === undefined) brushBefore = U.cur;
+  setU('cur', cur);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', ev => {
+    if (brushBefore === undefined) return;
+    const el = ev.target as Element | null;
+    if (el?.closest?.('.browser')) return;
+    setU('cur', brushBefore);
+    brushBefore = undefined;
+  }, true);
+}
+
 function pick(kind: ClipKind, ref: Id, name: string, color: string, e: PointerEvent, onClick: () => void = () => {}) {
   if (e.button !== 0) return;
   e.preventDefault();
-  setU('cur', { kind, ref, clipId: null });
+  browserBrush({ kind, ref, clipId: null });
   say(t('d.br.picked', { name }));
   const src = kind === 'audio' ? S.project.sources.find(s => s.id === ref) : undefined;
   if (src) return dragGhost(e, name, color, onClick, (x, y, alt) => dropSource(src, x, y, alt), sampleOver);
@@ -107,7 +127,7 @@ export async function importFiles(paths: string[], at?: { track: number; beat: n
   try {
     const r = await be().importAudio({ paths, track: at?.track, beat: at?.beat, fit: fit && !!at });
     if (r.sourceIds.length) for (const f of samples) if (!r.errors.some(e => e.path === f.path)) rememberSample(f);
-    if (r.sourceIds.length) setU('cur', { kind: 'audio', ref: r.sourceIds[r.sourceIds.length - 1], clipId: null });
+    if (r.sourceIds.length) browserBrush({ kind: 'audio', ref: r.sourceIds[r.sourceIds.length - 1], clipId: null });
     if (r.clipIds.length) setU('sel', r.clipIds);
     // the failed files are named, not swallowed: everything else imported
     const placed = r.fitted?.[0];

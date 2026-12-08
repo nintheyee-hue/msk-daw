@@ -6,7 +6,7 @@ import {
   faCrosshairs, faEraser, faEye, faEyeSlash, faFileAudio, faFileCirclePlus, faFillDrip, faFingerprint, faGripLinesVertical,
   faHeadphones, faKeyboard, faLayerGroup, faMagnifyingGlass, faMusic, faPaintbrush, faPaste, faPen, faPencil, faPlay, faPlus,
   faRotateLeft, faScissors, faSliders, faStopwatch, faTableCells, faTrashCan, faVolumeHigh, faVolumeXmark, faWandMagicSparkles,
-  faWaveSquare, faCircle, faFolderOpen, faBell, faBolt, faCircleDot, faCloud, faDrumSteelpan, faGuitar, faHandsClapping, faRadio,
+  faWaveSquare, faCircle, faFolderOpen, faBolt, faCircleDot, faDrumSteelpan, faHandsClapping, faRadio,
   faStairs, faWind, faDrum, faCompactDisc, faHandFist,
   faFloppyDisk, faFilePen, faFileExport, faFileZipper, faFileImport, faGear, faRightFromBracket, faRotateRight,
   faMagnifyingGlassPlus, faMagnifyingGlassMinus, faWindowRestore, faArrowsRotate, faGift, faRepeat,
@@ -15,7 +15,8 @@ import {
 import { INST_ICONS } from './instIcons';
 
 /** `eo`: the path uses the even-odd fill rule (our own 24×24 instrument drawings). */
-export type MenuGlyph = { vb: string; d: string; eo?: boolean };
+/** `stroke`: drawn as a line icon (24×24, board 3's category marks), `color` its own tint. */
+export type MenuGlyph = { vb: string; d: string; eo?: boolean; stroke?: boolean; color?: string };
 const g = (i: IconDefinition): MenuGlyph => {
   const [w, h, , , d] = i.icon;
   return { vb: `0 0 ${w} ${h}`, d: Array.isArray(d) ? d.join(' ') : d };
@@ -103,14 +104,22 @@ export const APP_GLYPH = {
 // ---------------------------------------------------------------- instrument picker
 // Keyed by engine ids (synth categories, built-in instruments), never by translated labels.
 
+// Infinite (board 3): the sound categories' own line marks, each in its colour
+const line = (d: string, color: string): MenuGlyph => ({ vb: '0 0 24 24', d, stroke: true, color });
+const CAT_BELL = line('M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4', '#2fd6b5');
+const CAT_KEYS = line('M3 6h18v12H3z M8 6v7 M12 6v7 M16 6v7', '#7aa7ff');
+const CAT_PLUCK = line('M4 18c3 0 4-12 7-12s3 8 5 8 2-4 4-4', '#e7b45a');
+const CAT_FLUTE = line('M3 15l15-9 3 3-15 9z M10 13h.01 M14 11h.01', '#c38bff');
+const CAT_PAD = line('M3 12c3-6 6-6 9 0s6 6 9 0 M3 17c3-4 6-4 9 0s6 4 9 0', '#ff7a8a');
 const SYNTH_CATEGORY: Record<string, MenuGlyph> = {
+  Bells: CAT_BELL, Keys: CAT_KEYS, Plucks: CAT_PLUCK, Flutes: CAT_FLUTE, Pads: CAT_PAD,
   '808': g(faCircleDot), // the speaker cone of a sub hit
   'Bas': INST_ICONS.bass,
-  'Pluck': g(faGuitar),
+  'Pluck': CAT_PLUCK,
   'Lead': g(faBolt),
-  'Pad': g(faCloud),
-  'Klawisze': INST_ICONS.piano,
-  'Dzwonki': g(faBell),
+  'Pad': CAT_PAD,
+  'Klawisze': CAT_KEYS,
+  'Dzwonki': CAT_BELL,
   'Dęte/Smyczki': g(faWind),
   'Arp': g(faStairs),
   'Lo-fi': g(faRadio),

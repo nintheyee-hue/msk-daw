@@ -3,7 +3,7 @@
 // so a click updates them in place, and the ones that start something close the menu first.
 import { createSignal, For, Show } from 'solid-js';
 import { closeMenu, type MenuItem } from '../state/ui';
-import { DeviceIcon, type DeviceRef } from '../ui/deviceIcons';
+import type { DeviceRef } from '../ui/deviceIcons';
 import { SWATCHES } from '../lib/color';
 
 /** Ctrl+T style key caps. */
@@ -68,14 +68,16 @@ export function ValueCard(props: { value: string; frac: number | null; typeTip: 
 }
 
 export interface AddTile { name: string; sub: string; color: string; device: DeviceRef; act: () => void }
-/** The add-instrument menu's head (update 29): the four Infinite instruments as tiles. A click adds one and closes the menu. */
+/** The add-instrument menu's head: the four Infinite instruments as tiles (mockup board 3: a
+ *  letter badge, the name, one line of what it is). A click adds one and closes the menu. */
 export function AddTiles(props: { tiles: AddTile[] }) {
+  const letter = (name: string) => (name.trim().split(/\s+/).pop() ?? '?').charAt(0).toUpperCase();
   return (
-    <div class="addtiles">
+    <div class="inf-tiles">
       <For each={props.tiles}>{tl => (
-        <button type="button" class="addtile" style={{ '--tc': tl.color }} title={tl.name + ' · ' + tl.sub} onClick={() => { closeMenu(); tl.act(); }}>
-          <span class="ati"><DeviceIcon d={tl.device} size={20} /></span>
-          <b>{tl.name}</b><small>{tl.sub}</small>
+        <button type="button" class="inf-tile" style={{ '--tc': tl.color }} title={tl.name + ' · ' + tl.sub} onClick={() => { closeMenu(); tl.act(); }}>
+          <span class="inf-tile-badge">{letter(tl.name)}</span>
+          <span class="inf-tile-text"><b>{tl.name}</b><small>{tl.sub}</small></span>
         </button>
       )}</For>
     </div>

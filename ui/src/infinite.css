@@ -1,0 +1,150 @@
+/* Infinite Audios: the redesign (mockups "Infinite Audios redesign temps").
+   Every value here is copied from the approved boards, so the rebuilt screens match them 1:1.
+   Loaded after styles.css; the :root chains outrank the older MSK skin's selectors. */
+
+@font-face { font-family: 'Inter'; src: url('/fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/JetBrainsMono-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/JetBrainsMono-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/JetBrainsMono-SemiBold.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+
+:root:root:root:root {
+  /* the boards' palette */
+  --inf-page: #08090b;
+  --inf-bg: #0c0d10;
+  --inf-panel: #121418;
+  --inf-panel2: #15171c;
+  --inf-side: #101215;
+  --inf-chip: #1b1e24;
+  --inf-line: #22262d;
+  --inf-line2: #2a2f37;
+  --inf-line3: #3a3f48;
+  --inf-fg: #e8eaee;
+  --inf-fg2: #c9ced6;
+  --inf-dim: #8b93a1;
+  --inf-dim2: #6b7380;
+  --inf-dim3: #5f6672;
+  --inf-accent: #2fd6b5;
+  --inf-accent-hi: #7de9d3;
+  --inf-accent-bg: #173a35;
+  --inf-sel: #1b2a27;
+  --inf-on-accent: #0b1210;
+  --inf-red: #ff5a6e;
+  --inf-pink: #ff7a8a;
+  --inf-amber: #e7b45a;
+  --inf-blue: #7aa7ff;
+  --inf-violet: #c38bff;
+  --inf-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+  --inf-sans: 'Inter', system-ui, sans-serif;
+  --inf-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* the whole app speaks the boards' type */
+  --sans: var(--inf-sans);
+  --mono: var(--inf-mono);
+}
+
+/* ---- status line: a small pill, not a big black bar (board 1) ---- */
+:root:root:root:root .toolbar .tbstatus { height: 22px; align-self: center; justify-self: center; max-width: 420px; padding: 0 12px; border-radius: 999px;
+  background: var(--inf-chip); border: 1px solid var(--inf-line2); color: var(--inf-fg2); font: 500 11px var(--inf-sans); gap: 8px; }
+:root:root:root:root .toolbar .tbstatus .readout { max-width: 340px; font-size: 11px; opacity: 1; color: var(--inf-fg2); }
+:root:root:root:root .toolbar .tbstatus .hled { width: 6px; height: 6px; }
+
+/* ---- channel rack: the add button is just a + (board 3) ---- */
+:root:root:root:root .rack .addrow { display: flex; align-items: center; padding-left: 12px; }
+:root:root:root:root .rack .addch.plus { width: 34px; height: 28px; min-width: 0; padding: 0; display: grid; place-items: center; gap: 0;
+  border-radius: 7px; border: 1px solid var(--inf-accent); background: var(--inf-accent-bg); color: var(--inf-accent); box-shadow: none; }
+:root:root:root:root .rack .addch.plus:hover { background: #1d4a43; color: var(--inf-accent-hi); }
+:root:root:root:root .rack .addch.plus .pluslab, :root:root:root:root .rack .addch.plus .plusic { display: none; }
+
+/* ---- add-channel menu: the four instruments (board 3) ---- */
+.inf-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 0 10px; }
+.inf-tile { display: flex; align-items: center; gap: 10px; height: 52px; min-width: 0; box-sizing: border-box; padding: 0 10px; margin: 0;
+  border-radius: 9px; border: 1px solid var(--inf-line2); background: var(--inf-chip); color: var(--inf-fg); text-align: left; cursor: pointer; font: inherit; }
+.inf-tile:hover, .inf-tile:focus-visible { border-color: var(--tc, var(--inf-accent)); background: color-mix(in srgb, var(--tc, var(--inf-accent)) 16%, var(--inf-chip)); outline: none; }
+.inf-tile-badge { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--inf-bg); display: grid; place-items: center;
+  color: var(--tc, var(--inf-accent)); font: 700 12px var(--inf-sans); }
+.inf-tile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inf-tile-text b { font: 600 12px var(--inf-sans); color: var(--inf-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inf-tile-text small { font: 400 10px var(--inf-sans); color: var(--inf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- playlist, classic format (board 9A, warm charcoal) ---- */
+:root:root:root:root .plwrap { background: #161616; }
+:root:root:root:root .plwrap .ovrow.tools { height: 28px; flex: none; background: #202020; border-bottom: 1px solid #0d0d0d; }
+:root:root:root:root .plwrap .ovrow.tools .ov { background: #2a2a2a; border: 1px solid #0d0d0d; border-radius: 3px; }
+:root:root:root:root .inf-pltools { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-right: 1px solid #0d0d0d; }
+:root:root:root:root .inf-pladd { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: #f0c9b6; font: 700 16px/1 var(--inf-sans); cursor: pointer; }
+:root:root:root:root .inf-pladd:hover { background: #2c2622; }
+:root:root:root:root .inf-plmode { height: 20px; padding: 0 3px; border: 0; border-radius: 4px; background: none; color: #6f675e; font: 700 9px var(--inf-sans); letter-spacing: .06em; cursor: pointer; }
+:root:root:root:root .inf-plmode:hover { color: #a99d8f; }
+:root:root:root:root .inf-plmode.on { padding: 0 5px; background: #2c2622; color: #f0c9b6; }
+:root:root:root:root .plwrap .rulerRow .plhead { background: #121212; border-right: 0; }
+:root:root:root:root .plwrap .lanesCol { background: #161616; border-right: 0; box-shadow: none; }
+:root:root:root:root .lane.inf-lane { display: flex; padding: 0; gap: 0; box-sizing: border-box; border-bottom: 1px solid #0f0f0f;
+  background: linear-gradient(180deg, #232323, #1c1c1c); }
+:root:root:root:root .lane.inf-lane::before, :root:root:root:root .lane.inf-lane::after { display: none; }
+:root:root:root:root .inf-lane-head { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 6px 6px 4px; box-sizing: border-box; overflow: hidden; }
+:root:root:root:root .inf-lane-name { font: 400 13px/1.2 var(--inf-mono); letter-spacing: .01em; color: #a99d8f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+:root:root:root:root .lane.inf-lane.dimmed .inf-lane-name { color: #6f675e; }
+:root:root:root:root .inf-lane-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 14px; }
+:root:root:root:root .inf-lane-extra { display: flex; align-items: center; gap: 4px; min-width: 0; color: #6f675e; font: 400 9px var(--inf-sans); }
+:root:root:root:root .inf-lane-extra .cins.trk { height: 14px; min-width: 16px; padding: 0 3px; font: 600 9px var(--inf-mono); border-radius: 3px; background: #2c2622; color: #f0c9b6; border: 0; }
+:root:root:root:root .inf-lane-dots { color: #6f675e; font-size: 9px; letter-spacing: .1em; }
+:root:root:root:root .inf-lane-strip { width: 12px; flex: none; background: #3a3a3a; border-left: 1px solid #0d0d0d; border-right: 1px solid #0d0d0d; }
+/* the round mute light (bottom right): peach ring when the track plays, dull when muted, filled on solo */
+:root:root:root:root .inf-lane .audibility-light { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid #e8b4a0; background: #3a2a24; box-sizing: border-box; }
+:root:root:root:root .inf-lane .audibility-light > span { display: none; }
+:root:root:root:root .inf-lane .audibility-light:hover { background: #4a362e; }
+:root:root:root:root .inf-lane .audibility-light:not(.on) { border-color: #5a4d46; background: #1a1a1a; }
+:root:root:root:root .inf-lane .audibility-light.solo { background: #e8b4a0; }
+:root:root:root:root .plwrap .plv { background: #202020; border-left: 1px solid #0d0d0d; }
+
+/* ---- channel rack A: classic rows, cleaned up (board 2A) ---- */
+:root:root:root:root .rack, :root:root:root:root .rackbody, :root:root:root:root .rackleft { background: var(--inf-panel); }
+:root:root:root:root .crow { height: 30px; gap: 8px; padding: 0 12px 0 0; border-bottom: 1px solid #191c21; background: transparent; }
+:root:root:root:root .crow::before { display: none; }
+:root:root:root:root .crow .cstrip { width: 12px; margin-right: -8px; }
+:root:root:root:root .crow .cstrip::before { width: 0; }
+:root:root:root:root .crow .rkled { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: #3a3f48; }
+:root:root:root:root .crow .rkled > span { display: none; }
+:root:root:root:root .crow .rkled.on { background: var(--inf-accent); }
+:root:root:root:root .crow .rkled.muted { background: #3a3f48; }
+:root:root:root:root .crow .rkled.solo { background: var(--inf-amber); }
+:root:root:root:root .crow .miniknob { width: 16px; height: 16px; transform: none; --knob-track: #3a3f48; }
+:root:root:root:root .crow .miniknob svg { width: 16px; height: 16px; }
+:root:root:root:root .crow .cins { width: 22px; min-width: 22px; height: 20px; padding: 0; text-align: center; background: transparent; border: 0;
+  color: var(--inf-dim); font: 500 10px var(--inf-mono); }
+:root:root:root:root .crow .cins:hover { color: var(--inf-fg); background: var(--inf-chip); }
+:root:root:root:root .crow .cname { flex: none; width: 130px; height: 22px; padding: 0 8px; box-sizing: border-box; border-radius: 5px; border: 0;
+  border-left: 3px solid var(--cc); background: var(--inf-chip); color: var(--inf-fg); font: 600 11px var(--inf-sans); gap: 0; }
+:root:root:root:root .crow .cname:hover { background: #22262d; }
+:root:root:root:root .crow .cname.sel { background: var(--inf-sel); color: var(--inf-fg); }
+:root:root:root:root .crow .cname .cicon { display: none; }
+:root:root:root:root .crow.muted .cname { color: var(--inf-dim2); }
+:root:root:root:root .win.patwin.rackwin { background: var(--inf-panel); border: 1px solid var(--inf-line); border-radius: 10px; box-shadow: var(--inf-shadow); overflow: hidden; }
+:root:root:root:root .win.patwin.rackwin > .winhd { height: 34px; padding: 0 12px; gap: 10px; background: var(--inf-panel); border-bottom: 1px solid var(--inf-line);
+  color: var(--inf-fg); font: 700 12px var(--inf-sans); }
+:root:root:root:root .win.patwin.rackwin > .winhd .iconbtn, :root:root:root:root .win.patwin.rackwin > .winhd .closebtn { color: var(--inf-dim); background: transparent; }
+:root:root:root:root .win.patwin.rackwin > .winhd .iconbtn:hover, :root:root:root:root .win.patwin.rackwin > .winhd .closebtn:hover { color: var(--inf-fg); background: var(--inf-chip); }
+
+/* ---- add-channel menu (board 3): a 400px dark panel ---- */
+:root:root:root:root .menu.addmenu.pcardmenu { width: 400px; max-width: 400px; box-sizing: border-box; padding: 0 0 12px; border-radius: 12px;
+  background: var(--inf-panel2); border: 1px solid var(--inf-line2); box-shadow: var(--inf-shadow); backdrop-filter: none; font-family: var(--inf-sans); }
+:root:root:root:root .menu.addmenu.pcardmenu::before { display: none; }
+:root:root:root:root .menu.addmenu.pcardmenu .mt { height: auto; padding: 10px 44px 10px 12px; margin: 0 0 0; border-bottom: 1px solid var(--inf-line);
+  font: 700 11px var(--inf-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--inf-dim); background: transparent; }
+:root:root:root:root .menu.addmenu.pcardmenu .mdetach { top: 7px; right: 10px; width: 24px; height: 22px; border-radius: 5px; border: 1px solid var(--inf-line2);
+  background: var(--inf-chip); color: #9aa2af; font-size: 11px; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-search { padding: 10px 12px; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-sbox { height: 32px; border-radius: 8px; background: var(--inf-bg); border: 1px solid var(--inf-line2); padding: 0 10px; color: var(--inf-dim); }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-sbox input { color: var(--inf-fg); font: 400 12px var(--inf-sans); }
+:root:root:root:root .menu.addmenu.pcardmenu .msec { padding: 4px 12px 6px; margin: 0; font: 700 10px var(--inf-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--inf-dim2); }
+:root:root:root:root .menu.addmenu.pcardmenu .msec::after { display: none; }
+:root:root:root:root .menu.addmenu.pcardmenu .inf-tiles { padding: 0 12px 10px; }
+:root:root:root:root .menu.addmenu.pcardmenu .mi { height: 34px; margin: 0 6px; padding: 0 8px; border-radius: 7px; gap: 10px; color: var(--inf-fg); font: 400 12px var(--inf-sans); }
+:root:root:root:root .menu.addmenu.pcardmenu .mi:hover, :root:root:root:root .menu.addmenu.pcardmenu .mi.hot { background: var(--inf-sel); box-shadow: none; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; padding: 0 12px; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-grid.one { grid-template-columns: minmax(0, 1fr); padding-bottom: 10px; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-gbtn { height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: var(--inf-chip); color: var(--inf-fg2);
+  font: 400 11px var(--inf-sans); text-align: left; justify-content: flex-start; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-grid.one .pcard-gbtn { height: 32px; border-radius: 8px; border: 1px solid var(--inf-line2); color: var(--inf-fg); font-size: 12px; }
+:root:root:root:root .menu.addmenu.pcardmenu .pcard-gbtn:hover { background: #22262d; color: var(--inf-fg); }
+/* the sound-category submenu (board 3, right): rows with the category's own mark */
+:root:root:root:root .menu.submenu .mico svg[stroke] { display: block; }

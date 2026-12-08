@@ -4,7 +4,7 @@ import { clamp } from './format';
 import { threshold } from './slicer';
 
 export const TOTAL = TOTAL_BEATS;
-export const DEFAULT_TRACK_HEIGHT = 56;
+export const DEFAULT_TRACK_HEIGHT = 70; // Infinite: the classic 70px rows (board 9A)
 /** The shortest a trim or a stretch leaves a clip, in beats (a 128th note). */
 export const MIN_CLIP_LEN = 1 / 32;
 

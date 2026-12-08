@@ -321,7 +321,9 @@ function MenuDev(props: { d: DeviceRef }) {
 function MenuIco(props: { g: MenuGlyph | null }) {
   return (
     <span class="mico">
-      <Show when={props.g}>{g => <svg viewBox={g().vb} width="12" height="12" fill="currentColor"><path fill-rule={g().eo ? 'evenodd' : 'nonzero'} d={g().d} /></svg>}</Show>
+      <Show when={props.g}>{g => g().stroke
+        ? <svg viewBox={g().vb} width="15" height="15" fill="none" stroke={g().color ?? 'currentColor'} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={g().d} /></svg>
+        : <svg viewBox={g().vb} width="12" height="12" fill="currentColor"><path fill-rule={g().eo ? 'evenodd' : 'nonzero'} d={g().d} /></svg>}</Show>
     </span>
   );
 }

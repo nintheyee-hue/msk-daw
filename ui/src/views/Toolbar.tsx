@@ -34,7 +34,6 @@ import { Icon } from '../ui/icons';
 import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
 import { knobDown } from '../ui/Knob';
 import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
-import { aura, setAura } from '../state/aura';
 import { UpdateChip } from './Updates';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
@@ -640,7 +639,6 @@ function MenuBar() {
         { t: 'item', label: t('a.mn.plBgClear'), disabled: !plBg(), act: () => { clearPlBg(); say(t('a.mn.plBgCleared')); } },
       ] },
       { t: 'sec', label: t('a.mb.screen') },
-      { t: 'item', label: t('a.mb.aura'), title: t('a.mb.auraTip'), checked: aura(), act: () => setAura(!aura()) },
       { t: 'item', label: t('a.mn.fullscreen'), kbd: 'F11', checked: isFullscreen(), act: () => void toggleFullscreen() },
       // the whole interface's zoom, with its value in view: the same setting as Settings → Look
       { t: 'sub', label: t('a.mb.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: UI_SCALES.map(z => ({

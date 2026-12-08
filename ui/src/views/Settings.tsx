@@ -26,7 +26,6 @@ import { VelocityCurveRows } from './VelocityCurveEditor';
 import type { TranslationKey } from '../lib/i18n';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
-import { aura, setAura } from '../state/aura';
 import { Icon } from '../ui/icons';
 
 const RATES = [44100, 48000, 88200, 96000];
@@ -62,7 +61,7 @@ const hit = (text: string) => { const q = query().trim().toLowerCase(); if (!q) 
 
 /** The preferences a row here can change (the amber "changed" count). */
 const COUNTED: (keyof Prefs)[] = ['autosaveMin', 'clockTime', 'hints', 'noteAudition', 'dblPatternRoll', 'routeFreeInsert', 'mixRouting', 'mixAssistant', 'uiScale', 'startFullscreen', 'rackSpacing', 'clipIcons', 'tempoLane', 'rollKeyHl', 'cpuMeter'];
-const changedCount = () => COUNTED.filter(k => prefs()[k] !== PREF_DEFAULTS[k]).length + (aura() ? 0 : 1) + (themeMode() === 'nebula' ? 0 : 1);
+const changedCount = () => COUNTED.filter(k => prefs()[k] !== PREF_DEFAULTS[k]).length + (themeMode() === 'nebula' ? 0 : 1);
 
 function SettingsDialog() {
   // the request itself is taken by the effect below (no write while rendering)
@@ -235,7 +234,7 @@ function StudioTab() {
       </Group>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('nebula'); setAura(true); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('nebula'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );
@@ -288,9 +287,6 @@ function LookTab() {
         </Row>
       </Group>
       <Group tab="look" title={t('d.set.sec.screen')}>
-        <Row label={t('d.set.r.aura')} desc={t('d.set.r.aura.tip')} changed={!aura()} reset={() => setAura(true)}>
-          <OnOff label={t('d.set.r.aura')} on={aura} set={setAura} />
-        </Row>
         <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')} changed={prefs().uiScale !== PREF_DEFAULTS.uiScale} reset={() => setPref('uiScale', PREF_DEFAULTS.uiScale)}>
           <select class="sel setchoice" ref={scale} aria-label={t('d.set.scale')}
             value={kept(scale, String(prefs().uiScale))} onChange={e => setPref('uiScale', Number(e.currentTarget.value))}>

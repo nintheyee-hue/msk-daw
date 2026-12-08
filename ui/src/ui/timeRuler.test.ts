@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawRuler, rulerDown, RULER_H, type RulerHost } from './timeRuler';
-import { T } from './theme';
 
 describe('ruler labels and ticks', () => {
   const render = (bw: number, offX = 0) => {
@@ -26,10 +25,11 @@ describe('ruler labels and ticks', () => {
     expect(highZoom.rects).toHaveBeenCalledWith(192, RULER_H - 8, 1, 8);
   });
 
-  it('keeps bar labels prominent and counts beats correctly after scrolling', () => {
+  it('keeps every fourth bar label big and bright (board 9A) and counts beats correctly after scrolling', () => {
     const { labels } = render(192, 16.5 * 192);
-    expect(labels).toContainEqual({ text: '5', font: expect.stringContaining('600 12px'), color: T.fgHi });
-    expect(labels).toContainEqual({ text: '5:2', font: expect.stringContaining('500 10px'), color: T.fg4 });
+    expect(labels).toContainEqual({ text: '5', font: expect.stringContaining('600 13px'), color: '#d8d2ca' });
+    expect(labels).toContainEqual({ text: '6', font: expect.stringContaining('400 10px'), color: '#8a8178' });
+    expect(labels).toContainEqual({ text: '5:2', font: expect.stringContaining('400 10px'), color: '#8a8178' });
     expect(labels.map(l => l.text)).toEqual(['5:2', '5:3', '5:4', '5', '6']);
   });
 });

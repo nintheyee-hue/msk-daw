@@ -1,6 +1,6 @@
 import { editMark } from '../ui/editMotion';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
-import { prefs } from '../state/prefs';
+import { prefs, setPref } from '../state/prefs';
 import { segmentHitsBox } from '../lib/segment';
 import { t as tl } from '../lib/i18n';
 import { createMemo, For, Show } from 'solid-js';
@@ -2089,7 +2089,7 @@ export function Playlist() {
     if (e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
     const sx = e.clientX, w0 = U.headW;
-    track(ev => setU('headW', clamp(w0 + ev.clientX - sx, 150, 360)), null, 'col-resize');
+    track(ev => setU('headW', clamp(w0 + ev.clientX - sx, 120, 360)), null, 'col-resize');
   };
 
   const mq = () => { const m = U.marquee; return m && { x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), w: Math.abs(m.x1 - m.x0), h: Math.abs(m.y1 - m.y0) }; };
@@ -2145,7 +2145,13 @@ export function Playlist() {
     <div class="plwrap" onPointerDown={() => A.playlistFront()}>
       {/* the edit tools, Snap and Edges are in the top bar (MSK all-in-one); the overview stays here */}
       <div class="ovrow tools">
-        <div class="pltoolsgap" style={{ width: U.headW + 'px' }} />
+        {/* Infinite (board 9A): + adds a track; AUDIO / PAT open those lists in the browser, AUTO shows the tempo automation lane */}
+        <div class="pltoolsgap inf-pltools" style={{ width: U.headW + 'px' }}>
+          <button type="button" class="inf-pladd" title={tl('a.pl.addTrackTip')} aria-label={tl('a.pl.addTrackTip')} onClick={A.addTrack}>+</button>
+          <button type="button" class={['inf-plmode', { on: U.pickOpen && U.browserTab === 'audio' }]} title={tl('a.pl.modeAudioTip')} onClick={() => setU({ pickOpen: true, browserTab: 'audio' })}>AUDIO</button>
+          <button type="button" class={['inf-plmode', { on: tpOn() }]} title={tl('a.pl.modeAutoTip')} onClick={() => setPref('tempoLane', !prefs().tempoLane)}>AUTO</button>
+          <button type="button" class={['inf-plmode', { on: U.pickOpen && U.browserTab === 'patterns' }]} title={tl('a.pl.modePatTip')} onClick={() => setU({ pickOpen: true, browserTab: 'patterns' })}>PAT</button>
+        </div>
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
           paint={paintOverview} paintKey={ovVer} />
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />
@@ -2183,7 +2189,6 @@ export function Playlist() {
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
             <div class="lanesCol" style={{ width: U.headW + 'px' }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} /><TakeHeaders i={i()} /></div>}</For>
-              <button class="addTrack" title={tl('a.pl.addTrackTip')} aria-label={tl('a.pl.addTrackTip')} onClick={A.addTrack}>{tl('a.pl.addTrack')}</button>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>
             <div ref={gridEl} class="gridArea" style={{ width: gridW() + 'px', height: gridH() + 'px' }}>
@@ -2307,44 +2312,41 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
                 onPointerDown={insertBoxDown(routeChoice)} onClick={routeClick} onWheel={e => wheelInsert(routeChoice(), e)}>{routeIdx()}</button>
             </Show>
   );
+  // Infinite (board 9A): the classic header. The name up top, the extras (routing, takes,
+  // armed) small at the bottom left, the round mute light at the bottom right, and a divider
+  // strip between the header and the grid. Right-click still opens the track card.
   return (
-    <div class={['lane', { armrec: t().arm && S.transport.rec, dimmed: !audible(), lifted: laneDrag()?.from === props.i }]} style={{ height: t().h + 'px' }} onPointerDown={down}
+    <div class={['lane', 'inf-lane', { armrec: t().arm && S.transport.rec, dimmed: !audible(), lifted: laneDrag()?.from === props.i }]} style={{ height: t().h + 'px' }} onPointerDown={down}
       title={tl('a.pl.dragTrackTip')}>
-      <div class="stripe" style={{ background: t().color }} />
-      <div class="body">
-        <div class="row" style={{ gap: '6px', 'min-width': 0 }}>
-          {/* FL: double-click on a track's icon shows the mixer insert it plays into */}
-          <Show when={icon()}>
-            <span class="laneicon" style={{ color: t().color }} title={tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
-              onDblClick={() => showInsert(t().insert ?? 0)}><InstIcon id={icon()} size={13} /></span>
-          </Show>
-          <span class="nm" style={{ color: audible() ? 'var(--fg-hi)' : 'var(--fg4)' }} title={tl('a.pl.nameTip')}
-            onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{t().name}</span>
-          <div class="row" style={{ gap: '2px', flex: 'none' }}>
+      <div class="inf-lane-head">
+        <span class="inf-lane-name" title={tl('a.pl.nameTip')}
+          onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{t().name}</span>
+        <div class="inf-lane-foot">
+          <div class="inf-lane-extra">
+            <Show when={icon()}>
+              <span class="laneicon" style={{ color: t().color }} title={tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
+                onDblClick={() => showInsert(t().insert ?? 0)}><InstIcon id={icon()} size={11} /></span>
+            </Show>
+            {route()}
             <Show when={CA.activeComp(props.i)}>{r => (
               <button class={['mini tk', { on: !!U.takesOpen[t().id] }]} onPointerDown={stop} onClick={() => CA.toggleTakes(props.i)}
                 title={tl('a.pl.takesTip', { n: CA.takesLabel(r().comp.takes.length) })}>
                 <svg width="7" height="7" viewBox="0 0 8 8" style={{ transform: U.takesOpen[t().id] ? 'rotate(90deg)' : 'none' }}><path d="M2 1l4 3-4 3z" fill="currentColor" /></svg>{r().comp.takes.length}
               </button>
             )}</Show>
-            <Show when={t().h < 50}>{route()}</Show>
-            <AudibilityLight class="laneled" name={t().name} audible={audible()} muted={t().muted} solo={t().solo}
-              onToggle={() => A.toggleTrackLed(props.i)} onSolo={() => A.soloTrackLed(props.i)} />
             {/* recordings go to the first free track (FL); only a track picked with "Record into this track" shows it */}
             <Show when={t().arm}>
               <button class="mini r on" title={tl('a.pl.armedTip')} onPointerDown={stop} onClick={() => A.armTrack(props.i)}>
                 <svg width="7" height="7" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" fill="currentColor" /></svg>
               </button>
             </Show>
+            <Show when={!icon() && routeIdx() <= 0 && !t().arm && !CA.activeComp(props.i)}><span class="inf-lane-dots" aria-hidden="true">…</span></Show>
           </div>
+          <AudibilityLight class="laneled" name={t().name} audible={audible()} muted={t().muted} solo={t().solo}
+            onToggle={() => A.toggleTrackLed(props.i)} onSolo={() => A.soloTrackLed(props.i)} />
         </div>
-        <Show when={t().h >= 50}>
-          <div class="row" style={{ gap: '6px', 'padding-left': '20px' }}>
-            {/* no volume line here (MSK): a clip's level is its gain bump; the track's level is its mixer insert */}
-            {route()}
-          </div>
-        </Show>
       </div>
+      <span class="inf-lane-strip" aria-hidden="true" />
       <div class="lresize" onPointerDown={resize} title={tl('a.pl.resizeTip')} />
     </div>
   );

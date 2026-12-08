@@ -312,7 +312,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     if (Math.abs(h - U.paneSize.rack.h) > 1) setU('paneSize', 'rack', 'h', h);
   };
   effect(() => {
-    void chans().length; void graph(); void prefs().rackAutoH; void prefs().mixEqOpen; void prefs().hints; void props.docked; void U.mixView; // hints: the status line comes or goes; Mix view: fit on return
+    void chans().length; void graph(); void prefs().rackAutoH; void prefs().rackEqOpen; void prefs().hints; void props.docked; void U.mixView; // hints: the status line comes or goes; Mix view: fit on return
     if (!fitRaf) fitRaf = requestAnimationFrame(fitHeight);
   });
   // The window's width follows the pattern's length: the pattern and its greyed bar at the
@@ -541,11 +541,10 @@ function Rack(props: { z: number; docked?: boolean }) {
             <div style={{ transform: `translateY(${-scroll().y}px)` }}>
               <For each={chans()}>{c => <ChanRow c={c} onMenu={openChannelMenu} onMove={startChannelMove} />}</For>
               <div class="crow addrow" style={{ height: RACK_ROW + 'px' }}>
-                {/* Infinite Audios: a plain + (its menu: the instruments, their sounds, samples, plugins) */}
+                {/* Infinite: just a + (mockup board 3), its menu: the instruments, their sounds, samples, plugins */}
                 <button class="smallbtn addch plus" title={t('b.pe.addChTitle')} aria-label={t('b.pe.addChTitle')}
                   onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); addChannelMenu(r.left, r.bottom + 4); }}>
-                  <span class="plusic"><Icon d="M12 5v14 M5 12h14" size={15} sw={2.4} /></span>
-                  <span class="pluslab">{t('b.pe.addTitle')}</span>
+                  <Icon d="M12 5v14 M5 12h14" size={16} sw={2.4} />
                 </button>
               </div>
             </div>
@@ -587,7 +586,7 @@ function Rack(props: { z: number; docked?: boolean }) {
           </div>
         {/* MSK: the master EQ lives at the bottom of the rack (fxCount -1: no effect rows share this panel) */}
         {/* its box is exactly the EQ: the graph fills it when open, only the header shows when closed (no empty space) */}
-        <div class={['rackeq', { closed: !prefs().mixEqOpen }]}><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} fill />}</Show></div>
+        <div class={['rackeq', { closed: !prefs().rackEqOpen }]}><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} fill />}</Show></div>
         <div class="rackbar">
           <button class="rkbtn" title={t('b.rk.selAllTip')} onClick={selectAll}>{t('b.rk.selAll')}</button>
           <button class="rkbtn" title={t('b.rk.clearTip')} onClick={clearSteps}>

@@ -323,8 +323,10 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   // a short chain panel belongs to the effects: under `EQ_HEAD_H` the EQ leaves it, under
   // `EQ_GRAPH_H` it is its header alone (the light and the curve), with no graph to open
   const room = () => (props.fill ? 'graph' : eqRoom(size().h, props.fxCount));
-  const open = () => prefs().mixEqOpen && room() === 'graph';
-  const toggle = () => { if (room() === 'graph') setPref('mixEqOpen', !open()); else say(tr('c.seq.noRoom')); };
+  // Infinite: the Channel Rack's box (fill) and the mixer's panel open and close on their own
+  const openKey = () => (props.fill ? 'rackEqOpen' : 'mixEqOpen') as 'rackEqOpen' | 'mixEqOpen';
+  const open = () => prefs()[openKey()] && room() === 'graph';
+  const toggle = () => { if (room() === 'graph') setPref(openKey(), !open()); else say(tr('c.seq.noRoom')); };
   const setSlope = (s: FilterSlope) => { const op = eqOp(m().id, { slope: s }); if (op) commit([op], tr('c.seq.undoSlope')); };
   const filtered = () => e().hp > HP_OFF || e().lp < LP_OFF;
   // the track properties (phase, swap) are not the EQ's: its reset keeps them

@@ -76,16 +76,13 @@
       <div class="skip">Click to skip</div>
     </div>
     <div id="root"></div>
-    <!-- the MSK aura over the whole studio (styles.css #msk-aura; View → MSK aura turns it off) -->
-    <div id="msk-aura" aria-hidden="true"><div class="glow"></div><div class="rim"></div><div class="grain"></div></div>
-    <script>try { if (localStorage.getItem('msk.aura') === 'off') document.documentElement.classList.add('noaura'); } catch (e) {}</script>
     <script>
       // The start-up screen's clock: the bar runs over SPLASH_MS (eased, so it never stalls at
       // the end), its words say what the app is really doing (main.tsx calls stage()), and it
       // leaves once both the time is up and the app is ready (ready()). fail() leaves at once,
       // so a start-up error is never hidden behind it.
       (function () {
-        var SPLASH_MS = 7000, el = document.getElementById('msk-splash');
+        var SPLASH_MS = 1200, el = document.getElementById('msk-splash');
         if (!el) return;
         if (navigator.webdriver) { el.remove(); window.__mskSplash = { stage: function () {}, ready: function () {}, fail: function () {} }; return; }
         var bar = el.querySelector('.bar i'), pc = el.querySelector('.pc'), st = el.querySelector('.st');

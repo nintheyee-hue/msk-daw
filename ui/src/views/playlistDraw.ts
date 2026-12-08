@@ -142,8 +142,9 @@ export function patternPreview(p: PreviewPattern, chans: Map<Id, Channel>, h: nu
 
 /** MSK's calm playlist (the Nebula skin): FL's plain grey grid — two close greys, quiet lines — and
  *  muted clips; the colour is a faint nebula over it (styles.css `.plbody::after`), not in the grid. */
-const calmSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
-const CALM = { lane: '#212122', laneAlt: '#1f1f20', sep: '#141415', beat: '#1b1b1c', bar: '#161617', bar4: '#111112', shade: 'rgba(255,255,255,.012)', arm: '#261d20' };
+// Infinite (board 9A): the classic warm-charcoal playlist under every theme
+const calmSkin = () => true;
+const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#131313', bar: '#070707', bar4: '#070707', shade: 'rgba(255,255,255,.022)', arm: '#2a1d20' };
 /** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
 const calmColor = (c: string) => (calmSkin() ? mix(c, 48, '#77777c') : c);
 
@@ -177,7 +178,16 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   // every other bar (beat when zoomed far in, 4 bars when zoomed out) a shade lighter: odd and even are told apart at a glance
   const b0 = Math.floor(x0 / bw), b1 = Math.ceil(x1 / bw);
   g.fillStyle = calm ? CALM.shade : T.gridShade;
-  for (const [b, n] of shadeBands(b0, b1, shadeUnit(bw, 48))) g.fillRect(Math.round(b * bw), y0, Math.round((b + n) * bw) - Math.round(b * bw), gridBottom - y0);
+  if (calm) {
+    // board 9A: every other group of four bars a shade lighter (bars 5-8, 13-16, ...)
+    const lines = barLines(map, Math.max(0, b0 - 64), b1 + 64);
+    for (let k = 0; k < lines.length; k++) {
+      const { beat, bar } = lines[k];
+      if (Math.floor(bar / 4) % 2 !== 1) continue; // bar is 0-based (bar 0 shows as "1")
+      const end = lines[k + 1]?.beat ?? b1;
+      g.fillRect(Math.round(beat * bw), y0, Math.round(end * bw) - Math.round(beat * bw), gridBottom - y0);
+    }
+  } else for (const [b, n] of shadeBands(b0, b1, shadeUnit(bw, 48))) g.fillRect(Math.round(b * bw), y0, Math.round((b + n) * bw) - Math.round(b * bw), gridBottom - y0);
   // sub-beat lines follow the active snap
   const sr = snapRes(v.snap, bw), u = sr > 0 && sr < 1 ? sr : 0.25;
   const beatCol = calm ? CALM.beat : T.gridBeat;

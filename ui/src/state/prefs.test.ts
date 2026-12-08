@@ -29,10 +29,21 @@ async function boot(saved: object) {
 describe('interface scale preference', () => {
   beforeEach(() => store.clear());
 
-  it('defaults to 100% and offers it among the scales', async () => {
+  it('defaults to 90% (zoomed out) and offers it among the scales', async () => {
     const m = await boot({});
+    expect(m.prefs().uiScale).toBe(0.9);
+    expect(m.UI_SCALES).toContain(0.9);
+  });
+
+  it('moves a saved 100% to 90% once, then keeps what the user picks', async () => {
+    let m = await boot({ uiScale: 1 });
+    expect(m.prefs().uiScale).toBe(0.9);
+    // the next launch: the migration flag is kept, the user picked 100% again
+    store.set('wave.prefs', JSON.stringify({ uiScale: 1 }));
+    vi.resetModules();
+    m = await import('./prefs');
+    m.initPrefs();
     expect(m.prefs().uiScale).toBe(1);
-    expect(m.UI_SCALES).toContain(1);
   });
 
   it('keeps a scale the user chose', async () => {
@@ -52,7 +63,7 @@ describe('interface scale preference', () => {
   it('falls back to the default for a scale that is not offered', async () => {
     for (const bad of [1.05, 0, -1, 'big', null]) {
       const m = await boot({ uiScale: bad });
-      expect(m.prefs().uiScale).toBe(1);
+      expect(m.prefs().uiScale).toBe(0.9);
     }
   });
 

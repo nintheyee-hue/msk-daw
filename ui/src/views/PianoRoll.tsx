@@ -74,7 +74,7 @@ const LANE_SHOW_AT = 300;
 /** Steps past the pattern's end the roll lets you scroll to and draw in (the pattern grows). */
 const ROOM = 64;
 /** Key height (px): default (about FL's density) and the vertical zoom's limits. */
-const ROW_H = 18, ROW_MIN = 6, ROW_MAX = 40;
+const ROW_H = 20, ROW_MIN = 6, ROW_MAX = 40; // Infinite: rows a little larger by default
 /** Time zoom limits, relative to the fit-the-pattern width. */
 const Z_MIN = 0.5, Z_MAX = 8;
 const ROLL_ICON = 'M4 4h16v16H4z M4 9h16 M4 14h16 M9 4v5 M15 14v6';

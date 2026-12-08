@@ -19,9 +19,12 @@ export const RULER_H = 26;
 
 const BEAT_LABEL_MIN_PX = 48;
 const SIXTEENTH_TICK_MIN_PX = 16;
-const BAR_FONT = '600 12px "Geist Mono Variable", "Geist Mono", monospace';
-const BEAT_FONT = '500 10px "Geist Mono Variable", "Geist Mono", monospace';
-const SIG_FONT = '600 10px "Geist Mono Variable", "Geist Mono", monospace';
+// Infinite (board 9A): JetBrains Mono; every fourth bar number big and bright, the rest small
+const BAR_FONT = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BAR_FONT_BIG = '600 13px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BEAT_FONT = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
+const SIG_FONT = '600 10px "JetBrains Mono", "Geist Mono Variable", monospace';
+const RULER = { bg: '#121212', big: '#d8d2ca', small: '#8a8178', bigLine: 'rgba(216,210,202,.33)', line: '#2c2c2c', tick: '#3a3a3a' };
 
 /**
  * Draws the ruler `W` px wide: beat `b` at x = b × bw − offX. Bar numbers count from beat 0
@@ -29,7 +32,7 @@ const SIG_FONT = '600 10px "Geist Mono Variable", "Geist Mono", monospace';
  * the stored signature list — the boundaries follow the map it compiles to.
  */
 export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, bw: number, loop: BeatRange | null | undefined, start: number | null, H = RULER_H, sigs?: readonly SigPoint[]) {
-  g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
+  g.fillStyle = RULER.bg; g.fillRect(0, 0, W, H);
   if (!(bw > 0)) return;
   g.save(); g.translate(-offX, 0);
   const x0 = offX, x1 = offX + W;
@@ -39,7 +42,7 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
   // Sixteenths have short ticks. Only beats and bars have numbers.
   const sixteenthW = bw / 4;
   if (sixteenthW >= SIXTEENTH_TICK_MIN_PX) {
-    g.fillStyle = T.fg6;
+    g.fillStyle = RULER.tick;
     for (let s = Math.max(0, Math.floor(x0 / sixteenthW)); s * sixteenthW <= x1; s++) {
       if (s % 4) g.fillRect(Math.round(s * sixteenthW), H - 4, 1, 4);
     }
@@ -48,9 +51,9 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.font = BEAT_FONT;
     for (let b = Math.max(0, Math.floor(x0 / bw)); b * bw <= x1; b++) {
       const x = Math.round(b * bw);
-      g.fillStyle = T.fg5; g.fillRect(x, H - 8, 1, 8);
+      g.fillStyle = RULER.line; g.fillRect(x, H - 8, 1, 8);
       if (bw >= BEAT_LABEL_MIN_PX && !isBarStart(sigs ?? [], b)) {
-        g.fillStyle = T.fg4;
+        g.fillStyle = RULER.small;
         // bar:beat within its own bar, the first two fields of the transport's readout
         const bar = barAt(sigs ?? [], b);
         g.fillText(`${bar + 1}:${Math.round(b - beatAtBar(sigs ?? [], bar)) + 1}`, x + 4, H - 11);
@@ -60,12 +63,12 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
   // one line per bar line of the map, decimated at zooms too dense to number every bar
   const barW = bw * barBeatsAt(sigs ?? [], (x0 + x1) / (2 * bw));
   const barStep = barW < 4 ? 32 : barW < 9 ? 16 : barW < 16 ? 8 : barW < 36 ? 4 : barW < 64 ? 2 : 1;
-  g.font = BAR_FONT;
   for (const { beat, bar } of barLines(sigs ?? [], x0 / bw, x1 / bw + 1 / bw)) {
     if (bar % barStep) continue;
-    const x = Math.round(beat * bw);
-    g.fillStyle = T.fg4; g.fillRect(x, 0, 1, H);
-    g.fillStyle = T.fgHi; g.fillText(String(bar + 1), x + 4, H - 11);
+    const x = Math.round(beat * bw), big = bar % 4 === 0;
+    g.fillStyle = big ? RULER.bigLine : RULER.line; g.fillRect(x, 0, 1, H);
+    g.font = big ? BAR_FONT_BIG : BAR_FONT;
+    g.fillStyle = big ? RULER.big : RULER.small; g.fillText(String(bar + 1), x + 3, H - 5);
   }
   if (loop) {
     g.fillStyle = T.green; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
