@@ -4178,3 +4178,131 @@ html.noaura #msk-aura { display: none; }
   font: 700 8.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #5d5a70; white-space: nowrap; }
 :root:root:root .toolbar .tbdeck[data-cap]::after { bottom: -10px; }
 :root:root:root .toolbar .tbdeck { box-shadow: none; }
+
+/* ---- Infinite Audios popups (design B, views/popupCards.tsx and FxChains ChainMenuCard) ---- */
+.menu.pcardmenu { min-width: 300px; max-width: 340px; padding: 6px; border-radius: 12px; }
+.pcard-cards, .pcard-chips, .pcard-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; }
+.pcard-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg2); color: var(--fg); cursor: pointer; text-align: left; }
+.pcard-card.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg2)); }
+.pcard-card b { margin-top: 6px; font: 700 12.5px var(--sans); }
+.pcard-card small { font: 500 11px var(--sans); color: var(--fg4); }
+.pcard-mini { display: flex; gap: 1px; width: 100%; height: 22px; }
+.pcard-mini i { flex: 1; border-radius: 1px; background: #e9e8ef; }
+.pcard-mini i.b { background: #2a2935; }
+.pcard-mini i.s { background: var(--blue); }
+.pcard-switchrow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: 500 13px var(--sans); cursor: pointer; text-align: left; }
+.pcard-switchrow:hover { background: var(--line); }
+.pcard-grow { flex: 1; min-width: 0; }
+.pcard-keys { display: inline-flex; gap: 3px; }
+.pcard-keys kbd { padding: 1px 6px; border-radius: 4px; background: var(--bg0); border: 1px solid var(--line2); color: var(--fg3); font: 600 10.5px var(--mono); }
+.pcard-sw { position: relative; flex: none; width: 30px; height: 17px; border-radius: 9px; background: var(--line2); }
+.pcard-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--fg4); transition: left .12s; }
+.pcard-sw.on { background: var(--blue); }
+.pcard-sw.on::after { left: 15px; background: #06121a; }
+.pcard-chip { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line2); background: var(--bg2); color: var(--fg); font: 600 12.5px var(--sans); cursor: pointer; text-align: left; }
+.pcard-chip.on { border-color: color-mix(in srgb, var(--blue) 55%, transparent); background: color-mix(in srgb, var(--blue) 12%, var(--bg2)); }
+.pcard-chip:disabled { opacity: .45; cursor: default; }
+.pcard-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg6); flex: none; }
+.pcard-chip.on .pcard-dot { background: var(--blue); }
+.pcard-value { padding: 2px 4px 4px; }
+.pcard-val { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 8px; width: 100%; margin: 2px 0 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg0); color: var(--fg); cursor: text; text-align: left; }
+.pcard-val:disabled { cursor: default; }
+.pcard-big { font: 800 22px var(--mono); color: var(--blue-hi); }
+.pcard-val small { font: 500 11px var(--sans); color: var(--fg4); }
+.pcard-bar { grid-column: 1 / -1; position: relative; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pcard-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--blue); }
+.pcard-btns { padding: 0; }
+.pcard-btn { height: 34px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg2); color: var(--fg); font: 600 12px var(--sans); cursor: pointer; }
+.pcard-btn:hover:not(:disabled) { border-color: var(--line3); color: var(--fg-hi); }
+.pcard-btn.primary { background: var(--blue); border-color: var(--blue); color: #06121a; }
+.pcard-btn:disabled { opacity: .45; cursor: default; }
+.pcard-chain { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; }
+.pcard-search { margin-bottom: 4px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line2); background: var(--bg0); color: var(--fg4); font: 500 12.5px var(--sans); text-align: left; cursor: text; }
+.pcard-chainrow { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
+.pcard-chainrow:hover { background: var(--line); }
+.pcard-chainname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pcard-chainname b { font: 700 12.5px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard-chainname small { font: 500 11px var(--sans); color: var(--fg4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard-load { font: 600 11px var(--sans); color: var(--fg4); }
+.pcard-empty { padding: 8px 10px; color: var(--fg5); font: 500 12px var(--sans); }
+.pcard-save { margin-top: 4px; width: 100%; }
+
+/* ---- Infinite Audios: every built-in plugin its own build (views/fxHardware.ts HW: form, knob, screen, font) ---- */
+:root:root:root .fxwin.mskfx[data-form] .hwplate b, :root:root:root .fxwin.mskfx[data-form] .hwplate .hwkind { display: none; }
+:root:root:root .fxwin.mskfx[data-form] .hwplate { align-items: center; gap: 8px; }
+:root:root:root .fxwin.mskfx[data-form] .hwplate i { order: -1; font: 600 9.5px var(--mono); font-style: normal; letter-spacing: .04em; opacity: .65; }
+:root:root:root .fxwin.mskfx[data-form] .hwplate .hwname { margin-left: 0; font: var(--hwfont); letter-spacing: .06em; color: var(--ink); }
+:root:root:root .fxwin.mskfx[data-form] .smallbtn.on, :root:root:root .fxwin.mskfx[data-form] .seg2 > button.on, :root:root:root .fxwin.mskfx[data-form] .segp button.on { background: var(--hwacc); border-color: var(--hwacc); color: #111; }
+/* forms */
+:root:root:root .fxwin.mskfx[data-form="slab"] { border-radius: 16px; border: 1px solid rgba(0, 0, 0, .55); padding: 0; }
+:root:root:root .fxwin.mskfx[data-form="glass"] { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .28); padding: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 20px 50px rgba(0, 0, 0, .7); }
+:root:root:root .fxwin.mskfx[data-form="console"] { border-radius: 12px; border: 1px solid #000; padding: 0 0 0 54px; }
+:root:root:root .fxwin.mskfx[data-form="console"]::before { content: attr(data-name); position: absolute; left: 0; top: 0; bottom: 0; width: 54px; display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; transform: rotate(180deg); font: var(--hwfont); letter-spacing: .14em; color: var(--hwacc); background: rgba(0, 0, 0, .32); pointer-events: none; white-space: nowrap; overflow: hidden; }
+:root:root:root .fxwin.mskfx[data-form="console"] .hwplate .hwname { display: none; }
+:root:root:root .fxwin.mskfx[data-form="slab"]::before, :root:root:root .fxwin.mskfx[data-form="slab"]::after, :root:root:root .fxwin.mskfx[data-form="glass"]::before, :root:root:root .fxwin.mskfx[data-form="glass"]::after, :root:root:root .fxwin.mskfx[data-form="console"]::after { display: none; }
+/* knobs: the new kinds (silver, black, chicken and cream are the hardware ones) */
+:root:root:root .fxwin.mskfx[data-knob="gold"] .knob .cap { background: radial-gradient(circle at 35% 28%, #fff1c0, #d4a63a 50%, #6b4d10); box-shadow: 0 2px 4px rgba(0, 0, 0, .7); border: 0; }
+:root:root:root .fxwin.mskfx[data-knob="gold"] .knob .ptr { background: #1a1205; }
+:root:root:root .fxwin.mskfx[data-knob="ring"] .knob .cap { background: rgba(255, 255, 255, .06); border: 3px solid var(--hwacc); box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-knob="ring"] .knob .ptr { background: var(--ink); }
+:root:root:root .fxwin.mskfx[data-knob="neon"] .knob .cap { background: #05020a; border: 2px solid var(--hwacc); box-shadow: 0 0 10px var(--hwacc), inset 0 0 8px var(--hwacc); }
+:root:root:root .fxwin.mskfx[data-knob="neon"] .knob .ptr { background: var(--hwacc); box-shadow: 0 0 6px var(--hwacc); }
+:root:root:root .fxwin.mskfx[data-knob="flat"] .knob .cap { background: var(--ink); border: 0; box-shadow: none; }
+:root:root:root .fxwin.mskfx[data-knob="flat"] .knob .ptr { background: #6b6b6b; }
+:root:root:root .fxwin.mskfx[data-knob] .knob .dial svg circle:not(:first-child) { stroke: var(--hwacc) !important; opacity: .9; }
+/* screens: each plugin's own frame (the drawing inside is the plugin's real one) */
+:root:root:root .fxwin.mskfx[data-scr] .vizcv, :root:root:root .fxwin.mskfx[data-scr] .eqgraph { box-shadow: inset 0 0 18px rgba(0, 0, 0, .6); }
+:root:root:root .fxwin.mskfx[data-scr="paper"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="paper"] .eqgraph { border: 3px solid rgba(0, 0, 0, .45); border-radius: 8px; filter: sepia(.35); }
+:root:root:root .fxwin.mskfx[data-scr="amber"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="amber"] .eqgraph { border: 3px solid #000; border-radius: 4px; filter: sepia(.75) saturate(1.6) hue-rotate(-12deg); }
+:root:root:root .fxwin.mskfx[data-scr="led"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="led"] .eqgraph { border: 3px solid #000; border-radius: 2px; }
+:root:root:root .fxwin.mskfx[data-scr="crt"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="crt"] .eqgraph { border: 4px solid #111; border-radius: 14px; filter: sepia(.4) hue-rotate(60deg) saturate(1.6); }
+:root:root:root .fxwin.mskfx[data-scr="dark"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="dark"] .eqgraph { border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; }
+:root:root:root .fxwin.mskfx[data-scr="glass"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="glass"] .eqgraph { border: 1px solid rgba(255, 255, 255, .35); border-radius: 16px; }
+:root:root:root .fxwin.mskfx[data-scr="lcd"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="lcd"] .eqgraph { border: 3px solid #333; border-radius: 6px; filter: sepia(.25) hue-rotate(40deg); }
+:root:root:root .fxwin.mskfx[data-scr="lcd2"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="lcd2"] .eqgraph { border: 3px solid #111; border-radius: 6px; }
+:root:root:root .fxwin.mskfx[data-scr="neon"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="neon"] .eqgraph { border: 1px solid var(--hwacc); border-radius: 10px; box-shadow: 0 0 14px var(--hwacc); }
+:root:root:root .fxwin.mskfx[data-scr="light"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="light"] .eqgraph { border: 1px solid #c8d3e0; border-radius: 12px; }
+:root:root:root .fxwin.mskfx[data-scr="glow"] .vizcv, :root:root:root .fxwin.mskfx[data-scr="glow"] .eqgraph { border: 3px solid #000; border-radius: 8px; box-shadow: inset 0 -20px 40px rgba(255, 138, 42, .25); }
+
+/* ===== Infinite Audios top bar C, as in the preview: no boxes behind the tools or the deck, a
+   caption under every group, the main volume on the lower row before the window buttons ===== */
+:root:root:root .toolbar .tbgrid { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) max-content max-content max-content; grid-template-rows: 32px 54px; }
+:root:root:root .toolbar .tbmenus { grid-area: 1 / 1 / 2 / 3; }
+:root:root:root .toolbar .tbstatus { grid-area: 1 / 3 / 2 / 8; }
+:root:root:root .toolbar .tbtools { grid-area: 2 / 1; }
+:root:root:root .toolbar .tbdeck { grid-area: 2 / 3; }
+:root:root:root .toolbar .tbview { grid-area: 2 / 5; }
+:root:root:root .toolbar .tbvol { grid-area: 2 / 6; }
+:root:root:root .toolbar .tbpanels { grid-area: 2 / 7; }
+:root:root:root .toolbar .tbdeck, :root:root:root .toolbar .tbtools .pltools, :root:root:root .toolbar .pltools .seg,
+:root:root:root .toolbar .tbdeck .seg, :root:root:root .toolbar .tbdeck .seg.patsong, :root:root:root .toolbar .panelstrip { background: transparent; border: 0; box-shadow: none; }
+:root:root:root .toolbar .tbdeck { gap: 14px; padding: 0; border-radius: 0; height: auto; }
+:root:root:root .toolbar .tbtools .pltools { gap: 16px; height: auto; }
+:root:root:root .toolbar .capgrp { display: inline-flex; align-items: center; }
+:root:root:root .toolbar [data-cap] { padding-bottom: 13px; }
+:root:root:root .toolbar [data-cap]::after { bottom: 0; }
+:root:root:root .toolbar .tbdeck [data-cap]::after { bottom: 0; }
+:root:root:root .toolbar .tbvol .mainvol { background: transparent; border: 0; }
+/* the tempo and position: plain teal readouts in thin wells, as in the preview */
+:root:root:root .toolbar .tbdeck .clockbox { background: #0b0a10; border: 1px solid #24232f; border-radius: 7px; box-shadow: none; }
+/* the status line (what you just did): smaller */
+:root:root:root .toolbar .tbstatus { font: 500 10.5px var(--sans); }
+:root:root:root .toolbar .tbstatus .readout { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; opacity: .85; }
+:root:root:root .toolbar .tbstatus .hled { width: 6px; height: 6px; }
+
+/* ---- Infinite Audios: the Audio settings, FL style (A): each group a box, the drivers as buttons, the buffer big ---- */
+.sgrp[data-tab="audio"] { margin: 0 0 12px; padding: 4px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.sgrp[data-tab="audio"] .sghd { padding-top: 8px; color: var(--fg4); letter-spacing: .16em; }
+.drvchips { display: inline-flex; gap: 6px; }
+.drvchip { height: 28px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg1); color: var(--fg2); font: 700 12px var(--sans); cursor: pointer; }
+.drvchip.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, var(--bg1)); color: var(--fg-hi); }
+.drvchip:disabled:not(.on) { opacity: .5; cursor: default; }
+.bufbig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0 6px; padding: 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg0); }
+.bufbig b { font: 800 17px var(--sans); color: var(--fg-hi); }
+.bufbig .bufstat { font: 600 11.5px var(--mono); color: var(--green); }
+.bufbig .bufstat.off { color: var(--danger); }
+
+/* Infinite Audios studio strip (C): the envelope as a plain graph over its five knobs */
+.envgraph.simple { border-radius: 10px; }
+.envgraph.simple .envoff, .envgraph.simple .envofftext, .envgraph.simple .envbend { display: none; }

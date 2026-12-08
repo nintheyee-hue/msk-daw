@@ -31,6 +31,7 @@ import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
+import { ChipGrid, SwitchRow, TypingCards } from './popupCards';
 import { knobDown } from '../ui/Knob';
 import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
 import { aura, setAura } from '../state/aura';
@@ -200,30 +201,34 @@ export function Toolbar() {
     const dest = A.recTargetName(U.start);
     return { label: dest, tip: t('d.rec.dest', { what: A.recFilterName(), dest }) };
   };
-  // FL: right-click on Record chooses what a recording captures
+  // FL: right-click on Record chooses what a recording captures (Infinite Audios: a grid of chips,
+  // the quantize as a dropdown row, the typing keyboard as a switch)
   const recMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
+    const q = () => A.REC_QUANTIZE.find(x => x.beats === T().recQuantize);
     openMenu(e.clientX, e.clientY, [
-      { t: 'title', label: t('a.tb.recWhat') },
-      { t: 'item', label: t('a.tb.recAudio'), title: t('a.tb.recAudioTip'), checked: T().recAudio, act: () => void A.setRecFilter('audio', !T().recAudio) },
-      { t: 'item', label: t('a.tb.recNotes'), title: t('a.tb.recNotesTip'), checked: T().recNotes, act: () => void A.setRecFilter('notes', !T().recNotes) },
-      { t: 'item', label: t('a.tb.recAutomation'), title: t('a.tb.recAutomationTip'), checked: T().recAutomation, act: () => void A.setRecAutomation(!T().recAutomation) },
-      { t: 'item', label: t('a.tb.recAutoLatch'), title: t('a.tb.recAutoLatchTip'), disabled: !T().recAutomation, checked: T().recAutoLatch, act: () => void A.setRecAutoLatch(!T().recAutoLatch) },
+      { t: 'title', label: t('a.tb.recWhatB') },
+      { t: 'el', el: () => <ChipGrid chips={[
+        { label: t('a.tb.recAudio'), title: t('a.tb.recAudioTip'), on: () => T().recAudio, set: v => void A.setRecFilter('audio', v) },
+        { label: t('a.tb.recNotes'), title: t('a.tb.recNotesTip'), on: () => T().recNotes, set: v => void A.setRecFilter('notes', v) },
+        { label: t('a.tb.recAutomation'), title: t('a.tb.recAutomationTip'), on: () => T().recAutomation, set: v => void A.setRecAutomation(v) },
+        { label: t('a.tb.recAutoLatch'), title: t('a.tb.recAutoLatchTip'), on: () => T().recAutoLatch, set: v => void A.setRecAutoLatch(v), disabled: () => !T().recAutomation },
+      ]} /> },
+      { t: 'sec', label: t('a.tb.recQuantize') },
+      { t: 'sub', label: q() ? t(q()!.label) : t('a.tb.recQuantize'), items: A.REC_QUANTIZE.map(x => ({ t: 'item' as const, label: t(x.label), checked: T().recQuantize === x.beats, act: () => void A.setRecQuantize(x.beats) })) },
       { t: 'sep' },
-      { t: 'sub', label: t('a.tb.recQuantize'), items: A.REC_QUANTIZE.map(q => ({ t: 'item' as const, label: t(q.label), checked: T().recQuantize === q.beats, act: () => void A.setRecQuantize(q.beats) })) },
-      { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', title: t('a.tb.typOff'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
-    ]);
+      { t: 'el', el: () => <SwitchRow label={t('a.tb.typSwitch')} kbd="Ctrl+T" title={t('a.tb.typOff')} on={typingOn} set={setTypingOn} /> },
+    ], 260, 'pcardmenu');
   };
-  // FL: right-click on the typing keyboard switch chooses its layout
+  // FL: right-click on the typing keyboard switch chooses its layout (Infinite Audios: two picture cards and a switch)
   const typingMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     openMenu(e.clientX, e.clientY, [
       { t: 'title', label: t('a.tb.typMenu') },
-      { t: 'item', label: t('a.tb.typPiano'), title: t('a.tb.typPianoTip'), checked: typingLayout() === 'piano', act: () => setTypingLayout('piano') },
-      { t: 'item', label: t('a.tb.typScale'), title: t('a.tb.typScaleTip'), checked: typingLayout() === 'scale', act: () => setTypingLayout('scale') },
+      { t: 'el', el: () => <TypingCards layout={typingLayout} pick={setTypingLayout} piano={t('a.tb.typPiano')} pianoSub={t('a.tb.typPianoSub')} scale={t('a.tb.typScale')} scaleSub={t('a.tb.typScaleSub')} /> },
       { t: 'sep' },
-      { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', checked: typingOn(), act: () => setTypingOn(!typingOn()) },
-    ]);
+      { t: 'el', el: () => <SwitchRow label={t('a.tb.typSwitch')} kbd="Ctrl+T" on={typingOn} set={setTypingOn} /> },
+    ], 200, 'pcardmenu');
   };
   /** Sets the base tempo (clamped) as one undo step and says it. */
   const setB = (nb: number, label = 'Tempo') => {
@@ -318,15 +323,13 @@ export function Toolbar() {
               <span class="mskword" data-drag>INFINITE<span data-drag>AUDIOS</span></span>
             </span>
             <MenuBar />
-            {/* the main volume (MSK): a knob on the left of the bar, after the menus */}
-            <MainVolume />
             <MissingChip />
             {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
             <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
           </ChipBoundary>
         </div>
         {/* MSK all-in-one bar: the Playlist's edit tools, Snap and Edges sit here, beside the menus */}
-        <div class="tbc tbtools" data-cap={t('a.tb.capTools')}>
+        <div class="tbc tbtools">
           <ChipBoundary name={t('d.ui.pn.panels')}><PlaylistTools /></ChipBoundary>
         </div>
         {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
@@ -353,7 +356,7 @@ export function Toolbar() {
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
             (PAT over SONG), the big transport, the tempo display, the time over the song position, and the
             pattern over the transport's switches */}
-        <div class="tbdeck" data-cap={t('a.tb.capDeck')}>
+        <div class="tbdeck">
           <div class="tbc tbmode">
             <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg patsong" title={t('a.tb.patSongTip')}>
@@ -362,7 +365,7 @@ export function Toolbar() {
             </div>
             </ChipBoundary>
           </div>
-          <div class="tbc tbtransport">
+          <div class="tbc tbtransport" data-cap={t('a.tb.capTransport')}>
             <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg tport">
               <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
@@ -403,9 +406,9 @@ export function Toolbar() {
           </div>
           <div class="tbc tbtime" data-drag><PosReadout /></div>
           <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
-          <div class="tbc tbpat"><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
+          <div class="tbc tbpat" data-cap={t('a.tb.capPattern')}><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
           {/* the transport's switches, under the pattern: plain icons, lit when on */}
-          <div class="tbc tbtoggles">
+          <div class="tbc tbtoggles" data-cap={t('a.tb.capRecord')}>
             <ChipBoundary name={t('d.ui.pn.transport')}>
               <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
                 <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
@@ -424,6 +427,8 @@ export function Toolbar() {
         </div>
         <div class="tbc tbfill" data-drag />
         {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
+        {/* Infinite Audios: the main volume sits on the lower row, before the window buttons */}
+        <div class="tbc tbvol" data-cap={t('a.tb.capVolume')}><ChipBoundary name={t('d.ui.pn.menus')}><MainVolume /></ChipBoundary></div>
         <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
           <ChipBoundary name={t('d.ui.pn.panels')}>
             <Show when={wins()}>

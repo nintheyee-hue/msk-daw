@@ -13,10 +13,13 @@ import { TOOL_HINT, TOOLS } from './Toolbar';
 export function PlaylistTools() {
   return (
     <div class="pltools" style={{ 'min-width': U.headW + 'px' }} onPointerDown={e => e.stopPropagation()}>
-      <ToolSeg label={t('a.pl.toolsLabel')} size={13} sw={1.9} value={U.tool} onPick={id => setU('tool', id)}
-        tools={TOOLS.map(([id, key, title]) => ({ id, icon: ICONS[id], title: t(title) + ' (' + key + ') — ' + t(TOOL_HINT[id]) }))} />
+      {/* Infinite Audios top bar: each group with its caption under it (styles.css .toolbar [data-cap]) */}
+      <span class="capgrp" data-cap={t('a.tb.capTools1')}>
+        <ToolSeg label={t('a.pl.toolsLabel')} size={13} sw={1.9} value={U.tool} onPick={id => setU('tool', id)}
+          tools={TOOLS.map(([id, key, title]) => ({ id, icon: ICONS[id], title: t(title) + ' (' + key + ') — ' + t(TOOL_HINT[id]) }))} />
+      </span>
       {/* MSK: Snap and Edges in one panel (one chip on the bar, both columns in its dropdown) */}
-      <SnapEdges />
+      <span class="capgrp" data-cap={t('a.tb.capSnap')}><SnapEdges /></span>
     </div>
   );
 }

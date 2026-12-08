@@ -9,6 +9,10 @@ import { Icon } from '../ui/icons';
 import { be } from '../api/backend';
 import * as A from '../state/actions';
 import { programVolume } from '../state/programVolume';
+import { setPref } from '../state/prefs';
+
+/** Infinite Audios: past the login screen the studio opens at 80 % interface size. */
+const studioSize = () => setPref('uiScale', 0.8);
 
 type Mode = 'in' | 'up' | 'reset';
 
@@ -39,7 +43,7 @@ function Gate() {
   onMount(() => {
     const stop = (e: KeyboardEvent) => {
       // the owner's bypass: Ctrl+Shift+Alt+M
-      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); e.stopPropagation(); bypassLogin(); return; }
+      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); e.stopPropagation(); studioSize(); bypassLogin(); return; }
       e.stopPropagation(); if (!root.contains(e.target as Node)) e.preventDefault(); };
     window.addEventListener('keydown', stop, true);
     window.addEventListener('keyup', stop, true);
@@ -55,8 +59,8 @@ function Gate() {
     if (mode() === 'up' && !name().trim()) return setErr(t('d.login.noName'));
     setBusy(true);
     try {
-      if (mode() === 'in') await signIn(email(), pw(), keep());
-      else if (mode() === 'up') { if ((await signUp(name(), email(), pw(), keep())) === 'confirm') { setNote(t('d.login.confirmSent', { email: email().trim() })); setMode('in'); } }
+      if (mode() === 'in') { await signIn(email(), pw(), keep()); studioSize(); }
+      else if (mode() === 'up') { const r = await signUp(name(), email(), pw(), keep()); if (r === 'in') studioSize(); if (r === 'confirm') { setNote(t('d.login.confirmSent', { email: email().trim() })); setMode('in'); } }
       else { await sendReset(email()); setNote(t('d.login.resetSent', { email: email().trim() })); setMode('in'); }
     } catch (x) { setErr(authMessage(x)); } finally { setBusy(false); }
   };

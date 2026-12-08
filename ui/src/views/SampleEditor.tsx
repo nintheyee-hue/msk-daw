@@ -32,8 +32,7 @@ import { chanHeardInsert, ChannelHeadStrip } from './ChannelWindow';
 import { ChannelFrame } from './ChannelFrame';
 import { outerZ } from '../state/winOrder';
 import { SlicePanel } from './SlicePanel';
-import { FunctionsPage, funcActive, funcRange } from './ChannelFunc';
-import { ModPage, targetOn } from './SamplerMod';
+import { FunctionsPage, funcActive, funcOf, funcRange } from './ChannelFunc';
 import { WindowBoundary } from '../ui/PanelBoundary';
 
 type SampleChannel = Extract<Channel, { kind: 'sample' }>;
@@ -140,6 +139,8 @@ function EditorFrame(props: {
   effects?: JSX.Element;
   /** The channel's Functions page (FL's Miscellaneous settings): key range, mono, arp, echo. */
   functions?: { on: () => boolean; page: () => JSX.Element };
+  /** Infinite Audios studio strip: more closed bars under Functions (Arpeggiator, Echo). */
+  more?: { id: string; title: string; on: () => boolean; page: () => JSX.Element }[];
   /** A sampler's slice mode: a third page (FL Slicex, Simpler's Slice); `on` while the channel has slices. */
   slices?: { on: () => boolean; page: () => JSX.Element };
   /** The keyboard at the bottom (FL Channel settings): plays the sample; right-click a key sets its root. */
@@ -252,16 +253,13 @@ function EditorFrame(props: {
                 {props.tools}
               </div>
               <div class="sschips">
-                <QuickBtn label="b.q.trim" tip="b.q.trimTip" act={props.rows.trim} />
+                <QuickBtn label="b.q.trim" tip="b.q.trimTip" text={() => t('b.q.trimC')} act={props.rows.trim} />
                 <QuickBtn label="b.q.noClicks" tip="b.q.noClicksTip" on={props.rows.fades.on} act={() => props.rows.fades.set(!props.rows.fades.on())} />
-                <QuickBtn label="b.q.loud" tip="b.q.loudTip" on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
-                <QuickBtn label="b.q.bar" tip="b.q.barTip" text={() => t('b.q.fit', { len: fitLabel(props.rows.fit.len()) })} tipText={() => t('b.q.fitTip', { len: fitLabel(props.rows.fit.len()) })}
+                <QuickBtn label="b.q.loud" tip="b.q.loudTip" text={() => t('b.q.loudC')} on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
+                <QuickBtn label="b.q.bar" tip="b.q.barTip" text={() => t('b.q.fitC')} tipText={() => t('b.q.fitTip', { len: fitLabel(props.rows.fit.len()) })}
                   on={props.rows.fit.on} act={props.rows.fit.toggle} why={props.rows.fit.why} />
-              </div>
-              <div class="smpchecks ssfx">
-                <Check on={props.wave.reversed} label="b.sm.reverse" tip="b.sm.reverseTitle" set={() => props.toggle('reverse')} />
-                <Check on={props.rows.loud.on} label="b.sm.norm" tip="b.sm.normTitle" set={props.rows.loud.set} />
-                {props.effects}
+                <QuickBtn label="b.sm.reverse" tip="b.sm.reverseTitle" on={props.wave.reversed} act={() => props.toggle('reverse')} />
+                <QuickBtn label="b.sm.norm" tip="b.sm.normTitle" on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
               </div>
               <div class="smpknobline"><div class="smpenvknobs" data-fades-row>{props.rows.fadeKnobs}</div>{props.rows.fine}</div>
             </StripSection>
@@ -286,10 +284,11 @@ function EditorFrame(props: {
             )}</Show>
           </div>
           <div class="sscol">
-            <StripSection id="shape" title={t('b.sm.tabEnv')} lit={props.envelope!.on} summary={() => t(props.envelope!.on() ? 'b.sm.tabEnvOn' : 'b.sm.tabEnvOff')}>{props.envelope!.page()}</StripSection>
+            <StripSection id="shape" title={t('b.sm.env')} lit={props.envelope!.on}>{props.envelope!.page()}</StripSection>
             <Show when={props.functions}>{fn => (
-              <StripSection id="func" title={t('b.fn.tab')} lit={fn().on} summary={() => t(fn().on() ? 'b.fn.tabOn' : 'b.fn.tabOff')}>{fn().page()}</StripSection>
+              <StripSection id="func" title={t('b.fn.tab')} lit={fn().on}>{fn().page()}</StripSection>
             )}</Show>
+            <For each={props.more ?? []}>{m => <StripSection id={m.id} title={m.title} lit={m.on}>{m.page()}</StripSection>}</For>
           </div>
         </div>
       </Show>
@@ -932,15 +931,20 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
         </div>
       </Show>
     </>}
-    envelope={{ on: () => (['vol', 'flt', 'pit', 'pan'] as const).some(k => targetOn(s(), k)),
-      page: () => <ModPage id={id} name={() => c().name} s={s} put={put} volume={() => <EnvelopePanel id={id} name={() => c().name} color={() => c().color} s={s} put={put} />} /> }}
+    envelope={{ on: () => s().env,
+      // Infinite Audios studio strip (C): the envelope graph and its five knobs, nothing else
+      page: () => <EnvelopePanel simple id={id} name={() => c().name} color={() => c().color} s={s} put={put} /> }}
     functions={{ on: () => funcActive(c()) || s().cut > 0, page: () => <FunctionsPage channel={c} cut={
       <div class="fnpick fncutg" role="radiogroup" aria-label={t('b.sm.cut')}>
         <For each={Array.from({ length: SAMPLER.cutGroups + 1 }, (_, i) => i)}>{n => (
           <button role="radio" aria-checked={s().cut === n ? 'true' : 'false'} class={{ on: s().cut === n }} title={n ? t('b.sm.cutSay', { n }) : t('b.sm.cutNone')}
             onClick={() => set({ cut: n }, 'b.sm.cut', n ? t('b.sm.cutSay', { n }) : t('b.sm.cutNoneSay'))}>{n || '—'}</button>
         )}</For>
-      </div>} /> }}
+      </div>} part="main" /> }}
+    more={[
+      { id: 'arp', title: t('b.fn.arp'), on: () => funcOf(c()).arp.mode > 0, page: () => <FunctionsPage channel={c} part="arp" /> },
+      { id: 'echo', title: t('b.fn.echoC'), on: () => funcOf(c()).echo.on, page: () => <FunctionsPage channel={c} part="echo" /> },
+    ]}
     slices={{ on: () => !!c().slices?.length, page: () => <SlicePanel channel={c} source={src} /> }}
     keys={{
       player: { ch: c().id },
@@ -993,10 +997,10 @@ const GRAPH_H = 112, GRAPH_PAD = 7;
  * DAHDSR graph whose points and curves drag, and the same values on knobs. Only the switch turns the
  * envelope on (FL); while it is off the graph is dimmed and the hint says the shape is not heard.
  */
-function EnvelopePanel(props: { id: string; name: () => string; color: () => string; s: () => SamplerState; put: (patch: Partial<SamplerState>) => Op }) {
+function EnvelopePanel(props: { id: string; name: () => string; color: () => string; s: () => SamplerState; put: (patch: Partial<SamplerState>) => Op; /** Infinite Audios studio strip: the graph and ATT · HOLD · DEC · SUS · REL only; touching it turns the envelope on */ simple?: boolean }) {
   const s = props.s;
   // FL: the Envelope switch alone arms it. A knob turned while it is off only prepares the shape, so a one-shot is not cut short by a stray touch
-  const edit = (patch: Partial<SamplerState>) => props.put(patch);
+  const edit = (patch: Partial<SamplerState>) => props.put(props.simple && !s().env ? { ...patch, env: true } : patch);
   let box!: HTMLDivElement;
   const [width, setWidth] = createSignal(0);
   onMount(() => {
@@ -1059,11 +1063,13 @@ function EnvelopePanel(props: { id: string; name: () => string; color: () => str
   };
 
   return <>
-    <div class="smprow">
-      <button class={['smptog', { on: s().env }]} aria-pressed={s().env ? 'true' : 'false'} title={t('b.sm.envTitle')} onClick={toggle}>{t('b.sm.env')}</button>
-      <span class="envhint">{t(s().env ? 'b.sm.envOnHint' : 'b.sm.envOffHint')}</span>
-    </div>
-    <div ref={box} class={['envgraph', { off: !s().env }]} title={t('b.sm.graphTitle')}>
+    <Show when={!props.simple}>
+      <div class="smprow">
+        <button class={['smptog', { on: s().env }]} aria-pressed={s().env ? 'true' : 'false'} title={t('b.sm.envTitle')} onClick={toggle}>{t('b.sm.env')}</button>
+        <span class="envhint">{t(s().env ? 'b.sm.envOnHint' : 'b.sm.envOffHint')}</span>
+      </div>
+    </Show>
+    <div ref={box} class={['envgraph', { off: !s().env && !props.simple, simple: !!props.simple }]} title={t('b.sm.graphTitle')}>
       <svg width={width()} height={GRAPH_H} aria-hidden="true">
         <line class="envoff" x1={graph().noteOff} x2={graph().noteOff} y1={2} y2={GRAPH_H - 2} />
         <text class="envofftext" x={graph().noteOff - 4} y={GRAPH_H - 6} text-anchor="end">{t('b.sm.noteOff')}</text>
@@ -1085,14 +1091,16 @@ function EnvelopePanel(props: { id: string; name: () => string; color: () => str
     </div>
     <div class="smpknobs">
       <div class="smpgrp">
-        {stageKnob('delay')}{stageKnob('attack')}{stageKnob('hold')}{stageKnob('decay')}
+        <Show when={!props.simple}>{stageKnob('delay')}</Show>{stageKnob('attack')}{stageKnob('hold')}{stageKnob('decay')}
         <SampleKnob id={props.id + 'sustain'} label="b.sm.sustain" title="b.sm.sustainTitle" position={() => s().sustain}
           display={() => Math.round(s().sustain * 100) + ' %'} defaultPosition={1} op={v => edit({ sustain: Math.round(v * 100) / 100 })} />
         {stageKnob('release')}
       </div>
     </div>
-    <div class="smpknobs envbends">
-      <div class="smpgrp">{bendKnob('attack')}{bendKnob('decay')}{bendKnob('release')}</div>
-    </div>
+    <Show when={!props.simple}>
+      <div class="smpknobs envbends">
+        <div class="smpgrp">{bendKnob('attack')}{bendKnob('decay')}{bendKnob('release')}</div>
+      </div>
+    </Show>
   </>;
 }

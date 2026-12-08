@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Infinite Audios</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preload" as="image" href="/infinite-logo.png" />
-    <!-- The MSK start-up screen, painted before any script runs and kept over the app while it
+        <!-- The MSK start-up screen, painted before any script runs and kept over the app while it
          starts (at least SPLASH_MS, main.tsx says when the app is ready). A click or a key skips
          the rest once the app is ready. Automated browsers (tests) skip it. -->
     <style>
@@ -25,15 +24,14 @@
       #msk-splash .scan { position: absolute; left: 0; right: 0; height: 30%; top: -30%; pointer-events: none;
         background: linear-gradient(180deg, transparent, rgba(34, 211, 182, .05) 50%, transparent); animation: msk-scan 4.5s linear infinite; }
       #msk-splash .stage { position: relative; display: grid; justify-items: center; gap: 34px; }
-      #msk-splash .logo { position: relative; width: min(520px, 62vw); aspect-ratio: 1257 / 539; }
-      #msk-splash .logo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
-        filter: drop-shadow(0 0 0 rgba(34, 211, 182, 0)) blur(10px); transform: scale(.9);
-        animation: msk-in 1.6s cubic-bezier(.2, .8, .2, 1) .25s forwards, msk-glow 3.2s ease-in-out 1.9s infinite; }
-      #msk-splash .logo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .22) 50%, transparent 60%);
-        -webkit-mask: url(/infinite-logo.png) center / contain no-repeat; mask: url(/infinite-logo.png) center / contain no-repeat;
-        background-size: 250% 100%; background-position: 150% 0; animation: msk-shine 3.6s ease-in-out 2s infinite; }
+      #msk-splash .logo { position: relative; display: grid; justify-items: center; gap: 4px; opacity: 0; transform: scale(.94); animation: msk-in 1.2s cubic-bezier(.2, .8, .2, 1) .2s forwards; }
+      #msk-splash .logo svg { width: min(420px, 60vw); height: auto; overflow: visible; }
+      #msk-splash .logo .draw { filter: drop-shadow(0 0 12px rgba(143, 107, 255, .7)); }
+      #msk-splash .logo .tip { filter: blur(2px) drop-shadow(0 0 8px #fff); }
+      #msk-splash .logo .word { margin-top: 18px; font: 800 34px/1 system-ui, 'Segoe UI', sans-serif; letter-spacing: .32em; padding-left: .32em; color: #fff; }
+      #msk-splash .logo .word2 { font: 500 13px/1 system-ui, 'Segoe UI', sans-serif; letter-spacing: .7em; padding-left: .7em; color: #cfcbe0; }
       #msk-splash .load { display: grid; justify-items: center; gap: 12px; opacity: 0; animation: msk-up .9s ease 1.1s forwards; }
-      #msk-splash .bar { position: relative; width: min(340px, 56vw); height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden;
+      #msk-splash .bar { display: none; position: relative; width: min(340px, 56vw); height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden;
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
       #msk-splash .bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px;
         background: linear-gradient(90deg, #22d3b6, #8f6bff 60%, #f4a0ab); box-shadow: 0 0 14px rgba(143, 107, 255, .8); }
@@ -43,16 +41,16 @@
       #msk-splash .tag { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .5em; color: rgba(239, 233, 222, .28); padding-left: .5em; }
       #msk-splash .skip { position: absolute; bottom: 28px; right: 32px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(239, 233, 222, .3); opacity: 0; transition: opacity .4s; }
       #msk-splash.ready .skip { opacity: 1; }
-      @keyframes msk-in { to { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 22px rgba(34, 211, 182, .28)) blur(0); } }
+      @keyframes msk-in { to { opacity: 1; transform: scale(1); } }
       @keyframes msk-glow { 0%, 100% { filter: drop-shadow(0 0 22px rgba(34, 211, 182, .28)); } 50% { filter: drop-shadow(0 0 34px rgba(143, 107, 255, .45)); } }
       @keyframes msk-shine { 0% { background-position: 150% 0; } 45%, 100% { background-position: -60% 0; } }
       @keyframes msk-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
       @keyframes msk-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
       @keyframes msk-scan { to { top: 100%; } }
-      #msk-splash.out .logo img { transform: scale(1.06); transition: transform .7s ease; }
+      #msk-splash.out .logo { transform: scale(1.04); transition: transform .7s ease; }
       @media (prefers-reduced-motion: reduce) {
-        #msk-splash *, #msk-splash .logo img { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
-        #msk-splash .scan, #msk-splash .logo::after { display: none; }
+        #msk-splash * { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+        #msk-splash .scan { display: none; }
       }
     </style>
   </head>
@@ -60,13 +58,21 @@
     <div id="msk-splash" role="progressbar" aria-label="Loading Infinite Audios" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-tauri-drag-region>
       <div class="neb"></div><div class="scan"></div><div class="grain"></div><div class="vig"></div>
       <div class="stage" data-tauri-drag-region>
-        <div class="logo" data-tauri-drag-region><img src="/infinite-logo.png" alt="Infinite Audios by MSK" draggable="false" /></div>
+        <div class="logo" data-tauri-drag-region role="img" aria-label="Infinite Audios">
+          <svg viewBox="0 0 420 170" width="420" height="170" aria-hidden="true">
+            <defs><linearGradient id="ia-g" x1="0" x2="1"><stop offset="0" stop-color="#22d3b6"/><stop offset=".6" stop-color="#8f6bff"/><stop offset="1" stop-color="#f4a0ab"/></linearGradient></defs>
+            <path d="M210 85 C170 25 90 25 70 85 C90 145 170 145 210 85 C250 25 330 25 350 85 C330 145 250 145 210 85Z" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/>
+            <path class="draw" d="M210 85 C170 25 90 25 70 85 C90 145 170 145 210 85 C250 25 330 25 350 85 C330 145 250 145 210 85Z" fill="none" stroke="url(#ia-g)" stroke-width="16" stroke-linecap="round"/>
+            <circle class="tip" r="8" fill="#fff"/>
+          </svg>
+          <div class="word">INFINITE</div><div class="word2">AUDIOS</div>
+        </div>
         <div class="load">
           <div class="bar"><i></i></div>
           <div class="row"><span class="st">Starting</span><b class="pc">0%</b></div>
         </div>
       </div>
-      <div class="tag">INFINITE AUDIOS</div>
+      <div class="tag">BY MSK</div>
       <div class="skip">Click to skip</div>
     </div>
     <div id="root"></div>
@@ -83,10 +89,18 @@
         if (!el) return;
         if (navigator.webdriver) { el.remove(); window.__mskSplash = { stage: function () {}, ready: function () {}, fail: function () {} }; return; }
         var bar = el.querySelector('.bar i'), pc = el.querySelector('.pc'), st = el.querySelector('.st');
+        // the infinity ribbon draws itself as the app loads, a bright tip leading
+        var path = el.querySelector('.logo .draw'), tip = el.querySelector('.logo .tip'), len = 0;
+        try { len = path.getTotalLength(); path.style.strokeDasharray = len + ' ' + len; path.style.strokeDashoffset = String(len); } catch (e) {}
+        function ribbon(p) {
+          if (!len) return;
+          path.style.strokeDashoffset = String(len * (1 - p));
+          try { var pt = path.getPointAtLength(Math.max(0.01, len * p)); tip.setAttribute('cx', pt.x); tip.setAttribute('cy', pt.y); tip.style.opacity = p >= 1 ? '0' : '1'; } catch (e) {}
+        }
         var t0 = performance.now(), ready = false, gone = false, raf = 0;
         function leave() {
           if (gone) return; gone = true; cancelAnimationFrame(raf);
-          bar.style.width = '100%'; pc.textContent = '100%';
+          bar.style.width = '100%'; pc.textContent = '100%'; ribbon(1);
           el.classList.add('out');
           setTimeout(function () { el.remove(); }, 800);
         }
@@ -95,7 +109,7 @@
           // ease-out, held at 96 % until the app says it is ready
           var p = 1 - Math.pow(1 - t, 1.35);
           if (!ready) p = Math.min(p, .96);
-          bar.style.width = (p * 100).toFixed(2) + '%';
+          bar.style.width = (p * 100).toFixed(2) + '%'; ribbon(p);
           var n = Math.floor(p * 100); pc.textContent = n + '%'; el.setAttribute('aria-valuenow', String(n));
           if (t >= 1 && ready) return leave();
           raf = requestAnimationFrame(tick);

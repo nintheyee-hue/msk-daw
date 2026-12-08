@@ -29,7 +29,7 @@ import { FXMETA, Icon } from '../ui/icons';
 import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
-import { openFxChains, saveFxChain } from './FxChains';
+import { ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
 import { useSize } from './patternShared';
 import { canSend, SEND_MAX, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeMany, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
@@ -88,7 +88,8 @@ function chainItems(x: number, y: number, m: Insert): MenuItem[] {
 }
 
 function openChainMenu(x: number, y: number, m: Insert) {
-  openMenu(x, y, [{ t: 'title', label: tr('e.fxc.mnTitle', { ins: insName(m) }) }, ...chainItems(x, y, m)], 110);
+  // Infinite Audios (popup B): search your chains, load one with a click, save this one
+  openMenu(x, y, [{ t: 'title', label: tr('e.fxc.mnTitle', { ins: insName(m) }) }, { t: 'el', el: () => <ChainMenuCard insId={m.id} x={x} y={y} /> }], 300, 'pcardmenu');
 }
 
 /** Route-to-insert items (FL's "link selected channels"): disabled, saying why, until channels are selected in the Channel Rack. */

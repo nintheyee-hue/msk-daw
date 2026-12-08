@@ -157,7 +157,7 @@ function Group(p: { tab: Tab; title?: string; children: JSX.Element }) {
   const tabName = () => t(TABS.find(x => x.id === p.tab)!.label);
   const groupHit = () => !!query().trim() && !onlyChanged() && hit(tabName() + ' ' + (p.title ?? ''));
   return (
-    <section class={['sgrp', { hit: groupHit() }]}>
+    <section class={['sgrp', { hit: groupHit() }]} data-tab={p.tab}>
       <Show when={p.title || searching()}><div class="sghd">{searching() ? tabName() + (p.title ? ' · ' + p.title : '') : p.title}</div></Show>
       {p.children}
     </section>
@@ -359,7 +359,7 @@ function AudioTab() {
   loadMirrorOuts();
   /** FL's "Refresh device list". */
   const refreshDevs = () => { const h = st()?.host; if (h) loadDevs(h, () => true, false); };
-  let hostSel!: HTMLSelectElement, outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement, bufSel!: HTMLSelectElement;
+  let outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement, bufSel!: HTMLSelectElement;
   return (
     <Show when={st()} fallback={<Group tab="audio"><span class="note snote">{err() ?? t('d.set.loading')}</span></Group>}>
       {s => (
@@ -367,10 +367,11 @@ function AudioTab() {
           <Group tab="audio" title={t('d.set.sec.device')}>
             <Row label={t('d.set.driver')} desc={t('d.set.r.driver.tip')}>
               <div class="row" style={{ gap: '6px' }}>
-                <select aria-label={t('d.set.driver')} ref={hostSel} class="sel" value={kept(hostSel, s().host)} disabled={busy()} onChange={e => applyAudio({ host: e.currentTarget.value })}>
-                  <Show when={!hosts().some(h => h.id === s().host)}><option value={s().host}>{s().host || t('d.set.default')}</option></Show>
-                  <For each={hosts()}>{h => <option value={h.id}>{h.name}</option>}</For>
-                </select>
+                {/* Infinite Audios (FL style): the drivers as buttons, the one in use lit */}
+                <div class="drvchips" role="group" aria-label={t('d.set.driver')}>
+                  <Show when={!hosts().some(h => h.id === s().host)}><button type="button" class="drvchip on" disabled>{s().host || t('d.set.default')}</button></Show>
+                  <For each={hosts()}>{h => <button type="button" class={['drvchip', { on: h.id === s().host }]} aria-pressed={h.id === s().host ? 'true' : 'false'} disabled={busy()} onClick={() => { if (h.id !== s().host) void applyAudio({ host: h.id }); }}>{h.name}</button>}</For>
+                </div>
                 <button class="smallbtn" disabled={busy()} onClick={refreshDevs} title={t('d.set.devrefresh.tip')}>{t('d.set.devrefresh')}</button>
               </div>
             </Row>
@@ -400,6 +401,11 @@ function AudioTab() {
             </Row>
           </Group>
           <Group tab="audio" title={t('d.set.sec.perf')}>
+            {/* FL's buffer box: the length in samples and milliseconds, big */}
+            <div class="bufbig">
+              <b>{t('d.set.bufbig', { n: s().actualBuffer, ms: s().actualRate ? (s().actualBuffer / s().actualRate * 1000).toFixed(1) : '0' })}</b>
+              <span class={['bufstat', { off: !s().running }]}>{s().running ? t('d.set.flstatus', { rate: s().actualRate, ch: s().inputChannels, ms: s().latencyMs.toFixed(1) }) : t('d.set.stopped')}</span>
+            </div>
             <Row label={t('d.set.rate')}>
               <select aria-label={t('d.set.rate')} ref={rateSel} class="sel" value={kept(rateSel, opt(s().sampleRate))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => applyAudio({ sampleRate: e.currentTarget.value ? +e.currentTarget.value : null })}>
                 <option value="">{t('d.set.auto')}</option>
@@ -426,7 +432,7 @@ function AudioTab() {
               </span>
             </Row>
             <Show when={s().unavailableOutput}>{device => <div class="audio-warning snote" role="status">
-              <span>{t('d.audio.unavailable', { device: device() })}</span>
+              <span>{t('d.audio.unavailable', { device: device() })}<Show when={/focusrite/i.test(device())}> {t('d.audio.focusriteHint')}</Show></span>
               <Show when={s().host === 'asio'}>
                 <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ host: 'wasapi' })}>{t('d.audio.wasapi')}</button>
                 <button class="smallbtn" disabled={busy()} onClick={() => applyAudio({})}>{t('d.audio.retry')}</button>

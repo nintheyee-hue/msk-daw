@@ -39,7 +39,9 @@ const ARP: { mode: number; label: TranslationKey; path: string }[] = [
 ];
 const isBlack = (k: number) => [1, 3, 6, 8, 10].includes(k % 12);
 
-export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element }) {
+/** `part` (Infinite Audios studio strip): only the Functions bar's cards (`main`), or only the Arpeggiator or the Echo; all of them when left out. */
+export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element; part?: 'main' | 'arp' | 'echo' }) {
+  const shows = (p: 'main' | 'arp' | 'echo') => !props.part || props.part === p;
   const c = props.channel;
   const f = () => funcOf(c());
   const glides = () => c().kind !== 'plugin';
@@ -77,25 +79,25 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
 
   return (
     <div class="fnpage">
-      <div class="shquick">
+      <Show when={!props.part}><div class="shquick">
         <span class="shql">{t('b.q.title')}</span>
         <For each={QUICK}>{q => (
           <button class={['shq', { on: q.on() }]} title={t(q.tip)} aria-pressed={q.on() ? 'true' : 'false'}
             onClick={() => set(q.on() ? quickOff(q.id) : q.patch(), q.label, q.on() ? t('b.fn.off') : t(q.label))}>{t(q.label)}</button>
         )}</For>
-      </div>
+      </div></Show>
 
-      <div class="fncard full">
+      <Show when={shows('main')}><div class="fncard full">
         <div class="fnct">{t('b.fn.keys')} <span class="fnsubt">{f().keyLo > 0 || f().keyHi < 127 ? noteName(f().keyLo) + ' – ' + noteName(f().keyHi) : t('b.fn.allKeysHint')}</span>
           <Show when={f().keyLo > 0 || f().keyHi < 127}>
             <button class="smallbtn fnall" onClick={() => set({ keyLo: 0, keyHi: 127 }, 'b.fn.keys', t('b.fn.allKeys'))}>{t('b.fn.allKeys')}</button>
           </Show>
         </div>
         <KeyRange lo={() => f().keyLo} hi={() => f().keyHi} commit={(lo, hi, g) => g.update([op({ keyLo: lo, keyHi: hi })])} />
-      </div>
+      </div></Show>
 
       <div class="fncards">
-        <div class={['fncard', { off: !f().mono }]}>
+        <Show when={shows('main')}><div class={['fncard', { off: !f().mono }]}>
           <div class="fnct">{t('b.fn.monoCard')}{power(() => f().mono, () => set({ mono: !f().mono }, 'b.fn.notes', t(f().mono ? 'b.fn.poly' : 'b.fn.mono')), 'b.fn.monoCard')}</div>
           <div class="fnbody">
             <SlidePic glide={() => (glides() ? f().glide : 0)} />
@@ -106,7 +108,8 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
           </div>
         </div>
 
-        <div class={['fncard', { off: !f().arp.mode }]}>
+        </Show>
+        <Show when={shows('arp')}><div class={['fncard', { off: !f().arp.mode }]}>
           <div class="fnct">{t('b.fn.arp')}{power(() => f().arp.mode > 0, () => set({ arp: { ...f().arp, mode: f().arp.mode ? 0 : 1 } }, 'b.fn.arp', t(f().arp.mode ? 'b.fn.off' : 'b.fn.on')), 'b.fn.arp')}</div>
           <div class="fnbody">
             <div class="fnpick" role="radiogroup" aria-label={t('b.fn.arp')}>
@@ -127,7 +130,8 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
           </div>
         </div>
 
-        <div class={['fncard', { off: !f().echo.on }]}>
+        </Show>
+        <Show when={shows('echo')}><div class={['fncard', { off: !f().echo.on }]}>
           <div class="fnct">{t('b.fn.echoCard')}{power(() => f().echo.on, () => set({ echo: { ...f().echo, on: !f().echo.on } }, 'b.fn.echo', t(f().echo.on ? 'b.fn.off' : 'b.fn.on')), 'b.fn.echoCard')}</div>
           <div class="fnbody">
             <EchoPic echo={() => f().echo} />
@@ -140,17 +144,18 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
           </div>
         </div>
 
-        <div class="fncard">
+        </Show>
+        <Show when={shows('main')}><div class="fncard">
           <div class="fnct">{t('b.fn.swing')}</div>
           <div class="fnbody">
             <SwingPic swing={() => f().swing} />
             {knob({ key: 'swing', label: 'b.fn.amount', title: 'b.fn.swingTip', color: 'var(--amber)', position: () => f().swing, text: () => Math.round(f().swing * 100) + ' %',
               patch: v => ({ swing: Math.round(clamp(v, 0, 1) * 100) / 100 }), def: 0 })}
           </div>
-        </div>
+        </div></Show>
       </div>
 
-      <Show when={props.cut}>
+      <Show when={props.cut && shows('main')}>
         <div class="fncard full fncut">
           <div class="fnct">{t('b.fn.cutCard')}</div>
           <span class="fnhint">{t('b.fn.cutHint')}</span>

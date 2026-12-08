@@ -10,7 +10,7 @@ import type { FxChainPreset, Id } from '../api/types';
 import { t } from '../lib/i18n';
 import { enqueue, resync } from '../state/edit';
 import { insName, S } from '../state/store';
-import { openMenu, openRename, say, setU, U } from '../state/ui';
+import { closeMenu, openMenu, openRename, say, setU, U } from '../state/ui';
 import { FxTile } from '../ui/icons';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -209,6 +209,50 @@ function FxChainLoader(props: { insId: Id; x: number; y: number }) {
           </Show>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Infinite Audios (popup B): the mixer's Presets button. A search row (opens the full list), the
+ * first saved chains with what is in them (a click loads one: straight onto an empty insert,
+ * through the full list when the insert has effects, so Replace / Append is still asked), and Save.
+ */
+export function ChainMenuCard(props: { insId: Id; x: number; y: number }) {
+  const [list, setList] = createSignal<FxChainPreset[] | null>(null);
+  void be().fxChains().then(r => setList(r.presets.filter(p => !p.error))).catch(() => setList([]));
+  const ins = () => S.project.inserts.find(i => i.id === props.insId);
+  const hasFx = () => (ins()?.fx.length ?? 0) > 0;
+  const full = () => { closeMenu(); openFxChains(props.insId, props.x, props.y); };
+  const pick = async (p: FxChainPreset) => {
+    closeMenu();
+    if (hasFx()) { openFxChains(props.insId, props.x, props.y); return; }
+    try {
+      await enqueue(() => Promise.resolve());
+      const r = await be().fxChainLoad(props.insId, p.name, undefined);
+      await resync();
+      let msg = t('e.fxc.loaded', { name: p.name, n: r.fxIds.length, ins: ins() ? insName(ins()!) : '' });
+      if (r.failed.length) msg += ' · ' + t('e.fxc.failedPlugins', { names: r.failed.map(f => f.name).join(', ') });
+      say(msg);
+    } catch (e) { say(t('e.fxc.fail', { err: errText(e) })); }
+  };
+  return (
+    <div class="pcard-chain">
+      <button type="button" class="pcard-search" onClick={full}>⌕ {t('e.fxc.searchB')}</button>
+      <Show when={list()} fallback={<div class="pcard-empty">…</div>}>
+        {l => (
+          <Show when={l().length} fallback={<div class="pcard-empty">{t('e.fxc.noneB')}</div>}>
+            <For each={l().slice(0, 5)}>{p => (
+              <button type="button" class="pcard-chainrow" title={p.effects.map(e => e.name).join(' · ')} onClick={() => void pick(p)}>
+                <span class="pcard-chainname"><b>{p.name}</b><small>{p.effects.map(e => e.name).join(' · ') || '—'}</small></span>
+                <span class="pcard-load">{t('e.fxc.loadB')}</span>
+              </button>
+            )}</For>
+          </Show>
+        )}
+      </Show>
+      <button type="button" class="pcard-btn primary pcard-save" disabled={!hasFx()} title={hasFx() ? undefined : t('e.fxc.mnSaveNone')}
+        onClick={() => { closeMenu(); saveFxChain(props.insId, props.x, props.y); }}>{t('e.fxc.saveB')}</button>
     </div>
   );
 }

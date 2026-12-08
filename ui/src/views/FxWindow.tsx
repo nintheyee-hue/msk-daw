@@ -124,9 +124,9 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         // MSK: the effect dressed as hardware (fxHardware.ts): its panel, knob kind and lettering
         const hw = () => (isVst() ? undefined : HW[fx().type]);
         return (
-          <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob}
+          <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob} data-scr={hw()?.scr} data-name={hw()?.name}
             style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)',
-              ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '' } : {}) }} data-fxwin={props.pw.fxId}
+              ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '', '--hwacc': hw()!.acc ?? hw()!.ink } : {}) }} data-fxwin={props.pw.fxId}
             ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
             <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
               <button class={['pwr', { off: fx().bypass }]} title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')}

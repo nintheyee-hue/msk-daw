@@ -17,6 +17,7 @@ import { be } from '../api/backend';
 import { allocId, rawOf, S } from './store';
 import { curBeat } from './telemetry';
 import { openMenu, openRename, revealInPlaylist, say, setU, shiftTakesOpen, U } from './ui';
+import { ValueCard } from '../views/popupCards';
 
 const [beatSig, setBeatSig] = createSignal(0);
 /**
@@ -131,17 +132,26 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
   const gtarget = globalLearnTarget(target);
   const gmap = gtarget ? ccMapOfGlobal(target) : undefined;
   const clipTarget = target.kind === 'clipGain' || target.kind === 'clipPan';
+  // Infinite Audios (popup B): the value big on top (a click types a new one), a bar, then Automate,
+  // LFO, MIDI learn and Reset as buttons; the rarer actions stay as rows under them
+  const valueText = shown == null ? '—' : autoValueText(S.project, S.catalog, target, shown);
   openMenu(x, y, [
     { t: 'title', label },
-    { t: 'item', label: tl('a.au.automate'), kbd: S.project.loop ? tl('a.au.loop') : tl('a.au.bars4'), act: () => automate(target, color, opts) },
-    { t: 'item', label: tl('a.au.lfoCreate'), kbd: S.project.loop ? tl('a.au.loop') : tl('a.au.bars4'), act: () => automateLfo(target, color, opts) },
+    { t: 'el', el: () => ValueCard({
+      value: valueText, frac: shown, typeTip: auto ? tl('a.au.typeAuto') : canType ? tl('a.au.typeClick') : tl('a.au.typePlugin'), typeIn: canType && !auto ? typeIn : null,
+      actions: [
+        { label: tl('a.au.btnAutomate'), primary: true, title: tl('a.au.automate') + ' · ' + (S.project.loop ? tl('a.au.loop') : tl('a.au.bars4')), act: () => automate(target, color, opts) },
+        { label: 'LFO', title: tl('a.au.lfoCreate'), act: () => automateLfo(target, color, opts) },
+        { label: tl('a.au.btnLearn'), title: tl('a.au.learnCcTip'), disabled: clipTarget, act: () => armCcLearn(target, label, isPluginTarget(target) ? opts?.current : undefined) },
+        { label: tl('a.au.btnReset'), title: tl('a.au.reset'), disabled: !reset, act: () => reset?.() },
+      ],
+    }) },
     ...(auto ? [{ t: 'item' as const, label: tl('a.au.selClips'), act: () => setU('sel', clips().map(c => c.id)) }] : []),
     ...(ovr.length ? [{ t: 'item' as const, label: tl('a.au.reenable'), title: tl('a.au.reenableTip'), act: () => reEnableAutomation(target) }] : []),
-    { t: 'sep' },
+    ...(!(clipTarget || !gtarget || gmap) || map || gmap ? [{ t: 'sep' as const }] : []),
     // MIDI learn (FL's "Link to controller"): bind the next controller this parameter. Not
     // an audio clip's gain or pan: the knob edits every clip of the sample, a binding would
     // drive one clip (a binding a file already holds can still be removed)
-    ...(clipTarget ? [] : [{ t: 'item' as const, label: tl('a.au.learnCc'), title: tl('a.au.learnCcTip'), act: () => armCcLearn(target, label, isPluginTarget(target) ? opts?.current : undefined) }]),
     // the global twin (FL's "Override global link", said plainly): only where the target
     // means the same thing in every project — the master insert, or the selected channel
     ...(clipTarget || !gtarget || gmap ? [] : [{ t: 'item' as const, label: tl('a.au.learnCcGlobal'), title: tl('a.au.learnCcGlobalTip'), act: () => armCcLearn(gtarget, label, undefined, 'global') }]),
@@ -153,10 +163,7 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
       { t: 'sec' as const, label: tl('a.au.ccTagGlobal', { cc: gmap.cc }) },
       { t: 'item' as const, label: tl('a.au.ccRemoveGlobal'), act: () => gtarget && removeCcMapGlobal(gtarget, label) },
     ] : []),
-    { t: 'sep' },
-    { t: 'item', label: tl('a.au.typeIn'), disabled: !canType || auto, title: auto ? tl('a.au.typeAuto') : !canType ? tl('a.au.typePlugin') : '', act: typeIn },
-    ...(reset ? [{ t: 'item' as const, label: tl('a.au.reset'), kbd: tl('a.au.altClick'), act: reset }] : []),
-  ], 170);
+  ], 230, 'pcardmenu');
 }
 
 // ---- override (a manual tweak on an automated control, while the song plays) ----
