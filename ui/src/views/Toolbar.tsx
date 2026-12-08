@@ -31,7 +31,7 @@ import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
-import { ChipGrid, SwitchRow, TypingCards } from './popupCards';
+import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
 import { knobDown } from '../ui/Knob';
 import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
 import { aura, setAura } from '../state/aura';
@@ -170,14 +170,15 @@ export function Toolbar() {
   });
   const metroMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
+    // update 30: the sounds as picture cards, then the metronome and count-in switches (the menu stays open)
+    const pick = (sound: MetronomeSound) => void enqueue(() => be().metronomeSound(sound)).then(setMetroSound)
+      .catch(error => notify(t('a.tb.metroSoundError', { error: String(error) })));
     openMenu(e.clientX, e.clientY, [
       { t: 'title', label: t('a.tb.metroSound') },
-      ...METRONOME_SOUNDS.map(([sound, key]): MenuItem => ({
-        t: 'item', label: t(key), checked: metroSound() === sound,
-        act: () => void enqueue(() => be().metronomeSound(sound)).then(setMetroSound)
-          .catch(error => notify(t('a.tb.metroSoundError', { error: String(error) }))),
-      })),
-    ]);
+      { t: 'el', el: () => <MetroCards sounds={METRONOME_SOUNDS.map(([sound, key]) => ({ id: sound, label: t(key) }))} cur={metroSound} pick={id => pick(id as MetronomeSound)} /> },
+      { t: 'el', el: () => <SwitchRow label={t('a.mn.metro')} kbd="Ctrl+M" on={() => T().metro} set={v => void A.setTransportFlag('metro', v)} /> },
+      { t: 'el', el: () => <SwitchRow label={t('a.mb.countIn')} on={() => T().countIn} set={v => void A.setTransportFlag('countIn', v)} /> },
+    ], 260, 'pcardmenu');
   };
   const tapper = new TapTracker();
   const [tapping, setTapping] = createSignal(false);
@@ -318,10 +319,16 @@ export function Toolbar() {
         <div class="tbc tbmenus" data-drag>
           <ChipBoundary name={t('d.ui.pn.menus')}>
             {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
-            <span class="mskmark" data-drag aria-label="Infinite Audios">
-              <span class="mskskull" data-drag innerHTML={mskSkull('tb-')} />
-              <span class="mskword" data-drag>INFINITE<span data-drag>AUDIOS</span></span>
-            </span>
+            {/* update 30: the logo opens the maker's Instagram; GUIDE opens the Infinite Audios guide site */}
+            <button type="button" class="mskmark mskmarkbtn" aria-label="Infinite Audios on Instagram" title="@dealinwitathug on Instagram"
+              onClick={() => void be().openInstagram().catch(e => notify(String(e)))}>
+              <span class="mskskull" innerHTML={mskSkull('tb-')} />
+              <span class="mskword">INFINITE<span>AUDIOS</span></span>
+            </button>
+            <button type="button" class="tbguide" title={t('a.tb.guideTip')} onClick={() => void be().openDocs().catch(e => notify(String(e)))}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7" /></svg>
+              {t('a.tb.guide')}
+            </button>
             <MenuBar />
             <MissingChip />
             {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}

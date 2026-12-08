@@ -4,7 +4,10 @@
 
 export type AskService = 'chatgpt' | 'deepwiki';
 
-export const DOCS_URL = 'https://miskibin.github.io/synkopa/docs/';
+/** The Infinite Audios guide (GitHub Pages, the repo's docs/guide/); `links::DOCS_URL` in the engine. */
+export const DOCS_URL = 'https://nintheyee-hue.github.io/msk-daw/guide/';
+/** The top bar's logo opens the maker's Instagram; `links::INSTAGRAM_URL` in the engine. */
+export const INSTAGRAM_URL = 'https://www.instagram.com/dealinwitathug/';
 export const MAX_ASK_URL = 2000;
 const CHATGPT_URL = 'https://chatgpt.com/?q=';
 const CHATGPT_HOME = 'https://chatgpt.com/';

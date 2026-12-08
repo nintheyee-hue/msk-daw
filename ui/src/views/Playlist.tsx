@@ -54,6 +54,7 @@ import { drawMarkers, drawMarkerTicks, MARKER_H, markerBoxes } from './markerDra
 import { addTempoPoint, bpmAt, bpmLabel, compiledTempo, deleteTempoPoint, hitTempo, moveTempoPoint, setTempoBpm, setTempoRamp, tempoClock, tempoGeom, tempoScale, TEMPO_H } from '../lib/tempoLane';
 import { addSigPoint, barBeatsAt, compiledSig, deleteSigPoint, moveSigPoint, parseSig, setSigMeter, sigAt, sigText, snapToBar, type SigPoint } from '../lib/signatures';
 import { drawTempoLane } from './tempoDraw';
+import { cardMenu } from './popupCards';
 import { MAX_TEMPO_POINTS, type TempoPoint } from '../api/types';
 
 
@@ -1680,7 +1681,8 @@ export function Playlist() {
     ];
     const items: MenuItem[] = [
       { t: 'title', label: (isPat ? 'Pattern · ' : 'Audio · ') + (src?.name ?? ''), rename: isPat ? undefined : rename },
-      ...(isPat ? [{ t: 'item', ...rename } as const] : []),
+      // update 30: the card's big first button opens the clip (what a double-click does)
+      ...(isPat ? [{ t: 'item', ...rename } as const] : c.kind === 'audio' ? [{ t: 'item', label: tl('a.pl.openClip'), kbd: tl('a.pl.dblClick'), act: () => A.openEditor(c.id) } as const] : []),
       { t: 'swatches', current: (src as { color?: string } | undefined)?.color, pick: col => A.setSrcProp(c, { color: col }) },
       isPat ? { t: 'sec', label: tl('a.pl.secEdit') } : { t: 'sep' },
       { t: 'item', label: c.muted ? tl('a.pl.unmute') : tl('a.pl.mute'), kbd: 'Alt+M', act: A.toggleMuteSel },
@@ -1747,7 +1749,8 @@ export function Playlist() {
       { t: 'sep' },
       { t: 'item', label: tl('a.pl.delete'), kbd: 'Del', danger: true, act: () => A.delIds(U.sel.includes(c.id) ? [...U.sel] : [c.id]) },
     ];
-    openMenu(x, y, items, 420);
+    // update 30: the clip menu as a card (popupCards.cardMenu): same items, grouped buttons
+    openMenu(x, y, cardMenu(items, { primary: c.kind === 'audio' }), 420, 'pcardmenu clipcard');
   }
   function openCompMenu(x: number, y: number, c: Clip, p: { beat: number }) {
     const comp = compById(c.ref); if (!comp) return;
@@ -1840,14 +1843,19 @@ export function Playlist() {
       ], 110);
       return;
     }
-    openMenu(e.clientX, e.clientY, [
+    // update 30: a card: the spot, a big "Add marker here", the rest as buttons, then the song's markers to jump to
+    const marks = [...(S.project.markers ?? [])].sort((a, b) => a.at - b.at).slice(0, 8);
+    openMenu(e.clientX, e.clientY, cardMenu([
       { t: 'title', label: fmtPos(at, sigShown()) },
       { t: 'item', label: tl('a.mk.addHere'), act: () => void MK.addMarker(at) },
       { t: 'item', label: tl('a.mk.add'), kbd: 'Alt+T', title: tl('a.mk.addTip'), act: () => void MK.addMarker() },
       { t: 'item', label: tl('a.sig.add'), act: () => askSig(e.clientX, e.clientY, at, null) },
-      { t: 'sep' },
       tempoLaneMenuItem(),
-    ], 110);
+      ...(marks.length ? [
+        { t: 'sec', label: tl('a.mk.inSong') } as MenuItem,
+        ...marks.map((m): MenuItem => ({ t: 'item', label: m.name || tl('a.mk.unnamed'), kbd: fmtPos(m.at, sigShown()), act: () => MK.jumpTo(m.id) })),
+      ] : []),
+    ], { primary: true }), 300, 'pcardmenu');
   };
 
   // ---------- signature changes (the ruler's meter chips: the bar grid reflows from each) ----------

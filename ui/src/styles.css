@@ -4394,3 +4394,66 @@ html.noaura #msk-aura { display: none; }
 .patcard .pccols button.on { border-color: #fff; }
 .patcard .pcdel { height: 30px; border-radius: 8px; border: 1px solid #4a1f28; background: #1a0d11; color: #ff8a9a; font: 700 11.5px var(--sans); cursor: pointer; }
 .patcard .pcdel:disabled { opacity: .4; cursor: default; }
+
+/* ===== Infinite Audios update 30 ===== */
+/* menus as cards (popupCards.cardMenu): grouped buttons, a big first button, danger at the bottom */
+.menu.pcardmenu .pcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 2px 4px 4px; }
+.menu.pcardmenu .pcard-grid.one { grid-template-columns: 1fr; }
+.menu.pcardmenu .pcard-gbtn { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #263240; background: #0f151d; color: #d6dde4; font: 600 11.5px var(--sans); text-align: left; cursor: pointer; }
+.menu.pcardmenu .pcard-gbtn .pcard-gl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu.pcardmenu .pcard-gbtn small { flex: none; font: 600 9.5px var(--mono); color: #5d6a76; }
+.menu.pcardmenu .pcard-gbtn:hover:not(:disabled) { border-color: #3a4a5c; background: #161d26; }
+.menu.pcardmenu .pcard-gbtn.on { border-color: #22d3b6; background: #0f2a28; color: #9ff3e4; }
+.menu.pcardmenu .pcard-gbtn:disabled { opacity: .4; cursor: default; }
+.menu.pcardmenu .pcard-danger { grid-template-columns: 1fr; margin-top: 6px; }
+.menu.pcardmenu .pcard-gbtn.danger { justify-content: center; border-color: #4a1f28; background: #1a0d11; color: #ff8aa0; }
+.menu.pcardmenu .pcard-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 8px); margin: 2px 4px 6px; height: 38px; border: 0; border-radius: 9px; background: #22d3b6; color: #04221d; font: 800 12.5px var(--sans); cursor: pointer; }
+.menu.pcardmenu .pcard-primary small { font: 600 9.5px var(--mono); opacity: .7; }
+.menu.pcardmenu .msec { padding: 10px 8px 4px; font: 800 9px var(--sans); letter-spacing: .16em; color: #6d7a86; }
+.menu.pcardmenu.clipcard, .menu.pcardmenu:has(.pcard-grid) { max-width: 380px; min-width: 330px; }
+/* detach (⧉) and a detached panel */
+.menu .mdetach { position: absolute; top: 6px; right: 6px; z-index: 2; width: 22px; height: 22px; border-radius: 6px; border: 1px solid #263240; background: #0e141c; color: #9aa6b2; font: 700 11px var(--sans); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.menu .mdetach:hover { color: #22d3b6; border-color: #22d3b6; }
+.menu.mdetached { z-index: 9000; border: 1px solid #22d3b6 !important; box-shadow: 0 18px 40px #000a, 0 0 0 3px #22d3b622; }
+.menu .mdetbar { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: -6px -6px 6px; padding: 0 6px 0 10px; border-radius: 12px 12px 0 0; background: #0f2a28; color: #9ff3e4; font: 700 9.5px var(--sans); letter-spacing: .14em; cursor: move; user-select: none; }
+.menu .mdetbar button { border: 0; background: none; color: #9ff3e4; cursor: pointer; font: 700 12px var(--sans); width: 22px; height: 22px; border-radius: 6px; }
+.menu .mdetbar button:hover { background: #22d3b633; }
+/* the add panel */
+.menu.addmenu.pcardmenu { width: 390px; max-width: 390px; padding: 10px 10px 12px; border-radius: 14px; }
+.menu.addmenu .addtiles { gap: 10px; padding: 2px 4px 4px; }
+.menu.addmenu .addtile { padding: 14px; gap: 5px; border-radius: 12px; }
+.menu.addmenu .addtile .ati { width: 36px; height: 36px; border-radius: 10px; }
+.menu.addmenu .addtile b { font-size: 12.5px; }
+.pcard-search { padding: 2px 4px 4px; }
+.pcard-sbox { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 9px; background: #0a0d12; border: 1px solid #1f2731; color: #6d7a86; }
+.pcard-sbox input { flex: 1; min-width: 0; border: 0; background: none; color: #e8edf2; font: 500 12px var(--sans); outline: none; }
+.pcard-hits { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; max-height: 240px; overflow: auto; }
+.pcard-hit { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 0; background: #0f151d; color: #e4eaf1; font: 600 12px var(--sans); cursor: pointer; text-align: left; }
+.pcard-hit:hover { background: #22304a; }
+.pcard-hit small { margin-left: auto; font: 500 10px var(--sans); color: #7d8a96; }
+.pcard-none { padding: 8px 10px; color: #7d8a96; font: 500 11.5px var(--sans); }
+/* the + in the Channel Rack: room above it and its label */
+:root:root .rack .addrow { padding-top: 8px; box-sizing: content-box; }
+:root:root .rack .addch.plus { width: auto; height: 28px; padding: 0 12px 0 4px; gap: 8px; }
+:root:root .rack .addch.plus .plusic { width: 22px; height: 22px; border-radius: 6px; background: #04221d22; display: grid; place-items: center; }
+:root:root .rack .addch.plus .pluslab { font: 800 11px var(--sans); letter-spacing: .03em; }
+/* metronome cards */
+.pcard-metro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 2px 4px 6px; }
+.pcard-metro button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; border: 1px solid #263240; background: #0f151d; color: #c8d1da; font: 700 11px var(--sans); cursor: pointer; }
+.pcard-metro button.on { border-color: #22d3b6; background: #0f2a28; color: #9ff3e4; }
+/* the Infinite Compressor: the curve on the left, the knobs on the right (FL Fruity Compressor) */
+.fxwin.fxface .compmain { display: grid; grid-template-columns: 250px 1fr; gap: 10px; align-items: start; padding: 4px 0 0; }
+.fxwin.fxface .compmain .facescr { margin: 2px 0 12px 14px; }
+:root:root:root .fxwin.fxface[data-fx="comp"] .facerow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 4px; padding: 8px 14px 14px 0; justify-items: center; }
+:root:root:root .fxwin.fxface[data-fx="comp"] .facerow > :not(.knob) { grid-column: 1 / -1; justify-self: stretch; }
+/* the clip window's tabs */
+.cliptabs { display: flex; gap: 4px; padding: 8px 12px 0; }
+.cliptabs button { border: 0; background: none; color: #8a96a3; font: 700 11px var(--sans); padding: 7px 12px; border-radius: 8px 8px 0 0; cursor: pointer; }
+.cliptabs button.on { background: var(--bg3, #1b2330); color: #fff; box-shadow: inset 0 2px #22d3b6; }
+.smpwavebox.cliptabwave { margin-top: 0; }
+/* top bar: the logo opens Instagram, GUIDE opens the guide site */
+.toolbar .mskmarkbtn { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 10px 0 0; }
+.toolbar .mskmarkbtn:hover .mskword { color: #22d3b6; }
+.toolbar .tbguide { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; margin: 0 6px; border-radius: 7px; border: 0; background: #22d3b6; color: #04221d; font: 800 10.5px var(--sans); letter-spacing: .1em; cursor: pointer; flex: none; box-shadow: 0 0 0 3px #22d3b622; }
+.toolbar .tbguide:hover { filter: brightness(1.1); }
+.menu.ctxmenu:not(.submenu):not(.mdetached) > .mt:first-of-type { padding-right: 34px; }

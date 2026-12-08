@@ -475,6 +475,13 @@ impl Processor for Eq {
 
 // ---------------------------------------------------------------- compressor
 
+/// The compressor's knee types (Fruity Compressor's): Hard 0 dB, Medium 6, Vintage 7 (the ratio
+/// eases back toward 1:1 far above the threshold, opto style), Soft 15.
+pub const COMP_KNEES: [&str; 4] = ["Hard", "Medium", "Vintage", "Soft"];
+const KNEE_DB: [f32; 4] = [0.0, 6.0, 7.0, 15.0];
+/// Vintage: how far above the threshold (dB) the full ratio holds before easing off.
+const VINTAGE_HOLD_DB: f32 = 6.0;
+
 pub struct Comp {
     sr: f32,
     thr: f32,
@@ -493,6 +500,14 @@ pub struct Comp {
     /// Peak (dBFS) of what the detector heard in the last block: the input, or the sidechain.
     det_db: f32,
     keyed: bool,
+    /// Vintage knee: the ratio eases off far above the threshold.
+    vintage: bool,
+    /// TCR ("Smart release"): the release stretches while the compression has been deep for a while.
+    tcr: bool,
+    rel_ms: f32,
+    /// TCR: a slow follower of the gain reduction (dB, ≤ 0) and its coefficient.
+    slow_db: f32,
+    k_slow: f32,
 }
 impl Default for Comp {
     fn default() -> Self {
@@ -511,23 +526,42 @@ impl Default for Comp {
             k_ms: 0.0,
             det_db: -120.0,
             keyed: false,
+            vintage: false,
+            tcr: false,
+            rel_ms: 150.0,
+            slow_db: 0.0,
+            k_slow: 0.0,
         }
     }
 }
 impl Comp {
     #[inline]
     fn curve(&self, x: f32) -> f32 {
-        // static gain reduction (dB, ≤ 0) for level x dB, soft knee
+        // static gain change (dB; ≤ 0 compressing, ≥ 0 below 1:1) for level x dB, with the knee
         let over = x - self.thr;
         let slope = 1.0 / self.ratio - 1.0;
-        if 2.0 * over < -self.knee {
+        let g = if self.knee <= 0.0 {
+            if over > 0.0 {
+                slope * over
+            } else {
+                0.0
+            }
+        } else if 2.0 * over < -self.knee {
             0.0
         } else if 2.0 * over > self.knee {
-            slope * over
+            if self.vintage && over > VINTAGE_HOLD_DB {
+                // opto style: past the hold the extra level is compressed less and less
+                // (log growth), so the loudest peaks pass more freely
+                slope * (VINTAGE_HOLD_DB + 12.0 * (1.0 + (over - VINTAGE_HOLD_DB) / 12.0).ln())
+            } else {
+                slope * over
+            }
         } else {
             let t = over + self.knee / 2.0;
             slope * t * t / (2.0 * self.knee)
-        }
+        };
+        // an expander (ratio below 1:1) lifts at most 30 dB
+        g.min(30.0)
     }
 }
 impl Comp {
@@ -535,6 +569,14 @@ impl Comp {
     fn run(&mut self, l: &mut [f32], r: &mut [f32], key: Option<&[f32]>) {
         let mut gr_peak = 0f32;
         let mut det = 0f32;
+        // TCR: the longer and deeper the compression has been (the slow follower), the longer
+        // the release, up to 4x: sustained material stops pumping, a lone transient still recovers fast
+        let rel = if self.tcr && self.sr > 0.0 {
+            let stretch = 1.0 + (-self.slow_db / 6.0).clamp(0.0, 3.0);
+            (-1.0 / (self.sr * self.rel_ms * stretch / 1000.0)).exp()
+        } else {
+            self.rel
+        };
         for i in 0..l.len() {
             let (dl, dr) = match key {
                 Some(k) => (k[i], k[i]),
@@ -550,8 +592,11 @@ impl Comp {
             };
             let target = self.curve(x);
             // envelope on the gain reduction: attack when reducing more
-            let k = if target < self.env_db { self.att } else { self.rel };
+            let k = if target < self.env_db { self.att } else { rel };
             self.env_db = target + (self.env_db - target) * k;
+            if self.tcr {
+                self.slow_db = flush(self.slow_db + (self.env_db.min(0.0) - self.slow_db) * self.k_slow);
+            }
             let g = db_to_gain(self.env_db) * self.makeup;
             l[i] *= g;
             r[i] *= g;
@@ -569,12 +614,19 @@ impl Processor for Comp {
     fn set_params(&mut self, p: &ParamBlock) {
         let v = p.values;
         self.thr = v[0];
-        self.ratio = v[1].max(1.0);
+        self.ratio = v[1].clamp(0.4, 30.0);
         self.att = (-1.0 / (self.sr * v[2].max(0.05) / 1000.0)).exp();
-        self.rel = (-1.0 / (self.sr * v[3].max(1.0) / 1000.0)).exp();
+        self.rel_ms = v[3].max(1.0);
+        self.rel = (-1.0 / (self.sr * self.rel_ms / 1000.0)).exp();
         self.makeup = db_to_gain(v[4]);
         self.rms = v[5] > 0.5;
         self.k_ms = 1.0 - (-1.0 / (self.sr * 0.005)).exp();
+        let knee = (v[6].round() as usize).min(KNEE_DB.len() - 1);
+        self.knee = KNEE_DB[knee];
+        self.vintage = knee == 2;
+        self.tcr = v[7] > 0.5;
+        // TCR's slow follower: ~400 ms
+        self.k_slow = 1.0 - (-1.0 / (self.sr * 0.4)).exp();
     }
     fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
         self.run(l, r, None);
@@ -588,11 +640,14 @@ impl Processor for Comp {
         self.env_db = 0.0;
         self.gr = 0.0;
         self.ms = 0.0;
+        self.slow_db = 0.0;
     }
     fn tail_samples(&self) -> Option<usize> {
         // silent in = silent out; what has to settle is the gain-reduction envelope (and,
         // in RMS mode, the mean-square detector: flushed to zero within ~0.5 s)
-        Some(decay_samples(self.rel, 17.0) + if self.rms { (self.sr * 0.5) as usize } else { 0 })
+        // (TCR can stretch the release up to 4x: count the longest)
+        let rel = if self.tcr && self.sr > 0.0 { (-1.0 / (self.sr * self.rel_ms * 4.0 / 1000.0)).exp() } else { self.rel };
+        Some(decay_samples(rel, 17.0) + if self.rms { (self.sr * 0.5) as usize } else { 0 })
     }
     fn gain_reduction_db(&self) -> f32 {
         self.gr

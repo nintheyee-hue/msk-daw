@@ -30,6 +30,7 @@ import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
 import { ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
+import { cardMenu } from './popupCards';
 import { useSize } from './patternShared';
 import { canSend, SEND_MAX, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeMany, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
@@ -104,7 +105,8 @@ function routeItems(id: Id): MenuItem[] {
 
 function openStripMenu(x: number, y: number, id: Id) {
   const m = S.project.inserts.find(v => v.id === id); if (!m) return;
-  openMenu(x, y, [
+  // update 30: the insert menu as a card (popupCards.cardMenu): the same items as grouped buttons
+  openMenu(x, y, cardMenu([
     { t: 'title', label: insName(m) },
     { t: 'item', label: tr('c.mix.rename'), act: () => openRename(x, y, m.name, v => A.setInsert(id, { name: v }, tr('c.mix.undoName'))) },
     { t: 'swatches', current: m.color, pick: col => A.setInsert(id, { color: col }, tr('c.mix.undoColor')) },
@@ -124,7 +126,7 @@ function openStripMenu(x: number, y: number, id: Id) {
     { t: 'sep' },
     { t: 'sub', label: tr('c.mix.layout'), items: stripSizeItems() },
     ...(id === 0 ? [] : [{ t: 'sep' }, { t: 'item', label: tr('c.mix.removeInsert'), danger: true, act: () => A.removeInsert(id) }] as MenuItem[]),
-  ], 330);
+  ]), 430, 'pcardmenu');
 }
 
 /** FL's track properties (invert phase, swap left/right): kept with the strip EQ (engine `StripEq`), not bypassed with it. */

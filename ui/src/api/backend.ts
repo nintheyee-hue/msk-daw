@@ -422,6 +422,8 @@ export interface Backend {
   openDocs(): Promise<void>;
   /** Opens the Synkopa Discord server in the system browser. */
   openDiscord(): Promise<void>;
+  /** The top bar's logo: opens the maker's Instagram in the system browser. */
+  openInstagram(): Promise<void>;
   /** Opens Synkopa's source repository on GitHub in the system browser. */
   openSourceCode(): Promise<void>;
   on<K extends keyof EventMap>(ev: K, cb: (payload: EventMap[K]) => void): Promise<() => void>;
@@ -738,6 +740,7 @@ export function tauriBackend(): Backend {
     openAsk: (service, prompt) => invoke('open_ask', { service, prompt }),
     openDiscord: () => invoke('open_discord'),
     openDocs: () => invoke('open_docs'),
+    openInstagram: () => invoke('open_instagram'),
     openSourceCode: () => invoke('open_source_code'),
     on: async (ev, cb) => listen(ev, e => cb(e.payload as never)),
     async onOsDrop(cb) {

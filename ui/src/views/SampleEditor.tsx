@@ -179,15 +179,13 @@ function EditorFrame(props: {
       boundary={t('d.ui.pn.sample')} resize={{ start: resize, tip: t('d.smp.resize') }}>
       {/* a Playlist clip: its one page. A sampler: the Studio Strip (MSK), every part on one page as bars that open and close */}
       <Show when={props.envelope} fallback={<>
-        <div class="shquick smpquick">
-          <span class="shql">{t('b.q.title')}</span>
-          <QuickBtn label="b.q.trim" tip="b.q.trimTip" act={props.rows.trim} />
-          <QuickBtn label="b.q.noClicks" tip="b.q.noClicksTip" on={props.rows.fades.on} act={() => props.rows.fades.set(!props.rows.fades.on())} />
-          <QuickBtn label="b.q.loud" tip="b.q.loudTip" on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
-          <QuickBtn label="b.q.bar" tip="b.q.barTip" text={() => t('b.q.fit', { len: fitLabel(props.rows.fit.len()) })} tipText={() => t('b.q.fitTip', { len: fitLabel(props.rows.fit.len()) })}
-            on={props.rows.fit.on} act={props.rows.fit.toggle} why={props.rows.fit.why} />
+        {/* update 30: a clip's window in tabs (Sample, Time & pitch, Fades, More) under one big waveform */}
+        <div class="cliptabs" role="tablist">
+          <For each={CLIP_TABS.filter(([id]) => id !== 'more' || !!props.details)}>{([id, key]) => (
+            <button type="button" role="tab" class={{ on: clipTab() === id }} aria-selected={clipTab() === id ? 'true' : 'false'} onClick={() => setClipTab(id)}>{t(key)}</button>
+          )}</For>
         </div>
-        <div class="smpwavebox">
+        <div class="smpwavebox cliptabwave">
           <SampleWave {...props.wave} />
           <div class="wtools">
             <button class={['ib', { on: props.wave.reversed() }]} aria-pressed={props.wave.reversed() ? 'true' : 'false'} title={t('b.sm.reverseTitle')} aria-label={t('b.sm.reverse')}
@@ -197,12 +195,23 @@ function EditorFrame(props: {
             {props.toggles}
           </div>
         </div>
+        <Show when={clipTab() === 'sample' || (clipTab() === 'more' && !props.details)}>
+        <div class="shquick smpquick">
+          <span class="shql">{t('b.q.title')}</span>
+          <QuickBtn label="b.q.trim" tip="b.q.trimTip" act={props.rows.trim} />
+          <QuickBtn label="b.q.noClicks" tip="b.q.noClicksTip" on={props.rows.fades.on} act={() => props.rows.fades.set(!props.rows.fades.on())} />
+          <QuickBtn label="b.q.loud" tip="b.q.loudTip" on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
+          <QuickBtn label="b.q.bar" tip="b.q.barTip" text={() => t('b.q.fit', { len: fitLabel(props.rows.fit.len()) })} tipText={() => t('b.q.fitTip', { len: fitLabel(props.rows.fit.len()) })}
+            on={props.rows.fit.on} act={props.rows.fit.toggle} why={props.rows.fit.why} />
+        </div>
         <div class="chsrc">
           <span class="ell" title={props.wave.source()?.path ?? ''}>{baseName(props.wave.source()?.path ?? '') || t('b.cw.noFile')}</span>
           <span class="mono">{props.fileInfo}</span>
           {props.fileAction}
           {props.tools}
         </div>
+        </Show>
+        <Show when={clipTab() === 'time'}>
         <div class="smprow smpfit">
           <span class="tag9">{t('d.smp.len')}</span>
           <button class="chip smplen" aria-haspopup="menu" title={t('b.sm.lenTip')} onClick={e => props.rows.length.menu(e)}>
@@ -216,6 +225,8 @@ function EditorFrame(props: {
           <span class="sp" />
           {props.rows.fine}
         </div>
+        </Show>
+        <Show when={clipTab() === 'fades'}>
         <div class="smprow smpenvrow" data-fades-row>
           <span class="tag9">{t('b.sm.fadesRow')}</span>
           <div class="smpenvknobs">{props.rows.fadeKnobs}</div>
@@ -231,7 +242,8 @@ function EditorFrame(props: {
             <div class="smpenvknobs">{env().knobs}</div>
           </div>
         )}</Show>
-        {props.details}
+        </Show>
+        <Show when={clipTab() === 'more'}>{props.details}</Show>
       </>}>
         <div class="sstrip">
           <div class="sscol">
@@ -311,6 +323,10 @@ function EditorFrame(props: {
 const HANDLE_LABELS = { start: 'd.smp.regstart', end: 'd.smp.regend', fadeIn: 'd.smp.fadein.tip', fadeOut: 'd.smp.fadeout.tip' } as const;
 const FADE_LABELS = { fadeIn: 'd.smp.k.fadein', fadeOut: 'd.smp.k.fadeout' } as const;
 const HANDLES = ['start', 'end', 'fadeIn', 'fadeOut'] as const;
+/** update 30: a clip window's tabs (remembered between clips while the app runs). */
+type ClipTab = 'sample' | 'time' | 'fades' | 'more';
+const CLIP_TABS: [ClipTab, TranslationKey][] = [['sample', 'b.sm.tabSample'], ['time', 'b.sm.tabTime'], ['fades', 'b.sm.tabFades'], ['more', 'b.sm.tabMore']];
+const [clipTab, setClipTab] = createSignal<ClipTab>('sample');
 
 function SampleWave(props: WaveProps) {
   let box!: HTMLDivElement, canvas!: HTMLCanvasElement, line!: HTMLDivElement;

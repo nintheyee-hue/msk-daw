@@ -19,8 +19,11 @@ pub const MAX_ASK_URL: usize = 2000;
 const CHATGPT_URL: &str = "https://chatgpt.com/?q=";
 const CHATGPT_HOME: &str = "https://chatgpt.com/";
 const DEEPWIKI_URL: &str = "https://deepwiki.com/miskibin/synkopa";
-/// The published user guide (Help ▸ User guide). `ui/src/lib/askLink.ts` has the same link.
-pub const DOCS_URL: &str = "https://miskibin.github.io/synkopa/docs/";
+/// The Infinite Audios guide (the GUIDE button, Help ▸ User guide): GitHub Pages from the repo's
+/// `docs/guide/`. `ui/src/lib/askLink.ts` has the same link.
+pub const DOCS_URL: &str = "https://nintheyee-hue.github.io/msk-daw/guide/";
+/// The logo in the top bar opens the maker's Instagram. `ui/src/lib/askLink.ts` has the same link.
+pub const INSTAGRAM_URL: &str = "https://www.instagram.com/dealinwitathug/";
 /// The Synkopa community server (Help ▸ Join the Discord). `ui/src/lib/askLink.ts` has the same link.
 pub const DISCORD_URL: &str = "https://discord.gg/zHMjE3fCY";
 /// The source repository (Help ▸ About Synkopa ▸ Source code; release pages live under it).
@@ -134,7 +137,8 @@ mod tests {
     #[test]
     fn fixed_links_are_https_on_their_own_hosts() {
         assert_eq!(REPO_URL, "https://github.com/miskibin/synkopa");
-        assert!(DOCS_URL.starts_with("https://miskibin.github.io/synkopa/"));
+        assert!(DOCS_URL.starts_with("https://nintheyee-hue.github.io/msk-daw/"));
+        assert!(INSTAGRAM_URL.starts_with("https://www.instagram.com/"));
         assert!(DISCORD_URL.starts_with("https://discord.gg/"));
     }
 }

@@ -37,12 +37,16 @@ const fn choice(id: &'static str, label: &'static str, def: f64, options: &'stat
 pub fn params(kind: FxKind) -> &'static [ParamDef] {
     const EQ: &[ParamDef] = &[p("out", "Output", -18.0, 18.0, 0.0, "dB", false)];
     const COMP: &[ParamDef] = &[
+        // Infinite Audios: Fruity Compressor's ranges (below 1:1 it expands), its knee types and
+        // TCR ("Smart release"). Medium (6 dB) is the knee this compressor always had.
         p("thr", "Thresh", -60.0, 0.0, -18.0, "dB", false),
-        p("ratio", "Ratio", 1.0, 20.0, 4.0, ":1", true),
-        p("att", "Attack", 0.1, 100.0, 10.0, "ms", true),
-        p("rel", "Release", 10.0, 1000.0, 150.0, "ms", true),
-        p("gain", "Makeup", 0.0, 24.0, 0.0, "dB", false),
+        p("ratio", "Ratio", 0.4, 30.0, 4.0, ":1", true),
+        p("att", "Attack", 0.1, 400.0, 10.0, "ms", true),
+        p("rel", "Release", 1.0, 4000.0, 150.0, "ms", true),
+        p("gain", "Gain", -30.0, 30.0, 0.0, "dB", false),
         choice("det", "Detect", 0.0, &["Peak", "RMS"]),
+        choice("knee", "Type", 1.0, &crate::dsp::COMP_KNEES),
+        choice("tcr", "Smart release", 0.0, &["Off", "On"]),
     ];
     // order = dsp::saturator::idx
     const SAT: &[ParamDef] = &[

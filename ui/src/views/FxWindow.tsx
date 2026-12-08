@@ -175,14 +175,22 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>
               <Show when={!isVst()} fallback={<PluginBody id={fx().id} plugin={fx().plugin} />}>
-                <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
-                  {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
-                  <div class="eqmain">
-                    <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
-                    <EqStrips fx={fx()} />
+                {/* Infinite Compressor (update 30): FL's Fruity Compressor layout, the curve on the left, the knobs beside it */}
+                <Show when={fx().type === 'comp' && face()} fallback={<>
+                  <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
+                    {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
+                    <div class="eqmain">
+                      <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
+                      <EqStrips fx={fx()} />
+                    </div>
+                  </Show>
+                  <Body fx={fx()} />
+                </>}>
+                  <div class="compmain">
+                    <div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={250} /></div>
+                    <Body fx={fx()} />
                   </div>
                 </Show>
-                <Body fx={fx()} />
               </Show>
             </PanelBoundary>
             {/* a stomp box's footswitch and its light: the effect's real bypass */}
@@ -328,11 +336,13 @@ export const expandFxSections = (fxId: Id) => setAdvOpen(m => ({ ...m, [fxId]: t
 /** Whether the effect's Advanced sections are expanded (test/locate). */
 export const isFxAdvanced = (fxId: Id) => !!advOpen()[fxId];
 const LAYOUT: Partial<Record<FxKind, Section[]>> = {
+  // Fruity Compressor's controls: Threshold, Ratio, Gain / Attack, Release / Type (+ Smart release) / Sidechain
   comp: [
-    { title: 'c.fx.sec.compression', items: [{ id: 'thr', size: 'lg' }, { id: 'ratio', size: 'lg' }] },
+    { title: 'c.fx.sec.compression', items: [{ id: 'thr', size: 'lg' }, { id: 'ratio', size: 'lg' }, { id: 'gain', size: 'lg' }] },
     { title: 'c.fx.sec.time', items: [{ id: 'att' }, { id: 'rel' }] },
-    { title: 'c.fx.sec.output', items: [{ id: 'gain' }] },
+    { title: 'c.fx.sec.character', items: [{ id: 'knee' }, { id: 'tcr' }] },
     { title: 'c.sc.title', items: [{ x: 'key' }] },
+    { title: 'c.fx.sec.detection', adv: true, items: [{ id: 'det' }] },
   ],
   fet: [
     { title: 'c.fx.sec.input', items: [{ id: 'input', size: 'lg' }] },

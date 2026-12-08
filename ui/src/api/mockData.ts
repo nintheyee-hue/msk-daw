@@ -24,8 +24,9 @@ const DIVS_PL = ['1/16', '1/8', '1/4', '1/2', '1 takt', '2 takty', '4 takty', '8
 const SLOTS = Array.from({ length: 16 }, (_, i) => String(i + 1));
 const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
   eq: [p('out', 'Output', -18, 18, 0, 'dB')],
-  comp: [p('thr', 'Thresh', -60, 0, -18, 'dB'), p('ratio', 'Ratio', 1, 20, 4, ':1', true), p('att', 'Attack', 0.1, 100, 10, 'ms', true),
-    p('rel', 'Release', 10, 1000, 150, 'ms', true), p('gain', 'Makeup', 0, 24, 0, 'dB'), choice('det', 'Detect', 0, ['Peak', 'RMS'])],
+  comp: [p('thr', 'Thresh', -60, 0, -18, 'dB'), p('ratio', 'Ratio', 0.4, 30, 4, ':1', true), p('att', 'Attack', 0.1, 400, 10, 'ms', true),
+    p('rel', 'Release', 1, 4000, 150, 'ms', true), p('gain', 'Gain', -30, 30, 0, 'dB'), choice('det', 'Detect', 0, ['Peak', 'RMS']),
+    choice('knee', 'Type', 1, ['Hard', 'Medium', 'Vintage', 'Soft']), choice('tcr', 'Smart release', 0, ['Off', 'On'])],
   // catalog.rs SAT (dsp::saturator::idx order)
   sat: [choice('style', 'Style', 0, ['Taśma', 'Konsola', 'Transformator', 'Trioda', 'Pentoda']), p('drive', 'Drive', 0, 100, 40, '%'),
     choice('punish', 'Punish', 0, ['Off', 'On']), p('lowcut', 'Low cut', 10, 1000, 10, 'Hz', true), p('thump', 'Thump', 0, 100, 0, '%'),

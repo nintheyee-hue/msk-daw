@@ -61,6 +61,8 @@ export type MenuItem =
   | { t: 'chips'; label?: string; options: string[]; optionLabels?: string[]; active: number; pick: (i: number) => void; disabled?: boolean; close?: boolean };
 
 /** `cls`: an extra class on the menu panel, for a menu with its own look (the pattern menu). */
+/** A popup detached into a floating panel (update 30). */
+export interface DetachedMenu extends Menu { id: number }
 export interface Menu { x: number; y: number; items: MenuItem[]; cls?: string; /** MSK: an accent colour for the panel (a channel's colour down its side) */ accent?: string }
 
 export interface UiState {
@@ -81,7 +83,7 @@ export interface UiState {
    * higher `z` and shows on its own; the others stay tucked until F5 / the toolbar shows them.
    */
   plugsHidden: boolean; tuckZ: number;
-  editor: EditorWin | null; menu: Menu | null; help: boolean; settings: boolean; exportOpen: boolean;
+  editor: EditorWin | null; menu: Menu | null; detached: DetachedMenu[]; help: boolean; settings: boolean; exportOpen: boolean;
   /** The LFO tool dialog (issue #478), when open. */
   lfo: LfoRequest | null;
   /** The "MIDI mappings" manager (Ctrl+Alt+M): every CC binding of the project in one list. */
@@ -168,7 +170,7 @@ export const [U, setU] = createStore<UiState>({
   tool: 'draw', snap: -1, bw: 22, sel: [], cur: { kind: 'pat', ref: 1, clipId: null },
   start: 0, follow: true, alt: false,
   mixMin: false, mixView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
-  plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, help: false, settings: false, exportOpen: false, midiMaps: false, exportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, musicWin: null, missingOpen: false, midiWin: null, lfo: null,
+  plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, detached: [], help: false, settings: false, exportOpen: false, midiMaps: false, exportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, musicWin: null, missingOpen: false, midiWin: null, lfo: null,
   openingProject: false,
   projectZipBusy: false,
   readout: t('d.ui.ready'),
@@ -202,6 +204,17 @@ export const tucked = (z: number | undefined) => U.plugsHidden && (z ?? 0) <= U.
 export const docked = (id: PaneId) => isDocked(U.dock, id);
 export const say = (msg: string) => { readoutPristine = false; setU('readout', msg); };
 export const closeMenu = () => { if (U.menu) setU('menu', null); };
+// ---- update 30: a popup detached (its ⧉, like FL's): a floating copy that stays open until its ✕
+let detachSeq = 0;
+/** Turn the open popup into a floating panel at (x, y); the popup itself closes. */
+export function detachMenu(x: number, y: number) {
+  const m = U.menu;
+  if (!m) return;
+  setU('detached', d => [...d, { ...m, x, y, id: ++detachSeq }]);
+  setU('menu', null);
+}
+export const moveDetached = (id: number, x: number, y: number) => setU('detached', d => d.map(m => (m.id === id ? { ...m, x, y } : m)));
+export const closeDetached = (id: number) => setU('detached', d => d.filter(m => m.id !== id));
 
 /**
  * After a lane was inserted at `i` ([`insertTrackOps`]): ids stay with their slots while the

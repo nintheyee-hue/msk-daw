@@ -1888,6 +1888,12 @@ async fn open_docs() -> R<()> {
     links::open_browser(links::DOCS_URL)
 }
 
+/// The top bar's logo: opens the maker's Instagram in the system browser.
+#[tauri::command]
+async fn open_instagram() -> R<()> {
+    links::open_browser(links::INSTAGRAM_URL)
+}
+
 /// Help ▸ Join the Discord: opens the community server in the system browser.
 #[tauri::command]
 async fn open_discord() -> R<()> {
@@ -2144,6 +2150,7 @@ pub fn run(project_arg: Option<&str>) {
             open_ask,
             open_discord,
             open_docs,
+            open_instagram,
             open_source_code
         ])
         .build(tauri::generate_context!())

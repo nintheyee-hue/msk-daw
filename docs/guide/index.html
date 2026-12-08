@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Infinite Audios Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a product's own help site, confident and clear
+   IDEA the DAW itself: the guide is laid out like its window (top bar, rack, playlist, mixer)
+   PICTURE a large drawing of the Infinite Audios window with numbered callouts
+   COLOUR night navy ground, teal lead, violet support, pink accent (the logo's ribbon)
+   TYPE Space Grotesk display + Inter text
+   LAYOUT laptop: title band, window drawing full width, then sections with a drawing beside the text; phone: stacked */
+:root{color-scheme:dark;--bg:#0a0e14;--bg2:#111823;--bg3:#18212e;--line:#263240;--ink:#eef2f6;--mute:#9aa7b4;--teal:#22d3b6;--vio:#8f6bff;--pink:#f4a0ab}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--teal)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#0a0e14ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:56px;flex-wrap:wrap}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 16px 'Space Grotesk',sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+nav .brand img{width:34px;height:auto}
+nav .links{display:flex;gap:16px;flex-wrap:wrap}
+nav .links a{color:var(--mute);text-decoration:none;font:600 13.5px Inter,sans-serif}
+nav .links a:hover{color:var(--ink)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.hero{background:radial-gradient(90% 120% at 85% 0,#8f6bff33,transparent 60%),radial-gradient(70% 90% at 0 100%,#22d3b622,transparent 60%),var(--bg)}
+.hero h1{font:700 clamp(34px,5vw,52px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 12px;max-width:16ch}
+.hero p{color:var(--mute);font-size:17px;max-width:62ch;margin:0 0 22px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:11px;font:700 14px Inter,sans-serif;text-decoration:none}
+.btn.pri{background:var(--teal);color:#04221d}
+.btn.sec{border:1px solid var(--line);color:var(--ink);background:var(--bg2)}
+.shot{margin-top:28px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);overflow:hidden;box-shadow:0 30px 60px #0008}
+.shot svg{display:block;width:100%;height:auto}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin-top:16px}
+.legend div{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:14.5px}
+.num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#2a0b12;display:grid;place-items:center;font:700 12px Inter,sans-serif}
+h2{font:700 clamp(26px,3.2vw,34px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+h3{font:600 17px Inter,sans-serif;margin:18px 0 6px}
+.sec{border-top:1px solid var(--line)}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.lead{color:var(--mute);margin:0 0 14px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:8px;background:#22d3b622;color:var(--teal);display:grid;place-items:center;font:700 13px Inter,sans-serif}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:6px}
+kbd{font:500 12.5px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:5px;background:var(--bg3);border:1px solid var(--line);white-space:nowrap}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card svg{display:block;width:100%;height:auto}
+.tip{margin-top:14px;padding:12px 14px;border-radius:10px;background:#8f6bff1a;border:1px solid #8f6bff55;font-size:14.5px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.inst{border-radius:12px;padding:16px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#111821),#0d1218)}
+.inst b{display:block;font:700 15px 'Space Grotesk',sans-serif;color:var(--c)}
+.inst span{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+td:first-child{white-space:nowrap}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}nav .links{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}}
+</style>
+</head>
+<body>
+
+
+<nav><div class="wrap band" style="padding-block:0">
+  <a class="brand" href="#top"><img src="data:image/png;base64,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" alt="">Infinite Audios</a>
+  <div class="links"><a href="#start">Start</a><a href="#rack">Channel Rack</a><a href="#playlist">Playlist</a><a href="#mixer">Mixer</a><a href="#vocals">Vocals</a><a href="#keys">Shortcuts</a></div>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <h1>Make your first beat in Infinite Audios</h1>
+  <p>Infinite Audios by MSK works like FL Studio: you build patterns in the Channel Rack, write melodies in the Piano roll, arrange everything in the Playlist and finish the sound in the Mixer. This guide walks through each part.</p>
+  <div class="btns"><a class="btn pri" href="#start">Start here</a><a class="btn sec" href="https://www.instagram.com/dealinwitathug/">Follow on Instagram</a></div>
+  <div class="shot"><svg viewBox="0 0 1180 560" role="img" aria-label="Drawing of the Infinite Audios window with its parts numbered">
+    <rect width="1180" height="560" fill="#0f141b"/>
+    <rect width="1180" height="64" fill="#151c26"/>
+    <text x="22" y="38" fill="#eef2f6" font-family="Space Grotesk" font-weight="700" font-size="17">INFINITE AUDIOS</text>
+    <rect x="178" y="22" width="70" height="24" rx="7" fill="#22d3b6"/><text x="213" y="38" fill="#04221d" font-family="Inter" font-weight="800" font-size="11" text-anchor="middle">GUIDE</text>
+    <g fill="#8f9ba6"></g>
+    <g transform="translate(290 20)"><rect width="200" height="28" rx="8" fill="#0f151d" stroke="#263240"/><g fill="#9aa6b2" font-family="Inter" font-size="13">
+      <text x="16" y="19">✎</text><text x="44" y="19">🖌</text><text x="72" y="19">⌫</text><text x="100" y="19">🔇</text><text x="128" y="19">↔</text><text x="156" y="19">✂</text></g></g>
+    <g transform="translate(520 16)"><rect width="250" height="34" rx="9" fill="#0a0d12" stroke="#263240"/><circle cx="24" cy="17" r="8" fill="#22d3b6"/><rect x="44" y="10" width="12" height="14" rx="2" fill="#9aa6b2"/><circle cx="80" cy="17" r="7" fill="#e5484d"/><text x="110" y="22" fill="#7ff0dc" font-family="JetBrains Mono" font-size="14">140.000</text><text x="186" y="22" fill="#9aa6b2" font-family="Inter" font-size="11">BPM</text></g>
+    <g transform="translate(800 18)" fill="#18212e" stroke="#263240"><rect width="34" height="30" rx="7"/><rect x="40" width="34" height="30" rx="7"/><rect x="80" width="34" height="30" rx="7"/><rect x="120" width="34" height="30" rx="7"/></g>
+    <rect x="0" y="64" width="210" height="496" fill="#121922"/>
+    <g font-family="Inter" font-size="12" fill="#9aa7b4"><text x="18" y="94">Patterns</text><text x="18" y="120" fill="#eef2f6">▮ Pattern 1</text><text x="18" y="144">▮ Hook</text><text x="18" y="182">Audio</text><text x="18" y="206">vocals.wav</text></g>
+    <g transform="translate(210 64)">
+      <rect width="970" height="26" fill="#151c26"/>
+      <g fill="#6d7a86" font-family="Inter" font-size="11"></g>
+      <g id="lanes"></g>
+    </g>
+    <g transform="translate(240 110)"><rect width="430" height="250" rx="12" fill="#1d2228" stroke="#0a0c0f"/>
+      <text x="16" y="26" fill="#eef2f6" font-family="Inter" font-weight="700" font-size="13">Channel rack</text>
+      <g id="rack"></g>
+      <rect x="16" y="208" width="120" height="28" rx="8" fill="#22d3b6"/><text x="44" y="227" fill="#04221d" font-family="Inter" font-weight="800" font-size="12">+ Add a channel</text></g>
+    <g transform="translate(700 250)"><rect width="450" height="280" rx="12" fill="#14191f" stroke="#0a0c0f"/>
+      <text x="16" y="26" fill="#eef2f6" font-family="Inter" font-weight="700" font-size="13">Mixer</text><g id="mixer"></g></g>
+    <g id="calls"></g>
+  </svg></div>
+  <div class="legend">
+    <div><span class="num">1</span>Top bar: the menus, the GUIDE button, your tools and the logo (it opens our Instagram).</div>
+    <div><span class="num">2</span>Transport: play, stop, record, the tempo, the metronome and count-in.</div>
+    <div><span class="num">3</span>Channel Rack: your sounds and their steps. The + adds a channel.</div>
+    <div><span class="num">4</span>Playlist: where patterns, audio and automation become a song.</div>
+    <div><span class="num">5</span>Mixer: volume, effects and routing for every sound.</div>
+  </div>
+</div></header>
+
+<section class="band sec" id="start"><div class="wrap split">
+  <div>
+    <h2>Getting started</h2>
+    <p class="lead">Install it, sign in, and the studio opens at a comfortable size.</p>
+    <ol class="steps">
+      <li><b>Install.</b> Run the Infinite Audios installer for Windows and open the app.</li>
+      <li><b>Sign in or create an account.</b> The interface then opens at 80% size so everything fits. Change it in Settings → Interface size.</li>
+      <li><b>Pick your audio device.</b> Settings → Audio. Choose ASIO and your interface (Universal Audio, Focusrite…). A buffer of 256 to 512 samples is a good start.</li>
+      <li><b>Save often.</b> <kbd>Ctrl+S</kbd> saves your project as a <code>.msk</code> file.</li>
+    </ol>
+    <div class="tip">Can't find something? Every popup has a <b>⧉</b> button at the top right. Click it to keep that popup open as a small floating panel, like FL Studio's detach.</div>
+  </div>
+  <div class="card"><svg viewBox="0 0 420 300" aria-label="Audio settings drawing">
+    <rect width="420" height="300" rx="10" fill="#0f151d"/>
+    <text x="20" y="34" fill="#eef2f6" font-family="Inter" font-weight="700" font-size="15">Audio settings</text>
+    <g font-family="Inter" font-size="12"><rect x="20" y="52" width="80" height="30" rx="8" fill="#22d3b6"/><text x="60" y="71" text-anchor="middle" fill="#04221d" font-weight="800">ASIO</text>
+    <rect x="108" y="52" width="80" height="30" rx="8" fill="#18212e" stroke="#263240"/><text x="148" y="71" text-anchor="middle" fill="#9aa7b4">WASAPI</text></g>
+    <rect x="20" y="100" width="380" height="80" rx="10" fill="#111823" stroke="#263240"/>
+    <text x="40" y="132" fill="#9aa7b4" font-family="Inter" font-size="12">Buffer</text>
+    <text x="40" y="164" fill="#7ff0dc" font-family="Space Grotesk" font-weight="700" font-size="30">256 samples</text>
+    <text x="270" y="164" fill="#3ddc84" font-family="Inter" font-size="13">● 5.8 ms</text>
+    <rect x="20" y="198" width="380" height="80" rx="10" fill="#8f6bff1a" stroke="#8f6bff55"/>
+    <text x="40" y="228" fill="#eef2f6" font-family="Inter" font-size="12.5">Focusrite Control installed but no Focusrite</text>
+    <text x="40" y="250" fill="#eef2f6" font-family="Inter" font-size="12.5">plugged in? Uninstall it or plug it in, then</text>
+    <text x="40" y="270" fill="#eef2f6" font-family="Inter" font-size="12.5">choose your other interface.</text>
+  </svg></div>
+</div></section>
+
+<section class="band sec" id="rack"><div class="wrap">
+  <h2>Channel Rack: build a pattern</h2>
+  <p class="lead">Each row is a sound. Each square is a step (a 16th note). Light the steps to make a beat.</p>
+  <div class="split">
+    <div>
+      <h3>Add sounds</h3>
+      <p>Click <b>+ Add a channel</b> under the rows. Pick one of the four Infinite instruments, search any sound by name, browse your samples, or choose one of your VST plugins. Drag a sample from the browser onto the rack to add it too.</p>
+      <div class="grid3">
+        <div class="inst" style="--c:#38bdf8"><b>Infinite Pulse</b><span>Synth: 808s, basses, leads, pads, plucks</span></div>
+        <div class="inst" style="--c:#4ade80"><b>Infinite Live</b><span>Recorded pianos, strings, guitars</span></div>
+        <div class="inst" style="--c:#a78bfa"><b>Infinite Halo</b><span>Recordings layered with a synth</span></div>
+        <div class="inst" style="--c:#f472b6"><b>Infinite Tine</b><span>A music box</span></div>
+      </div>
+      <h3>Hi-hats every 2 steps</h3>
+      <ul>
+        <li>Right-click the hi-hat → <b>Loop</b> → <b>Light every 2 steps</b>: every 2nd step lights across the pattern.</li>
+        <li>Or <b>Loop → 2 steps</b>: the first 2 steps repeat across the pattern. Your other steps are kept and come back when Loop is Off.</li>
+      </ul>
+      <h3>Open a sound</h3>
+      <p>Click a channel's name to open it. A VST plugin's window closes when you click back into the DAW. Light its pin 📌 to keep it open.</p>
+    </div>
+    <div class="card"><svg viewBox="0 0 420 260" aria-label="Channel rack drawing with hi-hats every 2 steps"><rect width="420" height="260" rx="10" fill="#1d2228"/><g id="rack2"></g></svg></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="playlist"><div class="wrap split">
+  <div>
+    <h2>Piano roll and Playlist</h2>
+    <p class="lead">Write notes in the Piano roll, then arrange patterns and audio in the Playlist.</p>
+    <h3>Piano roll</h3>
+    <p>Press <kbd>F7</kbd> or right-click a channel → Piano roll. Draw notes with the pencil, delete with a right-click, and drag a note's end to make it longer.</p>
+    <h3>The tools in the top bar</h3>
+    <p>Pencil, brush, delete and select work in both the Playlist and the Piano roll. Mute, slip and cut work in the Playlist.</p>
+    <h3>Playlist</h3>
+    <ul>
+      <li>Paint a pattern onto a track with the pencil or brush.</li>
+      <li>Drop audio (vocals, loops) straight from your folder.</li>
+      <li>Right-click a clip for its card: open, mute, duplicate, split, stems, export in place, colour.</li>
+      <li>Double-click a vocal to open its window: Sample, Time & pitch, and Fades tabs.</li>
+      <li>Right-click the numbers along the top to add markers, time signatures or the tempo lane.</li>
+    </ul>
+  </div>
+  <div class="card"><svg viewBox="0 0 420 300" aria-label="Playlist drawing"><rect width="420" height="300" rx="10" fill="#0f141b"/><g id="pl"></g></svg></div>
+</div></section>
+
+<section class="band sec" id="mixer"><div class="wrap split">
+  <div class="card"><svg viewBox="0 0 420 300" aria-label="Infinite Compressor drawing"><rect width="420" height="300" rx="10" fill="#22262b"/>
+    <text x="20" y="32" fill="#eef2f6" font-family="Space Grotesk" font-weight="700" font-size="15">INFINITE COMPRESSOR</text>
+    <rect x="20" y="50" width="150" height="150" rx="8" fill="#0b0f0d" stroke="#000"/><path d="M20 200 L100 120 Q110 112 130 108 L170 100" stroke="#22d3b6" stroke-width="3" fill="none"/>
+    <g id="knobs"></g>
+    <g font-family="Inter" font-size="11"><rect x="20" y="222" width="54" height="24" rx="6" fill="#0007"/><text x="47" y="238" text-anchor="middle" fill="#eef2f6">Hard</text>
+    <rect x="80" y="222" width="64" height="24" rx="6" fill="#22d3b6"/><text x="112" y="238" text-anchor="middle" fill="#04221d" font-weight="700">Medium</text>
+    <rect x="150" y="222" width="64" height="24" rx="6" fill="#0007"/><text x="182" y="238" text-anchor="middle" fill="#eef2f6">Vintage</text>
+    <rect x="220" y="222" width="50" height="24" rx="6" fill="#0007"/><text x="245" y="238" text-anchor="middle" fill="#eef2f6">Soft</text></g>
+  </svg></div>
+  <div>
+    <h2>Mixer and effects</h2>
+    <p class="lead">Every channel plays into a mixer insert. Effects go on the insert.</p>
+    <ul>
+      <li>Open the Mixer with <kbd>F9</kbd>. Click an empty slot to add an effect.</li>
+      <li>Right-click an insert's top for its card: rename, colour, add effects, routing, sidechain.</li>
+      <li>Select channels in the rack and press <kbd>Ctrl+L</kbd> on an insert to route them there.</li>
+    </ul>
+    <h3>The built-in effects</h3>
+    <p>Every effect is named INFINITE (effect): Compressor, Limiter, EQ, Reverb, Delay, Saturator, Gate, Voice, Pitch Correct, Half-Speed and more.</p>
+    <p><b>Infinite Compressor</b> works like FL's Fruity Compressor:</p>
+    <ul>
+      <li>Threshold (0 to −60 dB), Ratio (0.4:1 to 30:1), Gain (±30 dB), Attack (up to 400 ms) and Release (up to 4 s).</li>
+      <li>Type sets the knee: Hard, Medium, Vintage or Soft. Turn on Smart release to stop pumping.</li>
+      <li>Sidechain picks another track to drive it, for example a kick ducking the bass.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band sec" id="vocals"><div class="wrap split">
+  <div>
+    <h2>Recording vocals</h2>
+    <ol class="steps">
+      <li>Settings → Audio → choose <b>ASIO</b> and your interface.</li>
+      <li>In the Mixer, right-click an insert → <b>Arm for recording</b>, then set its input to your mic.</li>
+      <li>Right-click record in the top bar to choose what gets recorded. Turn on COUNT-IN for a bar of clicks first.</li>
+      <li>Press record, then play. Your take lands in the Playlist.</li>
+    </ol>
+    <div class="tip">Right-click the metronome for its sound: Classic, Wood or Soft pulse.</div>
+  </div>
+  <div class="card"><svg viewBox="0 0 420 220" aria-label="Recorded vocal clip drawing"><rect width="420" height="220" rx="10" fill="#0f141b"/><g id="wave"></g><text x="20" y="34" fill="#eef2f6" font-family="Inter" font-weight="700" font-size="13">Vocals</text></svg></div>
+</div></section>
+
+<section class="band sec" id="keys"><div class="wrap">
+  <h2>Shortcuts worth learning</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Keys</th><th>What it does</th></tr></thead>
+    <tbody id="sc"></tbody>
+  </table></div>
+  <p class="lead" style="margin-top:14px">The full list is in the app: Help → Shortcuts, or the ? button.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span>Infinite Audios by MSK</span>
+  <a href="https://www.instagram.com/dealinwitathug/">Instagram: @dealinwitathug</a>
+</div></footer>
+
+<script>{
+const $=id=>document.getElementById(id);
+const SC=[['Space','Play / stop'],['Ctrl+S','Save the project'],['Ctrl+Z','Undo'],['Ctrl+Shift+Z','Redo'],['F6','Channel Rack'],['F7','Piano roll'],['F9','Mixer'],['P / B / D','Pencil, brush, delete'],['Ctrl+B','Duplicate the selection'],['Alt+M','Mute the selected clips'],['Ctrl+L','Route the selected channels to an insert'],['Alt+T','Add a marker'],['Ctrl+M','Metronome on / off']];
+$('sc').innerHTML=SC.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('');
+const row=(y,name,c,lit,steps=16,x0=20,w=22)=>`<rect x="${x0}" y="${y}" width="78" height="22" rx="4" fill="#3a4048"/><text x="${x0+8}" y="${y+15}" fill="#e6e9ee" font-family="Inter" font-size="11" font-weight="700">${name}</text>`+Array.from({length:steps},(_,i)=>`<rect x="${x0+88+i*w+Math.floor(i/4)*4}" y="${y}" width="${w-4}" height="22" rx="3" fill="${lit.includes(i)?c:(Math.floor(i/4)%2?'#5d4c4f':'#535a62')}"/>`).join('');
+$('rack').innerHTML=row(44,'KICK','#f2f3f5',[0,4,8,12],12,16,24)+row(78,'CLAP','#f2f3f5',[4,12],12,16,24)+row(112,'HAT','#22d3b6',[0,2,4,6,8,10],12,16,24)+row(146,'808','#f472b6',[0,7,10],12,16,24);
+$('rack2').innerHTML=row(30,'KICK','#f2f3f5',[0,4,8,12],16,14,19)+row(66,'HAT','#22d3b6',[0,2,4,6,8,10,12,14],16,14,19)+row(102,'SNARE','#f2f3f5',[4,12],16,14,19)+`<text x="14" y="160" fill="#22d3b6" font-family="Inter" font-size="12" font-weight="600">HAT: Loop → Light every 2 steps</text><rect x="14" y="190" width="120" height="30" rx="8" fill="#22d3b6"/><text x="30" y="210" fill="#04221d" font-family="Inter" font-weight="800" font-size="12">+ Add a channel</text>`;
+let lanes='';for(let i=0;i<9;i++){lanes+=`<rect x="0" y="${26+i*52}" width="970" height="52" fill="${i%2?'#121820':'#0f141b'}"/>`}
+lanes+=`<rect x="480" y="34" width="220" height="36" rx="5" fill="#4f8ef7aa"/><rect x="710" y="34" width="220" height="36" rx="5" fill="#4f8ef7aa"/><rect x="480" y="86" width="450" height="36" rx="5" fill="#e0a44a99"/>`;
+$('lanes').innerHTML=lanes;
+let mx='';for(let i=0;i<8;i++){const x=20+i*52;mx+=`<rect x="${x}" y="44" width="44" height="220" rx="6" fill="#1c2128" stroke="#0a0c0f"/><rect x="${x+8}" y="70" width="6" height="170" rx="3" fill="#0a0c0f"/><rect x="${x+8}" y="${150+((i*37)%60)}" width="6" height="${90-((i*37)%60)}" rx="3" fill="#22d3b6"/><rect x="${x+20}" y="${120+((i*23)%40)}" width="18" height="10" rx="2" fill="#e8edf2"/><text x="${x+22}" y="60" fill="#9aa7b4" font-family="Inter" font-size="10" text-anchor="middle">${i?i:'M'}</text>`}
+$('mixer').innerHTML=mx;
+const calls=[[164,34,1],[645,86,2],[226,104,3],[1158,110,4],[1158,262,5]];
+$('calls').innerHTML=calls.map(([x,y,n])=>`<circle cx="${x}" cy="${y}" r="13" fill="#f4a0ab"/><text x="${x}" y="${y+4.5}" text-anchor="middle" fill="#2a0b12" font-family="Inter" font-weight="700" font-size="13">${n}</text>`).join('');
+let pl='';for(let i=0;i<5;i++)pl+=`<rect x="0" y="${30+i*52}" width="420" height="52" fill="${i%2?'#121820':'#0f141b'}"/><text x="10" y="${60+i*52}" fill="#9aa7b4" font-family="Inter" font-size="11">Track ${i+1}</text>`;
+pl+=`<rect x="0" y="0" width="420" height="30" fill="#151c26"/>`+[1,2,3,4,5,6,7].map(b=>`<text x="${70+(b-1)*50}" y="20" fill="#6d7a86" font-family="Inter" font-size="11">${b}</text>`).join('');
+pl+=`<rect x="70" y="38" width="96" height="36" rx="5" fill="#4f8ef7aa"/><rect x="170" y="38" width="96" height="36" rx="5" fill="#4f8ef7aa"/><rect x="170" y="90" width="200" height="36" rx="5" fill="#9a8cf0aa"/><rect x="70" y="142" width="300" height="36" rx="5" fill="#e0a44a99"/><path d="M70 230 C120 200 160 250 210 215 S300 200 370 225" stroke="#f472b6" stroke-width="3" fill="none"/>`;
+$('pl').innerHTML=pl;
+let k='';[['THRESH',-30],['RATIO',10],['GAIN',-10],['ATTACK',-90],['RELEASE',-20]].forEach(([n,r],i)=>{const x=210+(i%3)*72,y=78+Math.floor(i/3)*82;k+=`<circle cx="${x}" cy="${y}" r="24" fill="#2a2f36" stroke="#22d3b6" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${x+Math.sin(r*Math.PI/180)*18}" y2="${y-Math.cos(r*Math.PI/180)*18}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><text x="${x}" y="${y+40}" text-anchor="middle" fill="#9aa7b4" font-family="Inter" font-size="10" font-weight="700">${n}</text>`});
+$('knobs').innerHTML=k;
+let s=7,w='';for(let i=0;i<190;i++){s=s*16807%2147483647;const h=6+(s%60)*(i%40<28?1:.25);w+=`<rect x="${20+i*2}" y="${120-h}" width="1.4" height="${h*2}" fill="#e0a44a"/>`}
+$('wave').innerHTML=`<rect x="16" y="52" width="388" height="140" rx="8" fill="#1b2330"/>`+w;
+}</script>
+
+</body>
+</html>

@@ -18,13 +18,13 @@ import {
 import { arrVersion, insName, S } from '../state/store';
 import { midiOutputs } from '../state/midi';
 import { openMenu, openRename, say, setU, U, type MenuItem, type PatWin } from '../state/ui';
-import { APP_GLYPH, synthCategoryGlyph } from '../ui/menuIcons';
+import { synthCategoryGlyph } from '../ui/menuIcons';
 import { channelDevice, pluginDevice } from '../ui/deviceIcons';
 import { theme } from '../ui/theme';
 import { midiExport, midiImport } from '../state/actions';
 import { openSpacePicker } from './SpacePicker';
 import { openSkullWheel } from './SkullWheel';
-import { AddTiles, PatCard } from './popupCards';
+import { AddSearch, AddTiles, cardMenu, PatCard, type AddTile } from './popupCards';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -206,14 +206,20 @@ function loopItems(pt: Pattern, c: Channel): MenuItem[] {
     commit([putChannelLoop(pt, c.id, 0)], t('b.rk.loopClear'));
     say(t('b.rk.loopOffSaid', { name: c.name }));
   };
+  // update 30: each loop shows what it plays (▮ = the cell's first step repeating), and Fill every sits beside it
+  const pic = (l: number) => Array.from({ length: 12 }, (_, i) => (i % l === 0 ? '▮' : '▯')).join('');
+  const fill = (n: number) => commit([putNotes(pt, fillEvery(pt.notes, c.id, steps, n))], t('b.pe.fill'));
   return [
     { t: 'item', label: t('b.rk.loopOff'), checked: cur === 0, act: () => { if (cur) clear(); } },
     ...[1, 2, 3, 4, 6, 8, 16].filter(l => l < steps).map((l): MenuItem => ({
       t: 'item',
       label: l === 16 ? t('b.rk.loopBar') : l === 1 ? t('b.rk.loopN1') : l <= 4 ? t('b.rk.loopN2', { n: l }) : t('b.rk.loopN5', { n: l }),
+      kbd: pic(l),
       checked: cur === l,
       act: () => set(l),
     })),
+    { t: 'sec', label: t('b.pe.fillEvery') },
+    ...[2, 4, 8].map((n): MenuItem => ({ t: 'item', label: t('b.rk.fillN', { n }), kbd: pic(n), act: () => fill(n) })),
   ];
 }
 
@@ -290,30 +296,46 @@ export function addChannelMenu(x: number, y: number) {
     // Open the instrument immediately so it can be played and edited.
     if (U.selCh != null && U.selCh !== before) toggleChannelWindow(U.selCh);
   };
-  // Infinite Audios (update 29): the four instruments as tiles, then their sounds, samples and plugins
-  const stock: MenuItem[] = [
-    { t: 'sec', label: t('b.pe.secInstruments') },
-    { t: 'el', el: () => <AddTiles tiles={[
+  // Infinite Audios (update 30): one designed panel: a search over every instrument, sound and plugin,
+  // the four instruments as big tiles, their sounds (›), samples, and the plugins as a grid
+  const synth = presetItems('synth', add), hybrid = presetItems('hybrid', add);
+  const flat = (items: MenuItem[], from: string): { label: string; sub: string; act: () => void }[] =>
+    items.flatMap(it => it.t === 'item' && !it.disabled ? [{ label: it.label, sub: from, act: it.act }] : it.t === 'sub' ? flat(it.items, from) : []);
+  const build = (): MenuItem[] => {
+    const plugs = pluginItems(add, false);
+    const tiles: AddTile[] = [
       { name: t('b.pe.menuSynth'), sub: t('b.pe.tPulseSub'), color: '#38bdf8', device: { t: 'inst', kind: 'synth' }, act: () => add({ kind: 'synth', preset: null }) },
       { name: 'Infinite Live', sub: t('b.pe.tLiveSub'), color: '#4ade80', device: { t: 'inst', kind: 'keys' }, act: () => add({ kind: 'keys' }) },
       { name: 'Infinite Halo', sub: t('b.pe.tHaloSub'), color: '#a78bfa', device: { t: 'inst', kind: 'hybrid' }, act: () => add({ kind: 'hybrid', preset: null }) },
       { name: t('b.pe.menuMusicBoxShort'), sub: t('b.pe.tTineSub'), color: '#f472b6', device: { t: 'inst', kind: 'musicbox' }, act: () => add({ kind: 'musicbox' }) },
-    ]} /> },
-  ];
-  const synth = presetItems('synth', add), hybrid = presetItems('hybrid', add);
-  if (synth.length || hybrid.length) stock.push({ t: 'sec', label: t('b.pe.secSounds') });
-  if (synth.length) stock.push({ t: 'sub', label: t('b.pe.pulseSounds'), device: { t: 'inst', kind: 'synth' }, items: synth });
-  if (hybrid.length) stock.push({ t: 'sub', label: t('b.pe.haloSounds'), device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
-  stock.push(
-    { t: 'item', label: t('b.pe.menuBrowseSamples'), glyph: APP_GLYPH.open, act: () => setU({ pickOpen: true, browserTab: 'library' }) },
-    { t: 'sec', label: t('b.pe.menuPlugins') },
-  );
-  openMenu(x, y, [...stock, ...pluginItems(add, false)], 0, 'addmenu');
+    ];
+    const entries = () => [
+      ...tiles.map(tl => ({ label: tl.name, sub: tl.sub, act: tl.act })),
+      ...flat(synth, 'Infinite Pulse'), ...flat(hybrid, 'Infinite Halo'), ...flat(plugs, 'VST3'),
+    ];
+    const items: MenuItem[] = [
+      { t: 'title', label: t('b.pe.addTitle') },
+      { t: 'el', el: () => <AddSearch placeholder={t('b.pe.addSearch')} none={t('b.pe.addNone')} entries={entries} /> },
+      { t: 'sec', label: t('b.pe.secInstruments') },
+      { t: 'el', el: () => <AddTiles tiles={tiles} /> },
+    ];
+    if (synth.length || hybrid.length) items.push({ t: 'sec', label: t('b.pe.secSounds') });
+    if (synth.length) items.push({ t: 'sub', label: t('b.pe.pulseSounds'), device: { t: 'inst', kind: 'synth' }, items: synth });
+    if (hybrid.length) items.push({ t: 'sub', label: t('b.pe.haloSounds'), device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
+    items.push(
+      { t: 'sec', label: t('b.pe.secSamples') },
+      { t: 'item', label: t('b.pe.menuBrowseSamples'), act: () => setU({ pickOpen: true, browserTab: 'library' }) },
+      { t: 'sec', label: t('b.pe.menuPlugins') },
+      ...plugs,
+    );
+    return cardMenu(items);
+  };
+  openMenu(x, y, build(), 560, 'addmenu pcardmenu');
   const menu = U.menu;
   if (!pluginScan()) {
     // The rack starts scanning on mount. Keep this menu open and update it when that scan arrives.
     void runPluginScan(false).then(() => {
-      if (menu && U.menu === menu) setU('menu', 'items', [...stock, ...pluginItems(add, false)]);
+      if (menu && U.menu === menu) setU('menu', 'items', build());
     });
   }
 }

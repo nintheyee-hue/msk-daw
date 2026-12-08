@@ -3,7 +3,7 @@ import type { ImportResult, MetronomeSound } from './types';
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
 import { filterEnvStep, gateStep } from './mockGateFilter';
-import { askUrl, DISCORD_URL, DOCS_URL, MAX_ASK_URL, REPO_URL, type AskService } from '../lib/askLink';
+import { askUrl, DISCORD_URL, DOCS_URL, INSTAGRAM_URL, MAX_ASK_URL, REPO_URL, type AskService } from '../lib/askLink';
 import { newClip } from '../lib/clipOps';
 import { foldTempo } from '../lib/loopFit';
 import { projectKeyFromNotes } from '../lib/projectKey';
@@ -3044,6 +3044,9 @@ export class MockBackend implements Backend {
   }
   async openDocs() {
     window.open(DOCS_URL, '_blank', 'noopener');
+  }
+  async openInstagram() {
+    try { window.open(INSTAGRAM_URL, '_blank', 'noopener'); } catch { /* no window */ }
   }
   async openDiscord() {
     try { window.open(DISCORD_URL, '_blank', 'noopener'); } catch { /* no window */ }

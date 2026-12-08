@@ -76,17 +76,17 @@ export const loopStepsOf = (p: Pattern, ch: Id) => p.channelLoops?.[String(ch)] 
 export const channelStepsOf = (p: Pattern, ch: Id) => { const l = loopStepsOf(p, ch); return l > 0 ? l : stepsOf(p); };
 /** The cell step a looped channel plays at absolute step `s` (its content repeats to fill the pattern). */
 export const cellStep = (p: Pattern, ch: Id, s: number) => { const l = loopStepsOf(p, ch); return l > 0 ? s % l : s; };
-/** Sets the channel's loop to `loop` steps (FL 20.1's channel looping), 0 clears it. A set keeps
- * only the notes below the loop (what plays), so nothing is ever hidden; a clear keeps the cell. */
+/** Sets the channel's loop to `loop` steps (FL 20.1's channel looping), 0 clears it.
+ * Infinite Audios (update 30): the channel's later steps are kept, not deleted. They don't play
+ * while the loop is on (the engine plays the cell only) and come back when it is turned off.
+ * A loop over an empty cell would play nothing, so step 1 is lit: "Loop 2 steps" on an empty
+ * hi-hat is a hat every 2 steps straight away. */
 export function setChannelLoop(p: Pattern, ch: Id, loop: number): Pattern {
   const loops: Record<string, number> = { ...(p.channelLoops ?? {}) };
   if (loop > 0) loops[String(ch)] = loop; else delete loops[String(ch)];
-  const notes = loop > 0 ? p.notes.filter(n => !(n.ch === ch && n.step >= loop)) : p.notes;
-  // the length the pattern had becomes the minimum only when the trim would otherwise
-  // shorten it: if the remaining notes still reach that length, minLen stays the user's
-  // (deleting the late note that holds it shrinks the pattern again)
-  const holds = loop > 0 && contentLen(notes) < p.len;
-  return { ...p, notes, channelLoops: Object.keys(loops).length ? loops : undefined, ...(holds ? { minLen: Math.max(p.minLen ?? BAR, p.len) } : {}) };
+  const empty = loop > 0 && !p.notes.some(n => n.ch === ch && n.step < loop);
+  const notes = empty ? [...p.notes, { ch, step: 0, len: 1, trig: true }] : p.notes;
+  return { ...p, notes, channelLoops: Object.keys(loops).length ? loops : undefined };
 }
 /** The channel's loop materialized: every repeat becomes a real step, the loop goes (FL's
  * "Burn to pattern"). Notes already past the old loop are cleared first (they never played). */

@@ -1,8 +1,8 @@
-import { For, Match, Show, Switch } from 'solid-js';
+import { For, Index, Match, Show, Switch } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import type { MenuItem } from '../state/ui';
 import { CHECK_GLYPH, RENAME_GLYPH, menuGlyph, type MenuGlyph } from './menuIcons';
-import { closeMenu, U } from '../state/ui';
+import { closeDetached, closeMenu, detachMenu, moveDetached, U } from '../state/ui';
 import { rawOf, S } from '../state/store';
 import { commit } from '../state/edit';
 import { clamp, dbText } from '../lib/format';
@@ -75,6 +75,7 @@ export function ContextMenu() {
     });
   });
   return (
+    <>
     <Show when={U.menu} keyed>
       {/* a menu that fails to build says so in its place (a press there keeps it, like the menu's own) */}
       {menu => (
@@ -83,11 +84,14 @@ export function ContextMenu() {
         </PopupBoundary>
       )}
     </Show>
+    {/* update 30: popups detached with their ⧉ float here until their ✕ */}
+    <Index each={U.detached}>{d => <MenuList items={d().items} x={d().x} y={d().y} cls={d().cls} accent={d().accent} detached={d().id} />}</Index>
+    </>
   );
 }
 
 /** One menu panel (`ctxmenu` marks it for the press dismissal; `sub` items open a nested panel on hover). */
-function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; cls?: string; accent?: string; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void }) {
+function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; cls?: string; accent?: string; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void; /** update 30: a detached popup's id */ detached?: number }) {
   const [open, setOpen] = createSignal<{ i: number; x: number; y: number } | null>(null);
   let el!: HTMLDivElement;
   const [pos, setPos] = createSignal({ x: props.x, y: props.y });
@@ -171,7 +175,24 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
   const glyph = (it: { label: string; glyph?: MenuGlyph; checked?: boolean }) => it.checked != null ? (it.checked ? CHECK_GLYPH : null) : it.glyph ?? menuGlyph(it.label);
   return (
     <>
-          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', props.cls, { submenu: !!props.sub }]} style={{ left: pos().x + 'px', top: pos().y + 'px', ...(props.accent ? { '--accent': props.accent } : {}) }} onPointerDown={e => e.stopPropagation()}>
+          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', props.cls, { submenu: !!props.sub, mdetached: props.detached != null }]} style={{ left: (props.detached != null ? props.x : pos().x) + 'px', top: (props.detached != null ? props.y : pos().y) + 'px', ...(props.accent ? { '--accent': props.accent } : {}) }} onPointerDown={e => e.stopPropagation()}>
+            {/* update 30: detach (⧉) a popup into a floating panel; a detached one has a drag bar and ✕ */}
+            <Show when={!props.sub && props.detached == null}>
+              <button type="button" class="mdetach" title={t('d.ui.detach')} aria-label={t('d.ui.detach')}
+                onClick={() => detachMenu(pos().x, pos().y)}>⧉</button>
+            </Show>
+            <Show when={props.detached != null}>
+              <div class="mdetbar" onPointerDown={e => {
+                if (e.button !== 0 || (e.target as Element).closest('button')) return;
+                const id = props.detached!, sx = e.clientX - props.x, sy = e.clientY - props.y;
+                const move = (m: PointerEvent) => moveDetached(id, Math.max(0, m.clientX - sx), Math.max(0, m.clientY - sy));
+                const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+                window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+              }}>
+                <span>⠿ {t('d.ui.detached')}</span>
+                <button type="button" aria-label={t('d.ui.closeDetached')} title={t('d.ui.closeDetached')} onClick={() => closeDetached(props.detached!)}>✕</button>
+              </div>
+            </Show>
             <For each={props.items}>
               {it => (
                 <Switch>
