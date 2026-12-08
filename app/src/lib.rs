@@ -1173,7 +1173,7 @@ async fn project_new(app: St<'_>, demo: Option<bool>) -> R<StateDto> {
     tauri::async_runtime::spawn_blocking(move || {
         a.drafts.switch(&a.engine, None, || {
             opening_hold(&a, false, || {
-                a.engine.new_project(if demo.unwrap_or(false) { Project::demo() } else { Project::empty() }).map_err(es)
+                a.engine.new_project(if demo.unwrap_or(false) { Project::demo() } else { Project::studio() }).map_err(es)
             })
         })
     })
@@ -2179,7 +2179,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     }
     let last_project =
         settings.last_project.as_ref().filter(|p| reopen_last && std::path::Path::new(p).is_file() && !open_guard.is_crashed(p)).cloned();
-    let engine = Engine::new(Project::empty(), plugins.factory());
+    let engine = Engine::new(Project::studio(), plugins.factory());
     let startup_revision = engine.revision();
     // MIDI out (issue #477): the engine's paced messages go to the port manager; the
     // watcher opens/reconnects the ports the routes and the clock switches want

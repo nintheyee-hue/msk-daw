@@ -288,7 +288,7 @@ export function addChannelMenu(x: number, y: number) {
   const stock: MenuItem[] = [];
   const synth = presetItems('synth', add);
   if (synth.length) stock.push({ t: 'sub', label: t('b.pe.menuSynth'), device: { t: 'inst', kind: 'synth' }, items: synth });
-  stock.push({ t: 'item', label: 'Synkopa Instruments', device: { t: 'inst', kind: 'keys' }, act: () => add({ kind: 'keys' }) });
+  stock.push({ t: 'item', label: 'MSK Instruments', device: { t: 'inst', kind: 'keys' }, act: () => add({ kind: 'keys' }) });
   const hybrid = presetItems('hybrid', add);
   if (hybrid.length) stock.push({ t: 'sub', label: 'Hybrid', device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
   stock.push(

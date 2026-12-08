@@ -1,11 +1,11 @@
-// Coloured flat artwork of Synkopa's own instruments (viewBox 0 0 100 100, no background), in the
+// Coloured flat artwork of MSK's own instruments (viewBox 0 0 100 100, no background), in the
 // style of the effect artwork in fxArt.ts. Rendered via innerHTML by DeviceIcon inside a round
 // plate (a round plate means "instrument"), so keep them static markup without ids.
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" width="100%" height="100%">${body}</svg>`;
 const K = '#1E1E24';
 
-/** Synkopa's built-in instruments, as the Channel Rack's "Add channel" menu offers them. */
+/** MSK's built-in instruments, as the Channel Rack's "Add channel" menu offers them. */
 export type BuiltinInstrument = 'synth' | 'hybrid' | 'keys' | 'musicbox';
 
 export const INST_ART: Record<BuiltinInstrument, string> = {
@@ -25,13 +25,17 @@ export const INST_ART: Record<BuiltinInstrument, string> = {
   <circle cx="38" cy="50" r="5" fill="#FEF3C7" stroke="${K}" stroke-width="2.5"/>
   <rect x="50" y="30" width="42" height="40" rx="7" fill="#2563EB" stroke="${K}" stroke-width="3"/>
   <polyline points="56,56 64,42 72,56 80,42 86,50" stroke="#60E0FF" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`),
+  // MSK Instruments: the MSK skull (flat, no ids)
   keys: svg(`
-  <rect x="8" y="24" width="84" height="56" rx="7" fill="#7C2D12" stroke="${K}" stroke-width="3"/>
-  <rect x="14" y="40" width="72" height="34" rx="3" fill="#FFFBF2" stroke="${K}" stroke-width="2.5"/>
-  ${[24.3, 34.6, 44.9, 55.1, 65.4, 75.7].map(x => `<line x1="${x}" y1="40" x2="${x}" y2="74" stroke="${K}" stroke-width="2"/>`).join('')}
-  ${[21, 31, 52, 62, 72].map(x => `<rect x="${x}" y="40" width="7" height="20" rx="1.5" fill="${K}"/>`).join('')}
-  <circle cx="22" cy="32" r="3" fill="#FDBA74"/><circle cx="32" cy="32" r="3" fill="#FDBA74"/>
-  <rect x="58" y="29" width="24" height="6" rx="3" fill="#FDBA74"/>`),
+  <path d="M50 6C25 6 10 24 10 46c0 14 6 23 15 29l1 8c0 4 3 7 7 7h34c4 0 7-3 7-7l1-8c9-6 15-15 15-29C90 24 75 6 50 6z" fill="#E9E0C8" stroke="${K}" stroke-width="3"/>
+  <path d="M16 50C16 30 28 14 46 10" stroke="#FFFBEA" stroke-width="3" stroke-linecap="round"/>
+  <path d="M84 56c0 8-4 14-10 18" stroke="#B5A57F" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="33" cy="48" rx="11" ry="12" fill="#0A0605" stroke="${K}" stroke-width="2"/>
+  <ellipse cx="67" cy="48" rx="11" ry="12" fill="#0A0605" stroke="${K}" stroke-width="2"/>
+  <circle cx="33" cy="50" r="3.2" fill="#FF3B30"/><circle cx="67" cy="50" r="3.2" fill="#FF3B30"/>
+  <path d="M50 58l-6 13h12z" fill="#0A0605"/>
+  <path d="M33 88V80m9 8V80m8 8V80m8 8V80m9 8V80" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M52 10l-4 7 4 5-3 7" stroke="#6A5841" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`),
   musicbox: svg(`
   <path d="M8 46h66v32a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#B45309" stroke="${K}" stroke-width="3"/>
   <path d="M4 30l8-12h58l8 12z" fill="#F59E0B" stroke="${K}" stroke-width="3"/>

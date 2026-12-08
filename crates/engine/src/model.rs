@@ -2974,6 +2974,11 @@ impl Project {
         crate::demo::empty_project()
     }
 
+    /// What File > New and the first start open with (see [`crate::demo::studio_project`]).
+    pub fn studio() -> Self {
+        crate::demo::studio_project()
+    }
+
     /// The empty project with track n sent to mixer insert n (tests and benchmarks).
     pub fn routed() -> Self {
         crate::demo::routed_project()

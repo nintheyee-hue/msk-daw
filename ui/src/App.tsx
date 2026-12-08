@@ -319,6 +319,12 @@ export function App() {
   // bindings. ONE watcher in the component body (effects cannot be created inside onMount),
   // so no writer of the field can bypass it and none double-sends
   watch(() => U.selCh, id => { void be().setSelectedChannel(id ?? null).catch(() => {}); });
+  // FL monitoring: picking an input on a mixer insert opens the line and you hear it right away, through the
+  // insert's effects and its routing. There is no separate Monitor switch: the transport's flag just follows
+  // whether any insert has an input picked (or is armed), on every pick, undo and project load
+  watch(() => S.project.inserts.slice(1).some(m => !!m.input || !!m.arm), want => {
+    if (want !== S.transport.monitor) void A.setTransportFlag('monitor', want);
+  });
   onMount(() => {
     startMidi();
     startCcLearn();

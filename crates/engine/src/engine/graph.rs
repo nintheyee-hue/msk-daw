@@ -419,7 +419,14 @@ pub(crate) fn monitor_of(c: &Core) -> Option<usize> {
 /// Index of the first armed mixer insert (the master, index 0, is never one): the live input is
 /// monitored through it directly, even with no playlist track routed there.
 pub(crate) fn monitor_insert(p: &Project) -> Option<usize> {
-    p.inserts.iter().skip(1).position(|m| m.arm).map(|i| i + 1)
+    // FL Studio: an armed insert first, else the first insert with an Input picked: choosing an input
+    // is what makes it audible (through the insert's chain and routing); arming only decides recording
+    p.inserts
+        .iter()
+        .skip(1)
+        .position(|m| m.arm)
+        .or_else(|| p.inserts.iter().skip(1).position(|m| m.input.is_some()))
+        .map(|i| i + 1)
 }
 
 /// The input the monitored insert picked (`Insert::input`), as `InsertInput::code`; 0 when none.

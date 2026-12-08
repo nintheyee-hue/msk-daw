@@ -941,7 +941,10 @@ export function Playlist() {
     if (tool === 'erase') return eraseDrag(id);
     if (tool === 'mute') return muteDrag(id);
     if (tool === 'slice') return sliceDrag(e, p, id);
-    if (modK || (tool === 'select' && id == null)) return marqueeDrag(e, p, id);
+    // FL-style: a clip only moves while Ctrl (Cmd) is held, so a plain click or drag on it can never shove it
+    // around by accident; Ctrl on empty space still draws the selection box, and Ctrl+Shift+drag copies
+    const ctrlMove = modK && !!h && h.edge !== 'menu' && h.warp == null && h.edge !== 'fi' && h.edge !== 'fo' && h.edge !== 'cb' && h.edge !== 'l' && h.edge !== 'r';
+    if (!ctrlMove && (modK || (tool === 'select' && id == null))) return marqueeDrag(e, p, id);
     if (tool === 'slip') { if (h) slipDrag(e, h.c); else setU('sel', []); return; }
     if (h) {
       const clip = h.c;
@@ -951,6 +954,7 @@ export function Playlist() {
       if (h.edge === 'fi' || h.edge === 'fo') return fadeDrag(e, clip, h.edge);
       if (h.edge === 'cb') return boundaryDrag(e, clip, h.bnd!);
       if (h.edge === 'l' || h.edge === 'r') return resizeDrag(e, clip, h.edge);
+      if (!modK) { if (!U.sel.includes(clip.id)) setU('sel', [clip.id]); return; }
       return moveDrag(e, clip, e.shiftKey);
     }
     if (p.track < 0) { setU('sel', []); return; }

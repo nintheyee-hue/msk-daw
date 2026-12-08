@@ -187,10 +187,18 @@ fn focusrite_unavailable(cfg: &AudioConfig) -> AudioStatus {
 
 fn check_asio_output(cfg: &AudioConfig, drivers: &[String], present: impl FnOnce() -> Option<bool>) -> Option<AudioStatus> {
     let wanted = cfg.output.as_deref().filter(|name| !name.is_empty());
-    // CPAL's iterator initializes drivers before exposing their names. It may
-    // probe Focusrite on the way to another ASIO driver. Block that path too
-    // whenever we cannot confirm the USB interface is connected.
-    if (wanted.is_some_and(is_focusrite_usb) || drivers.iter().any(|name| is_focusrite_usb(name))) && present() != Some(true) {
+    // CPAL's iterator initializes drivers one by one, in the registry's order, until it reaches the
+    // wanted one (or the first, for "Default"). A Focusrite driver is only dangerous when that walk
+    // would load it while its USB interface is not confirmed present: it is the wanted driver, or it
+    // sits before it in the list (or the wanted one is missing and the walk would go through all).
+    // Any other ASIO driver (ASIO4ALL, FlexASIO, Voicemeeter...) that comes before it opens normally.
+    let focus = drivers.iter().position(|name| is_focusrite_usb(name));
+    let target = match wanted {
+        Some(name) => drivers.iter().position(|d| d.eq_ignore_ascii_case(name)),
+        None => (!drivers.is_empty()).then_some(0),
+    };
+    let probes_focusrite = wanted.is_some_and(is_focusrite_usb) || focus.is_some_and(|f| target.is_none_or(|t| f <= t));
+    if probes_focusrite && present() != Some(true) {
         return Some(focusrite_unavailable(cfg));
     }
     if wanted.map_or(drivers.is_empty(), |name| !drivers.iter().any(|d| d.eq_ignore_ascii_case(name))) {
@@ -1532,6 +1540,7 @@ mod tests {
 
     #[test]
     fn absent_focusrite_blocks_any_asio_open_that_could_probe_it() {
+        // the registry lists "Other ASIO" first, then the Focusrite driver
         let drivers = vec!["Other ASIO".into(), asio::FOCUSRITE_USB.into()];
         let cfg = AudioConfig { host: "asio".into(), output: Some(asio::FOCUSRITE_USB.into()), ..Default::default() };
         for present in [Some(false), None] {
@@ -1541,10 +1550,15 @@ mod tests {
             assert!(!status.running);
         }
         assert!(check_asio_output(&cfg, &drivers, || Some(true)).is_none());
+        // "Default" opens the first driver, which is not the Focusrite one: nothing probes it
         let default = AudioConfig { output: None, ..cfg.clone() };
-        assert!(check_asio_output(&default, &drivers, || Some(false)).is_some());
-        let other = AudioConfig { output: Some("Other ASIO".into()), ..cfg };
-        assert!(check_asio_output(&other, &drivers, || Some(false)).is_some());
+        assert!(check_asio_output(&default, &drivers, || unreachable!()).is_none());
+        // a driver listed before the absent Focusrite opens; one listed after it would load it on the way
+        let other = AudioConfig { output: Some("Other ASIO".into()), ..cfg.clone() };
+        assert!(check_asio_output(&other, &drivers, || Some(false)).is_none());
+        let after = vec![asio::FOCUSRITE_USB.to_string(), "Other ASIO".into()];
+        assert!(check_asio_output(&other, &after, || Some(false)).is_some());
+        assert!(check_asio_output(&default, &after, || Some(false)).is_some());
         assert!(check_asio_output(&other, &["Other ASIO".into()], || unreachable!()).is_none());
     }
 

@@ -31,19 +31,28 @@ mod windows {
         // Focusrite's USB INF binds FocusriteUsb to the physical USB devnode.
         // The software root and its audio endpoints can remain after unplugging.
         let service = windows_sys::w!("FocusriteUsb");
-        let flags = CM_GETIDLIST_FILTER_SERVICE | CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE;
+        let by_service = CM_GETIDLIST_FILTER_SERVICE | CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE;
+        if present_with(service, by_service)? {
+            return Ok(true);
+        }
+        // Some models and driver versions name the service differently: a started Focusrite USB
+        // device (vendor id 1235) among all present devices is the interface just the same.
+        present_with(std::ptr::null(), CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE)
+    }
+
+    fn present_with(filter: *const u16, flags: u32) -> Result<bool, CONFIGRET> {
         // Both calls take lengths in UTF-16 code units. The device list can
         // grow between calls, so retry a bounded number of times.
         for _ in 0..3 {
             let mut len = 0;
-            // SAFETY: `service` is a static NUL-terminated UTF-16 string.
-            let result = unsafe { CM_Get_Device_ID_List_SizeW(&mut len, service, flags) };
+            // SAFETY: `filter` is null or a static NUL-terminated UTF-16 string.
+            let result = unsafe { CM_Get_Device_ID_List_SizeW(&mut len, filter, flags) };
             if result != CR_SUCCESS {
                 return Err(result);
             }
             let mut ids = vec![0u16; len as usize];
             // SAFETY: `ids` provides `len` writable UTF-16 code units.
-            match unsafe { CM_Get_Device_ID_ListW(service, ids.as_mut_ptr(), len, flags) } {
+            match unsafe { CM_Get_Device_ID_ListW(filter, ids.as_mut_ptr(), len, flags) } {
                 CR_BUFFER_SMALL => continue,
                 CR_SUCCESS => {}
                 result => return Err(result),

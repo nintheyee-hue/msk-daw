@@ -1279,6 +1279,14 @@ select option { background: var(--bg4); color: var(--fg); }
 .chanwin .kplate::before { content: ''; position: absolute; inset: 0; z-index: -3; pointer-events: none;
   background: radial-gradient(60% 120% at 85% 40%, #1d2230 0%, #10131a 55%, #0b0d11 100%); }
 .chanwin .kplate .ktop { display: flex; align-items: center; gap: 8px; }
+/* MSK skin: blood-red and bone on black, the skull on the plate's right with a faint red haze behind it */
+.chanwin .kplate { --blue: #e5322d; --blue-hi: #ff6a5e; --line: #3a1d1d; border-color: #4a1f1f; background: #080506; }
+.chanwin .kplate::before { background: radial-gradient(55% 120% at 82% 45%, #4a0f10 0%, #1a0a0b 55%, #080506 100%); }
+.chanwin .kplate .kart-img { opacity: .28; mix-blend-mode: screen; filter: grayscale(.6) sepia(.4) hue-rotate(-30deg); }
+.chanwin .kplate .kskull { position: absolute; top: 4%; right: 5%; height: 92%; aspect-ratio: 200 / 240; z-index: -1; pointer-events: none;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.75)) drop-shadow(0 0 26px rgba(229,50,45,.28)); }
+.chanwin .kplate .kmsk { font: 800 11px var(--sans); letter-spacing: .32em; color: #ff4a3d; text-shadow: 0 0 10px rgba(229,50,45,.55); padding-right: 2px; }
+.chanwin .kplate .kdesc { color: #d6c9c4; }
 .chanwin .kplate .kstep { display: flex; gap: 2px; }
 /* the plate is always dark (it is the artwork's backdrop), in either theme */
 .chanwin .kplate { --green: #4ec08a; --amber: #e0a44a; --red: #e05263; --blue: #4f8ef7; --blue-hi: #8fb6ff; --line: #2a303b; --fg3: #a8b0bb; }

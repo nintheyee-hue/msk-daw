@@ -151,6 +151,135 @@ pub fn empty_project() -> Project {
     p
 }
 
+/// One row of the Pro Studio Hybrid mixer map: insert number, name, colour, and where it plays
+/// to (an insert number; 0 is the master).
+const STUDIO_MIXER: [(Id, &str, &str, Id); 20] = [
+    (1, "Kick", "#e5484d", 15),
+    (2, "Snare", "#f76b15", 15),
+    (3, "Hi-Hats", "#f5d90a", 15),
+    (4, "Percussion", "#d4a72c", 15),
+    (5, "808", "#8e4ec6", 15),
+    (6, "Bass", "#6e56cf", 15),
+    (7, "Piano", "#3e63dd", 16),
+    (8, "Keys", "#3e63dd", 16),
+    (9, "Synths", "#12a594", 16),
+    (10, "Guitar", "#0d9b8a", 16),
+    (11, "Lead Vocal", "#30a46c", 17),
+    (12, "Vocal Doubles", "#30a46c", 17),
+    (13, "Ad-libs", "#8ad8a4", 17),
+    (14, "Harmonies", "#8ad8a4", 17),
+    (15, "Drum Bus", "#e5484d", 20),
+    (16, "Instrument Bus", "#3e63dd", 20),
+    (17, "Vocal Bus", "#30a46c", 20),
+    (18, "Reverb Send", "#8b93a1", 20),
+    (19, "Delay Send", "#8b93a1", 20),
+    (20, "Mix Bus", "#e8ecf2", 0),
+];
+
+/// The Pro Studio Hybrid playlist lanes: name, and the insert the lane plays into (0: none).
+const STUDIO_LANES: [(&str, Id); 16] = [
+    ("DRUMS - Kick", 1),
+    ("DRUMS - Snare", 2),
+    ("DRUMS - Hi-Hats", 3),
+    ("DRUMS - Percussion", 4),
+    ("BASS - 808", 5),
+    ("BASS - Bass", 6),
+    ("KEYS - Piano", 7),
+    ("KEYS - Electric Keys", 8),
+    ("INSTRUMENTS - Synths", 9),
+    ("INSTRUMENTS - Guitar", 10),
+    ("VOCALS - Lead", 11),
+    ("VOCALS - Doubles", 12),
+    ("VOCALS - Ad-libs", 13),
+    ("VOCALS - Harmonies", 14),
+    ("FX - Risers / Impacts", 0),
+    ("REFERENCE", 0),
+];
+
+/// The Pro Studio Hybrid song sections, in beats: Intro, then 16-bar hooks and longer verses
+/// (bars 1, 9, 25, 57, 73 and 105 of the starter MIDI file).
+const STUDIO_MARKERS: [(f64, &str); 6] =
+    [(0.0, "INTRO"), (32.0, "HOOK"), (96.0, "VERSE 1"), (224.0, "HOOK 2"), (288.0, "VERSE 2"), (416.0, "OUTRO")];
+
+/// What File > New and the first start open with: the Pro Studio Hybrid template. 120 BPM in
+/// 4/4, sixteen named Playlist lanes (drums, bass, keys, instruments, vocals, FX, reference)
+/// with the section markers on the ruler, and a mixer of 20 named, coloured inserts: sources
+/// play into the Drum, Instrument and Vocal buses, those and the two sends into the Mix Bus,
+/// and the Mix Bus into the empty Master. Each lane plays into its insert, so a take recorded on
+/// an armed insert lands on its own lane. The starter kit plays into Kick, Snare, Hi-Hats
+/// and Percussion.
+pub fn studio_project() -> Project {
+    let mut p = routed_project();
+    p.bpm = 120.0;
+    // the master stays empty while recording and building the mix
+    p.inserts[0].fx.clear();
+    p.inserts.truncate(1);
+    for &(id, name, color, to) in STUDIO_MIXER.iter() {
+        p.inserts.push(Insert {
+            id,
+            name: name.into(),
+            color: color.into(),
+            vol: VOL_UNITY,
+            pan: 0.0,
+            width: 1.0,
+            muted: false,
+            solo: false,
+            arm: false,
+            fx: vec![],
+            sends: if to == 0 { vec![] } else { vec![InsertSend { to, gain: 1.0 }] },
+            master: to == 0,
+            eq: Default::default(),
+            input: None,
+        });
+    }
+    // lanes: the named ones first, then plain ones up to the usual count
+    p.tracks.clear();
+    for (i, &(name, insert)) in STUDIO_LANES.iter().enumerate() {
+        let color = STUDIO_MIXER.iter().find(|m| m.0 == insert).map_or("#8b93a1", |m| m.2);
+        p.tracks.push(Track {
+            id: i as Id + 1,
+            name: name.into(),
+            color: color.into(),
+            muted: false,
+            solo: false,
+            arm: false,
+            vol: VOL_UNITY,
+            h: 56.0,
+            insert,
+            icon: None,
+        });
+    }
+    for i in p.tracks.len()..EMPTY_TRACKS {
+        p.tracks.push(Track {
+            id: i as Id + 1,
+            name: format!("Track {}", i + 1),
+            color: "#8b93a1".into(),
+            muted: false,
+            solo: false,
+            arm: false,
+            vol: VOL_UNITY,
+            h: 56.0,
+            insert: 0,
+            icon: None,
+        });
+    }
+    // the starter kit: Kick, Snare, Hat and Clap into inserts 1-4
+    for c in p.channels.iter_mut().take(STARTER_KIT.len()) {
+        c.insert = match c.name.as_str() {
+            "Kick" => Some(1),
+            "Snare" => Some(2),
+            "Hat" => Some(3),
+            "Clap" => Some(4),
+            _ => c.insert,
+        };
+    }
+    for &(at, name) in STUDIO_MARKERS.iter() {
+        let id = p.alloc_id();
+        p.markers.push(Marker { id, at, name: name.into() });
+    }
+    p
+}
+
 /// A sketch of a song: three short patterns (beat, hats, bass line) on the starter kit plus
 /// a gated 808 bass, with a vocal chain and a drum-bus compressor. Small and fixed: tests,
 /// benchmarks and examples build on it.
@@ -275,4 +404,49 @@ pub fn demo_project() -> Project {
     let mut p = Project::from_json(file).expect("demo_project.json is a valid project");
     p.migrate();
     p
+}
+
+#[cfg(test)]
+mod studio_tests {
+    use super::*;
+
+    #[test]
+    fn the_studio_template_is_the_pro_studio_hybrid_layout() {
+        let p = studio_project();
+        assert_eq!(p.bpm, 120.0);
+        // master + 20 inserts, the master empty
+        assert_eq!(p.inserts.len(), 21);
+        assert!(p.inserts[0].fx.is_empty());
+        let name = |id: Id| p.inserts.iter().find(|m| m.id == id).unwrap().name.clone();
+        assert_eq!((name(1), name(11), name(15), name(20)), ("Kick".into(), "Lead Vocal".into(), "Drum Bus".into(), "Mix Bus".into()));
+        // every insert's routing is one the mixer accepts
+        for m in p.inserts.iter().skip(1) {
+            crate::routing::validate(&p, m).unwrap_or_else(|e| panic!("insert {} ({}): {e}", m.id, m.name));
+        }
+        // sources → buses → Mix Bus → master
+        let ins = |id: Id| p.inserts.iter().find(|m| m.id == id).unwrap();
+        assert_eq!(ins(1).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![15]);
+        assert!(!ins(1).master);
+        assert_eq!(ins(15).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![20]);
+        assert_eq!(ins(18).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![20]);
+        assert!(ins(20).master && ins(20).sends.is_empty());
+        // the mixer has no loop and every insert reaches the master
+        let o = crate::routing::order(&p);
+        assert_eq!(o.sends.iter().map(|v| v.len()).sum::<usize>(), 19);
+        // lanes and markers
+        assert_eq!(p.tracks.len(), EMPTY_TRACKS);
+        assert_eq!(p.tracks[10].name, "VOCALS - Lead");
+        assert_eq!(p.tracks[10].insert, 11);
+        assert_eq!(p.tracks[14].insert, 0);
+        let marks: Vec<_> = p.markers.iter().map(|m| (m.at, m.name.as_str())).collect();
+        assert_eq!(marks, vec![(0.0, "INTRO"), (32.0, "HOOK"), (96.0, "VERSE 1"), (224.0, "HOOK 2"), (288.0, "VERSE 2"), (416.0, "OUTRO")]);
+        // the starter kit plays into its inserts
+        let kick = p.channels.iter().find(|c| c.name == "Kick").unwrap();
+        assert_eq!(kick.insert, Some(1));
+        // a saved copy reads back the same
+        let mut again = Project::from_json(serde_json::to_value(&p).unwrap()).unwrap();
+        again.migrate();
+        assert_eq!(again.inserts.len(), 21);
+        assert_eq!(again.markers.len(), 6);
+    }
 }
