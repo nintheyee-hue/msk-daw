@@ -8,6 +8,14 @@ import type { Project } from '../api/types';
 export function recTarget(p: Project, from: number, until = Infinity): number | 'new' {
   const armed = p.tracks.findIndex(t => t.arm);
   if (armed >= 0) return armed;
+  // an armed mixer insert (FL style): the track routed to it takes the recording, as in the engine
+  const ins = p.inserts.slice(1).find(m => m.arm);
+  const viaIns = p.tracks.findIndex(t => p.inserts.some(m => m.id === t.insert && m.arm));
+  if (viaIns >= 0) return viaIns;
+  if (ins) {
+    const j = p.tracks.findIndex((t, i) => t.insert === ins.id && !p.clips.some(c => c.track === i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9));
+    return j < 0 ? 'new' : j;
+  }
   const i = freeTrack(p, from, until);
   return i < 0 ? 'new' : i;
 }

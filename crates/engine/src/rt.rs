@@ -217,7 +217,11 @@ impl Shared {
     /// `None`: nothing picked, the device layer uses its default channel.
     pub fn input_pick(&self) -> Option<(u16, bool)> {
         let v = self.in_sel.load(Relaxed);
-        (v & 0xFFFF != 0).then(|| (((v & 0xFFFF) - 1) as u16, v >> 16 != 0))
+        (v & 0xFFFF != 0 && v & 0xFFFF != 0xFFFF).then(|| (((v & 0xFFFF) - 1) as u16, v >> 16 != 0))
+    }
+    /// An insert is armed but has no input picked: it hears nothing (FL Studio: no input, no sound).
+    pub fn input_silent(&self) -> bool {
+        self.in_sel.load(Relaxed) & 0xFFFF == 0xFFFF
     }
     pub fn cpu(&self) -> f32 {
         fget(&self.cpu)

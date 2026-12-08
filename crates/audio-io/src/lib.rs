@@ -912,9 +912,14 @@ fn build_output(
                         let stats = if k == set.primary { &*w.stats } else { &*set.spare_stats };
                         inp.jb.pull(&mut inp.ring, &mut buf[..n], w.buffer as usize, packet, end, stats);
                     }
-                    let (a, b) = pick_lanes(w.shared.input_pick(), set.primary, set.lanes.len());
-                    il[..n].copy_from_slice(&set.bufs[a][..n]);
-                    ir[..n].copy_from_slice(&set.bufs[b][..n]);
+                    if w.shared.input_silent() {
+                        il[..n].fill(0.0);
+                        ir[..n].fill(0.0);
+                    } else {
+                        let (a, b) = pick_lanes(w.shared.input_pick(), set.primary, set.lanes.len());
+                        il[..n].copy_from_slice(&set.bufs[a][..n]);
+                        ir[..n].copy_from_slice(&set.bufs[b][..n]);
+                    }
                 }
                 None => {
                     il[..n].fill(0.0);

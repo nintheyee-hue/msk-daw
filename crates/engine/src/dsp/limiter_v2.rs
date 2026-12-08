@@ -29,6 +29,8 @@ pub mod idx {
     pub const LOOK: usize = 4;
     pub const LINK: usize = 5;
     pub const OUT: usize = 6;
+    /// Noise gate threshold in dB (−80 = off), like FL's Fruity Limiter noise gate.
+    pub const GATE: usize = 7;
 }
 
 /// Detector oversampling. The 4× phases always run; the odd 8× phases only when the 4× peak
@@ -159,6 +161,12 @@ pub struct LimiterV2 {
     /// Samples the safety clamp had to touch since `prepare` (diagnostic; should stay 0).
     pub clamped: u64,
     v: [f32; crate::processor::MAX_PARAMS],
+    /// noise gate: linear threshold (0 = off), level follower, smoothed gain, hold counter, open flag
+    gate_thr: f32,
+    gate_env: f32,
+    gate_g: f32,
+    gate_hold: u32,
+    gate_open: bool,
 }
 
 impl Default for LimiterV2 {
@@ -169,6 +177,7 @@ impl Default for LimiterV2 {
         v[idx::AUTO] = 1.0;
         v[idx::LOOK] = 3.0;
         v[idx::LINK] = 100.0;
+        v[idx::GATE] = -80.0;
         let path = || Path { hold: MinHold::new(4), rel: 1.0, hist: vec![1.0; 4], sum: 4.0 };
         Self {
             sr: 0.0,
@@ -194,6 +203,11 @@ impl Default for LimiterV2 {
             gr: 0.0,
             clamped: 0,
             v,
+            gate_thr: 0.0,
+            gate_env: 0.0,
+            gate_g: 1.0,
+            gate_hold: 0,
+            gate_open: true,
         }
     }
 }
@@ -208,6 +222,7 @@ impl LimiterV2 {
         self.link = v[idx::LINK].clamp(0.0, 100.0) / 100.0;
         self.rel_ms = v[idx::REL].clamp(10.0, 1000.0);
         self.auto = v[idx::AUTO] >= 0.5;
+        self.gate_thr = if v[idx::GATE] <= -79.9 { 0.0 } else { super::db_to_gain(v[idx::GATE].clamp(-80.0, -20.0)) };
         let look_ms = v[idx::LOOK].clamp(MIN_LOOK_MS, MAX_LOOK_MS);
         if self.sr > 0.0 {
             self.k_avg = 1.0 - (-1.0 / (self.sr * 0.4)).exp();
@@ -285,7 +300,37 @@ impl Processor for LimiterV2 {
         let rel = self.rel_ms * (1.0 + 3.0 * sustain);
         self.k_rel = 1.0 - (-1.0 / (self.sr * rel / 1000.0)).exp();
         for i in 0..l.len() {
-            let a = [l[i] * self.gain, r[i] * self.gain];
+            // noise gate first (as in FL's Fruity Limiter): what stays under the threshold is
+            // turned down to silence, the rest goes on into the limiter
+            let (mut gl, mut gr_in) = (l[i], r[i]);
+            if self.gate_thr > 0.0 {
+                let lvl = gl.abs().max(gr_in.abs());
+                let fall = (-1.0 / (self.sr * 0.01)).exp();
+                self.gate_env = if lvl > self.gate_env { lvl } else { lvl + (self.gate_env - lvl) * fall };
+                if self.gate_env >= self.gate_thr {
+                    self.gate_open = true;
+                    self.gate_hold = (self.sr * 0.04) as u32;
+                } else if self.gate_env < self.gate_thr * 0.6 {
+                    if self.gate_hold > 0 {
+                        self.gate_hold -= 1;
+                    } else {
+                        self.gate_open = false;
+                    }
+                }
+                let target = if self.gate_open { 1.0 } else { 0.0 };
+                let ms = if self.gate_open { 1.0 } else { 60.0 };
+                let k = 1.0 - (-1.0 / (self.sr * ms / 1000.0)).exp();
+                self.gate_g += (target - self.gate_g) * k;
+                if self.gate_g < 1e-5 {
+                    self.gate_g = 0.0;
+                }
+                gl *= self.gate_g;
+                gr_in *= self.gate_g;
+            } else {
+                self.gate_g = 1.0;
+                self.gate_open = true;
+            }
+            let a = [gl * self.gain, gr_in * self.gain];
             for (c, &v) in a.iter().enumerate() {
                 self.x[c][self.xw] = v;
                 self.x[c][self.xw + TAPS] = v;
@@ -354,6 +399,10 @@ impl Processor for LimiterV2 {
         self.n = 0;
         self.gr_avg = 0.0;
         self.gr = 0.0;
+        self.gate_env = 0.0;
+        self.gate_g = 1.0;
+        self.gate_hold = 0;
+        self.gate_open = true;
     }
 
     fn tail_samples(&self) -> Option<usize> {

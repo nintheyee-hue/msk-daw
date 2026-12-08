@@ -430,7 +430,13 @@ pub(crate) fn monitor_input(p: &Project) -> u32 {
         let t = p.tracks.get(monitor_track(p)?)?;
         p.inserts.iter().position(|m| m.id == t.insert)
     });
-    k.filter(|&k| k > 0).and_then(|k| p.inserts.get(k)).and_then(|m| m.input).map_or(0, |i| i.code())
+    let armed_insert = monitor_insert(p).is_some();
+    match k.filter(|&k| k > 0).and_then(|k| p.inserts.get(k)).and_then(|m| m.input) {
+        Some(i) => i.code(),
+        // an armed insert with no input picked hears nothing
+        None if armed_insert => 0xFFFF,
+        None => 0,
+    }
 }
 
 pub(crate) fn mix_state(p: &Project) -> MixState {

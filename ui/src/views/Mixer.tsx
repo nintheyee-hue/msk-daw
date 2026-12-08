@@ -4,7 +4,7 @@ import { motionOK } from '../ui/reorderMotion';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op } from '../api/types';
-import { audioStatus } from '../state/audioWatch';
+import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
 import { stripLabel } from '../lib/mixer';
 import { t as tr, tName } from '../lib/i18n';
@@ -942,7 +942,10 @@ function chainDown(e: PointerEvent, ins: Insert) {
  * routing (its master link and sends), never directly.
  */
 function InputRow(props: { m: Insert }) {
-  const chans = () => audioStatus()?.inputChannels ?? 0;
+  // the count is known once the interface input is open; until then offer a full Apollo-sized list
+  // (the real count is read again on every arm and every time the list is opened)
+  const chans = () => audioStatus()?.inputChannels || 10;
+  effect(() => { void props.m.arm; void refreshAudioStatus(); });
   const keyOf = (i: InsertInput | null | undefined) => (i ? `${i.stereo ? 's' : 'm'}${i.ch}` : '');
   const cur = () => keyOf(props.m.input);
   const pairs = () => Array.from({ length: Math.floor(chans() / 2) }, (_, i) => i * 2);
@@ -964,11 +967,15 @@ function InputRow(props: { m: Insert }) {
   return (
     <div class="iorow" title={chans() ? tr('c.mix.inTip') : tr('c.mix.inNoDevice')}>
       <span class="iolbl">{tr('c.mix.inLabel')}</span>
-      <select class="sel iosel" aria-label={tr('c.mix.inLabel')} disabled={!chans() && !props.m.input} onChange={e => pick(e.currentTarget.value)}>
+      <select class="sel iosel" aria-label={tr('c.mix.inLabel')} onPointerDown={() => void refreshAudioStatus()} onChange={e => pick(e.currentTarget.value)}>
         <option value="" selected={cur() === ''}>{tr('c.mix.inNone')}</option>
         <Show when={orphan()}><option value={cur()} selected>{orphanText()}</option></Show>
-        <For each={pairs()}>{c => <option value={'s' + c} selected={cur() === 's' + c}>{tr('c.mix.inPair', { a: c + 1, b: c + 2 })}</option>}</For>
-        <For each={monos()}>{c => <option value={'m' + c} selected={cur() === 'm' + c}>{tr('c.mix.inMono', { n: c + 1 })}</option>}</For>
+        <optgroup label={audioStatus()?.input ?? 'Audio interface'}>
+          <For each={monos()}>{c => <option value={'m' + c} selected={cur() === 'm' + c}>{tr('c.mix.inMono', { n: c + 1 })}</option>}</For>
+        </optgroup>
+        <optgroup label={tr('c.mix.inStereoGrp')}>
+          <For each={pairs()}>{c => <option value={'s' + c} selected={cur() === 's' + c}>{tr('c.mix.inPair', { a: c + 1, b: c + 2 })}</option>}</For>
+        </optgroup>
       </select>
     </div>
   );

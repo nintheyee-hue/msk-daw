@@ -119,6 +119,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("look", "Lookahead", 1.0, 5.0, 3.0, "ms", false),
         p("link", "Stereo link", 0.0, 100.0, 100.0, "%", false),
         p("out", "Output", -12.0, 0.0, 0.0, "dB", false),
+        p("gate", "Noise gate", -80.0, -20.0, -80.0, "dB", false),
     ];
     const FET: &[ParamDef] = &[
         p("input", "Input", 0.0, 36.0, 8.0, "dB", false),
@@ -819,6 +820,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         }
         FxKind::Limit => vec![
             pr("Bezpieczny", &[("gain", 0.0), ("ceil", -1.0)]),
+            pr("Czysty wokal — bramka szumu", &[("gain", 3.0), ("ceil", -1.0), ("gate", -50.0)]),
             pr("Streaming −1 dBTP", &[("gain", 4.0), ("ceil", -1.0), ("rel", 80.0)]),
             pr("Głośny master", &[("gain", 7.0), ("ceil", -1.0), ("rel", 120.0)]),
             pr("Bardzo głośny", &[("gain", 10.0), ("ceil", -0.5), ("rel", 150.0), ("look", 5.0)]),
