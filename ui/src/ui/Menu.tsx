@@ -1,4 +1,4 @@
-import { For, Index, Match, Show, Switch } from 'solid-js';
+import { For, Match, Show, Switch } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import type { MenuItem } from '../state/ui';
 import { CHECK_GLYPH, RENAME_GLYPH, menuGlyph, type MenuGlyph } from './menuIcons';
@@ -85,7 +85,11 @@ export function ContextMenu() {
       )}
     </Show>
     {/* update 30: popups detached with their ⧉ float here until their ✕ */}
-    <Index each={U.detached}>{d => <MenuList items={d().items} x={d().x} y={d().y} cls={d().cls} accent={d().accent} detached={d().id} />}</Index>
+    <For each={U.detached.map(m => m.id)}>{(id: number) => {
+      // keyed by id: a drag moves the panel without rebuilding it
+      const d = () => U.detached.find(m => m.id === id);
+      return <Show when={d()}>{m => <MenuList items={m().items} x={m().x} y={m().y} cls={m().cls} accent={m().accent} detached={id} />}</Show>;
+    }}</For>
     </>
   );
 }

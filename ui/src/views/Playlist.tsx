@@ -1852,7 +1852,7 @@ export function Playlist() {
       { t: 'item', label: tl('a.sig.add'), act: () => askSig(e.clientX, e.clientY, at, null) },
       tempoLaneMenuItem(),
       ...(marks.length ? [
-        { t: 'sec', label: tl('a.mk.inSong') } as MenuItem,
+        { t: 'sec', label: tl('a.mk.inSongList') } as MenuItem,
         ...marks.map((m): MenuItem => ({ t: 'item', label: m.name || tl('a.mk.unnamed'), kbd: fmtPos(m.at, sigShown()), act: () => MK.jumpTo(m.id) })),
       ] : []),
     ], { primary: true }), 300, 'pcardmenu');
