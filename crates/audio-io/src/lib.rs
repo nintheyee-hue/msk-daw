@@ -154,7 +154,7 @@ fn pick_host(want: &str) -> (cpal::Host, Option<String>) {
             }
         }
         let note = if want == "asio" && !asio_compiled() {
-            "This Synkopa build has no ASIO host. Using the system audio instead — install a release build with ASIO.".to_string()
+            "This Infinite Audios build has no ASIO host. Using the system audio instead — install a release build with ASIO.".to_string()
         } else {
             format!("Audio host \"{want}\" is not available here; using {}.", cpal::default_host().id().name())
         };

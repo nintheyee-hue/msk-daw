@@ -145,7 +145,7 @@ impl Safety {
             .map(|(k, e)| (k.clone(), Entry { fp: e.fp, verdict: Verdict::Crashed { why: DIED_IN_WAVE.into() } }))
             .collect();
         for (k, e) in died {
-            log::warn!("plugin {k}: Synkopa closed while it was being loaded anyway; it is not loaded again");
+            log::warn!("plugin {k}: Infinite Audios closed while it was being loaded anyway; it is not loaded again");
             s.known.lock().insert(k.clone(), e.clone());
             s.save(&k, &e);
         }
@@ -276,7 +276,7 @@ impl Safety {
             .map(|(k, e)| (k.clone(), Entry { fp: e.fp, verdict: Verdict::Crashed { why: DIED_IN_WAVE.into() } }))
             .collect();
         for (k, e) in &hit {
-            log::warn!("plugin {k}: loaded anyway and live when Synkopa crashed; it is not loaded again");
+            log::warn!("plugin {k}: loaded anyway and live when Infinite Audios crashed; it is not loaded again");
             self.known.lock().insert(k.clone(), e.clone());
             self.save(k, e);
         }
@@ -371,7 +371,7 @@ fn process_alive(pid: u32) -> bool {
 /// The slot's sentence while the project is open without plugins.
 fn held() -> String {
     format!(
-        "{UNSAFE}not loaded: Synkopa closed while it was opening this project, so it was opened without plugins. \
+        "{UNSAFE}not loaded: Infinite Audios closed while it was opening this project, so it was opened without plugins. \
          Load anyway to try this one."
     )
 }
@@ -383,7 +383,7 @@ fn refusal(v: &Verdict) -> Result<(), String> {
     match v {
         Verdict::Passed | Verdict::Trusted | Verdict::Trying { .. } => Ok(()),
         Verdict::Crashed { why } if why == DIED_IN_WAVE => Err(format!(
-            "{UNSAFE}it crashed Synkopa when it was loaded anyway, so it is not loaded again.              Update the plugin, or load it anyway once more at your own risk."
+            "{UNSAFE}it crashed Infinite Audios when it was loaded anyway, so it is not loaded again.              Update the plugin, or load it anyway once more at your own risk."
         )),
         Verdict::Crashed { why } => Err(format!(
             "{UNSAFE}it crashed in Synkopa's safety check ({}), so it was not loaded: loaded here it would close Synkopa. \
@@ -580,7 +580,7 @@ mod tests {
         assert!(again.check(&r).is_ok(), "load anyway");
         assert_eq!(again.verdict(&r), Some(Verdict::Trying { pid: std::process::id() }), "on trial until it has run a while");
         let other = Safety::with(Some(file.clone()), child(PASS));
-        assert!(other.check(&r).is_ok(), "another Synkopa starting meanwhile does not end this one's trial");
+        assert!(other.check(&r).is_ok(), "another Infinite Audios starting meanwhile does not end this one's trial");
         again.survived(&r);
         assert_eq!(Safety::with(Some(file), child(CRASH)).verdict(&r), Some(Verdict::Trusted));
     }
@@ -607,7 +607,7 @@ mod tests {
         s.remember(&r, Verdict::Trying { pid: dead });
         let next = Safety::with(Some(file.clone()), child(PASS));
         let e = next.check(&r).unwrap_err();
-        assert!(e.contains("crashed Synkopa when it was loaded anyway"), "{e}");
+        assert!(e.contains("crashed Infinite Audios when it was loaded anyway"), "{e}");
         assert!(Safety::with(Some(file.clone()), child(PASS)).check(&r).is_err(), "kept as crashed");
         // a trial in a Synkopa that then exits normally is trusted
         s.trust(1, &r);
@@ -670,7 +670,7 @@ mod tests {
         assert!(next.distrust_after_crash(&rb.format, &rb.cid, &rb.path));
         assert!(!next.distrust_after_crash(&rg.format, &rg.cid, &rg.path), "a plugin that passed the check is not blamed");
         let e = next.check(&rb).unwrap_err();
-        assert!(e.contains("crashed Synkopa when it was loaded anyway"), "{e}");
+        assert!(e.contains("crashed Infinite Audios when it was loaded anyway"), "{e}");
         assert!(next.check(&rg).is_ok());
         let after = Safety::with(Some(file), child(PASS));
         assert!(after.check(&rb).is_err(), "kept across starts until loaded anyway again");

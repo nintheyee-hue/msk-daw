@@ -1226,12 +1226,9 @@ async fn project_open(
     }
     let path = match path {
         Some(p) => Some(PathBuf::from(p)),
-        None => handle
-            .dialog()
-            .file()
-            .add_filter("Infinite Audios project", &["msk", "synkopa", "wave"])
-            .blocking_pick_file()
-            .and_then(|p| p.into_path().ok()),
+        None => {
+            handle.dialog().file().add_filter("Infinite Audios project", &["msk"]).blocking_pick_file().and_then(|p| p.into_path().ok())
+        }
     };
     let Some(path) = path else { return Ok(json!({ "cancelled": true })) };
     let a = app.inner().clone();
@@ -2150,7 +2147,7 @@ pub fn run(project_arg: Option<&str>) {
             open_source_code
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Synkopa");
+        .expect("error while building Infinite Audios");
     boot.mark("tauri built, entering the event loop");
     tapp.run(|h, ev| {
         if let tauri::RunEvent::Exit = ev {

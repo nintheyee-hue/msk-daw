@@ -68,7 +68,7 @@ pub fn ort_library() -> Option<PathBuf> {
 
 #[cfg(target_os = "linux")]
 fn ort_init() -> Result<ort::environment::EnvironmentBuilder, String> {
-    let lib = ort_library().ok_or("ONNX Runtime is not installed with this build of Synkopa (libonnxruntime.so.1)")?;
+    let lib = ort_library().ok_or("ONNX Runtime is not installed with this build of Infinite Audios (libonnxruntime.so.1)")?;
     ort::init_from(&lib).map_err(|e| format!("{}: {e}", lib.display()))
 }
 
