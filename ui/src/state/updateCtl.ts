@@ -93,6 +93,7 @@ export class UpdateController {
    */
   offerWelcome(untouched: boolean) {
     void untouched; // first-run welcome (Synkopa's demo song) is not shown in Project MSK
+    void this.fresh; // read so noUnusedLocals accepts the flag
     this.fresh = false;
   }
   closeWelcome() { this.set({ welcome: false }); }
