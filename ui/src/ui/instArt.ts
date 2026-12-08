@@ -25,7 +25,7 @@ export const INST_ART: Record<BuiltinInstrument, string> = {
   <circle cx="38" cy="50" r="5" fill="#FEF3C7" stroke="${K}" stroke-width="2.5"/>
   <rect x="50" y="30" width="42" height="40" rx="7" fill="#2563EB" stroke="${K}" stroke-width="3"/>
   <polyline points="56,56 64,42 72,56 80,42 86,50" stroke="#60E0FF" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`),
-  // MSK Instruments: the MSK skull (flat, no ids)
+  // Infinite Instruments: the MSK skull (flat, no ids)
   keys: svg(`
   <path d="M50 6C25 6 10 24 10 46c0 14 6 23 15 29l1 8c0 4 3 7 7 7h34c4 0 7-3 7-7l1-8c9-6 15-15 15-29C90 24 75 6 50 6z" fill="#E9E0C8" stroke="${K}" stroke-width="3"/>
   <path d="M16 50C16 30 28 14 46 10" stroke="#FFFBEA" stroke-width="3" stroke-linecap="round"/>

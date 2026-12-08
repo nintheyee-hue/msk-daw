@@ -1,4 +1,4 @@
-// Update dialog, the toolbar button and the Settings → Updates rows (no "What's new" window in Project MSK).
+// Update dialog, the toolbar button and the Settings → Updates rows (no "What's new" window in Infinite Audios).
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { effect } from '../lib/reactive';
 import { lang, t } from '../lib/i18n';
@@ -134,7 +134,7 @@ function UpdateDialog() {
 }
 
 /**
- * Project MSK shows no "What's new" window: notes waiting after an update are marked as seen at once
+ * Infinite Audios shows no "What's new" window: notes waiting after an update are marked as seen at once
  * (`closeWhatsNew`), so the window never opens and the same notes are not offered again.
  */
 function DismissNews() {

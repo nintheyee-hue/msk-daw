@@ -18,12 +18,12 @@ describe('encodeComponent', () => {
 describe('askPrompt', () => {
   it('names the version, the user guide, the view and the question', () => {
     const p = askPrompt('  jak dodać kanał?  ', { version: '0.4.0', view: 'Mixer' });
-    expect(p).toContain('Project MSK 0.4.0');
+    expect(p).toContain('Infinite Audios 0.4.0');
     expect(p).toContain('https://miskibin.github.io/synkopa/docs/');
     expect(p).toContain('Read the official user guide and relevant linked pages before answering.');
     expect(p).toContain('rather than guessing');
     expect(p).not.toContain('Check its source code');
-    expect(p).toContain('Open in Project MSK right now: Mixer.');
+    expect(p).toContain('Open in Infinite Audios right now: Mixer.');
     expect(p.endsWith('Question: jak dodać kanał?')).toBe(true);
   });
   it('leaves out what it does not know', () => {

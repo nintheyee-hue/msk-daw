@@ -29,13 +29,13 @@ export function encodeComponent(s: string): string {
  * instructions are English (the model follows them best) and ask for the question's language.
  */
 export function askPrompt(question: string, ctx: { version: string | null; view: string | null }): string {
-  const app = ctx.version ? `Project MSK ${ctx.version}` : 'Project MSK';
+  const app = ctx.version ? `Infinite Audios ${ctx.version}` : 'Infinite Audios';
   const lines = [
     `I use ${app}, an open-source DAW. Official user guide: ${DOCS_URL}`,
     'Read the official user guide and relevant linked pages before answering. Give concrete steps in its interface (menus, buttons, right-click menus, shortcuts), with links to the relevant guide pages.',
-    "If the guide does not confirm a feature for my version, say so rather than guessing. If Project MSK cannot do it yet, say so plainly. Answer in the language of my question.",
+    "If the guide does not confirm a feature for my version, say so rather than guessing. If Infinite Audios cannot do it yet, say so plainly. Answer in the language of my question.",
   ];
-  if (ctx.view) lines.push(`Open in Project MSK right now: ${ctx.view}.`);
+  if (ctx.view) lines.push(`Open in Infinite Audios right now: ${ctx.view}.`);
   return `${lines.join(' ')}\n\nQuestion: ${question.trim()}`;
 }
 

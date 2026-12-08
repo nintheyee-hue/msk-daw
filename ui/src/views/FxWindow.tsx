@@ -133,8 +133,8 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                 onPointerDown={e => { e.stopPropagation(); A.toggleBypass(fx().id); }} />
               <Show when={!hw()}><DeviceIcon d={fxDevice(fx())} size={20} /></Show>
               {/* MSK: a built-in effect wears its faceplate lettering (maker, model, name); a third-party plugin keeps its own name alone */}
-              <Show when={hw()} fallback={<><Show when={!isVst()}><span class="fxbrand">MSK</span></Show><span class="title">{A.fxName(fx())}</span></>}>
-                {h => <span class="hwplate" title={A.fxName(fx())}><b>MSK AUDIO</b><i>{h().model}</i><span class="hwname">{h().name}</span><span class="hwkind">{A.fxName(fx())}</span></span>}
+              <Show when={hw()} fallback={<><Show when={!isVst()}><span class="fxbrand">INFINITE</span></Show><span class="title">{A.fxName(fx())}</span></>}>
+                {h => <span class="hwplate" title={A.fxName(fx())}><b>INFINITE AUDIOS</b><i>{h().model}</i><span class="hwname">{h().name}</span><span class="hwkind">{A.fxName(fx())}</span></span>}
               </Show>
               <Show when={fx().type === 'comp' || fx().type === 'fet'}>
                 <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={FXMETA[fx().type].color}

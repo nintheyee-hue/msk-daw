@@ -1,4 +1,4 @@
-//! A VST2 plugin's own window, inside a Project MSK plugin window (under its header). UI thread
+//! A VST2 plugin's own window, inside a Infinite Audios plugin window (under its header). UI thread
 //! only: the open windows live in a thread-local table, like the LV2 host's.
 
 use std::cell::RefCell;

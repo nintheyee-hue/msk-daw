@@ -1,4 +1,4 @@
-//! Project MSK has no terminal command. Older builds dropped `synkopa` / `wave` launchers into a
+//! Infinite Audios has no terminal command. Older builds dropped `synkopa` / `wave` launchers into a
 //! folder on the user's PATH (`%LOCALAPPDATA%\Microsoft\WindowsApps` on Windows,
 //! `~/.local/bin` elsewhere); on start they are removed again, so the command goes away.
 

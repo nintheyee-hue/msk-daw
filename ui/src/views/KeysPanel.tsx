@@ -1,4 +1,4 @@
-// MSK Instruments: the sampled-instrument player in the channel window. Two views share the panel,
+// Infinite Instruments: the sampled-instrument player in the channel window. Two views share the panel,
 // as in the library players musicians know (Kontakt's library, Arturia's and Spitfire's tile
 // browsers, FL's preset arrows):
 // - the instrument's face: its artwork, name and character, where its recordings stand (loading,
@@ -228,7 +228,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
                 <button class="kstepbtn" title={t('b.kp.prev')} aria-label={t('b.kp.prev')} onClick={() => step(-1)}>‹</button>
                 <button class="kstepbtn" title={t('b.kp.next')} aria-label={t('b.kp.next')} onClick={() => step(1)}>›</button>
               </div>
-              <span class="kmsk">MSK</span>
+              <span class="kmsk">INFINITE</span>
               <span class="kcatlbl">{cur() ? catName(cur()!.category) : ''}</span>
               <div style={{ flex: 1 }} />
               <Show when={badge()}>{b => <span class={'kbadge ' + b().cls}>{b().text}</span>}</Show>

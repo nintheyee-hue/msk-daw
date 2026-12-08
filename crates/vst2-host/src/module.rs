@@ -54,7 +54,7 @@ fn load(path: &Path) -> Result<usize, String> {
         (handle, error)
     };
     if let Some(error) = error {
-        return Err(format!("{} could not be loaded ({error}); a 32-bit plugin cannot run in 64-bit Project MSK", file_name(path)));
+        return Err(format!("{} could not be loaded ({error}); a 32-bit plugin cannot run in 64-bit Infinite Audios", file_name(path)));
     }
     let handle = handle as usize;
     map.insert(path.to_path_buf(), handle);

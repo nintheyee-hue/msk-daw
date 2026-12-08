@@ -466,7 +466,7 @@ pub fn exercise(req: &Request) -> Result<(), String> {
                 let (p, h) = wave_vst2::instantiate(&req.path, &req.cid, state, SR, BLOCK)?;
                 Ok((p, Box::new(move || h.get_state())))
             }
-            f => Err(format!("Project MSK does not host `{f}` plugins")),
+            f => Err(format!("Infinite Audios does not host `{f}` plugins")),
         }
     };
     let (mut a, state_a) = make(None)?;

@@ -263,7 +263,7 @@ fn save_state(e: *mut AEffect) -> Vec<u8> {
 /// Put settings saved by [`save_state`] back. UI thread, before the plugin is started.
 fn restore_state(e: *mut AEffect, bytes: &[u8]) -> Result<(), String> {
     if bytes.len() < 14 || &bytes[..4] != STATE_MAGIC {
-        return Err("these are not VST2 settings saved by Project MSK".into());
+        return Err("these are not VST2 settings saved by Infinite Audios".into());
     }
     let mode = bytes[5];
     let program = le_u32(&bytes[6..10]) as i32;
@@ -596,7 +596,7 @@ impl Vst2Handle {
         self.shared.editor_open.load(Ordering::Acquire)
     }
 
-    /// Open (or bring forward) the plugin's window under Project MSK's header. UI thread.
+    /// Open (or bring forward) the plugin's window under Infinite Audios's header. UI thread.
     pub fn open_editor(&self, windows: &wave_plugin_windows::Service, label: &wave_plugin_windows::Label) -> Result<(), String> {
         crate::editor::open(&self.shared, windows, label)
     }

@@ -1503,7 +1503,7 @@ fn keys_catalog() -> Value {
 fn keys_instrument(s: &str) -> R<&'static wave_engine::keys::InstrumentInfo> {
     wave_engine::keys::CATALOG.iter().find(|i| i.id.eq_ignore_ascii_case(s) || i.name.eq_ignore_ascii_case(s)).ok_or_else(|| {
         let ids: Vec<&str> = wave_engine::keys::CATALOG.iter().map(|i| i.id).collect();
-        format!("MSK Instruments has no instrument `{s}` ({})", ids.join(", "))
+        format!("Infinite Instruments has no instrument `{s}` ({})", ids.join(", "))
     })
 }
 
@@ -1766,7 +1766,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 hybrid.synth.preset = None;
             }
         } else {
-            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not MSK Instruments", c.name)) };
+            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not Infinite Instruments", c.name)) };
             if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
                 let info = keys_instrument(i)?;
                 if keys.instrument != info.id {
@@ -1883,7 +1883,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 "noise" => keys.noise = (value as f32).clamp(wave_engine::keys::NOISE.0, wave_engine::keys::NOISE.1),
                 _ => {
                     return Err(format!(
-                        "MSK Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
+                        "Infinite Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
                     ))
                 }
             },

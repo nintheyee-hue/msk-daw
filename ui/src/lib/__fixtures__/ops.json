@@ -17340,7 +17340,7 @@
     },
     {
       "base": "main",
-      "error": "MSK Instruments has no instrument `kazoo`",
+      "error": "Infinite Instruments has no instrument `kazoo`",
       "name": "putChannel refuses an unknown keys instrument",
       "ops": [
         {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Project MSK",
+  "productName": "Infinite Audios",
   "version": "0.9.48",
   "identifier": "studio.msk.app",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Project MSK",
+        "title": "Infinite Audios",
         "width": 1440,
         "height": 900,
         "minWidth": 960,

@@ -322,7 +322,7 @@ function FxPicker(props: { insId: Id }) {
         onPointerDown={e => e.stopPropagation()}>
         <div class="fxp-hd">
           {/* MSK: the picker's own mark */}
-          <span class="fxp-brand"><span class="fxp-skull" aria-hidden="true" innerHTML={mskSkull('fxp-')} /><b>MSK</b><span>FX</span></span>
+          <span class="fxp-brand"><span class="fxp-skull" aria-hidden="true" innerHTML={mskSkull('fxp-')} /><b>INFINITE</b><span>FX</span></span>
           <span class="fxp-search">
             <Icon d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z M21 21l-5.2-5.2" size={14} />
             <input ref={input} data-autofocus placeholder={tr('c.picker.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={onKey} spellcheck="false" aria-label={tr('c.picker.search')} />

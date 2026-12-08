@@ -33,7 +33,7 @@ pub fn folders(path: Option<PathBuf>, remove: bool) -> Result<Folders, String> {
     if !supported {
         return Ok(Folders { supported, standard: Vec::new(), custom: Vec::new() });
     }
-    // MSK: the VST2 folders are searched too (VST2 DLLs and VST3 bundles both turn up)
+    // Infinite Audios: the VST2 folders are searched too (VST2 DLLs and VST3 bundles both turn up)
     let mut standard = wave_vst3::search_folders();
     standard.extend(wave_vst2::search_folders());
     let file = file().map_err(|e| e.to_string())?;

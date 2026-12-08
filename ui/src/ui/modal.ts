@@ -47,7 +47,10 @@ let seq = 0;
 let observer: MutationObserver | null = null;
 
 /** Popups that open from a dialog but are drawn outside it (themed select lists, context menus). */
-const POPUP = '.selpop, .ctxmenu';
+// the login screen too: it covers everything, so a dialog open behind it must not pull the focus back
+const POPUP = '.selpop, .ctxmenu, .login';
+/** The login screen is up: no dialog behind it takes the focus. */
+const loginUp = () => typeof document !== 'undefined' && !!document.querySelector('.login');
 const inPopup = (n: EventTarget | null) => n instanceof Element && !!n.closest(POPUP);
 /** Is the event's target inside the dialog (a key sent to `window` has no node)? */
 const inside = (t: Entry, n: EventTarget | null) => n instanceof Node && t.el.contains(n);
@@ -113,6 +116,7 @@ export function modalOwnsKey(e: KeyboardEvent): boolean {
 }
 
 function initialFocus(e: Entry) {
+  if (loginUp()) return;
   const a = document.activeElement;
   if (a && e.el.contains(a) && a !== e.el) return;
   const want = Array.from(e.el.querySelectorAll<HTMLElement>('[data-autofocus]')).find(x => visible(x) && !(x as HTMLButtonElement).disabled);
@@ -120,6 +124,7 @@ function initialFocus(e: Entry) {
 }
 
 function focusIn(e: Entry, where: 'first' | 'last' | 'resume') {
+  if (loginUp()) return;
   if (where === 'resume') {
     if (e.last && e.last.isConnected && e.el.contains(e.last) && visible(e.last)) return e.last.focus({ preventScroll: true });
     return initialFocus(e);

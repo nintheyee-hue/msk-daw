@@ -520,7 +520,7 @@ function Rack(props: { z: number; docked?: boolean }) {
       head={<>
         {/* the MSK mark: the skull and "MSK RACK" (the rack is the first window people see) */}
         <span class="rackskull" aria-hidden="true" innerHTML={mskSkull('rkh-')} />
-        <span class="wintitle"><b class="mskbadge">MSK</b>Channel rack</span>
+        <span class="wintitle"><b class="mskbadge">INFINITE</b>Channel rack</span>
         <PatternChip pat={pt()} />
         <button class={['chip groupchip', { on: rackFilter() != null }]} title={t('b.rk.groupTip')} aria-haspopup="menu"
           onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); groupFilterMenu(r.left, r.bottom + 4); }}>

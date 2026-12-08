@@ -7,7 +7,7 @@ const base = {
   'settings.language': 'Language',
   'settings.english': 'English',
   'settings.polish': 'Polski',
-  'startup.failed': 'MSK: failed to start UI\n{error}',
+  'startup.failed': 'Infinite Audios: failed to start UI\n{error}',
 } as const;
 
 export const en = { ...base, ...a, ...b, ...c, ...d } as const;

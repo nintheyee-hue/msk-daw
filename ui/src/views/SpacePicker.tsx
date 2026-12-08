@@ -46,14 +46,14 @@ function Galaxy(props: { c: Channel }) {
     const out: Body[] = [];
     const synth = S.catalog?.synth, hybrid = S.catalog?.hybrid;
     const inst = (kind: 'synth' | 'hybrid' | 'keys' | 'musicbox'): DeviceRef => ({ t: 'inst', kind });
-    out.push({ key: 'synth:', name: t('b.sp.synthBlank'), sub: 'MSK Synth', fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: null }) });
-    for (const p of synth?.presets ?? []) out.push({ key: 'synth:' + p.name, name: tName(p.name), sub: 'MSK Synth · ' + tName(p.category), fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: p.name }) });
+    out.push({ key: 'synth:', name: t('b.sp.synthBlank'), sub: 'Infinite Synth', fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: null }) });
+    for (const p of synth?.presets ?? []) out.push({ key: 'synth:' + p.name, name: tName(p.name), sub: 'Infinite Synth · ' + tName(p.category), fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: p.name }) });
     if (hybrid) {
-      out.push({ key: 'hybrid:', name: t('b.sp.hybridBlank'), sub: 'MSK Hybrid', fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: null }) });
-      for (const p of hybrid.presets) out.push({ key: 'hybrid:' + p.name, name: tName(p.name), sub: 'MSK Hybrid · ' + tName(p.category), fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: p.name }) });
+      out.push({ key: 'hybrid:', name: t('b.sp.hybridBlank'), sub: 'Infinite Hybrid', fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: null }) });
+      for (const p of hybrid.presets) out.push({ key: 'hybrid:' + p.name, name: tName(p.name), sub: 'Infinite Hybrid · ' + tName(p.category), fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: p.name }) });
     }
-    out.push({ key: 'keys', name: t('b.pe.menuKeys'), sub: 'MSK Keys', fam: 'msk', color: '#22c55e', icon: inst('keys'), pick: () => pick({ kind: 'keys' }) });
-    out.push({ key: 'musicbox', name: t('b.pe.menuMusicBox'), sub: 'MSK Music Box', fam: 'msk', color: '#f472b6', icon: inst('musicbox'), pick: () => pick({ kind: 'musicbox' }) });
+    out.push({ key: 'keys', name: t('b.pe.menuKeys'), sub: 'Infinite Keys', fam: 'msk', color: '#22c55e', icon: inst('keys'), pick: () => pick({ kind: 'keys' }) });
+    out.push({ key: 'musicbox', name: t('b.pe.menuMusicBox'), sub: 'Infinite Music Box', fam: 'msk', color: '#f472b6', icon: inst('musicbox'), pick: () => pick({ kind: 'musicbox' }) });
     for (const p of pluginScan()?.instruments ?? []) {
       if (p.unsupported) continue;
       const k = /sampler|drum/i.test(p.category) ? 'sampler' : /piano|keys|organ/i.test(p.category) ? 'keys' : 'synth';

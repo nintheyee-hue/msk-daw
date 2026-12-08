@@ -188,7 +188,7 @@ impl PluginFactory for Factory {
                     .map_err(|e| format!("{} (VST2): {e}", p.name))?;
                 (proc, Handle::Vst2(h))
             }
-            other => return Err(format!("{}: Project MSK does not host `{other}` plugins", p.name)),
+            other => return Err(format!("{}: Infinite Audios does not host `{other}` plugins", p.name)),
         };
         if live {
             self.0.handles.lock().insert(fx_id, handle);
@@ -355,8 +355,8 @@ impl Plugins {
 
     /// Keep a plugin's module out of future scans (the user asked, after a crash).
     pub fn block(&self, format: &str, path: &str) -> Result<(), String> {
-        let file =
-            wave_plugin_scan::data_file(&format!("{format}-blocklist.txt")).ok_or("Project MSK has no data folder for the block list")?;
+        let file = wave_plugin_scan::data_file(&format!("{format}-blocklist.txt"))
+            .ok_or("Infinite Audios has no data folder for the block list")?;
         wave_plugin_scan::BlockList::with_file(file).block(std::path::Path::new(path));
         Ok(())
     }

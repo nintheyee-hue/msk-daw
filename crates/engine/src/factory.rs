@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn unlisted_samples_still_resolve_in_existing_projects() {
         let listed: std::collections::HashSet<_> = listed_files().map(|f| f.file).collect();
-        // MSK: the browser lists the starter kit; the older sounds stay embedded for saved projects
+        // Infinite Audios: the browser lists the starter kit; the older sounds stay embedded for saved projects
         assert!(listed.contains("msk-kicks-trauma-kik-clean.flac"));
         assert!(listed.contains("msk-808-808-kobe.flac"));
         assert!(!listed.contains("kick-808-short.flac"));

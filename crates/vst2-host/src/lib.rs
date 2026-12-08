@@ -1,4 +1,4 @@
-//! `wave-vst2` -- VST2 plugins for Project MSK (Windows): insert effects and Channel Rack
+//! `wave-vst2` -- VST2 plugins for Infinite Audios (Windows): insert effects and Channel Rack
 //! instruments, like `wave-vst3`.
 //!
 //! Hosted from the public VST 2.4 binary interface ([`sys`]), the way open-source hosts such as

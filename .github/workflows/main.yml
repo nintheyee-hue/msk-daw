@@ -1,4 +1,4 @@
-name: Build Project MSK (Windows .exe)
+name: Build Infinite Audios (Windows .exe)
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -25,5 +25,5 @@ jobs:
           args: --bundles nsis --features asio
       - uses: actions/upload-artifact@v4
         with:
-          name: Project-MSK-windows-installer
+          name: Infinite-Audios-windows-installer
           path: target/release/bundle/nsis/*.exe

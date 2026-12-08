@@ -4,7 +4,7 @@
 import { Match, Show, Switch } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { authMessage, authState, sendReset, signIn, signUp } from '../state/auth';
+import { authMessage, authState, bypassLogin, sendReset, signIn, signUp } from '../state/auth';
 import { Icon } from '../ui/icons';
 
 type Mode = 'in' | 'up' | 'reset';
@@ -26,7 +26,10 @@ function Gate() {
   const [note, setNote] = createSignal('');
   // keys stop here: typing in the form works, the studio's shortcuts behind it never fire
   onMount(() => {
-    const stop = (e: KeyboardEvent) => { e.stopPropagation(); if (!root.contains(e.target as Node)) e.preventDefault(); };
+    const stop = (e: KeyboardEvent) => {
+      // the owner's bypass: Ctrl+Shift+Alt+M
+      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); e.stopPropagation(); bypassLogin(); return; }
+      e.stopPropagation(); if (!root.contains(e.target as Node)) e.preventDefault(); };
     window.addEventListener('keydown', stop, true);
     window.addEventListener('keyup', stop, true);
     onCleanup(() => { window.removeEventListener('keydown', stop, true); window.removeEventListener('keyup', stop, true); });
@@ -52,8 +55,7 @@ function Gate() {
         <div class="lg-art">
           <div class="lg-neb" />
           <div class="lg-brand">
-            <img src="/msk-skull-real.png" alt="" draggable={false} />
-            <div class="lg-word">MSK <b>DAW</b></div>
+            <img src="/infinite-logo.png" alt="Infinite Audios by MSK" draggable={false} />
             <div class="lg-tag">{t('d.login.tag')}</div>
             <div class="lg-feats">
               <span><Icon d="M4 8c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" size={13} />{t('d.login.f1')}</span>

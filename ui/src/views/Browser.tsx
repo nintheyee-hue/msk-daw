@@ -1138,7 +1138,7 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
         {/* MSK: the browser's own header, then the tabs as one pill row with an icon each */}
-        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>MSK</b><span>SOUND VAULT</span></div>
+        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>INFINITE</b><span>SOUND VAULT</span></div>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>
             <Icon d={TAB_ICON[k]} size={12} /><span>{t(`d.br.tab.${k}`)}</span></button>}</For>

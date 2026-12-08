@@ -1,4 +1,4 @@
-// Project MSK start-up splash: the skull and the MSK wordmark, gone on a click or after a few seconds.
+// Infinite Audios start-up splash: the skull and the MSK wordmark, gone on a click or after a few seconds.
 import { Show } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 
@@ -16,7 +16,7 @@ export function MskSplash() {
           <circle cx="32" cy="53" r="4" fill="#e5322d" /><circle cx="68" cy="53" r="4" fill="#e5322d" />
           <path d="M50 62l-7 15h14z" fill="#121317" /><path d="M34 100V87m11 13V87m10 13V87m11 13V87" stroke="#121317" stroke-width="3" />
         </svg>
-        <h1>MSK</h1>
+        <h1>INFINITE AUDIOS</h1>
         <p>Click to start</p>
       </div>
     </Show>

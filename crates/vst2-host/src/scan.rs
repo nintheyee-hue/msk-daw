@@ -1,6 +1,6 @@
 //! Finding VST2 plugins: every `.dll` under the VST2 folders, each opened once in a throw-away
 //! worker process (a plugin that crashes or hangs while being read costs the worker, not Project
-//! MSK) and remembered by the shared scan cache until the file changes.
+//! Infinite Audios) and remembered by the shared scan cache until the file changes.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

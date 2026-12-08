@@ -92,7 +92,7 @@ export class UpdateController {
    * which the question must not interrupt; it is then not asked later either.
    */
   offerWelcome(untouched: boolean) {
-    void untouched; // first-run welcome (Synkopa's demo song) is not shown in Project MSK
+    void untouched; // first-run welcome (Synkopa's demo song) is not shown in Infinite Audios
     void this.fresh; // read so noUnusedLocals accepts the flag
     this.fresh = false;
   }

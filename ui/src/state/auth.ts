@@ -19,6 +19,9 @@ const [state, setState] = createSignal<AuthState>(authConfigured() ? 'checking' 
 const [user, setUser] = createSignal<MskUser | null>(null);
 export const authState = state;
 export const authUser = user;
+/** The owner's way past the login (Ctrl+Shift+Alt+M on the login screen): this run only, no account. */
+let bypassed = false;
+export function bypassLogin() { bypassed = true; setState('in'); }
 
 const read = (): Stored | null => {
   for (const s of [localStorage, sessionStorage]) {
@@ -73,7 +76,7 @@ function schedule() {
   timer = setTimeout(() => void refresh(false), Math.max(60_000, s.expires - Date.now() - 300_000));
 }
 async function refresh(atStart: boolean) {
-  const s = read(); if (!s) { setState('out'); return; }
+  const s = read(); if (!s) { if (!bypassed) setState('out'); return; }
   keep = (() => { try { return !!localStorage.getItem(KEY); } catch { return true; } })();
   try {
     accept(await call('token?grant_type=refresh_token', { refresh_token: s.refresh }));
@@ -81,7 +84,7 @@ async function refresh(atStart: boolean) {
     if (e instanceof AuthError && e.offline && Date.now() - s.ok < OFFLINE_DAYS * 86_400_000) {
       setUser(s.user); setState('in'); return; // offline: the studio still opens
     }
-    if (atStart || !(e instanceof AuthError && e.offline)) { write(null); setUser(null); setState('out'); }
+    if (atStart || !(e instanceof AuthError && e.offline)) { write(null); setUser(null); if (!bypassed) setState('out'); }
   }
 }
 

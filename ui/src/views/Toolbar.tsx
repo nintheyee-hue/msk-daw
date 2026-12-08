@@ -313,9 +313,9 @@ export function Toolbar() {
         <div class="tbc tbmenus" data-drag>
           <ChipBoundary name={t('d.ui.pn.menus')}>
             {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
-            <span class="mskmark" data-drag aria-label="MSK DAW">
+            <span class="mskmark" data-drag aria-label="Infinite Audios">
               <span class="mskskull" data-drag innerHTML={mskSkull('tb-')} />
-              <span class="mskword" data-drag>MSK<span data-drag>DAW</span></span>
+              <span class="mskword" data-drag>INFINITE<span data-drag>AUDIOS</span></span>
             </span>
             <MenuBar />
             {/* the main volume (MSK): a knob on the left of the bar, after the menus */}

@@ -1,4 +1,4 @@
-//! What Project MSK answers a VST2 plugin that calls its host (`audioMasterCallback`).
+//! What Infinite Audios answers a VST2 plugin that calls its host (`audioMasterCallback`).
 
 use std::cell::UnsafeCell;
 use std::ffi::{c_char, c_void, CStr};
@@ -122,11 +122,11 @@ pub(crate) unsafe extern "C" fn host_callback(
         AM_GET_BLOCK_SIZE => d.map_or(512, |d| d.block.load(Ordering::Relaxed) as isize),
         AM_GET_AUTOMATION_STATE => 1,
         AM_GET_VENDOR_STRING => {
-            write_str(ptr, "Project MSK", 64);
+            write_str(ptr, "Infinite Audios", 64);
             1
         }
         AM_GET_PRODUCT_STRING => {
-            write_str(ptr, "MSK DAW", 64);
+            write_str(ptr, "Infinite Audios DAW", 64);
             1
         }
         AM_GET_VENDOR_VERSION => 1000,

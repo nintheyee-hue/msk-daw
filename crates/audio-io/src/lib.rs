@@ -52,7 +52,7 @@ pub struct AudioConfig {
     /// takes earlier. `None` when sent = keep the saved value (the app fills it in).
     #[serde(default)]
     pub rec_offset_ms: Option<f32>,
-    /// Send to Windows audio (MSK): while ASIO plays, a copy of the master also plays on a Windows
+    /// Send to Windows audio (Infinite Audios): while ASIO plays, a copy of the master also plays on a Windows
     /// (WASAPI) output, so OBS, Discord and screen sharing hear the DAW. Voxengo Recorder's job, built in.
     #[serde(default)]
     pub mirror: bool,

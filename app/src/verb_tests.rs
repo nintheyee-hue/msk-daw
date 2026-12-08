@@ -417,7 +417,7 @@ fn a_hybrid_channel_is_added_and_switches_instruments_but_takes_no_articulation(
     let e = control(&h, "channels", &json!({ "ch": id, "articulation": "Fall" }), None, None).unwrap_err();
     assert_eq!(e, "channel `Hybrid` is a Hybrid: its sample layer plays the instrument's first articulation", "{e}");
     let e = control(&h, "channels", &json!({ "ch": id, "instrument": "zzz-nope" }), None, None).unwrap_err();
-    assert!(e.starts_with("MSK Instruments has no instrument `zzz-nope` ("), "{e}");
+    assert!(e.starts_with("Infinite Instruments has no instrument `zzz-nope` ("), "{e}");
 }
 
 #[test]
@@ -506,7 +506,7 @@ fn keys_knobs_clamp_and_zero_release_gives_the_instruments_own() {
     let wave_engine::ChannelSrc::Keys { keys } = &c.src else { panic!("not Keys") };
     assert_eq!(keys.release, None, "0 = the instrument's own release");
     let e = control(&h, "channels", &json!({ "ch": id, "param": "reverb", "value": 1 }), None, None).unwrap_err();
-    assert!(e.starts_with("MSK Instruments has no parameter `reverb` ("), "{e}");
+    assert!(e.starts_with("Infinite Instruments has no parameter `reverb` ("), "{e}");
 }
 
 #[test]

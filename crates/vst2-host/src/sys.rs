@@ -32,7 +32,7 @@ pub struct AEffect {
     pub num_inputs: i32,
     pub num_outputs: i32,
     pub flags: i32,
-    /// Reserved for the host: Project MSK keeps its per-instance data here.
+    /// Reserved for the host: Infinite Audios keeps its per-instance data here.
     pub resvd1: isize,
     pub resvd2: isize,
     /// Latency in samples.

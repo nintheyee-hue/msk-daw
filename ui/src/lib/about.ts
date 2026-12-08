@@ -21,7 +21,7 @@ export interface AboutInfo {
 
 /** Plain English lines for a bug report or a support question, whatever the UI language. */
 export function versionInfoText(i: AboutInfo): string {
-  const lines = [i.version ? `Project MSK ${i.version}${i.date ? ` (released ${i.date})` : ''}` : 'Project MSK (version unknown)'];
+  const lines = [i.version ? `Infinite Audios ${i.version}${i.date ? ` (released ${i.date})` : ''}` : 'Infinite Audios (version unknown)'];
   if (i.os) lines.push(`OS: ${i.os}`);
   return lines.join('\n');
 }

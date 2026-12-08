@@ -191,7 +191,7 @@ function midLightTheme(id: string, name: string, h: number, s: number, accent: [
   return { id, name, light: true, t, css, swatch: [t.bg2, t.bg6, accent[0]] };
 }
 
-/** Project MSK's own look: near-black with deep purple surfaces. Panels sit well above the wells,
+/** Infinite Audios's own look: near-black with deep purple surfaces. Panels sit well above the wells,
  *  lines are bright enough to see, and text is near white with a lavender tint so everything
  *  reads clearly. Every CSS variable is set explicitly (nothing falls through to Grafit). */
 const MSK_T: Tokens = {
@@ -208,7 +208,7 @@ const MSK_T: Tokens = {
   clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#ffffff', clipTextSel: '#0d0817', laneArm: '#2d1530', gridShade: 'rgba(255,255,255,.05)',
 };
 const MSK: ThemeDef = {
-  id: 'msk', name: 'MSK', light: false, t: MSK_T, swatch: [MSK_T.bg2, MSK_T.bg6, MSK_T.blue],
+  id: 'msk', name: 'Infinite', light: false, t: MSK_T, swatch: [MSK_T.bg2, MSK_T.bg6, MSK_T.blue],
   css: {
     '--sel-bg': '#4a3a7e', '--sel-bg2': '#3a2d63', '--sel-ring': '#8f78d6', '--drag-bg': '#54428f', '--mixer-bg': '#150f22', '--dialog-bg': '#2a2044',
     '--on-accent': '#0d0817', '--on-warm': '#0d0817', '--danger': '#ff7a93', '--arm-bg': '#3a1a34', '--playhead': MSK_T.playhead,
