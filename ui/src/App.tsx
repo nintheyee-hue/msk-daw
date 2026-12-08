@@ -63,6 +63,7 @@ import { Palette, setPaletteOpen } from './views/Palette';
 import { PianoPop } from './views/PianoPop';
 import { SpacePickerHost } from './views/SpacePicker';
 import { SkullWheelHost } from './views/SkullWheel';
+import { LoginGate } from './views/LoginGate';
 
 /** Closes one floating window. */
 function closeFloating(f: Floating) {
@@ -451,6 +452,7 @@ export function App() {
       <Palette />
       <SpacePickerHost />
       <SkullWheelHost />
+      <LoginGate />
       <PianoPop />
       <ConfirmDialog />
       <Export />

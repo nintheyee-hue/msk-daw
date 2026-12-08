@@ -22,6 +22,7 @@ import { initUpdates, offerWelcome } from './state/updates';
 import { t } from './lib/i18n';
 import { loadStdLib } from './state/library';
 import { offerRecovery, projectOpen } from './state/actions';
+import { restoreSession } from './state/auth';
 
 import { installSelectPopups } from './ui/SelectPopup';
 import { install as installModals } from './ui/modal';
@@ -36,6 +37,7 @@ if (import.meta.env.VITE_PERF) void import('./perfHook'); // perf harness only; 
 const splash = (window as unknown as { __mskSplash?: { stage(s: string): void; ready(): void; fail(): void } }).__mskSplash;
 
 async function boot() {
+  restoreSession(); // MSK accounts: the saved session is checked while the studio loads
   splash?.stage('Starting the audio engine');
   const be = await getBackend();
   // a drag that hid the pointer puts it back on the control's grip (a fader's cap, an EQ point)

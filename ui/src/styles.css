@@ -4027,3 +4027,44 @@ html.noaura #msk-aura { display: none; }
 .smpwin .sschips > * { flex: none; }
 .smpwin .ssfx { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .smpwin .sstrip { max-height: 62vh; overflow-y: auto; }
+
+/* ===== MSK update 16: the login screen (views/LoginGate.tsx, design B: split) ===== */
+.login { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: radial-gradient(50% 50% at 20% 20%, rgba(15, 58, 51, .45), transparent 70%), radial-gradient(55% 55% at 85% 85%, rgba(58, 31, 122, .5), transparent 70%), #06070b; font-family: var(--sans); color: #e8e6f0; }
+.login .lg-card { display: flex; width: min(820px, 94vw); min-height: 540px; border-radius: 18px; overflow: hidden; background: #111018; border: 1px solid #22212c; box-shadow: 0 30px 80px rgba(0, 0, 0, .7), 0 0 0 1px rgba(143, 107, 255, .1); }
+.login .lg-art { position: relative; flex: 1.1; display: flex; align-items: center; padding: 40px 38px; overflow: hidden; }
+.login .lg-neb { position: absolute; inset: 0; background: radial-gradient(45% 45% at 25% 25%, rgba(15, 58, 51, .5), transparent 70%), radial-gradient(50% 50% at 80% 80%, rgba(58, 31, 122, .55), transparent 70%), #07080c; }
+.login .lg-brand { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.login .lg-brand img { width: 88px; height: 88px; filter: drop-shadow(0 0 18px rgba(34, 211, 182, .35)); }
+.login .lg-word { font: 900 40px var(--sans); letter-spacing: .08em; color: #fff; }
+.login .lg-word b { color: #22d3b6; font-size: .6em; letter-spacing: .2em; vertical-align: 5px; }
+.login .lg-tag { font: 600 15px var(--sans); color: #cfcbe0; }
+.login .lg-feats { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.login .lg-feats span { display: flex; gap: 8px; align-items: center; font: 500 12.5px var(--sans); color: #a8a4bd; }
+.login .lg-feats svg { color: #22d3b6; }
+.login .lg-form { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 34px; border-left: 1px solid #22212c; }
+.login .lg-h { font: 800 22px var(--sans); color: #fff; }
+.login .lg-sub { font: 500 13px var(--sans); color: #9895ab; margin: 4px 0 8px; }
+.login .lg-fld { display: block; margin-top: 10px; }
+.login .lg-fld > span:first-child { display: block; font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #8d8aa0; margin-bottom: 5px; }
+.login .lg-fld input { width: 100%; box-sizing: border-box; height: 40px; border-radius: 10px; background: #0b0a10; border: 1px solid #2f2d3c; padding: 0 12px; color: #e8e6f0; font: 500 13.5px var(--sans); outline: none; }
+.login .lg-fld input:focus { border-color: rgba(34, 211, 182, .6); box-shadow: 0 0 0 3px rgba(34, 211, 182, .1); }
+.login .lg-pw { position: relative; display: block; }
+.login .lg-pw input { padding-right: 40px; }
+.login .lg-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: #77748a; cursor: pointer; display: grid; place-items: center; }
+.login .lg-eye:hover { color: #fff; }
+.login .lg-hint { margin-top: 6px; font: 600 11px var(--sans); color: #77748a; }
+.login .lg-hint.ok { color: #22d3b6; }
+.login .lg-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.login .lg-keep { display: flex; align-items: center; gap: 8px; font: 500 12px var(--sans); color: #a8a4bd; cursor: pointer; }
+.login .lg-keep input { accent-color: #22d3b6; width: 14px; height: 14px; }
+.login .lg-link { border: 0; background: none; color: #22d3b6; font: 600 12px var(--sans); cursor: pointer; padding: 0; }
+.login .lg-err { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(244, 63, 94, .1); border: 1px solid rgba(244, 63, 94, .35); color: #fda4af; font: 500 12px var(--sans); }
+.login .lg-note { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(34, 211, 182, .08); border: 1px solid rgba(34, 211, 182, .35); color: #9fe9dc; font: 500 12px var(--sans); }
+.login .lg-btn { margin-top: 14px; height: 42px; border: 0; border-radius: 11px; font: 800 13.5px var(--sans); letter-spacing: .04em; color: #06121a; background: linear-gradient(90deg, #22d3b6, #8f6bff); box-shadow: 0 8px 24px rgba(34, 211, 182, .2); cursor: pointer; }
+.login .lg-btn:disabled { opacity: .6; cursor: default; }
+.login .lg-btn.alt { background: #1b1a23; color: #e8e6f0; box-shadow: none; border: 1px solid #2f2d3c; }
+.login .lg-or { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 600 11px var(--sans); color: #6a6780; }
+.login .lg-or span { flex: 1; height: 1px; background: #2a2836; }
+.login .lg-spin { margin-top: 18px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #2a2836; border-top-color: #22d3b6; animation: lgspin .8s linear infinite; }
+@keyframes lgspin { to { transform: rotate(360deg); } }
+@media (max-width: 720px) { .login .lg-art { display: none; } .login .lg-form { border-left: 0; } }

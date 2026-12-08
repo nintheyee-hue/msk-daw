@@ -120,6 +120,7 @@ impl Drop for Shared {
         let host = self.host.take();
         let key = self as *const Shared as usize;
         main_thread::post(move || {
+            let raw = raw;
             // its window belongs to the plugin and goes first
             if !crate::editor::forget(key) {
                 log::error!("a VST2 plugin's window was busy while the plugin closed; the plugin is left open");
@@ -573,6 +574,7 @@ impl Vst2Handle {
         let raw = self.shared.raw;
         let keep = Arc::clone(&self.shared);
         main_thread::run(move || {
+            let raw = raw;
             let state = save_state(raw.0);
             drop(keep);
             state

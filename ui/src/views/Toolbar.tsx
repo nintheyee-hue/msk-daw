@@ -46,6 +46,7 @@ import { mskSkull } from '../art/mskSkull';
 import { cpuBand, cpuText, resetUnderruns, underrunFlash, underruns } from '../state/underruns';
 import { audioStatus, openAudioSettings } from '../state/audioWatch';
 import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
+import { authUser, signOut } from '../state/auth';
 import { Portal } from '@solidjs/web';
 import { PlaylistTools } from './PlaylistTools';
 import { pianoOpen, togglePiano } from './PianoPop';
@@ -594,6 +595,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mb.midiMaps'), glyph: G.midiMaps, kbd: 'Ctrl+Alt+M', title: t('a.mn.midiMapsTip'), act: () => setU('midiMaps', true) },
       { t: 'sep' },
       { t: 'item', label: t('a.mb.settings'), glyph: G.settings, act: () => setU('settings', true) },
+      ...(authUser() ? [{ t: 'item', label: t('d.login.signOut', { name: authUser()!.name }), act: () => void signOut() } as MenuItem] : []),
       ...(win ? [{ t: 'item', label: t('a.mb.exit'), glyph: G.exit, kbd: 'Alt+F4', act: () => void win.close() } as MenuItem] : []),
     ]],
     ['a.mn.view', () => [
