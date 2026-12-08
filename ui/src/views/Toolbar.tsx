@@ -33,7 +33,8 @@ import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
 import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
 import { knobDown } from '../ui/Knob';
-import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
+import { plBg } from '../state/plBg';
+import { openPlBgPanel } from './PlBgPanel';
 import { UpdateChip } from './Updates';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
@@ -48,7 +49,6 @@ import { audioStatus, openAudioSettings } from '../state/audioWatch';
 import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
 import { authUser, signOut } from '../state/auth';
 import { Portal } from '@solidjs/web';
-import { PlaylistTools } from './PlaylistTools';
 import { pianoOpen, togglePiano } from './PianoPop';
 import { PosReadout, PreviewLine, SongPos } from './ToolbarParts';
 import { shownPreview } from '../state/previewWave';
@@ -334,10 +334,7 @@ export function Toolbar() {
             <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
           </ChipBoundary>
         </div>
-        {/* MSK all-in-one bar: the Playlist's edit tools, Snap and Edges sit here, beside the menus */}
-        <div class="tbc tbtools">
-          <ChipBoundary name={t('d.ui.pn.panels')}><PlaylistTools /></ChipBoundary>
-        </div>
+        {/* Infinite (board 1): the edit tools, Snap and Edges live in the Playlist's top strip */}
         {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
         <div class="tbc tbstatus" data-drag>
           <ChipBoundary name={t('d.ui.pn.menus')}>
@@ -634,10 +631,8 @@ function MenuBar() {
       tempoLaneMenuItem(),
       { t: 'item', label: t('a.mn.zoomIn'), glyph: G.zoomIn, kbd: 'Ctrl+=', act: () => A.zoomAt(1.25) },
       { t: 'item', label: t('a.mn.zoomOut'), glyph: G.zoomOut, kbd: 'Ctrl+−', act: () => A.zoomAt(0.8) },
-      { t: 'sub', label: t('a.mb.plBg'), items: [
-        { t: 'item', label: t('a.mn.plBgPick'), act: () => void choosePlBg().then(ok => { if (ok) say(t('a.mn.plBgSet')); }) },
-        { t: 'item', label: t('a.mn.plBgClear'), disabled: !plBg(), act: () => { clearPlBg(); say(t('a.mn.plBgCleared')); } },
-      ] },
+      // board 1: one panel for the picture (fade, blur, fill / fit, keep while recording)
+      { t: 'item', label: t('d.plbg.menu'), checked: !!plBg(), act: () => { const r = document.querySelector('.plbody')?.getBoundingClientRect(); setTimeout(() => openPlBgPanel(r ? r.right - 270 : innerWidth / 2 - 130, r ? r.top + 12 : 120), 0); } },
       { t: 'sec', label: t('a.mb.screen') },
       { t: 'item', label: t('a.mn.fullscreen'), kbd: 'F11', checked: isFullscreen(), act: () => void toggleFullscreen() },
       // the whole interface's zoom, with its value in view: the same setting as Settings → Look

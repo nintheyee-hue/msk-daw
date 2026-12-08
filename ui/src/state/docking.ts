@@ -181,5 +181,7 @@ export function setPaneMenuExtra(id: PaneId, items: () => MenuItem[]) { menuExtr
 export function openDockMenu(e: MouseEvent, id: PaneId) {
   if ((e.target as HTMLElement).closest('button,select,input')) return;
   e.preventDefault(); e.stopPropagation();
+  // Infinite (board 5): the Piano roll's menu is the wide card with its tools and edit commands
+  if (id === 'roll') { openMenu(e.clientX, e.clientY, [{ t: 'title', label: paneName(id) }, ...(menuExtras[id]?.() ?? []), ...dockMenu(id)], 560, 'inf-rollmenu'); return; }
   openMenu(e.clientX, e.clientY, [{ t: 'title', label: paneName(id) }, ...(menuExtras[id]?.() ?? []), ...dockMenu(id)], 170);
 }

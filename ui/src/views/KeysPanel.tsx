@@ -23,7 +23,6 @@ import { commit } from '../state/edit';
 import { chanById, chanOp, setKeysArticulation, setKeysInstrument } from '../state/pattern';
 import { say } from '../state/ui';
 import { Knob } from '../ui/Knob';
-import { mskSkull } from '../art/mskSkull';
 
 type KeysChannel = Extract<Channel, { kind: 'keys' }>;
 
@@ -40,6 +39,21 @@ export function instDesc(i: Pick<KeysInstrument, 'id' | 'description'>) {
   const k = ('b.kp.d.' + i.id) as TranslationKey;
   const s = t(k);
   return s === k ? i.description : s;
+}
+
+/** Board 7A's range strip: one bar per white key of an 88-key keyboard (A0..C8), lit where the
+ *  instrument plays, the Cs marked, keyswitch keys in amber. */
+function rangeBars(i: Pick<KeysInstrument, 'range' | 'articulations'>): { cls: string }[] {
+  const WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
+  const ks = new Set(i.articulations.map(a => a.key));
+  const out: { cls: string }[] = [];
+  for (let m = 21; m <= 108; m++) {
+    if (!WHITE.has(m % 12)) continue;
+    const sw = ks.has(m) || (!WHITE.has((m + 1) % 12) && ks.has(m + 1));
+    const on = m >= i.range[0] && m <= i.range[1];
+    out.push({ cls: sw ? 'ks' : on ? (m % 12 === 0 ? 'on c' : 'on') : 'out' });
+  }
+  return out;
 }
 
 /** The library filter: a category, or every instrument. */
@@ -126,7 +140,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
     const doReset = () => commit([chanOp(live(), { keys: reset() } as Partial<Channel>)], t('b.kp.gest', { name: t(lab) }));
     const text = opts.text ?? (() => keysText(param, shown(param)));
     return (
-      <Knob key={'keys' + param + props.c.id} color={opts.color ?? props.c.color} label={t(lab)} title={t('b.kp.knobTitle', { title: t((lab + 'Tip') as TranslationKey) })}
+      <Knob key={'keys' + param + props.c.id} size="xl" color={opts.color ?? 'var(--inf-accent)'} label={t(lab)} title={t('b.kp.knobTitle', { title: t((lab + 'Tip') as TranslationKey) })}
         t={() => keysNorm(param, shown(param))} text={text} zero={opts.zero != null ? () => opts.zero! : undefined}
         automated={() => isAutomated(target(param))}
         overridden={() => isOverridden(target(param))}
@@ -218,30 +232,48 @@ export function KeysPanel(props: { c: KeysChannel }) {
   return (
     <div class={['keyspanel', view() === 'lib' ? 'is-lib' : 'is-face']} ref={root}>
       <Show when={view() === 'lib'} fallback={
-        <section class="kface">
-          <div class="kplate" style={{ '--kc': props.c.color }}>
-            <Show when={ART[instId()]}>{src => <img class="kart-img" src={src()} alt="" draggable={false} />}</Show>
-            {/* the MSK skull: the plugin's emblem, in front of the instrument's own artwork */}
-            <div class="kskull" innerHTML={mskSkull('kp-')} />
-            <div class="ktop">
-              <div class="kstep">
-                <button class="kstepbtn" title={t('b.kp.prev')} aria-label={t('b.kp.prev')} onClick={() => step(-1)}>‹</button>
-                <button class="kstepbtn" title={t('b.kp.next')} aria-label={t('b.kp.next')} onClick={() => step(1)}>›</button>
-              </div>
-              <span class="kmsk">INFINITE</span>
-              <span class="kcatlbl">{cur() ? catName(cur()!.category) : ''}</span>
-              <div style={{ flex: 1 }} />
-              <Show when={badge()}>{b => <span class={'kbadge ' + b().cls}>{b().text}</span>}</Show>
-              <button class="kbrowsebtn" title={t('b.kp.browseTip')} onClick={openLib}>
-                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z" fill="currentColor" /></svg>
-                {t('b.kp.browse')}
-              </button>
+        <section class="kface inf-kface">
+          {/* board 7A: every instrument down the left; a click switches the channel to it */}
+          <aside class="inf-kside">
+            <button class="kbrowsebtn inf-kside-hd" title={t('b.kp.browseTip')} onClick={openLib}>
+              <img src="/infinite-mark.png" alt="" draggable={false} />
+              <span>{t('b.kp.browse')}</span>
+              <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z" fill="currentColor" /></svg>
+            </button>
+            <div class="inf-kside-list">
+              <For each={all().map(i => i.id)}>{id => <Show when={all().find(x => x.id === id)}>{i => (
+                <button type="button" class={['inf-kside-it', { on: i().id === instId(), off: !i().installed }]} aria-current={i().id === instId() ? 'true' : undefined}
+                  title={t('b.kp.cardTip', { name: i().name, desc: instDesc(i()) })} onClick={() => pick(i())}>
+                  <span class="dot" />
+                  <span class="nm ell">{i().name}</span>
+                  <Show when={busyOf(i()) != null} fallback={<Show when={!i().installed}><span class="sz">{fmtBytes(i().bytes)}</span></Show>}>
+                    <span class="sz">{Math.round(busyOf(i())! * 100)}%</span>
+                  </Show>
+                </button>
+              )}</Show>}</For>
             </div>
+          </aside>
+          <div class="inf-kmain">
+          <div class="inf-khead">
             <div class="ktitle">
-              <button class="knm" title={t('b.kp.browseTip')} onClick={openLib}>{cur()?.name ?? instId()}<span class="kchev" aria-hidden="true">▾</span></button>
-              <div class="kdesc">{cur() ? instDesc(cur()!) : ''}</div>
+              <button class="knm" title={t('b.kp.browseTip')} onClick={openLib}>{cur()?.name ?? instId()}</button>
+              <div class="kdesc">{cur() ? catName(cur()!.category) + ' · ' + instDesc(cur()!) : ''}</div>
+            </div>
+            <div style={{ flex: 1 }} />
+            <Show when={badge()}>{b => <span class={'kbadge ' + b().cls}>{b().text}</span>}</Show>
+            <div class="kstep">
+              <button class="kstepbtn" title={t('b.kp.prev')} aria-label={t('b.kp.prev')} onClick={() => step(-1)}>‹</button>
+              <button class="kstepbtn" title={t('b.kp.next')} aria-label={t('b.kp.next')} onClick={() => step(1)}>›</button>
             </div>
           </div>
+          <Show when={cur()}>{i => (
+            <>
+              <div class="inf-krange" aria-hidden="true">
+                <For each={rangeBars(i())}>{r => <span class={r.cls} />}</For>
+              </div>
+              <span class="inf-krange-cap">{t('b.kp.rangeCap', { lo: noteName(i().range[0]), hi: noteName(i().range[1]) })}{arts().length ? t('b.kp.rangeKs') : ''}</span>
+            </>
+          )}</Show>
 
           <Show when={missing() && busy() == null}>
             <div class="keysmsg">
@@ -318,6 +350,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
           <Show when={cur()}>
             {i => <div class="keyscredit">{t(i().license.startsWith('CC0') ? 'b.kp.creditFree' : 'b.kp.creditBy', { credit: i().credit, license: i().license })}</div>}
           </Show>
+          </div>
         </section>
       }>
         <section class="klib" aria-label={t('b.kp.lib')}>

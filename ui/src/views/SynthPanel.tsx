@@ -17,7 +17,7 @@ import { chanById, chanOp } from '../state/pattern';
 import { prefs } from '../state/prefs';
 import { S } from '../state/store';
 import { say } from '../state/ui';
-import { Knob, Segmented } from '../ui/Knob';
+import { Knob, Segmented, ValueCell } from '../ui/Knob';
 import { SynthBrowser } from './SynthBrowser';
 import { rgba, T, themeVersion } from '../ui/theme';
 
@@ -39,7 +39,8 @@ type Ctx = {
 /** First wavetable (Shape is its position), the saw and square waves (params::WAVES). */
 const WT_FIRST = 8, SAW = 2, SQUARE = 3;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
-const C_OSC = '#a78bfa', C_FLT = '#f59e0b', C_ENV = '#34d399', C_LFO = '#60a5fa', C_FX = '#f472b6', C_SMP = '#5fb8a8';
+// board 8's colours: sources teal and blue, the filter amber, envelopes teal, movement violet
+const C_OSC = '#2fd6b5', C_OSC1 = C_OSC, C_OSC2 = '#7aa7ff', C_FLT = '#e7b45a', C_ENV = '#2fd6b5', C_LFO = '#c38bff', C_FX = '#ff7a8a', C_SMP = '#5fb8a8';
 type Tab = 'osc' | 'mod' | 'fx';
 const [lastTab, setLastTab] = createSignal<Tab>('osc');
 const [browsing, setBrowsing] = createSignal(false);
@@ -115,7 +116,7 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
     }).catch(e => console.warn(e));
   };
   return (
-    <div class="syn">
+    <div class="syn inf-syn">
       <div class="syn-top">
         <div class="syn-preset">
           <button class="arrow" title={t('b.sp.prev')} onClick={() => step(-1)}>‹</button>
@@ -126,15 +127,18 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
           <button class="arrow" title={t('b.sp.next')} onClick={() => step(1)}>›</button>
         </div>
         <div class="syn-tabs">
-          <For each={[['osc', 'OSC'], ['mod', 'MOD'], ['fx', 'FX']] as [Tab, string][]}>{([id, l]) =>
+          <For each={[['osc', 'MAIN'], ['mod', 'MOD'], ['fx', 'FX']] as [Tab, string][]}>{([id, l]) =>
             <button class={{ on: lastTab() === id && !browsing() }} onClick={() => { setLastTab(id); setBrowsing(false); }}>{l}</button>}</For>
         </div>
+        <div style={{ flex: 1 }} />
         <div class="syn-voice">
           <Choice ctx={ctx} id="v_mode" />
         </div>
+        <Show when={def('fx_out')}>{d => <span class="inf-syn-out" title={t('b.sp.output')}>OUT {pFmt(d(), v('fx_out'))}</span>}</Show>
       </div>
-      {/* one strip for every knob that is not part of the sound's design: macros, voice, the channel's level */}
-      <div class="syn-strip">
+      {/* one strip for every knob that is not part of the sound's design: macros, voice, the channel's level
+          (board 8: on the main page these sit in its right-hand column instead) */}
+      <div class="syn-strip" style={{ display: lastTab() === 'osc' && !browsing() ? 'none' : undefined }}>
         <Macros ctx={ctx} />
         <div class="syn-sgrp push">
           <K ctx={ctx} id="v_glide" label="Glide" />
@@ -144,7 +148,7 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
       </div>
       <Show when={ch().kind === 'hybrid'}><LayerStrip ctx={ctx} /></Show>
       <Show when={!browsing()} fallback={<SynthBrowser cat={props.cat} current={presetName()} load={browseLoad} close={() => setBrowsing(false)} />}>
-        <Show when={lastTab() === 'osc'}><OscTab ctx={ctx} /></Show>
+        <Show when={lastTab() === 'osc'}><OscTab ctx={ctx} side={props.side} /></Show>
         <Show when={lastTab() === 'mod'}><ModTab ctx={ctx} /></Show>
         <Show when={lastTab() === 'fx'}><FxTab ctx={ctx} /></Show>
       </Show>
@@ -235,46 +239,70 @@ function LayerStrip(props: { ctx: Ctx }) {
 
 // ------------------------------------------------------------------ tabs
 
-function OscTab(props: { ctx: Ctx }) {
+/** Board 8's one page: sound sources left, shaping in the middle, movement right. */
+function OscTab(props: { ctx: Ctx; side?: JSX.Element }) {
   const c = props.ctx;
   return (
-    <div class="syn-grid osc">
-      <Osc ctx={c} n={1} />
-      <Osc ctx={c} n={2} />
-      <Card title={t('b.sp.subNoise')} color={C_OSC} class="sub">
-        <div class="syn-row"><K ctx={c} id="sub_level" label="Sub" color={C_OSC} /><Choice ctx={c} id="sub_oct" /></div>
-        <div class="syn-row"><K ctx={c} id="noise_level" label={t('b.sp.noise')} color={C_OSC} /><K ctx={c} id="noise_color" label={t('b.sp.colour')} color={C_OSC} /></div>
-      </Card>
-      <Card title={t('b.sp.filter')} color={C_FLT} class="flt"
-        head={<><Choice ctx={c} id="flt_model" select title={t('b.sp.model') + ': ' + t('b.sp.modelHint')} /><Choice ctx={c} id="flt_type" /></>}>
-        <Plot draw={(g, w, h) => drawFilter(g, w, h, c)} deps={() => [c.v('flt_model'), c.v('flt_type'), c.v('flt_cutoff'), c.v('flt_res'), c.v('flt_hpf')]} />
-        <div class="syn-row">
-          <K ctx={c} id="flt_cutoff" label="Cutoff" color={C_FLT} size="md" />
-          <K ctx={c} id="flt_res" label={t('b.sp.resonance')} color={C_FLT} size="md" />
-          <K ctx={c} id="flt_drive" label="Drive" color={C_FLT} />
-          <K ctx={c} id="flt_env" label={t('b.sp.envelope')} color={C_FLT} />
-          <K ctx={c} id="flt_key" label="Key" color={C_FLT} />
-          <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={C_FLT} hint={t('b.sp.hpfHint')} offAt={20.5} />
-        </div>
-      </Card>
-      <Card title="Unison" color={C_OSC} class="uni">
-        <Choice ctx={c} id="uni_voices" />
-        <div class="syn-row"><K ctx={c} id="uni_detune" label="Detune" color={C_OSC} /><K ctx={c} id="uni_width" label={t('b.sp.width')} color={C_OSC} /></div>
-      </Card>
-      <Card title={t('b.sp.analog')} color={C_OSC} class="ana">
-        <Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} />
-        <div class="syn-row">
-          <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={C_OSC} hint={t('b.sp.driftHint')} />
-          <K ctx={c} id="an_var" label={t('b.sp.variance')} color={C_OSC} hint={t('b.sp.varianceHint')} />
-        </div>
-      </Card>
-      <Card title={t('b.sp.ampEnv')} color={C_ENV} class="amp">
-        <Plot draw={(g, w, h) => drawAdsr(g, w, h, c, 'amp')} deps={() => [c.v('amp_a'), c.v('amp_d'), c.v('amp_s'), c.v('amp_r')]} />
-        <div class="syn-row">
-          <K ctx={c} id="amp_a" label={t('b.sp.attack')} color={C_ENV} /><K ctx={c} id="amp_d" label={t('b.sp.decay')} color={C_ENV} />
-          <K ctx={c} id="amp_s" label={t('b.sp.sustain')} color={C_ENV} /><K ctx={c} id="amp_r" label={t('b.sp.release')} color={C_ENV} />
-        </div>
-      </Card>
+    <div class="syn-grid osc inf-syn-main">
+      <div class="inf-syn-col">
+        <Osc ctx={c} n={1} />
+        <Osc ctx={c} n={2} />
+        <Card title={t('b.sp.subNoise')} color={C_OSC} class="sub">
+          <div class="inf-syn-cells">
+            <K ctx={c} id="sub_level" label="Sub" color={C_OSC} cell />
+            <K ctx={c} id="noise_level" label={t('b.sp.noise')} color={C_OSC} cell />
+            <K ctx={c} id="noise_color" label={t('b.sp.colour')} color={C_OSC} cell />
+          </div>
+          <Choice ctx={c} id="sub_oct" />
+        </Card>
+      </div>
+      <div class="inf-syn-col">
+        <Card title={t('b.sp.filter')} color={C_FLT} class="flt"
+          head={<><Choice ctx={c} id="flt_type" /><Choice ctx={c} id="flt_model" select title={t('b.sp.model') + ': ' + t('b.sp.modelHint')} /></>}>
+          <Plot draw={(g, w, h) => drawFilter(g, w, h, c)} deps={() => [c.v('flt_model'), c.v('flt_type'), c.v('flt_cutoff'), c.v('flt_res'), c.v('flt_hpf')]} />
+          <div class="inf-syn-cells">
+            <K ctx={c} id="flt_cutoff" label="Cutoff" color={C_FLT} cell />
+            <K ctx={c} id="flt_res" label={t('b.sp.resonance')} color={C_FLT} cell />
+            <K ctx={c} id="flt_drive" label="Drive" color={C_FLT} cell />
+            <K ctx={c} id="flt_env" label={t('b.sp.envelope')} color={C_FLT} cell />
+            <K ctx={c} id="flt_key" label="Key" color={C_FLT} cell />
+            <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={C_FLT} hint={t('b.sp.hpfHint')} offAt={20.5} cell />
+          </div>
+        </Card>
+        <Card title={t('b.sp.ampEnv')} color={C_ENV} class="amp">
+          <Plot draw={(g, w, h) => drawAdsr(g, w, h, c, 'amp')} deps={() => [c.v('amp_a'), c.v('amp_d'), c.v('amp_s'), c.v('amp_r')]} />
+          <div class="inf-syn-cells">
+            <K ctx={c} id="amp_a" label={t('b.sp.attack')} color={C_ENV} cell /><K ctx={c} id="amp_d" label={t('b.sp.decay')} color={C_ENV} cell />
+            <K ctx={c} id="amp_s" label={t('b.sp.sustain')} color={C_ENV} cell /><K ctx={c} id="amp_r" label={t('b.sp.release')} color={C_ENV} cell />
+          </div>
+        </Card>
+      </div>
+      <div class="inf-syn-col">
+        <Card title={t('b.sp.macros')} color={C_LFO} class="inf-syn-macros"><Macros ctx={c} cell /></Card>
+        <Card title={'LFO 1'} color={C_LFO} class="lfo1" head={<Choice ctx={c} id="l1_wave" select />}>
+          <Plot draw={(g, w, h) => drawLfo(g, w, h, c.v('l1_wave'))} deps={() => [c.v('l1_wave')]} />
+          <div class="inf-syn-cells">
+            <K ctx={c} id="l1_rate" label={t('b.sp.rate')} color={C_LFO} cell />
+            <K ctx={c} id="l1_rise" label={t('b.sp.rise')} color={C_LFO} cell />
+          </div>
+          <span class="inf-syn-hint">{t('b.sp.lfoHint')}</span>
+        </Card>
+        <Card title="Unison" color={C_OSC} class="uni" head={<Choice ctx={c} id="uni_voices" select />}>
+          <div class="inf-syn-cells">
+            <K ctx={c} id="uni_detune" label="Detune" color={C_OSC} cell /><K ctx={c} id="uni_width" label={t('b.sp.width')} color={C_OSC} cell />
+            <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={C_OSC} hint={t('b.sp.driftHint')} cell />
+            <K ctx={c} id="an_var" label={t('b.sp.variance')} color={C_OSC} hint={t('b.sp.varianceHint')} cell />
+          </div>
+          <Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} />
+        </Card>
+        <Card title={t('b.sp.voiceOut')} color={C_OSC} class="inf-syn-voice">
+          <div class="inf-syn-cells">
+            <K ctx={c} id="v_glide" label="Glide" cell />
+            <K ctx={c} id="fx_out" label={t('b.sp.output')} cell />
+          </div>
+          <Show when={props.side}><div class="inf-syn-side">{props.side}</div></Show>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -337,18 +365,19 @@ function FxTab(props: { ctx: Ctx }) {
 
 function Osc(props: { ctx: Ctx; n: 1 | 2 }) {
   const c = props.ctx, p = 'o' + props.n + '_';
+  const col = props.n === 2 ? C_OSC2 : C_OSC;
   return (
-    <Card title={t('b.sp.osc', { n: props.n })} color={C_OSC} class={'osc' + props.n} head={<><Choice ctx={c} id={p + 'wave'} bare /><Choice ctx={c} id={p + 'warp'} select /></>}
+    <Card title={t('b.sp.osc', { n: props.n })} color={col} class={'osc' + props.n} head={<><Choice ctx={c} id={p + 'wave'} select /><Choice ctx={c} id={p + 'warp'} select /></>}
       dim={c.v(p + 'level') <= 0}>
       <Plot draw={(g, w, h) => drawOsc(g, w, h, c, props.n)}
         deps={() => [c.v(p + 'wave'), c.v(p + 'shape'), c.v(p + 'level'), c.v(p + 'warp'), c.v(p + 'wamt'), c.v('o1_coarse'), c.v('o2_coarse'), c.v('o2_fine'), c.v('o1_wave'), c.v('o2_wave'), c.v('uni_voices'), c.v('uni_detune')]} />
-      <div class="syn-row">
-        <K ctx={c} id={p + 'level'} label={t('b.sp.level')} color={C_OSC} size="md" />
-        <K ctx={c} id={p + 'shape'} label={c.v(p + 'wave') >= WT_FIRST ? t('b.sp.position') : t('b.sp.shape')} color={C_OSC} />
-        <K ctx={c} id={p + 'coarse'} label={t('b.sp.coarse')} color={C_OSC} />
-        <Show when={props.n === 2}><K ctx={c} id="o2_fine" label="Fine" color={C_OSC} /></Show>
+      <div class="inf-syn-cells">
+        <K ctx={c} id={p + 'level'} label={t('b.sp.level')} color={col} cell />
+        <K ctx={c} id={p + 'shape'} label={c.v(p + 'wave') >= WT_FIRST ? t('b.sp.position') : t('b.sp.shape')} color={col} cell />
+        <K ctx={c} id={p + 'coarse'} label={t('b.sp.coarse')} color={col} cell />
+        <Show when={props.n === 2}><K ctx={c} id="o2_fine" label="Fine" color={col} cell /></Show>
         <div class={{ 'syn-off': c.v(p + 'warp') === 0 }} title={c.v(p + 'warp') === 0 ? t('b.sp.warpOff') : undefined}>
-          <K ctx={c} id={p + 'wamt'} label={t('b.sp.warp')} color={C_OSC} />
+          <K ctx={c} id={p + 'wamt'} label={t('b.sp.warp')} color={col} cell />
         </div>
       </div>
     </Card>
@@ -366,28 +395,31 @@ function Card(props: { title: string; color: string; class?: string; head?: JSX.
   );
 }
 
-function K(props: { ctx: Ctx; id: string; label: string; color?: string; size?: 'sm' | 'md'; hint?: string; offAt?: number }) {
+function K(props: { ctx: Ctx; id: string; label: string; color?: string; size?: 'sm' | 'md'; hint?: string; offAt?: number; cell?: boolean }) {
   const d = () => props.ctx.def(props.id);
   // a knob whose bottom switches its stage off says so instead of showing a value
   const fmt = (p: ParamDef, v: number) => (props.offAt != null && v <= props.offAt ? t('b.sp.off') : pFmt(p, v));
   let g: Tweak | null = null;
   const staticOps = (p: ParamDef, t: number) => [chanOp(withSynthParam(props.ctx.cat, props.ctx.ch(), props.id, pVal(p, t)))];
   return (
-    <Show when={d()}>{p => (
-      <Knob key={'syn' + props.id} label={props.label} size={props.size ?? 'sm'} color={props.color}
-        t={() => pNorm(p(), props.ctx.v(props.id))} text={() => fmt(p(), props.ctx.v(props.id))}
-        zero={() => (p().min < 0 && p().max > 0 && !p().log ? pNorm(p(), 0) : 0)}
-        title={(props.hint ? props.hint + '\n' : '') + t('b.sp.knobTitle', { label: tName(p().label) })}
-        onStart={() => { g = autoTweak(props.ctx.target(props.id), props.label, t => staticOps(p(), t), { color: props.color }); }}
-        onChange={t => { g?.move(t); say(props.label + ' ' + fmt(p(), pVal(p(), t))); }}
-        onEnd={() => { g?.end(); g = null; }}
-        onReset={() => props.ctx.set(props.id, p().def, props.label)}
-        automated={() => props.ctx.auto(props.id)}
-        overridden={() => isOverridden(props.ctx.target(props.id))}
-        locate={() => locateMatches(props.ctx.target(props.id))}
-        onMenu={(x, y) => props.ctx.menu(props.id, x, y)}
-        onWheel={t => autoWheel(props.ctx.target(props.id), 'syn' + props.id, props.label, t, t2 => staticOps(p(), t2), { color: props.color })} />
-    )}</Show>
+    <Show when={d()}>{p => {
+      const kp = {
+        key: 'syn' + props.id, get label() { return props.label; }, size: props.size ?? ('sm' as const), get color() { return props.color; },
+        t: () => pNorm(p(), props.ctx.v(props.id)), text: () => fmt(p(), props.ctx.v(props.id)),
+        zero: () => (p().min < 0 && p().max > 0 && !p().log ? pNorm(p(), 0) : 0),
+        get title() { return (props.hint ? props.hint + '\n' : '') + t('b.sp.knobTitle', { label: tName(p().label) }); },
+        onStart: () => { g = autoTweak(props.ctx.target(props.id), props.label, t => staticOps(p(), t), { color: props.color }); },
+        onChange: (t: number) => { g?.move(t); say(props.label + ' ' + fmt(p(), pVal(p(), t))); },
+        onEnd: () => { g?.end(); g = null; },
+        onReset: () => props.ctx.set(props.id, p().def, props.label),
+        automated: () => props.ctx.auto(props.id),
+        overridden: () => isOverridden(props.ctx.target(props.id)),
+        locate: () => locateMatches(props.ctx.target(props.id)),
+        onMenu: (x: number, y: number) => props.ctx.menu(props.id, x, y),
+        onWheel: (t: number) => autoWheel(props.ctx.target(props.id), 'syn' + props.id, props.label, t, t2 => staticOps(p(), t2), { color: props.color }),
+      };
+      return props.cell ? <ValueCell {...kp} /> : <Knob {...kp} />;
+    }}</Show>
   );
 }
 
@@ -433,7 +465,7 @@ function AmtBar(props: { ctx: Ctx; id: string }) {
 
 /** The four macros, on every tab. Each is named after what the matrix routes it to (Serum-style:
  * a preset's main gestures on four knobs); an unrouted macro says how to route it. */
-function Macros(props: { ctx: Ctx }) {
+function Macros(props: { ctx: Ctx; cell?: boolean }) {
   const c = props.ctx;
   const targets = (n: number) => {
     const src = 8 + n, out: string[] = [];
@@ -446,12 +478,12 @@ function Macros(props: { ctx: Ctx }) {
   };
   return (
     <div class="syn-macros">
-      <span class="t">{t('b.sp.macros')}</span>
+      <Show when={!props.cell}><span class="t">{t('b.sp.macros')}</span></Show>
       <For each={[1, 2, 3, 4]}>{n => {
         const tg = () => targets(n);
         return (
           <div class={['syn-macro', { free: !tg().length }]} title={tg().length ? `Macro ${n} → ${tg().join(', ')}` : t('b.sp.macroFree', { n })}>
-            <K ctx={c} id={`macro${n}`} label={tg().length ? tg()[0] + (tg().length > 1 ? ` +${tg().length - 1}` : '') : `Macro ${n}`} color={C_LFO} />
+            <K ctx={c} id={`macro${n}`} label={tg().length ? tg()[0] + (tg().length > 1 ? ` +${tg().length - 1}` : '') : `Macro ${n}`} color={C_LFO} cell={props.cell} />
           </div>
         );
       }}</For>
@@ -511,6 +543,7 @@ function warpAt(mode: number, a: number, x: number, m: number): [number, number]
 }
 
 function drawOsc(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, n: 1 | 2) {
+  const C_OSC = n === 2 ? C_OSC2 : C_OSC1;
   grid(g, w, h);
   const p = 'o' + n + '_', wave = Math.round(c.v(p + 'wave')), s = c.v(p + 'shape') / 100, lvl = c.v(p + 'level') / 100;
   const voices = [1, 3, 5, 7][Math.round(c.v('uni_voices'))] ?? 1, det = c.v('uni_detune') / 100;
@@ -542,7 +575,7 @@ function drawOsc(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, n: 1
   path(0);
   g.lineTo(w, mid); g.lineTo(0, mid); g.closePath();
   g.fillStyle = rgba(C_OSC, 0.12); g.fill();
-  path(0); g.strokeStyle = C_OSC; g.lineWidth = 2; g.shadowColor = rgba(C_OSC, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  path(0); g.strokeStyle = C_OSC; g.lineWidth = 2; g.stroke();
 }
 
 function drawFilter(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx) {
@@ -557,7 +590,7 @@ function drawFilter(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx) {
     const db = filterDb(model, type, fc, res, hpf, 20 * Math.pow(1000, i / w));
     i ? g.lineTo(i, ydb(db)) : g.moveTo(i, ydb(db));
   }
-  g.strokeStyle = C_FLT; g.lineWidth = 2; g.shadowColor = rgba(C_FLT, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = C_FLT; g.lineWidth = 2; g.stroke();
   g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = rgba(C_FLT, 0.12); g.fill();
   g.fillStyle = C_FLT; g.beginPath(); g.arc(fx(fc), ydb(filterDb(model, type, fc, res, hpf, fc)), 4, 0, Math.PI * 2); g.fill();
   if (hpf > 20.5) { g.fillStyle = rgba(C_FLT, 0.55); g.beginPath(); g.arc(fx(hpf), ydb(0), 3, 0, Math.PI * 2); g.fill(); }
@@ -576,7 +609,7 @@ function drawAdsr(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, k: 
   for (let i = 1; i <= 24; i++) { const t = i / 24; g.lineTo(xa + (xd - xa) * t, y(s + (1 - s) * Math.pow(1 - t, 3))); }
   g.lineTo(xs, y(s));
   for (let i = 1; i <= 24; i++) { const t = i / 24; g.lineTo(xs + (xr - xs) * t, y(s * Math.pow(1 - t, 3))); }
-  g.strokeStyle = C_ENV; g.lineWidth = 2; g.shadowColor = rgba(C_ENV, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = C_ENV; g.lineWidth = 2; g.stroke();
   g.lineTo(xr, bot); g.lineTo(x0, bot); g.closePath(); g.fillStyle = rgba(C_ENV, 0.12); g.fill();
   g.fillStyle = C_ENV;
   for (const [px, py] of [[xa, y(1)], [xd, y(s)], [xs, y(s)], [xr, y(0)]]) { g.beginPath(); g.arc(px, py, 3.5, 0, Math.PI * 2); g.fill(); }
@@ -594,6 +627,6 @@ function drawLfo(g: CanvasRenderingContext2D, w: number, h: number, wave: number
     const y = wv === 0 ? Math.sin(Math.PI * 2 * x) : wv === 1 ? 1 - 4 * Math.abs(x - 0.5) : wv === 2 ? 1 - 2 * x : wv === 3 ? (x < 0.5 ? 1 : -1) : hold[(cyc * 4 + Math.floor(x * 4)) % hold.length];
     const py = mid - y * amp; i ? g.lineTo(i, py) : g.moveTo(i, py);
   }
-  g.strokeStyle = C_LFO; g.lineWidth = 2; g.shadowColor = rgba(C_LFO, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = C_LFO; g.lineWidth = 2; g.stroke();
 }
 

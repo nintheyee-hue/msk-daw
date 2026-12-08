@@ -23,7 +23,7 @@ import { track } from '../ui/drag';
 import { addFrameTask, fitCanvas, Layer } from '../ui/frameLoop';
 import { channelIcon, InstIcon, sampleIcon } from '../ui/instIcons';
 import { InsertPicker } from '../ui/InsertPicker';
-import { Knob, type KnobSize } from '../ui/Knob';
+import { Knob, ValueCell, type KnobSize } from '../ui/Knob';
 import { PianoKeys, type KeyPlayer } from '../ui/PianoKeys';
 import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { requestInfo, sampleInfo } from '../state/sampleInfo';
@@ -145,6 +145,8 @@ function EditorFrame(props: {
   slices?: { on: () => boolean; page: () => JSX.Element };
   /** The keyboard at the bottom (FL Channel settings): plays the sample; right-click a key sets its root. */
   keys: { player: KeyPlayer; root: () => number; setRoot: (key: number) => void; range?: () => readonly [number, number] | undefined };
+  /** Board 8: a sampler's big waveform, play mode and one row of controls, above the Studio Strip. */
+  top?: JSX.Element;
 }) {
   const editor = () => U.editor!;
   // the key the sample sounds in, when the library's analysis knows it (from its name, or by listening): a quiet
@@ -245,9 +247,11 @@ function EditorFrame(props: {
         </Show>
         <Show when={clipTab() === 'more'}>{props.details}</Show>
       </>}>
+        {props.top}
         <div class="sstrip">
           <div class="sscol">
             <StripSection id="sample" title={t('b.sm.tabSample')} summary={() => props.fileInfo}>
+              <Show when={!props.top}>
               <div class="smpwavebox ssw">
                 <SampleWave {...props.wave} />
                 <div class="wtools">
@@ -258,6 +262,7 @@ function EditorFrame(props: {
                   {props.toggles}
                 </div>
               </div>
+              </Show>
               <div class="chsrc">
                 <span class="ell" title={props.wave.source()?.path ?? ''}>{baseName(props.wave.source()?.path ?? '') || t('b.cw.noFile')}</span>
                 <span class="mono">{props.fileInfo}</span>
@@ -483,27 +488,29 @@ interface SampleKnobProps {
   size?: KnobSize;
 }
 
-function SampleKnob(props: SampleKnobProps) {
+function SampleKnob(props: SampleKnobProps & { cell?: boolean }) {
   let gesture: Tweak | null = null;
   const label = () => t(props.label);
   const reset = () => commit([props.op(props.defaultPosition)], label());
   const staticOps = (v: number) => [props.op(v)];
-  return <Knob key={props.id} size={props.size} color={props.arc} label={label()} title={t(props.title ?? 'd.smp.knob.tip')}
-    t={props.position} text={props.display} zero={props.zero == null ? undefined : () => props.zero!}
-    automated={() => !!props.target && isAutomated(props.target())}
-    overridden={() => !!props.target && isOverridden(props.target())}
-    locate={() => !!props.target && locateMatches(props.target())}
-    onMenu={props.target || props.menuTip ? (x, y) => {
+  const kp = {
+    key: props.id, size: props.size, color: props.arc, get label() { return label(); }, get title() { return t(props.title ?? 'd.smp.knob.tip'); },
+    t: props.position, text: props.display, zero: props.zero == null ? undefined : () => props.zero!,
+    automated: () => !!props.target && isAutomated(props.target()),
+    overridden: () => !!props.target && isOverridden(props.target()),
+    locate: () => !!props.target && locateMatches(props.target()),
+    onMenu: props.target || props.menuTip ? (x: number, y: number) => {
       if (props.target) paramMenu(x, y, props.target(), reset, props.color?.());
       else if (props.menuTip) controlMenu(x, y, label(), reset, t(props.menuTip));
-    } : undefined}
-    onStart={() => { gesture = autoTweak(props.target?.() ?? null, label(), staticOps); }}
-    onChange={v => { gesture?.move(v); say(label() + ' ' + props.display()); }}
-    onEnd={() => { gesture?.end(); gesture = null; }}
-    onReset={reset}
-    onWheel={v => autoWheel(props.target?.() ?? null, props.id, label(), v, staticOps)} />;
+    } : undefined,
+    onStart: () => { gesture = autoTweak(props.target?.() ?? null, label(), staticOps); },
+    onChange: (v: number) => { gesture?.move(v); say(label() + ' ' + props.display()); },
+    onEnd: () => { gesture?.end(); gesture = null; },
+    onReset: reset,
+    onWheel: (v: number) => autoWheel(props.target?.() ?? null, props.id, label(), v, staticOps),
+  };
+  return props.cell ? <ValueCell {...kp} /> : <Knob {...kp} />;
 }
-
 
 /** How a sampler plays its part: a picture and a sentence each (FL's SMP loop modes, Simpler's). */
 const PLAY_TILES: { mode: number; label: TranslationKey; tip: TranslationKey; path: string }[] = [
@@ -867,13 +874,66 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       op={v => put({ [key]: Math.round(min + v * (max - min)) })} />;
   };
 
+  const wave: WaveProps = {
+    source: src, color: () => c().color, normalized: () => s().norm, reversed: () => s().reverse, region,
+    preview: () => { if (src()) audition(c().id, c().root, 0.9, true); }, title: 'b.sm.waveTitle', drag, reset,
+    loop: loopRegion, loopDrag,
+  };
+  /** Board 8's one row: pitch, fine, the note envelope (touching a stage turns the envelope on) and the fades. */
+  const envCell = (stage: Stage) => {
+    const scale = STAGES.find(x => x.key === stage)!;
+    return <SampleKnob cell id={id + 'c' + stage} label={STAGE_LABELS[stage][0]} title={STAGE_LABELS[stage][1]} position={() => scale.toT(s()[stage])}
+      display={() => (s().env ? msText(s()[stage]) : t('b.sp.off'))} defaultPosition={scale.toT(stageDefault(stage))} op={v => put({ [stage]: scale.fromT(v), env: true })} />;
+  };
+  const sliced = () => !!c().slices?.length;
+  const mode = () => (sliced() ? 'slice' : loopMode() ? 'loop' : 'one');
+  const pickMode = (m: 'one' | 'loop' | 'slice') => {
+    if (m === 'slice') { openStrip('slice'); return; }
+    if (sliced()) { openStrip('slice'); say(t('b.sm.slicedSay')); return; }
+    setLoop(m === 'loop' ? Math.max(1, loopMode()) : 0);
+  };
+  const top = (
+    <div class="inf-smp">
+      <div class="inf-smp-hd">
+        <span class="nm ell" title={src()?.path ?? ''}>{baseName(src()?.path ?? '') || t('b.cw.noFile')}</span>
+        <Show when={src()}>{file => <span class="info">{file().dur.toFixed(2)} s · {Math.round(file().sr / 100) / 10} kHz · {t('b.sm.rootShort', { note: noteName(c().root) })}</span>}</Show>
+        <span class="sp" />
+        <div class="inf-smp-seg" role="radiogroup" aria-label={t('b.sm.play')}>
+          <For each={[['one', 'b.sm.oneShotSeg'], ['loop', 'b.sm.forward'], ['slice', 'd.sl.tab']] as const}>{([m, k]) => (
+            <button type="button" role="radio" aria-checked={mode() === m ? 'true' : 'false'} class={{ on: mode() === m }} onClick={() => pickMode(m)}>{t(k)}</button>
+          )}</For>
+        </div>
+      </div>
+      <div class="smpwavebox inf-smp-wave">
+        <SampleWave {...wave} />
+        <div class="wtools">
+          <button class={['ib', { on: s().reverse }]} aria-pressed={s().reverse ? 'true' : 'false'} title={t('b.sm.reverseTitle')} aria-label={t('b.sm.reverse')}
+            onClick={() => set({ reverse: !s().reverse }, 'b.sm.reverse', t(!s().reverse ? 'b.sm.reverseOn' : 'b.sm.reverseOff'))}>
+            <svg width="15" height="13" viewBox="0 0 16 14" aria-hidden="true"><path d="M14 4H3M6 1 3 4l3 3M2 10h11M10 7l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="inf-smp-cells">
+        {(() => { const { min, max } = SAMPLER.semi; return <SampleKnob cell id={id + 'csemi'} label="d.smp.k.pitch" title="b.sm.pitchTitle" position={() => (s().semi - min) / (max - min)}
+          display={() => pitchText(Math.round(s().semi), 'st')} defaultPosition={0.5} zero={0.5} op={v => put({ semi: Math.round(min + v * (max - min)) })} />; })()}
+        {(() => { const { min, max } = SAMPLER.fine; return <SampleKnob cell id={id + 'cfine'} label="d.smp.k.fine" title="b.sm.fineTitle" position={() => (s().fine - min) / (max - min)}
+          display={() => pitchText(Math.round(s().fine), 'ct')} defaultPosition={0.5} zero={0.5} op={v => put({ fine: Math.round(min + v * (max - min)) })} />; })()}
+        {envCell('attack')}
+        {envCell('decay')}
+        <SampleKnob cell id={id + 'csustain'} label="b.sm.sustain" title="b.sm.sustainTitle" position={() => s().sustain}
+          display={() => (s().env ? Math.round(s().sustain * 100) + ' %' : t('b.sp.off'))} defaultPosition={1} op={v => put({ sustain: Math.round(v * 100) / 100, env: true })} />
+        {envCell('release')}
+        <SampleKnob cell id={id + 'cfadeIn'} label={FADE_LABELS.fadeIn} title="b.sm.fadeInKnobTip" position={() => fadeToT(fadeValue('fadeIn'), fadeLimit())}
+          display={() => msText(fadeValue('fadeIn'))} defaultPosition={0} op={v => put({ fadeInMs: Math.round(fadeFromT(v, fadeLimit())) })} />
+        <SampleKnob cell id={id + 'cfadeOut'} label={FADE_LABELS.fadeOut} title="b.sm.fadeOutKnobTip" position={() => fadeToT(fadeValue('fadeOut'), fadeLimit())}
+          display={() => msText(fadeValue('fadeOut'))} defaultPosition={0} op={v => put({ fadeOutMs: Math.round(fadeFromT(v, fadeLimit())) })} />
+      </div>
+    </div>
+  );
+
   return <EditorFrame name={c().name} description={t('b.cw.kSampler')} channelId={c().id} insert={() => chanHeardInsert(c()) ?? 0}
     color={c().color} icon={<InstIcon id={channelIcon(c(), (id: number) => S.project.sources.find(s => s.id === id))} size={14} />}
-    wave={{
-      source: src, color: () => c().color, normalized: () => s().norm, reversed: () => s().reverse, region,
-      preview: () => { if (src()) audition(c().id, c().root, 0.9, true); }, title: 'b.sm.waveTitle', drag, reset,
-      loop: loopRegion, loopDrag,
-    }}
+    wave={wave} top={top}
     toggles={<WaveToggles polarity={() => !!s().polarity} swap={() => !!s().swapStereo} stereo={() => src()?.ch !== 1}
       setPolarity={on => set({ polarity: on }, 'b.sm.polarity', t(on ? 'b.fn.on' : 'b.fn.off'))}
       setSwap={on => set({ swapStereo: on }, 'b.sm.swap', t(on ? 'b.fn.on' : 'b.fn.off'))} />}
@@ -977,6 +1037,11 @@ const stripDefault: Record<string, boolean> = { sample: true, play: true, shape:
 const [stripOpen, setStripOpen] = createSignal<Record<string, boolean>>((() => {
   try { return { ...stripDefault, ...JSON.parse(localStorage.getItem(STRIP_OPEN_KEY) ?? '{}') }; } catch { return { ...stripDefault }; }
 })());
+/** Opens one Studio Strip bar (board 8's Slice button) and brings it into view. */
+const openStrip = (id: string) => {
+  if (!stripOpen()[id]) toggleStrip(id);
+  queueMicrotask(() => document.querySelector(`.sssec[data-strip="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+};
 const toggleStrip = (id: string) => {
   const next = { ...stripOpen(), [id]: !stripOpen()[id] };
   setStripOpen(next);

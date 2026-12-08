@@ -1,6 +1,6 @@
 // Canvas rendering of the playlist: lanes, grid, clips (pattern notes / waveforms), the
 // recording clip. Only the visible window is drawn; everything is in grid coordinates.
-import { plBg } from '../state/plBg';
+import { plBgShown } from '../state/plBg';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { Automation, Channel, Clip, Comp, Id, Note, Pattern, Project, Source, Take, Track } from '../api/types';
 import { keyOf } from '../lib/pattern';
@@ -155,7 +155,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   g.translate(-(v.orgX ?? offX), -(v.orgY ?? offY));
   const x0 = offX, x1 = offX + W, y0 = offY, y1 = offY + H;
   // lanes
-  const bgOn = !!plBg(), calm = calmSkin();
+  const bgOn = plBgShown(), calm = calmSkin();
   p.tracks.forEach((t: Track, i) => {
     const a = tops[i], b = tops[i + 1];
     if (b < y0 || a > y1) return;

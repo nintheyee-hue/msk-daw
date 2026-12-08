@@ -33,7 +33,7 @@ import { Icon } from '../ui/icons';
 import { mskSkull } from '../art/mskSkull';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { analysisPending, keepInfoFor, requestInfo, sampleInfo } from '../state/sampleInfo';
-import { bpmText, fitsSong, relativeKey, shortKey, songMode } from '../lib/loopFit';
+import { bpmText, keyFits, relativeKey, shortKey, songMode, tempoFits } from '../lib/loopFit';
 import { songKey } from '../state/songKey';
 
 /**
@@ -329,16 +329,18 @@ const instrumentKitIds = new Set(KEYS_CATALOG.map(i => i.kit));
 // The kits, folders and groups left open are remembered across restarts (FL's browser keeps its tree).
 const OPEN_KEY = 'wave.browser.open';
 type KindFilter = 'all' | 'loop' | 'oneShot';
-function loadBrowserOpen(): { open: Record<string, boolean>; gopen: Record<string, boolean | undefined>; kind: KindFilter; fits: boolean } {
+function loadBrowserOpen(): { open: Record<string, boolean>; gopen: Record<string, boolean | undefined>; kind: KindFilter; fitKey: boolean; fitBpm: boolean; favOnly: boolean } {
   try {
-    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? 'null') as { open?: unknown; gopen?: unknown; kind?: unknown; fits?: unknown } | null;
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? 'null') as { open?: unknown; gopen?: unknown; kind?: unknown; fits?: unknown; fitKey?: unknown; fitBpm?: unknown; favOnly?: unknown } | null;
     const flags = (o: unknown) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, x]) => typeof x === 'boolean')) as Record<string, boolean>;
     const kind: KindFilter = v?.kind === 'loop' || v?.kind === 'oneShot' ? v.kind : 'all';
-    return { open: flags(v?.open), gopen: flags(v?.gopen), kind, fits: v?.fits === true };
-  } catch { return { open: {}, gopen: {}, kind: 'all', fits: false }; } // private window, or not JSON
+    // the old single "Fits" switch meant tempo and key together
+    const old = v?.fits === true;
+    return { open: flags(v?.open), gopen: flags(v?.gopen), kind, fitKey: v?.fitKey === true || old, fitBpm: v?.fitBpm === true || old, favOnly: v?.favOnly === true };
+  } catch { return { open: {}, gopen: {}, kind: 'all', fitKey: false, fitBpm: false, favOnly: false }; } // private window, or not JSON
 }
 function saveBrowserOpen() {
-  try { localStorage.setItem(OPEN_KEY, JSON.stringify({ open: lib.open, gopen: lib.gopen, kind: lib.kind, fits: lib.fits })); } catch { /* private window */ }
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify({ open: lib.open, gopen: lib.gopen, kind: lib.kind, fitKey: lib.fitKey, fitBpm: lib.fitBpm, favOnly: lib.favOnly })); } catch { /* private window */ }
 }
 /**
  * `files` by list key (`k:<kit>`, `f:<folder>`); `open` = kits and folders shown open; `gopen` =
@@ -351,8 +353,8 @@ const [lib, setLib] = createStore<{
   progress: Record<string, LibraryProgress | undefined>; loaded: boolean; error: string | null;
   /** the list was cut off at the folder walk's cap (the note under the list says so) */
   trunc: Record<string, boolean | undefined>;
-  /** Loops / One-shots / everything, and "Fits" (loops in the song's tempo and key) */
-  kind: KindFilter; fits: boolean;
+  /** Loops / One-shots / everything; Key and BPM keep the loops that fit the song; Favorites shows the starred files only */
+  kind: KindFilter; fitKey: boolean; fitBpm: boolean; favOnly: boolean;
   /** "Find similar": the file asked about and the files that sound like it (null while ranking) */
   similar: { path: string; name: string; files: LibFile[] | null; among: number } | null;
 }>({ kits: [], folders: [], files: {}, errs: {}, sopen: {}, q: '', sel: null, progress: {}, loaded: false, error: null, trunc: {}, similar: null, ...loadBrowserOpen() });
@@ -361,7 +363,7 @@ let libScroll = 0;
 const terms = createMemo(() => searchTerms(lib.q));
 const searching = () => terms().length > 0;
 /** A type filter or "Fits" is on: like a search, the tree opens to what is left. */
-const filtering = () => lib.kind !== 'all' || lib.fits;
+const filtering = () => lib.kind !== 'all' || lib.fitKey || lib.fitBpm;
 /** Searching or filtering: every list loads, sections and groups open on what they keep. */
 const narrowed = () => searching() || filtering();
 /** The song a loop has to fit: its tempo, and its key and mode when one is known. */
@@ -372,7 +374,9 @@ function passes(f: LibFile): boolean {
   const i = sampleInfo(f.path);
   if (!i) return false;
   if (lib.kind !== 'all' && i.kind !== lib.kind) return false;
-  return !lib.fits || fitsSong(i, song());
+  if (i.kind !== 'loop') return true; // one-shots have no tempo or key to fit
+  if (lib.fitBpm && (!i.tempo || !tempoFits(i.tempo.bpm, song().bpm))) return false;
+  return !lib.fitKey || keyFits(i.key, song().key);
 }
 const keeps = (f: LibFile) => matches(f, terms(), libGroup) && passes(f);
 /** Whole sections (STANDARD LIBRARY, KITS, FOLDERS) the user closed; in U so it survives a restart. A search opens everything it matched, like the groups inside a list. */
@@ -428,8 +432,8 @@ function setQuery(q: string) {
   if (searching()) loadAll();
 }
 /** Turns the type filter or "Fits" on or off; every list is loaded (and analysed) to filter it. */
-function setFilter(kind: KindFilter, fits: boolean) {
-  setLib({ kind, fits, sopen: {}, similar: null });
+function setFilter(patch: Partial<{ kind: KindFilter; fitKey: boolean; fitBpm: boolean; favOnly: boolean }>) {
+  setLib({ ...patch, sopen: {}, similar: null });
   saveBrowserOpen();
   if (filtering()) loadAll();
 }
@@ -902,6 +906,7 @@ function LibraryTab() {
     const out: { f: LibFile; k: string }[] = [];
     const push = (k: string) => { for (const it of flats[k] ?? []) if (it.kind === 'frow' && it.f) out.push({ f: it.f, k }); };
     if (lib.similar) { for (const f of lib.similar.files ?? []) out.push({ f, k: 'similar' }); walk = out; return; }
+    if (lib.favOnly) { for (const f of favShown()) out.push({ f, k: 'fav' }); walk = out; return; }
     if (favOpen()) for (const f of favs()) out.push({ f, k: 'fav' });
     if (recentOpen()) for (const f of recentSamples()) out.push({ f, k: 'recent' });
     if (stdShown() && secOpen('std')) push(STD);
@@ -925,8 +930,9 @@ function LibraryTab() {
 
   const recentOpen = () => !narrowed() && lib.open.recent !== false;
   const toggleRecent = () => { setLib('open', 'recent', !recentOpen()); saveBrowserOpen(); };
-  const favOpen = () => !narrowed() && lib.open.fav !== false;
-  const toggleFavSec = () => { setLib('open', 'fav', !favOpen()); saveBrowserOpen(); bumpWalk(1); };
+  const favOpen = () => lib.favOnly || (!narrowed() && lib.open.fav !== false);
+  const toggleFavSec = () => { if (lib.favOnly) return; setLib('open', 'fav', !favOpen()); saveBrowserOpen(); bumpWalk(1); };
+  const favShown = () => favs().filter(f => !narrowed() || keeps(f));
   effect(() => { if (favOpen()) void requestInfo(favs().map(f => f.path)); });
   effect(() => { if (recentOpen()) void requestInfo(recentSamples().map(f => f.path)); });
   const [moreOpen, setMoreOpen] = createSignal(false);
@@ -936,7 +942,9 @@ function LibraryTab() {
       setLib(draft => {
         draft.q = '';
         draft.kind = 'all';
-        draft.fits = false;
+        draft.fitKey = false;
+        draft.fitBpm = false;
+        draft.favOnly = false;
         draft.similar = null;
         draft.sopen = {};
         draft.sel = null;
@@ -989,6 +997,12 @@ function LibraryTab() {
   // don't show — say so, or "no matches" would claim a search the browser never completed
   const searchTruncated = () => narrowed() && lib.folders.some(f => lib.trunc['f:' + f] && matchCount('f:' + f) === 0);
   const isOpen = (key: string) => narrowed() || !!lib.open[key];
+  /** How many analysed files of the loaded lists are one-shots and loops (the counts on the type switch). */
+  const kindCounts = createMemo(() => {
+    const n: Record<'loop' | 'oneShot', number> = { loop: 0, oneShot: 0 };
+    for (const p of loadedFiles(true).keys()) { const i = sampleInfo(p); if (i && (i.kind === 'loop' || i.kind === 'oneShot')) n[i.kind]++; }
+    return n;
+  });
   /** "Only loops at 128 BPM ±5 % (or half / double time) and A minor or its relative C …". */
   const fitsTip = () => {
     const k = song().key;
@@ -1024,16 +1038,27 @@ function LibraryTab() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 11 6-6 6 6m-12 8 6-6 6 6" /></svg>
         </button>
       </div>
-      <div class="bfilter">
-        <div class="seg" role="group" title={t('d.br.f.kind.tip')}>
-          <For each={[['all', 'd.br.f.all'], ['loop', 'd.br.f.loops'], ['oneShot', 'd.br.f.shots']] as const}>
-            {([k, label]) => <button type="button" class={{ on: lib.kind === k }} aria-pressed={lib.kind === k ? 'true' : 'false'} onClick={() => setFilter(k, lib.fits)}>{t(label)}</button>}
+      <div class="bfilter inf-bfilter">
+        <div class="inf-kseg" role="group" title={t('d.br.f.kind.tip')}>
+          <For each={[['oneShot', 'd.br.f.shots'], ['loop', 'd.br.f.loops']] as const}>
+            {([k, label]) => (
+              <button type="button" class={{ on: lib.kind === k }} aria-pressed={lib.kind === k ? 'true' : 'false'} onClick={() => setFilter({ kind: lib.kind === k ? 'all' : k })}>
+                {t(label)}<Show when={kindCounts()[k]}>{n => <span class="inf-kn">{n()}</span>}</Show>
+              </button>
+            )}
           </For>
         </div>
-        <button type="button" class={['bfits', { on: lib.fits }]} aria-pressed={lib.fits ? 'true' : 'false'} title={fitsTip()} onClick={() => setFilter(lib.kind, !lib.fits)}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg>
-          <span class="mono">{bpmText(song().bpm)}<Show when={song().key}>{k => ' · ' + shortKey(k())}</Show></span>
-        </button>
+        <div class="inf-fchips">
+          <button type="button" class={['inf-fchip', { on: lib.fitKey }]} aria-pressed={lib.fitKey ? 'true' : 'false'} title={fitsTip()} onClick={() => setFilter({ fitKey: !lib.fitKey })}>
+            {t('d.br.f.key')}<Show when={song().key}>{k => <b class="mono">{shortKey(k())}</b>}</Show>
+          </button>
+          <button type="button" class={['inf-fchip', { on: lib.fitBpm }]} aria-pressed={lib.fitBpm ? 'true' : 'false'} title={fitsTip()} onClick={() => setFilter({ fitBpm: !lib.fitBpm })}>
+            {t('d.br.f.bpm')}<b class="mono">{bpmText(song().bpm)}</b>
+          </button>
+          <button type="button" class={['inf-fchip', { on: lib.favOnly }]} aria-pressed={lib.favOnly ? 'true' : 'false'} title={t('d.br.fav.tip')} onClick={() => { setFilter({ favOnly: !lib.favOnly }); bumpWalk(1); }}>
+            ★ {t('d.br.f.favs')}
+          </button>
+        </div>
       </div>
       <div class="scroll" ref={listEl} tabindex={0} onKeyDown={onListKey}>
         <Show when={filtering() && analysisPending() > 0}><div class="bnote banalyse">{t('d.br.f.analysing', { n: analysisPending() })}</div></Show>
@@ -1055,19 +1080,20 @@ function LibraryTab() {
             </div>
           )}
         </Show>
-        <div ref={contentEl} style={{ display: lib.similar ? 'none' : undefined }}>
+        <div ref={contentEl} class={lib.favOnly ? 'inf-favonly' : undefined} style={{ display: lib.similar ? 'none' : undefined }}>
         <Show when={lib.error}><div class="bnote" style={{ color: 'var(--danger)' }}>{lib.error}</div></Show>
         <Show when={nothing()}><div class="bnote">{searching() ? t('d.br.nomatch', { q: lib.q.trim() }) : t('d.br.f.none')}</div></Show>
         <Show when={searchTruncated()}><div class="bnote">{t('d.br.searchtrunc', { n: Math.max(0, ...lib.folders.filter(f => lib.trunc['f:' + f]).map(f => lib.files['f:' + f]?.length ?? 0)).toLocaleString() })}</div></Show>
-        <Show when={!narrowed() && favs().length}>
+        <Show when={lib.favOnly && !favShown().length}><div class="bnote inf-favnote">{t(favs().length ? 'd.br.f.none' : 'd.br.f.nofavs')}</div></Show>
+        <Show when={(lib.favOnly || !narrowed()) && favs().length}>
           <div class="bfav">
             <button type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={favOpen() ? 'true' : 'false'} onClick={toggleFavSec}>
               <Chev open={favOpen()} />
               <span class="ell">{t('d.br.favs')}</span>
-              <span class="hmeta">{favs().length}</span>
+              <span class="hmeta">{favShown().length}</span>
             </button>
             <Show when={favOpen()}>
-              <div class="flist"><For each={favs()}>{f => <FileRow f={f} k="fav" depth={0} />}</For></div>
+              <div class="flist"><For each={favShown()}>{f => <FileRow f={f} k="fav" depth={0} />}</For></div>
             </Show>
           </div>
         </Show>

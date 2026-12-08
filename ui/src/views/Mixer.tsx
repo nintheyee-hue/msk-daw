@@ -22,7 +22,7 @@ import { locateMatches } from '../state/locate';
 import { MiniKnob } from '../ui/Knob';
 import { heardInserts, insName, S } from '../state/store';
 import { tele } from '../state/telemetry';
-import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { dragCursor, KNOB_TRAVEL, knobDblPress, knobDrag, lockDrag, track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { FXMETA, Icon } from '../ui/icons';
@@ -794,6 +794,43 @@ export function stripLayout(size: MixStrip, h: number, full = false, show: Strip
   return { knobs: knobs ? 'full' : mini ? 'mini' : 'none', foot, scale, eq: eqKnobs ? 'knobs' : line ? 'line' : 'none', fx, io, send, props };
 }
 
+/** Infinite (board 5): the Mixer view panel in the "⋯" menu. */
+function MixViewPanel(props: { sendable: number; send: () => void }) {
+  const name: Record<MixStrip, string> = { compact: tr('c.mix.stripCompact'), normal: tr('c.mix.stripNormal'), wide: tr('c.mix.stripWide') };
+  const compact = () => prefs().mixStrip === 'compact';
+  const rows: { k: 'mixRouting' | 'mixFxRows' | 'mixStripEq' | 'mixKnobVals' | 'mixDbFoot'; label: () => string; tip: () => string; off?: () => boolean }[] = [
+    { k: 'mixRouting', label: () => tr('c.mv.showWires'), tip: () => tr('c.mix.showRoutingTip') },
+    { k: 'mixFxRows', label: () => tr('c.mix.showFx'), tip: () => tr('c.mix.showFxTip') },
+    { k: 'mixStripEq', label: () => tr('c.mix.showEq'), tip: () => tr(compact() ? 'c.mix.showEqCompact' : 'c.mix.showEqTip'), off: compact },
+    { k: 'mixKnobVals', label: () => tr('c.mix.showVals'), tip: () => tr('c.mix.showValsTip') },
+    { k: 'mixDbFoot', label: () => tr('c.mix.showDb'), tip: () => tr('c.mix.showDbTip') },
+  ];
+  return (
+    <div class="inf-mixview">
+      <div class="inf-mv-group">
+        <span class="inf-mv-cap">{tr('c.mix.stripW')}</span>
+        <div class="inf-mv-seg" role="radiogroup" aria-label={tr('c.mix.stripW')}>
+          <For each={MIX_STRIPS}>{k => (
+            <button type="button" role="radio" aria-checked={prefs().mixStrip === k ? 'true' : 'false'} class={{ on: prefs().mixStrip === k }} onClick={() => setPref('mixStrip', k)}>{name[k]}</button>
+          )}</For>
+        </div>
+      </div>
+      <div class="inf-mv-group">
+        <span class="inf-mv-cap">{tr('c.mv.showOn')}</span>
+        <For each={rows}>{row => (
+          <label class={['inf-mv-row', { dis: !!row.off?.() }]} title={row.tip()}>
+            <span>{row.label()}</span>
+            <input type="checkbox" class="inf-switch" checked={prefs()[row.k]} disabled={!!row.off?.()} onChange={e => setPref(row.k, e.currentTarget.checked)} />
+          </label>
+        )}</For>
+      </div>
+      <button type="button" class="inf-mv-send" disabled={!props.sendable} title={props.sendable ? tr('c.mv.selHint', { n: props.sendable }) : tr('c.mv.sendHereNone')} onClick={props.send}>
+        <span>{tr('c.mv.sendHere')}</span><kbd>Ctrl+L</kbd>
+      </button>
+    </div>
+  );
+}
+
 /** The strip sizes (FL's mixer layouts): the Mixer's title-bar menu. Compact leaves the EQ out. */
 export function stripSizeItems(): MenuItem[] {
   const name: Record<MixStrip, string> = { compact: tr('c.mix.stripCompact'), normal: tr('c.mix.stripNormal'), wide: tr('c.mix.stripWide') };
@@ -1237,15 +1274,14 @@ function MixHead() {
     return [...(toMaster(m) ? ['Master'] : []), ...to].join(', ') || tr('c.mv.nowhere');
   };
   const wires = () => { const on = !prefs().mixRouting; setPref('mixRouting', on); say(tr(on ? 'c.mv.cablesOn' : 'c.mv.cablesOff')); };
+  // Infinite (board 5): the "⋯" menu is the Mixer view panel: track width, what the strips show
+  // (each a switch), and Send the selected channels here
   const more = (e: MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    openMenu(r.right - 260, r.bottom + 4, [
-      { t: 'title', label: tr('c.mv.more') },
-      ...(!U.mixView ? [{ t: 'item', label: tr('c.mv.showWires'), checked: prefs().mixRouting, act: wires } as MenuItem] : []),
-      { t: 'item', label: tr('c.mv.sendHere'), kbd: 'Ctrl L', disabled: !n(), title: n() ? tr('c.mv.selHint', { n: n() }) : tr('c.mv.sendHereNone'), act: () => routeSelectedChannels(U.mixSel, false) },
-      { t: 'sep' },
-      ...stripSizeItems(),
-    ], 300);
+    openMenu(r.right - 300, r.bottom + 4, [
+      { t: 'title', label: tr('c.mv.viewTitle') },
+      { t: 'el', el: () => <MixViewPanel sendable={n()} send={() => { closeMenu(); routeSelectedChannels(U.mixSel, false); }} /> },
+    ], 420, 'inf-mixmenu');
   };
   return (
     <>

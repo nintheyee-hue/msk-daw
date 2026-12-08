@@ -26,6 +26,7 @@ import { closeMenu, openMenu, openRename, revealReq, say, setU, U, type MenuItem
 import { Icon } from '../ui/icons';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
+import { PlaylistTools } from './PlaylistTools';
 import { openStems } from '../state/stems';
 import { openAudioMidi } from '../state/audioMidi';
 import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '../ui/drag';
@@ -42,7 +43,7 @@ import type { ZRange } from '../lib/zoomBar';
 import { laneOverlaps } from '../lib/overlaps';
 import { damageRects, followScroll, planTile, snapPx, type Rect, type Tile } from './playlistTile';
 import { generateLfo } from '../state/automation';
-import { plBg } from '../state/plBg';
+import { PLBG_BLUR, plBg, plBgLook, plBgShown, setPlBgRecording } from '../state/plBg';
 import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automation';
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
@@ -154,6 +155,7 @@ interface LaneHit extends TakeRow { ti: number; k: number; take: Take; cb: numbe
 const LANE_H_MIN = 28, LANE_H_MAX = 220;
 
 export function Playlist() {
+  effect(() => setPlBgRecording(S.transport.rec && U.playing));
   let scrollEl!: HTMLDivElement, gridEl!: HTMLDivElement, gridCv!: HTMLCanvasElement, fadeCv!: HTMLCanvasElement, rulerCv!: HTMLCanvasElement;
   let phGrid!: HTMLDivElement, phRuler!: HTMLDivElement;
   let mkCv: HTMLCanvasElement | undefined, mkRow: HTMLDivElement | undefined;
@@ -695,13 +697,26 @@ export function Playlist() {
     setView(nb, zoomScroll(v.x, anchor, v.bw, nb), v.y);
   };
   const barsInView = () => barsText(Math.max(1, Math.round(viewW() / viewNow().bw / barBeatsAt(sigShown(), (scroll().x + viewW() / 2) / U.bw))));
+  let fitAt: { bw: number; x: number } | null = null;
   zoomImpl = {
     step: f => zoomTo(viewNow().bw * f),
     preset: i => { const bw = ZOOM_PRESETS[i]; if (bw == null) return; if (bw !== viewNow().bw) { pushView(); zoomTo(bw); } say(tl('a.pl.zoomPreset', { n: i + 1, bars: barsInView() })); },
     fit: () => {
+      // a second click (nothing moved since the fit) goes back to the view before it
+      const now = viewNow();
+      if (fitAt && Math.abs(now.bw - fitAt.bw) < 1e-6 && Math.abs(now.x - fitAt.x) < 2 && views.length) {
+        const v = views.pop()!;
+        setView(v.bw, v.x, v.y);
+        if (v.hs) setLaneHeights(v.hs, v.y);
+        fitAt = null;
+        say(tl('a.pl.zoomBack'));
+        return;
+      }
       const span = fitSpan(songEnd(), barBeatsAt(sigShown(), 0), FIT_MIN_BEATS);
       pushView();
       setView(zoomToRange(0, span, viewW(), A.BW_MIN, A.BW_MAX).k, 0);
+      // where the fit landed (read after the scroll settles)
+      requestAnimationFrame(() => { const v = viewNow(); fitAt = { bw: v.bw, x: v.x }; });
       say(tl('a.pl.zoomFit', { bars: barsText(Math.round(span / barBeatsAt(sigShown(), 0))) }));
     },
   };
@@ -2155,9 +2170,18 @@ export function Playlist() {
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
           paint={paintOverview} paintKey={ovVer} />
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />
+        {/* Infinite (board 1 has no room in the top bar): the edit tools, Snap and Edges, at the strip's right end */}
+        <div class="inf-pltools-r"><PlaylistTools /></div>
       </div>
       <div class="plbody">
-      <div ref={scrollEl} class={['plscroll', { custombg: !!plBg() }]} style={plBg() ? { 'background-image': `url(${plBg()})` } : undefined} onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
+      {/* board 1: the picture behind the whole Playlist, faded and blurred, under the see-through lanes */}
+      <Show when={plBgShown()}>
+        <div class={['inf-plbgpic', plBgLook().fit]} aria-hidden="true" style={{
+          left: U.headW + 'px', 'background-image': `url(${plBg()})`, opacity: String(1 - plBgLook().fade),
+          filter: PLBG_BLUR[plBgLook().blur] ? `blur(${PLBG_BLUR[plBgLook().blur]}px)` : undefined,
+        }} />
+      </Show>
+      <div ref={scrollEl} class={['plscroll', { custombg: plBgShown() }]} onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>

@@ -32,7 +32,7 @@ import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPat
   selectChannel, setPatLoop, setPatStart, toggleRollMax,
 } from '../state/pattern';
 import { patternDataVersion, rawOf, S } from '../state/store';
-import { openMenu, say, setU, U } from '../state/ui';
+import { closeMenu, openMenu, say, setU, U } from '../state/ui';
 import { GridChip, ToolSeg, type ChipOption } from '../ui/EditorBar';
 import { Knob } from '../ui/Knob';
 import { LANE_ICONS, LaneSwitch } from '../ui/LaneSwitch';
@@ -52,7 +52,7 @@ import { noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
 import { keyName, songKey } from '../state/songKey';
 import { PanelFrame, WinControls } from './PanelFrame';
-import { paneDock } from '../state/docking';
+import { paneDock, setPaneMenuExtra } from '../state/docking';
 import { KW, type RollCtx, type RollPtr, type Tool } from './roll/types';
 import { rollDown, rollMove } from './roll/grid';
 import { muteNotes } from './roll/mute';
@@ -108,6 +108,43 @@ const [lastVel, setLastVel] = createSignal(1);
 const [rollTool, setRollToolRaw] = createSignal<Tool>('draw');
 /** The roll's tool; the app bar's tools (U.tool) follow it where they have the same one (update 29). */
 const setRollTool = (id: Tool) => { setRollToolRaw(id); if (id !== 'stamp' && U.tool !== id) setU('tool', id); };
+
+// Infinite (board 5): the Piano roll's title-bar menu. The tools as tiles, the edit commands
+// (each sends the roll the same key its shortcut does, so they behave exactly alike), then the
+// dock choices that the menu always had.
+const sendRollKey = (key: string, mods: { ctrl?: boolean; alt?: boolean } = {}) => {
+  const el = document.querySelector<HTMLElement>('.win.rollwin');
+  el?.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, bubbles: true, cancelable: true }));
+};
+function RollToolTiles() {
+  return (
+    <div class="inf-rm-tools">
+      <For each={TOOLS}>{tl => (
+        <button type="button" class={['inf-rm-tool', { on: rollTool() === tl.id }]} title={t(tl.tip)} onClick={() => { closeMenu(); setRollTool(tl.id); }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tl.icon} /></svg>
+          <span>{t(tl.label)}</span>
+        </button>
+      )}</For>
+    </div>
+  );
+}
+setPaneMenuExtra('roll', () => [
+  { t: 'el', el: () => <RollToolTiles /> },
+  { t: 'sep' },
+  { t: 'item', label: t('b.pr.m.cut'), kbd: 'Ctrl+X', act: () => sendRollKey('x', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.copy'), kbd: 'Ctrl+C', act: () => sendRollKey('c', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.paste'), kbd: 'Ctrl+V', act: () => sendRollKey('v', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.duplicate'), kbd: 'Ctrl+B', act: () => sendRollKey('b', { ctrl: true }) },
+  { t: 'sep' },
+  { t: 'item', label: t('b.pr.m.quantize'), kbd: 'Ctrl+Q', act: () => sendRollKey('q', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.chop'), kbd: 'Alt+U', act: () => sendRollKey('u', { alt: true }) },
+  { t: 'item', label: t('b.pr.m.legato'), kbd: 'Ctrl+L', act: () => sendRollKey('l', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.randomVel'), act: () => window.dispatchEvent(new CustomEvent('inf-roll-tool', { detail: 'humanize' })) },
+  { t: 'sep' },
+  { t: 'item', label: t('b.pr.m.selectAll'), kbd: 'Ctrl+A', act: () => sendRollKey('a', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.delete'), kbd: 'Del', danger: true, act: () => sendRollKey('Delete') },
+  { t: 'sep' },
+]);
 /** The app bar's tool picked while the Piano roll is open: the roll takes it too when it has it. False: it has none. */
 export function barToolToRoll(id: string): boolean {
   if (!TOOLS.some(x => x.id === id)) return false;
@@ -191,6 +228,16 @@ function Roll(props: { z: number; docked?: boolean }) {
   // the note tools (humanize, strum, ...) live in a popover: used now and then, they do not hold toolbar space
   const [pop, setPop] = createSignal<'tools' | null>(null);
   const toolsOpen = () => pop() === 'tools', setToolsOpen = (f: boolean | ((v: boolean) => boolean)) => setPop((typeof f === 'function' ? f(toolsOpen()) : f) ? 'tools' : null);
+  // Infinite: "Randomize velocity" in the title-bar menu opens the humanize tool
+  onMount(() => {
+    const open = (e: Event) => {
+      const id = (e as CustomEvent<ToolId>).detail;
+      if (!TOOL_META[id]) return;
+      setToolId(id); setVals(TOOL_META[id].fields.map(f => f.def)); setToolsOpen(true);
+    };
+    window.addEventListener('inf-roll-tool', open);
+    onCleanup(() => window.removeEventListener('inf-roll-tool', open));
+  });
   let toolMenu!: HTMLDivElement;
   effect(() => {
     const open = pop(); if (!open) return;
@@ -505,7 +552,17 @@ function Roll(props: { z: number; docked?: boolean }) {
   const viewBack: ReturnType<typeof view>[] = [];
   const pushView = () => { viewBack.push({ ...view() }); if (viewBack.length > 32) viewBack.shift(); };
   /** Fit the whole pattern in time and the current channel's notes in pitch. */
+  /** The view a fit left (a second click on the fit button goes back to where you were). */
+  let fitAt: string | null = null;
   const fitView = () => {
+    if (fitAt === JSON.stringify(view()) && viewBack.length) {
+      const back = viewBack.pop()!;
+      if (back.sx !== view().sx || back.zoom !== view().zoom) userScrolled();
+      setViewS(back);
+      fitAt = null;
+      say(t('b.pr.zoomBack'));
+      return;
+    }
     pushView();
     applyH(fitRange(0, stepsOf(pt()), hLimits()));
     const keys = chanNotes().map(({ n }) => keyOf(n, ch()));
@@ -518,6 +575,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     const mid = (lo + hi) / 2;
     const span = Math.max(12, hi - lo + 7);
     setV(fitRange(Math.max(0, 127 - mid - span / 2), Math.min(128, 128 - mid + span / 2), vLimits()));
+    fitAt = JSON.stringify(view());
     say(t('b.pr.zoomFit'));
   };
   /** Time zoom to `len` visible steps around the pointer (or the view's centre when the pointer is not over the grid). */

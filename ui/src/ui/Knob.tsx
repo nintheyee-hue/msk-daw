@@ -38,8 +38,9 @@ export interface KnobProps {
   size?: KnobSize;
 }
 
-export type KnobSize = 'lg' | 'md' | 'sm' | 'hd';
+export type KnobSize = 'xl' | 'lg' | 'md' | 'sm' | 'hd';
 const DIM: Record<KnobSize, { s: number; stroke: number; cap: number; ptr: number }> = {
+  xl: { s: 46, stroke: 4, cap: 26, ptr: 9 },
   lg: { s: 56, stroke: 4, cap: 30, ptr: 10 },
   md: { s: 38, stroke: 3, cap: 19, ptr: 7 },
   sm: { s: 26, stroke: 2.5, cap: 12, ptr: 5 },
@@ -107,6 +108,31 @@ export function Knob(p: KnobProps) {
       <Show when={p.ends}>{e => <div class="ends"><span>{e()[0]}</span><span>{e()[1]}</span></div>}</Show>
       <span class="val">{p.text()}</span>
       <span class="lab">{p.label}</span>
+    </div>
+  );
+}
+
+/**
+ * Infinite value cell (boards 7 and 8): the control's name, its value and a thin bar, in a small
+ * card. The same gestures as `Knob`: drag ↕ (Ctrl or Shift = fine), wheel, double click, Alt+click
+ * or middle click = the default, right-click = menu.
+ */
+export function ValueCell(p: KnobProps) {
+  const bar = () => {
+    const v = clamp(p.t(), 0, 1), z = p.zero ? clamp(p.zero(), 0, 1) : 0;
+    return { left: Math.min(v, z) * 100 + '%', width: Math.max(Math.abs(v - z) * 100, z > 0 ? 1.5 : 0) + '%' };
+  };
+  const wheel = (e: WheelEvent) => {
+    const d = e.deltaY || e.deltaX; if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    p.onWheel(clamp(p.t() + (d < 0 ? 1 : -1) * 0.02 * (e.shiftKey ? 0.2 : 1), 0, 1));
+  };
+  return (
+    <div class={['infcell', { auto: !!p.automated?.(), ovr: !!p.overridden?.(), 'loc-pulse': !!p.locate?.() }]} style={p.color ? { '--cc': p.color } : undefined}
+      title={p.title ?? t('d.ui.knob.tip')} onPointerDown={e => knobDown(e, p)} onWheel={wheel} onContextMenu={e => knobContextMenu(e, p)}>
+      <span class="lab">{p.label}</span>
+      <span class="val">{p.text()}</span>
+      <span class="bar"><i style={bar()} /></span>
     </div>
   );
 }
