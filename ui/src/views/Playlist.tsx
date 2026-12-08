@@ -42,6 +42,7 @@ import type { ZRange } from '../lib/zoomBar';
 import { laneOverlaps } from '../lib/overlaps';
 import { damageRects, followScroll, planTile, snapPx, type Rect, type Tile } from './playlistTile';
 import { generateLfo } from '../state/automation';
+import { plBg } from '../state/plBg';
 import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automation';
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
@@ -2138,7 +2139,7 @@ export function Playlist() {
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />
       </div>
       <div class="plbody">
-      <div ref={scrollEl} class="plscroll" onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
+      <div ref={scrollEl} class={['plscroll', { custombg: !!plBg() }]} style={plBg() ? { 'background-image': `url(${plBg()})` } : undefined} onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>

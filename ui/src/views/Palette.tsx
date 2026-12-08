@@ -69,7 +69,8 @@ export function Palette() {
     return [...by.entries()];
   });
   // typed text can always be asked instead: the last row, and the only one when no command matches
-  const asks = () => q().trim() !== '';
+  // MSK: no Ask ChatGPT row (typed text only filters the commands)
+  const asks = () => false;
   const rows = () => shown().length + (asks() ? 1 : 0);
   effect(() => { if (!paletteOpen()) setQ(''); });
   effect(() => { q(); setAt(0); });

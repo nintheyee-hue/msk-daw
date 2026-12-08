@@ -1,6 +1,6 @@
 // Mixer routing edits (lib/routing.ts has the rules): sends between inserts and the output into
 // the master, each one undo step, with a status line saying what changed.
-import type { Id, Insert, Op } from '../api/types';
+import type { Id, Insert, Op, Project } from '../api/types';
 import { t, tName } from '../lib/i18n';
 import { canSend, depends, reaches, sendsOf, SEND_MAX, toMaster, withoutSend, withSend } from '../lib/routing';
 import { insertOp } from './actions';
@@ -36,6 +36,40 @@ export function sendTo(from: Id, to: Id, gain = 1) {
   if (!op) return;
   commit([op], t('c.rt.undoSend'));
   say(t('c.rt.sent', { a: nameOf(from), b: nameOf(to), v: pct(gain) }));
+}
+
+/**
+ * FL's "Track routing": every insert in `froms` sends to every one in `tos` (the Master: its
+ * output into the master). `only`: that is all they feed — their other sends and their master
+ * link go (FL's "… only"). Sends that would loop are left out, and an insert never ends up
+ * feeding nothing. One undo step for all of it.
+ */
+export function routeMany(froms: Id[], tos: Id[], only: boolean) {
+  const ops: Op[] = [];
+  let made = 0, blocked: string | null = null;
+  // the mixer as it will be, so each loop check sees the sends made before it
+  const proj: Pick<Project, 'inserts'> = { inserts: S.project.inserts.map(m => ({ ...m, sends: plainSends(m) })) };
+  for (const f of froms) {
+    const idx = proj.inserts.findIndex(x => x.id === f);
+    if (idx < 0 || f === 0) continue;
+    let m: Insert = only ? { ...proj.inserts[idx], sends: [], master: false } : proj.inserts[idx];
+    for (const to of tos) {
+      if (to === f) continue;
+      if (to === 0) { m = { ...m, master: true }; made++; continue; }
+      if (sendsOf(m).some(s => s.to === to)) { made++; continue; }
+      const trial = { inserts: proj.inserts.map((x, i) => (i === idx ? m : x)) };
+      if (!canSend(trial, f, to)) { blocked ??= sendBlock(f, to); continue; }
+      m = withSend(m, to, 1);
+      made++;
+    }
+    if (!toMaster(m) && !sendsOf(m).length) m = { ...m, master: true };
+    proj.inserts[idx] = m;
+    const op = insertOp(f, { sends: sendsOf(m).map(s => ({ to: s.to, gain: s.gain })), master: toMaster(m) });
+    if (op) ops.push(op);
+  }
+  if (!ops.length || !made) { say(blocked ?? t('c.rt.routedNone')); return; }
+  commit(ops, t('c.rt.undoSend'));
+  say(blocked ?? t('c.rt.routedMany', { n: made }));
 }
 
 /** Removes `from`'s send to `to` (left with no output, `from` goes to the master again). */

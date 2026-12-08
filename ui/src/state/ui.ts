@@ -57,7 +57,8 @@ export type MenuItem =
   /** A row of small toggle buttons (one click picks, menu stays coherent with the current value). */
   | { t: 'chips'; label?: string; options: string[]; optionLabels?: string[]; active: number; pick: (i: number) => void; disabled?: boolean; close?: boolean };
 
-export interface Menu { x: number; y: number; items: MenuItem[] }
+/** `cls`: an extra class on the menu panel, for a menu with its own look (the pattern menu). */
+export interface Menu { x: number; y: number; items: MenuItem[]; cls?: string }
 
 export interface UiState {
   tool: Tool; snap: number; bw: number;
@@ -98,6 +99,8 @@ export interface UiState {
   midiWin: { path: string; beat?: number; track?: number; into?: { pattern: Id; ch: Id } } | null;
   readout: string;
   headW: number; pickW: number; pickOpen: boolean; browserTab: 'patterns' | 'audio' | 'library';
+  /** The Playlist is closed (MSK, View → Playlist): its place shows how to open it again. */
+  plHidden: boolean;
   /** Whole Library sections the user closed (STANDARD LIBRARY, KITS, FOLDERS); absent = open. Survives a restart. */
   browserSec: Record<'std' | 'kits' | 'folders', boolean | undefined>;
   ghost: { x: number; y: number; name: string; color: string } | null;
@@ -166,7 +169,7 @@ export const [U, setU] = createStore<UiState>({
   openingProject: false,
   projectZipBusy: false,
   readout: t('d.ui.ready'),
-  headW: 196, pickW: 220, pickOpen: true, browserTab: 'patterns',
+  headW: 196, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], rackWin: null, rollWin: null,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
@@ -215,8 +218,8 @@ export function shiftTakesOpen(ids: readonly Id[], i: number, movedId: Id) {
 export function menuPos(x: number, y: number, h: number) {
   return { x: Math.max(4, Math.min(x, window.innerWidth - 240)), y: Math.max(4, Math.min(y, window.innerHeight - h)) };
 }
-export function openMenu(x: number, y: number, items: MenuItem[], h = 300) {
-  setU('menu', { ...menuPos(x, y, h), items });
+export function openMenu(x: number, y: number, items: MenuItem[], h = 300, cls?: string) {
+  setU('menu', { ...menuPos(x, y, h), items, cls });
 }
 export function openRename(x: number, y: number, value: string, done: (v: string) => void, title = t('d.ui.renameTitle')) {
   openMenu(x, y, [{ t: 'title', label: title }, { t: 'rename', value, done }], 80);

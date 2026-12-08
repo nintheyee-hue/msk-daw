@@ -56,6 +56,8 @@ export interface RollCtx {
   // geometry, snap and hit tests
   geo(): RollGeo;
   snap(): number;
+  /** Snap to scale (MSK): the nearest pitch of the song's scale when it is on, else the key unchanged. */
+  toScale?(key: number): number;
   /** The channel's note under (step, key), topmost first, or −1. */
   hit(step: number, key: number): number;
   /** True when `x` is on note `i`'s drag-right edge (resize). */

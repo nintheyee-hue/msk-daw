@@ -2,7 +2,6 @@
 // beside Follow, and never takes the status line's room (it keeps its whole width for what the last action did). Not `fixtures.ts`' app: this start is not the first one, so there is
 // no welcome and the automatic update check runs (the mock always finds a newer version).
 import { expect, test, type Page } from '@playwright/test';
-import { toolbarSettled } from './fixtures';
 
 async function boot(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
@@ -67,18 +66,3 @@ test('a long readout (the demo project) has the whole status line', async ({ pag
   expect(r.x + r.width).toBeGreaterThan(line.x + line.width * 0.9); // the readout fills the line
 });
 
-test('turning the Ask ChatGPT button off keeps the status line as wide', async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto('/');
-  await page.getByRole('dialog', { name: 'Welcome to Synkopa' }).getByRole('button', { name: 'Open demo project' }).click();
-  const line = page.locator('.tbstatus');
-  await expect(page.getByRole('button', { name: 'Ask ChatGPT', exact: true })).toBeVisible();
-  await expect(line.locator('.readout')).toHaveText(/^Demo project/);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await toolbarSettled(page);
-  const on = (await line.boundingBox())!.width;
-  await page.evaluate(async path => { const m = await import(/* @vite-ignore */ path); m.setPref('askButton', false); }, '/src/state/prefs.ts');
-  await expect(page.getByRole('button', { name: 'Ask ChatGPT', exact: true })).toHaveCount(0); // gone for the mouse and screen readers
-  await toolbarSettled(page);
-  expect(Math.round((await line.boundingBox())!.width)).toBe(Math.round(on));
-});

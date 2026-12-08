@@ -1,4 +1,3 @@
-import { LoopSketchpad } from './LoopSketchpad';
 import { recentSamples, rememberSample } from '../state/recentSamples';
 import { favs, isFav, toggleFav } from '../state/browserFavs';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
@@ -763,7 +762,6 @@ function FileList(props: { k: string }) {
 }
 
 function LibraryTab() {
-  const [sketch, setSketch] = createSignal(false);
   let contentEl: HTMLDivElement | undefined;
   onMount(() => {
     void ensure(STD);
@@ -828,13 +826,7 @@ function LibraryTab() {
   const mine = () => sampleKits().filter(k => k.installed || lib.progress[k.id]);
   const avail = () => sampleKits().filter(k => !k.installed && !lib.progress[k.id]);
   const instrumentKits = () => kits().filter(k => instrumentKitIds.has(k.id));
-  const toggleInstrumentSamples = () => {
-    setLib('open', 'instrumentSamples', !instrumentSamplesOpen());
-    saveBrowserOpen();
-    if (!instrumentSamplesOpen()) return;
-    if (narrowed()) loadAll();
-    else for (const k of instrumentKits()) if (k.installed && lib.open['k:' + k.id]) void ensure('k:' + k.id);
-  };
+
   const recentOpen = () => !narrowed() && lib.open.recent !== false;
   const toggleRecent = () => { setLib('open', 'recent', !recentOpen()); saveBrowserOpen(); };
   const favOpen = () => !narrowed() && lib.open.fav !== false;
@@ -1020,17 +1012,9 @@ function LibraryTab() {
           </button>
           <Show when={moreOpen()}><For each={avail()}>{kitRow}</For></Show>
         </Show>
-        <Show when={lib.kits.some(k => instrumentKitIds.has(k.id))}>
-          <button type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left' }} aria-expanded={instrumentSamplesOpen() ? 'true' : 'false'} onClick={toggleInstrumentSamples}>
-            <Chev open={instrumentSamplesOpen()} />
-            <span class="ell">{t('d.br.instrumentSamples')}</span>
-          </button>
-          <For each={instrumentKits()}>{kitRow}</For>
-        </Show>
+        {/* MSK: the instruments' own sample kits are not listed here (the instruments use them) */}
         </div>
-        <button type="button" class="bhead" style={{ width: '100%', background: 'transparent', border: 0 }} onClick={() => setSketch(true)}>Loop Sketchpad…</button>
       </div>
-      <Show when={sketch()}><LoopSketchpad close={() => setSketch(false)} /></Show>
     </>
   );
 }
@@ -1060,7 +1044,7 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
         {/* MSK: the browser's own header, then the tabs as one pill row with an icon each */}
-        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>MSK</b><span>SOUNDS</span></div>
+        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>MSK</b><span>SOUND VAULT</span></div>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>
             <Icon d={TAB_ICON[k]} size={12} /><span>{t(`d.br.tab.${k}`)}</span></button>}</For>

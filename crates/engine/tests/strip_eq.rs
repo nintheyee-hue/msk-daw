@@ -110,3 +110,34 @@ fn an_insert_eq_target_round_trips_through_the_project_file() {
     assert_eq!(json, r#"{"kind":"insertEq","id":3,"param":"hpF"}"#);
     assert_eq!(serde_json::from_str::<AutoTarget>(&json).unwrap(), t);
 }
+
+#[test]
+fn invert_phase_and_swap_stereo_flip_the_insert_output() {
+    let mut p = drums_only();
+    // a lopsided mix into the master (its own pan, after the swap, stays centred), so a swap
+    // is audible as a difference between the sides
+    for c in p.channels.iter_mut() {
+        c.pan = 0.6;
+    }
+    for m in p.inserts.iter_mut().skip(1) {
+        m.pan = 0.6;
+    }
+    let flat = render(p.clone(), 2.0);
+    assert!(rms(&flat) > 0.01);
+    p.inserts[0].eq.phase = true;
+    let inv = render(p.clone(), 2.0);
+    let err = flat.iter().zip(&inv).map(|(a, b)| (a + b).abs()).fold(0.0f32, f32::max);
+    assert!(err < 1e-5, "inverted output is not the negated mix: max error {err}");
+    p.inserts[0].eq.phase = false;
+    p.inserts[0].eq.swap = true;
+    let swapped = render(p.clone(), 2.0);
+    let side = flat.chunks(2).map(|f| (f[0] - f[1]).abs()).fold(0.0f32, f32::max);
+    assert!(side > 0.01, "the test mix has no side to swap");
+    let err = flat.chunks(2).zip(swapped.chunks(2)).map(|(a, b)| (a[0] - b[1]).abs().max((a[1] - b[0]).abs())).fold(0.0f32, f32::max);
+    assert!(err < 1e-5, "swapped output is not the mirrored mix: max error {err}");
+    // saved only when on, and read back
+    let json = serde_json::to_string(&p.inserts[0]).unwrap();
+    assert!(json.contains("\"swap\":true") && !json.contains("\"phase\""), "{json}");
+    let back: Insert = serde_json::from_str(&json).unwrap();
+    assert!(back.eq.swap && !back.eq.phase);
+}

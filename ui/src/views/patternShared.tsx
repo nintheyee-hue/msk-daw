@@ -344,19 +344,24 @@ export function patternItemMenu(p: Pattern, x: number, y: number) {
 export function patternMenu(x: number, y: number, showRack = false) {
   const cur = curPat();
   const andRack = (f: () => void) => () => { f(); if (showRack) openRack(); };
-  const items: MenuItem[] = [{ t: 'title', label: t('b.pm.title') }];
+  // MSK order: make a pattern first, then what to do with this one, then every pattern to switch to
+  const items: MenuItem[] = [
+    { t: 'item', label: t('b.pat.new'), icon: 'M12 5v14 M5 12h14', act: andRack(newPattern) },
+    { t: 'item', label: t('b.pm.nextEmpty'), kbd: 'F4', icon: 'M5 12h14 M13 6l6 6-6 6', act: andRack(nextEmptyPattern) },
+  ];
+  if (cur) items.push({ t: 'sep' }, { t: 'title', label: cur.name }, ...patItems(cur, x, y));
+  items.push({ t: 'sep' }, { t: 'title', label: t('b.pm.title') });
   S.project.patterns.forEach((p, i) => items.push({
-    t: 'item', label: (i < 9 ? i + 1 + ' · ' : '') + p.name, icon: 'M5 5h14v14H5z', iconColor: p.color,
-    kbd: p.id === cur?.id ? '✓' : p.notes.length ? barsText(p.len / barOf(p)) : t('b.pm.empty'),
+    t: 'item', label: (i < 9 ? i + 1 + ' · ' : '') + p.name, icon: PAT_SKULL_PATH, iconColor: p.color,
+    kbd: p.id === cur?.id ? '●' : p.notes.length ? barsText(p.len / barOf(p)) : t('b.pm.empty'),
     act: andRack(() => setCurPattern(p.id)),
   }));
-  items.push({ t: 'sep' },
-    { t: 'item', label: t('b.pat.new'), act: andRack(newPattern) },
-    { t: 'item', label: t('b.pm.nextEmpty'), kbd: 'F4', act: andRack(nextEmptyPattern) });
-  if (cur) items.push({ t: 'sep' }, { t: 'title', label: cur.name }, ...patItems(cur, x, y));
-  const h = Math.min(window.innerHeight - 20, 40 + items.length * 26);
-  openMenu(x, y, items, h);
+  const h = Math.min(window.innerHeight - 20, 40 + items.length * 28);
+  openMenu(x, y, items, h, 'patmenu');
 }
+
+/** A small skull (stroke paths, as menu icons are drawn): every pattern in the menu wears one in its colour. */
+const PAT_SKULL_PATH = 'M12 3C7.6 3 5 6 5 10c0 2.3 1 3.8 2.3 4.8l.4 2.7h8.6l.4-2.7C18 13.8 19 12.3 19 10c0-4-2.6-7-7-7z M9 9.5v1.5 M15 9.5v1.5 M12 13l-1 1.5h2z M10 17.5V20 M14 17.5V20';
 
 /** "3 notes · 2 bars" for status lines. */
 export const patSummary = () => { const pt = curPat(); return pt ? notesText(pt.notes.length) + ' · ' + barsText(pt.len / barOf(pt)) : ''; };

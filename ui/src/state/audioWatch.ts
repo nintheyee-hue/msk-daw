@@ -92,7 +92,7 @@ export function warnIfNoAudio(): boolean {
   const why = noAudioReason(s);
   if (!s || !why) return false;
   const retry = async () => {
-    await applyAudioConfig({ host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null });
+    await applyAudioConfig({ host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null });
     const now = audioStatus();
     const still = noAudioReason(now);
     if (still) notify(t('d.audio.play.err', { err: still }), [{ label: t('d.audio.play.settings'), act: openAudioSettings }], 12000);

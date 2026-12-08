@@ -295,7 +295,8 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   const toggle = () => { if (room() === 'graph') setPref('mixEqOpen', !open()); else say(tr('c.seq.noRoom')); };
   const setSlope = (s: FilterSlope) => { const op = eqOp(m().id, { slope: s }); if (op) commit([op], tr('c.seq.undoSlope')); };
   const filtered = () => e().hp > HP_OFF || e().lp < LP_OFF;
-  const reset = () => { const op = A.insertOp(m().id, { eq: { ...EQ_DEFAULT } }); if (op) commit([op], tr('c.seq.undoReset')); };
+  // the track properties (phase, swap) are not the EQ's: its reset keeps them
+  const reset = () => { const op = A.insertOp(m().id, { eq: { ...EQ_DEFAULT, ...(e().phase ? { phase: true } : {}), ...(e().swap ? { swap: true } : {}) } }); if (op) commit([op], tr('c.seq.undoReset')); };
   return (
     <div ref={el} class={['eqpanel', { closed: !open() }]} style={{ display: room() === 'none' ? 'none' : undefined }}>
       <div class="eqhd" onClick={e => { if (!(e.target as HTMLElement).closest('button')) toggle(); }} title={tr(room() !== 'graph' ? 'c.seq.noRoom' : open() ? 'c.seq.collapse' : 'c.seq.expand')}>

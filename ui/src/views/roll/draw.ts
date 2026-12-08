@@ -40,7 +40,9 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
     const lock = lockTime ? 'time' : lockPitch ? 'pitch' : '';
     if (lock && lock !== lockSaid) ctx.say(t(lockTime ? 'b.pr.lockTime' : 'b.pr.lockPitch'));
     lockSaid = lock;
-    const dKey = lockPitch ? 0 : q.key - p0.key;
+    // snap to scale: the grabbed note lands on the scale, the others move with it by the same amount
+    const lead = orig[idx[idx.length - 1]], leadKey = lead ? keyOf(lead, ctx.ch()) : p0.key;
+    const dKey = lockPitch ? 0 : ctx.toScale ? ctx.toScale(leadKey + q.key - p0.key) - leadKey : q.key - p0.key;
     const notes = mode === 'move'
       ? (lockTime ? transpose(orig, idx, dKey, ctx.ch()) : moveNotes(orig, idx, q.step - p0.step, dKey, unitOf(ctx, m), ctx.ch()))
       : resizeNotes(orig, idx, q.step - p0.step, unitOf(ctx, m));
@@ -78,7 +80,7 @@ export function paintDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, startNotes: 
     lastCell = cell;
     const s = cell * u;
     if (notes.some(n => n.ch === ctx.ch().id && Math.abs(n.step - s) < 1e-3)) return;
-    notes = [...notes, { ch: ctx.ch().id, step: s, ...shape, p: q.key, ...velProp(ctx) }];
+    notes = [...notes, { ch: ctx.ch().id, step: s, ...shape, p: ctx.toScale ? ctx.toScale(q.key) : q.key, ...velProp(ctx) }];
     g.update([ctx.notesOp(notes)]);
   };
   const es = ctx.autoScroll(run);
@@ -118,7 +120,7 @@ const noteToolDown = (ctx: RollCtx, e: RollPtr, i: number, paint: boolean, lenDr
     ? (ctx.slideMode() ? { len: u, trig: false, slide: true as const } : { len: u, trig: false })
     : noteShape(ctx);
   if (s < 0 || s + shape.len > MAX_STEP) return;
-  const n: Note = { ch: ctx.ch().id, step: s, ...shape, p: e.p.key, ...velProp(ctx) };
+  const n: Note = { ch: ctx.ch().id, step: s, ...shape, p: ctx.toScale ? ctx.toScale(e.p.key) : e.p.key, ...velProp(ctx) };
   const notes = [...ctx.notes(), n];
   const lenBefore = ctx.pt().len;
   const g = ctx.gest(paint ? t('b.pe.gestPaint') : t('b.pe.gestNew'));

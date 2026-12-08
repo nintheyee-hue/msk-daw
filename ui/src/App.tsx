@@ -1,5 +1,4 @@
 import { SelectPopup } from './ui/SelectPopup';
-import { askChatGPT } from './views/Ask';
 import { t as tl } from './lib/i18n';
 import { closeNotebook, NB } from './state/notebook';
 import { ConfirmDialog } from './ui/Confirm';
@@ -201,7 +200,8 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     return rackKeys.move(e.key === 'ArrowUp' ? -1 : 1);
   }
-  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) void askChatGPT(); return; }
+  // F1 (MSK): the keyboard shortcuts (Ask ChatGPT is gone)
+  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) setU('help', true); return; }
   if (e.key === 'F8') { e.preventDefault(); return e.altKey ? setU('pickOpen', !U.pickOpen) : toggleNotebook(); }
   // FL Studio's window keys: F6 Channel rack, F7 Piano roll; the effect picker sits next to the mixer (Shift+F9)
   if (e.key === 'F9' && e.shiftKey) { e.preventDefault(); return U.fxPicker ? setU('fxPicker', null) : openFxPicker(U.mixSel); }

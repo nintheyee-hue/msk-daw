@@ -10,7 +10,8 @@ import type { Channel, Fx, FxKind, PluginInfo, PluginRef } from '../api/types';
 import { pluginScan } from '../state/pluginScan';
 import { prefs } from '../state/prefs';
 import { FXMETA, FxTile } from './icons';
-import { INST_ART, type BuiltinInstrument } from './instArt';
+import type { BuiltinInstrument } from './instArt';
+import { fxSkull, instSkull, pluginInstSkull } from './skullArt';
 
 export type { BuiltinInstrument } from './instArt';
 
@@ -62,6 +63,13 @@ export function pluginGlyph(category: string | undefined, instrument: boolean): 
   return kind ? FXMETA[kind].icon : FXMETA.plugin.icon;
 }
 
+/** A third-party plugin's skull, from its scanned category (MSK: every device icon is a skull). */
+export function pluginSkull(category: string | undefined, instrument: boolean): string {
+  const c = category ?? '';
+  if (instrument) return pluginInstSkull(INST_RULES.find(([re]) => re.test(c))?.[1] ?? 'synth');
+  return fxSkull(EFFECT_RULES.find(([re]) => re.test(c))?.[1] ?? 'plugin');
+}
+
 /**
  * A plugin's initials: the first letters of its first two words ("Valhalla Room" VR, "Pro-Q 3" PQ,
  * "Vital 2" V2), of a camel-case name's parts ("EchoBoy" EB), else its first two letters ("Sitala" Si).
@@ -82,13 +90,12 @@ export function DeviceIcon(p: { d: DeviceRef; size: number; dim?: boolean; title
     <Switch>
       <Match when={p.d.t === 'fx' && p.d}>{d => <FxTile type={d().kind} size={p.size} dim={p.dim} />}</Match>
       <Match when={p.d.t === 'inst' && p.d}>{d =>
-        <span class={['devicon own', { dim: !!p.dim }]} title={p.title} style={box()}><span class="art" innerHTML={INST_ART[d().kind]} /></span>
+        <span class={['devicon own', { dim: !!p.dim }]} title={p.title} style={box()}><span class="art" innerHTML={instSkull(d().kind)} /></span>
       }</Match>
       <Match when={p.d.t === 'plugin' && p.d}>{d =>
         <span class={['devicon ext', d().instrument ? 'inst' : 'fx', { dim: !!p.dim }]} title={p.title} style={box()}>
           <Show when={prefs().pluginIcons === 'letters'} fallback={
-            <svg width={Math.round(p.size * .58)} height={Math.round(p.size * .58)} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width={p.size < 18 ? 2.2 : 1.75} stroke-linecap="round" stroke-linejoin="round"><path d={pluginGlyph(d().category, d().instrument)} /></svg>
+            <span class="art" innerHTML={pluginSkull(d().category, d().instrument)} />
           }><span class="mono" style={{ 'font-size': Math.max(7, Math.round(p.size * .38)) + 'px' }}>{monogram(d().name)}</span></Show>
         </span>
       }</Match>

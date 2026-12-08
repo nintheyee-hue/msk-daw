@@ -98,9 +98,9 @@ describe('a strip shows less in a shorter mixer', () => {
   it('adds one thing at a time as the strip row grows, and never takes one back', async () => {
     const { stripLayout } = await import('./Mixer');
     // not measured yet: everything the strip size has
-    expect(stripLayout('wide', 0)).toEqual({ knobs: 'full', foot: true, scale: true, eq: 'knobs', fx: true, io: true });
+    expect(stripLayout('wide', 0)).toEqual({ knobs: 'full', foot: true, scale: true, eq: 'knobs', fx: true, io: true, send: true, props: true });
     // the shortest docked mixer (170 px, a 142 px strip row): names, faders and meters only
-    expect(stripLayout('normal', 142)).toEqual({ knobs: 'none', foot: false, scale: false, eq: 'none', fx: false, io: false });
+    expect(stripLayout('normal', 142)).toEqual({ knobs: 'none', foot: false, scale: false, eq: 'none', fx: false, io: false, send: false, props: false });
     expect(stripLayout('normal', 172)).toMatchObject({ knobs: 'mini', foot: false });
     // then the dB readout, full knobs, the EQ line, the effect rows
     expect(stripLayout('normal', 192)).toMatchObject({ knobs: 'mini', foot: true, eq: 'none', fx: false });
@@ -138,7 +138,7 @@ describe('a strip shows less in a shorter mixer', () => {
     expect(stripLayout('normal', 450, true, all).fx).toBe(false);
     expect(stripLayout('normal', 450, true, { ...all, routing: false }).fx).toBe(false);
     // not measured yet: everything that is switched on
-    expect(stripLayout('wide', 0, false, { ...all, fx: false, foot: false, eq: false })).toEqual({ knobs: 'full', foot: false, scale: true, eq: 'none', fx: false });
+    expect(stripLayout('wide', 0, false, { ...all, fx: false, foot: false, eq: false })).toEqual({ knobs: 'full', foot: false, scale: true, eq: 'none', fx: false, io: true, send: true, props: true });
   });
 
   it('keeps the track EQ under a short effect chain, and drops it only when the effects need the room', async () => {
@@ -372,5 +372,72 @@ describe("the docked mixer's cable lane (#437)", () => {
     settle();
     expect(store.S.project.inserts.find(m => m.id === kick)!.master).not.toBe(false);
     expect(master().length).toBe(1);
+  });
+});
+
+describe("FL's send switches and track properties", () => {
+  it('sends the selected track with the up-arrow under another strip, then removes it with the small arrow', async () => {
+    // two strips among the first ones (the row builds only the strips near its view), plain routing
+    const a = store.S.project.inserts[2].id, b = store.S.project.inserts[3].id;
+    for (const id of [a, b]) A.setInsert(id, { sends: [], master: true }, 'Reset routing');
+    await syncEngine(mock, store, edit);
+    ui.setU({ mixView: true, mixSel: a });
+    render(() => <MixView />);
+    settle();
+    // the selected track shows the green arrow, the others an up-arrow (the Master: lit, a plays into it)
+    expect(document.querySelector(`.mixview .strip[data-ins="${a}"] .sendsw.st-src .sdown`)).not.toBeNull();
+    expect(document.querySelector('.mixview .strip[data-ins="0"] .sendsw.st-mon')).not.toBeNull();
+    const up = document.querySelector<HTMLButtonElement>(`.mixview .strip[data-ins="${b}"] .sendsw .sup`)!;
+    expect(up).not.toBeNull();
+    fireEvent.click(up);
+    await syncEngine(mock, store, edit);
+    settle();
+    expect(store.S.project.inserts.find(m => m.id === a)!.sends?.map(s => s.to)).toEqual([b]);
+    // now the send's knob and its remove arrow; b selected, a's switch is grey (it would loop)
+    expect(document.querySelector(`.mixview .strip[data-ins="${b}"] .sendsw.st-on .miniknob`)).not.toBeNull();
+    A.selectInsert(b);
+    settle();
+    expect(document.querySelector<HTMLButtonElement>(`.mixview .strip[data-ins="${a}"] .sendsw .sup`)!.disabled).toBe(true);
+    A.selectInsert(a);
+    settle();
+    fireEvent.click(document.querySelector(`.mixview .strip[data-ins="${b}"] .sendsw .sdesel`)!);
+    await syncEngine(mock, store, edit);
+    expect(store.S.project.inserts.find(m => m.id === a)!.sends ?? []).toEqual([]);
+  });
+
+  it('Route selected to this track only: one undo step, the master link cut', async () => {
+    A.addInsert();
+    A.addInsert();
+    A.addInsert();
+    await syncEngine(mock, store, edit);
+    const nonMaster = store.S.project.inserts.filter(m => m.id !== 0);
+    const [x, y, bus] = nonMaster.slice(-3).map(m => m.id);
+    const { routeMany } = await import('../state/routing');
+    routeMany([x, y], [bus], true);
+    await syncEngine(mock, store, edit);
+    for (const id of [x, y]) {
+      const m = store.S.project.inserts.find(v => v.id === id)!;
+      expect(m.sends?.map(s => s.to)).toEqual([bus]);
+      expect(m.master).toBe(false);
+    }
+    await A.undo();
+    await syncEngine(mock, store, edit);
+    expect(store.S.project.inserts.find(v => v.id === x)!.sends ?? []).toEqual([]);
+    expect(store.S.project.inserts.find(v => v.id === y)!.sends ?? []).toEqual([]);
+  });
+
+  it('invert phase and swap are kept with the strip and survive an EQ reset', async () => {
+    const { toggleProp } = await import('./Mixer');
+    const id = store.S.project.inserts[1].id;
+    toggleProp(id, 'phase');
+    toggleProp(id, 'swap');
+    await syncEngine(mock, store, edit);
+    const eq = () => store.S.project.inserts.find(m => m.id === id)!.eq;
+    expect(eq()?.phase).toBe(true);
+    expect(eq()?.swap).toBe(true);
+    toggleProp(id, 'swap');
+    await syncEngine(mock, store, edit);
+    expect(eq()?.swap).toBeUndefined();
+    expect(eq()?.phase).toBe(true);
   });
 });

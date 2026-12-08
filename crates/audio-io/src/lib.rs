@@ -52,6 +52,13 @@ pub struct AudioConfig {
     /// takes earlier. `None` when sent = keep the saved value (the app fills it in).
     #[serde(default)]
     pub rec_offset_ms: Option<f32>,
+    /// Send to Windows audio (MSK): while ASIO plays, a copy of the master also plays on a Windows
+    /// (WASAPI) output, so OBS, Discord and screen sharing hear the DAW. Voxengo Recorder's job, built in.
+    #[serde(default)]
+    pub mirror: bool,
+    /// The Windows output the copy plays on (`None`: the Windows default device).
+    #[serde(default)]
+    pub mirror_output: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -85,6 +92,8 @@ pub struct AudioStatus {
     /// Times the output was reopened by itself after the device or driver stopped it (or the
     /// audio callback crashed) since the app started. The last reason is in `note`.
     pub restarts: u32,
+    /// The Windows output the master is copied to (Send to Windows audio), while that runs.
+    pub mirror_active: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -243,6 +252,8 @@ fn open_checked(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, resta
 /// Field order is drop order: the output stops before the input it reads from.
 struct Running {
     _out: cpal::Stream,
+    /// Send to Windows audio: the WASAPI stream the master's copy plays on (dropped with the output).
+    _mirror: Option<cpal::Stream>,
     inp: Option<cpal::Stream>,
     /// An input is feeding the output (an on-demand stream, or ASIO's own inputs).
     input_open: bool,
@@ -578,6 +589,22 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         Err(e) => note = Some(format!("Recording input could not open ({e}). Playback works.")),
     }
 
+    // Send to Windows audio: only while ASIO plays (on WASAPI the DAW is already in the Windows mix)
+    let mut mirror_name = None;
+    let (mirror_tx, mirror_stream) = if is_asio && cfg.mirror {
+        match open_mirror(cfg.mirror_output.as_deref(), rate) {
+            Ok((tx, stream, name)) => {
+                mirror_name = Some(name);
+                (Some(tx), Some(stream))
+            }
+            Err(e) => {
+                note = Some(format!("Send to Windows audio could not start ({e}). ASIO playback works."));
+                (None, None)
+            }
+        }
+    } else {
+        (None, None)
+    };
     let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
     // after Play the music is heard at once, not after the plugin delay compensation
     rt.set_instant_start(Some(0.7));
@@ -593,12 +620,19 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         shared_clock,
         buffer: nominal,
         crashed: crashed.clone(),
+        mirror: mirror_tx,
     };
     let out = build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?;
     out.play().map_err(|e| format!("{out_name}: {e}"))?;
     if let Some(s) = &inp {
         if let Err(e) = s.play() {
             note = Some(format!("Recording input could not start ({e})."));
+        }
+    }
+    if let Some(m) = &mirror_stream {
+        if let Err(e) = m.play() {
+            note = Some(format!("Send to Windows audio could not start ({e}). ASIO playback works."));
+            mirror_name = None;
         }
     }
     let input_open = inp.is_some();
@@ -616,10 +650,12 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         note,
         asio_compiled: asio_compiled(),
         unavailable_output,
+        mirror_active: mirror_name,
         ..Default::default()
     };
     let run = Running {
         _out: out,
+        _mirror: mirror_stream,
         inp,
         input_open,
         asio: is_asio,
@@ -857,6 +893,8 @@ struct OutWires {
     shared_clock: bool,
     buffer: u32,
     crashed: Arc<AtomicBool>,
+    /// Send to Windows audio: the master, interleaved stereo, for the WASAPI copy (None: off).
+    mirror: Option<rtrb::Producer<f32>>,
 }
 
 fn build_output(
@@ -951,6 +989,15 @@ fn build_output(
             for i in 0..n {
                 write(done + i, l[i], r[i]);
             }
+            // the copy for Windows: whole blocks only (a full ring drops this block, never blocks)
+            if let Some(m) = w.mirror.as_mut() {
+                if m.slots() >= n * 2 {
+                    for (a, b) in l[..n].iter().zip(&r[..n]) {
+                        let _ = m.push(a.clamp(-1.0, 1.0));
+                        let _ = m.push(b.clamp(-1.0, 1.0));
+                    }
+                }
+            }
             done += n;
         }
         if probe.as_ref().is_some_and(|p| p.done()) {
@@ -1015,6 +1062,123 @@ fn build_output(
         f => return Err(format!("unsupported sample format {f:?}")),
     };
     s.map_err(|e| e.to_string())
+}
+
+// ------------------------------------------------------------------ Send to Windows audio
+
+/// How far (seconds) the copy may fall behind before it skips ahead; it aims for half of it.
+const MIRROR_MAX_S: f32 = 0.25;
+
+/// Linear resampler from the ASIO rate to the Windows device's, fed from the ring. The two clocks
+/// drift apart slowly: when the ring holds more than `MIRROR_MAX_S` it skips ahead, and when it
+/// runs dry it plays silence until the next block, so the copy stays a fixed short delay behind.
+struct MirrorReader {
+    rx: rtrb::Consumer<f32>,
+    step: f64,
+    pos: f64,
+    prev: (f32, f32),
+    next: (f32, f32),
+    max: usize,
+    primed: bool,
+}
+
+impl MirrorReader {
+    fn frame(&mut self) -> (f32, f32) {
+        if !self.primed {
+            // wait for a little audio before starting, so the first callbacks do not stutter
+            if self.rx.slots() < self.max / 4 {
+                return (0.0, 0.0);
+            }
+            self.primed = true;
+        }
+        let backlog = self.rx.slots() / 2;
+        if backlog > self.max {
+            for _ in 0..(backlog - self.max / 2) * 2 {
+                let _ = self.rx.pop();
+            }
+        }
+        while self.pos >= 1.0 {
+            self.pos -= 1.0;
+            self.prev = self.next;
+            match (self.rx.pop(), self.rx.pop()) {
+                (Ok(a), Ok(b)) => self.next = (a, b),
+                _ => {
+                    self.primed = false;
+                    self.pos = 0.0;
+                    self.prev = (0.0, 0.0);
+                    self.next = (0.0, 0.0);
+                    return (0.0, 0.0);
+                }
+            }
+        }
+        let t = self.pos as f32;
+        self.pos += self.step;
+        (self.prev.0 + (self.next.0 - self.prev.0) * t, self.prev.1 + (self.next.1 - self.prev.1) * t)
+    }
+}
+
+/// The Windows audio host (WASAPI) when this build has one.
+fn wasapi_host() -> Result<cpal::Host, String> {
+    let id = cpal::available_hosts()
+        .into_iter()
+        .find(|h| h.name().eq_ignore_ascii_case("wasapi"))
+        .ok_or("Windows audio is not available here")?;
+    cpal::host_from_id(id).map_err(|e| e.to_string())
+}
+
+/// The output names Send to Windows audio can play on (the Windows / WASAPI outputs).
+pub fn mirror_outputs() -> Vec<String> {
+    wasapi_host().ok().and_then(|h| h.output_devices().ok().map(|it| it.filter_map(|d| dev_name(&d)).collect())).unwrap_or_default()
+}
+
+/// Opens the WASAPI copy of the master: the producer the ASIO callback fills, the stream, its device name.
+fn open_mirror(name: Option<&str>, src_rate: u32) -> Result<(rtrb::Producer<f32>, cpal::Stream, String), String> {
+    let host = wasapi_host()?;
+    let dev = match name.filter(|n| !n.is_empty()) {
+        Some(n) => find(host.output_devices(), n).ok_or_else(|| format!("\"{n}\" is not connected"))?,
+        None => host.default_output_device().ok_or("Windows has no default output")?,
+    };
+    let dev_label = dev_name(&dev).unwrap_or_else(|| "Windows output".into());
+    let def = dev.default_output_config().map_err(|e| e.to_string())?;
+    let ch = def.channels().max(1) as usize;
+    let dst_rate = def.sample_rate();
+    let fmt = def.sample_format();
+    let sc = cpal::StreamConfig { channels: def.channels(), sample_rate: dst_rate, buffer_size: cpal::BufferSize::Default };
+    let max = (src_rate as f32 * MIRROR_MAX_S) as usize;
+    let (tx, rx) = rtrb::RingBuffer::<f32>::new(max * 4);
+    let mut rd =
+        MirrorReader { rx, step: src_rate as f64 / dst_rate as f64, pos: 1.0, prev: (0.0, 0.0), next: (0.0, 0.0), max, primed: false };
+    let on_err = |e: cpal::Error| log::warn!("Send to Windows audio: {e}");
+    macro_rules! stream {
+        ($t:ty, $conv:expr) => {
+            dev.build_output_stream(
+                sc,
+                move |data: &mut [$t], _: &cpal::OutputCallbackInfo| {
+                    for f in data.chunks_mut(ch) {
+                        let (a, b) = rd.frame();
+                        f[0] = $conv(a);
+                        if ch > 1 {
+                            f[1] = $conv(b);
+                            for x in f.iter_mut().skip(2) {
+                                *x = $conv(0.0);
+                            }
+                        }
+                    }
+                },
+                on_err,
+                None,
+            )
+        };
+    }
+    let s = match fmt {
+        cpal::SampleFormat::F32 => stream!(f32, |x: f32| x),
+        cpal::SampleFormat::I16 => stream!(i16, |x: f32| (x.clamp(-1.0, 1.0) * 32767.0) as i16),
+        cpal::SampleFormat::I32 => stream!(i32, |x: f32| (x.clamp(-1.0, 1.0) as f64 * 2147483647.0) as i32),
+        cpal::SampleFormat::U16 => stream!(u16, |x: f32| ((x.clamp(-1.0, 1.0) * 32767.0) as i32 + 32768) as u16),
+        f => return Err(format!("unsupported sample format {f:?}")),
+    }
+    .map_err(|e| e.to_string())?;
+    Ok((tx, s, dev_label))
 }
 
 struct InputCapture {
@@ -1124,6 +1288,47 @@ fn build_input(
 
 #[cfg(test)]
 mod tests {
+    fn reader(src: u32, dst: u32, max: usize) -> (rtrb::Producer<f32>, MirrorReader) {
+        let (tx, rx) = rtrb::RingBuffer::<f32>::new(max * 4);
+        (tx, MirrorReader { rx, step: src as f64 / dst as f64, pos: 1.0, prev: (0.0, 0.0), next: (0.0, 0.0), max, primed: false })
+    }
+
+    #[test]
+    fn mirror_copy_waits_for_audio_then_plays_it_at_the_same_rate() {
+        let (mut tx, mut rd) = reader(48_000, 48_000, 100);
+        assert_eq!(rd.frame(), (0.0, 0.0));
+        for k in 0..60 {
+            tx.push(k as f32).unwrap();
+            tx.push(-(k as f32)).unwrap();
+        }
+        // primed: the copy plays the samples in order (one frame behind, as the interpolation starts)
+        let got: Vec<_> = (0..5).map(|_| rd.frame()).collect();
+        assert_eq!(got[1], (0.0, 0.0));
+        assert_eq!(got[2], (1.0, -1.0));
+        assert_eq!(got[4], (3.0, -3.0));
+    }
+
+    #[test]
+    fn mirror_copy_resamples_and_skips_ahead_when_far_behind() {
+        // 44.1 kHz ASIO into a 48 kHz Windows device: more frames out than in
+        let (mut tx, mut rd) = reader(44_100, 48_000, 1_000);
+        for k in 0..900 {
+            tx.push(k as f32).unwrap();
+            tx.push(0.0).unwrap();
+        }
+        let out: Vec<f32> = (0..480).map(|_| rd.frame().0).collect();
+        assert!(out.windows(2).all(|w| w[1] >= w[0]), "a rising ramp stays rising");
+        assert!((out[479] - 440.0).abs() < 2.0, "480 frames at 48 kHz are ~441 at 44.1 kHz: {}", out[479]);
+        // far more than the limit waiting: the reader drops back to half of it
+        let (mut tx, mut rd) = reader(48_000, 48_000, 100);
+        for _ in 0..190 {
+            tx.push(0.5).unwrap();
+            tx.push(0.5).unwrap();
+        }
+        rd.frame();
+        assert!(rd.rx.slots() / 2 <= 60);
+    }
+
     use super::*;
     use crate::control::{retry_delay, same_streams};
 

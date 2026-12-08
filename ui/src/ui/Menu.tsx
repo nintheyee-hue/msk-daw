@@ -79,7 +79,7 @@ export function ContextMenu() {
       {/* a menu that fails to build says so in its place (a press there keeps it, like the menu's own) */}
       {menu => (
         <PopupBoundary name={t('d.ui.pn.menu')} x={menu.x} y={menu.y} close={closeMenu} class="ctxmenu">
-          <MenuList items={menu.items} x={menu.x} y={menu.y} />
+          <MenuList items={menu.items} x={menu.x} y={menu.y} cls={menu.cls} />
         </PopupBoundary>
       )}
     </Show>
@@ -87,7 +87,7 @@ export function ContextMenu() {
 }
 
 /** One menu panel (`ctxmenu` marks it for the press dismissal; `sub` items open a nested panel on hover). */
-function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void }) {
+function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolean; cls?: string; panelRef?: (panel: HTMLDivElement) => void; onEnter?: () => void }) {
   const [open, setOpen] = createSignal<{ i: number; x: number; y: number } | null>(null);
   let el!: HTMLDivElement;
   const [pos, setPos] = createSignal({ x: props.x, y: props.y });
@@ -166,7 +166,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
   const glyph = (it: { label: string; glyph?: MenuGlyph; checked?: boolean }) => it.checked != null ? (it.checked ? CHECK_GLYPH : null) : it.glyph ?? menuGlyph(it.label);
   return (
     <>
-          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', { submenu: !!props.sub }]} style={{ left: pos().x + 'px', top: pos().y + 'px' }} onPointerDown={e => e.stopPropagation()}>
+          <div ref={node => { el = node; props.panelRef?.(node); }} onPointerEnter={() => props.onEnter?.()} onPointerMove={trackAim} class={['menu ctxmenu', props.cls, { submenu: !!props.sub }]} style={{ left: pos().x + 'px', top: pos().y + 'px' }} onPointerDown={e => e.stopPropagation()}>
             <For each={props.items}>
               {it => (
                 <Switch>
@@ -276,7 +276,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
           {/* keyed: hovering another submenu row must swap the panel, not keep the first one */}
           <Show when={open()} keyed>{o => {
             const it = props.items[o.i];
-            return it && it.t === 'sub' ? <MenuList items={it.items} x={o.x} y={o.y} sub panelRef={node => { child = node; }} onEnter={cancelAim} /> : null;
+            return it && it.t === 'sub' ? <MenuList items={it.items} x={o.x} y={o.y} sub cls={props.cls} panelRef={node => { child = node; }} onEnter={cancelAim} /> : null;
           }}</Show>
     </>
   );

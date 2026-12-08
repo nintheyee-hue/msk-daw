@@ -31,8 +31,10 @@ import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
+import { MiniKnob } from '../ui/Knob';
+import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
+import { aura, setAura } from '../state/aura';
 import { UpdateChip } from './Updates';
-import { AskButton, AskSlot } from './Ask';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
 import { VOL_UNITY, type MetronomeSound } from '../api/types';
@@ -53,6 +55,9 @@ export const TOOLS: [Tool, string, TranslationKey][] = [
   ['draw', 'P', 'a.tb.toolDraw'], ['paint', 'B', 'a.tb.toolPaint'], ['erase', 'D', 'a.tb.toolErase'], ['mute', 'T', 'a.tb.toolMute'], ['slip', 'S', 'a.tb.toolSlip'], ['slice', 'C', 'a.tb.toolSlice'], ['select', 'E', 'a.tb.toolSelect'],
 ];
 export const TOOL_HINT: Record<Tool, TranslationKey> = { draw: 'a.tb.hint_draw', paint: 'a.tb.hint_paint', erase: 'a.tb.hint_erase', mute: 'a.tb.hint_mute', slip: 'a.tb.hint_slip', slice: 'a.tb.hint_slice', select: 'a.tb.hint_select' };
+
+/** The skull by the pattern's name (MSK): flat, in the pattern's colour (currentColor). */
+const PAT_SKULL = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2C7 2 3.5 5.4 3.5 10c0 2.6 1.1 4.4 2.7 5.6l.3 2.4c.1.9.8 1.5 1.7 1.5h7.6c.9 0 1.6-.6 1.7-1.5l.3-2.4c1.6-1.2 2.7-3 2.7-5.6C20.5 5.4 17 2 12 2zM8.6 8.2a2.3 2.5 0 1 1 0 5 2.3 2.5 0 0 1 0-5zm6.8 0a2.3 2.5 0 1 1 0 5 2.3 2.5 0 0 1 0-5zM12 13.4l1.4 2.8h-2.8z"/><path fill="currentColor" d="M9 20.5h1.2V23H9zm2.4 0h1.2V23h-1.2zm2.4 0H15V23h-1.2z"/></svg>';
 
 const clampBpm = (v: number) => clamp(Math.round(v * 100) / 100, 20, 999);
 const METRONOME_SOUNDS: [MetronomeSound, TranslationKey][] = [
@@ -279,9 +284,8 @@ export function Toolbar() {
               <span class="mskword" data-drag>MSK<span data-drag>DAW</span></span>
             </span>
             <MenuBar />
-            {/* turned off, the button keeps its room (an empty slot of its width), so the status line under the menus stays as wide;
-                when the bar runs out of room it gives the room up with the button (f5) */}
-            <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
+            {/* the main volume (MSK): a knob on the left of the bar, after the menus */}
+            <MainVolume />
             <MissingChip />
             {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
             <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
@@ -392,6 +396,10 @@ export function Toolbar() {
             {/* FL's window buttons: what is open is lit; a click brings a closed (or buried) window back. The Piano
                 roll button opens the selected channel's notes (the last one played or picked), like F7 */}
             <div class="panelstrip">
+              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
+                <Icon d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14" size={14} />
+                <span class="lbl">{t('a.mn.playlist')}</span>
+              </button>
               <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
                 <Icon d="M3 5h18v14H3z M9 5v14 M5 9h2 M5 12h2 M5 15h2" size={14} />
                 <span class="lbl">{t('a.mn.browser')}</span>
@@ -519,82 +527,90 @@ function MenuBar() {
       return { t: 'item', label: r.name + details, title: t('a.mn.newTemplate.tip', { name: r.name }), disabled: U.openingProject, act: () => void A.templateNew(r.name) };
     });
   };
+  // MSK's own menus (not FL's or the original's): Project, Studio, Edit, Guide, each in named sections
   const menus: [TranslationKey, () => MenuItem[]][] = [
     ['a.mn.file', () => [
+      { t: 'sec', label: t('a.mb.start') },
       { t: 'item', label: t('a.mn.new'), glyph: G.new, kbd: 'Ctrl+Shift+N', disabled: U.openingProject, act: () => void A.projectNew() },
-      { t: 'item', label: t('a.mn.open'), glyph: G.open, kbd: 'Ctrl+O', disabled: U.openingProject, act: () => void A.projectOpen() },
-      { t: 'sub', label: t('a.mn.openRecent'), glyph: G.open, items: recentItems() },
-      { t: 'sub', label: t('a.mn.newTemplate'), glyph: G.new, items: templateItems() },
-      { t: 'sep' },
+      { t: 'sub', label: t('a.mb.fromTemplate'), glyph: G.new, items: templateItems() },
+      { t: 'item', label: t('a.mb.open'), glyph: G.open, kbd: 'Ctrl+O', disabled: U.openingProject, act: () => void A.projectOpen() },
+      { t: 'sub', label: t('a.mb.recent'), glyph: G.open, items: recentItems() },
+      { t: 'sec', label: t('a.mb.keep') },
       { t: 'item', label: t('a.mn.save'), glyph: G.save, kbd: 'Ctrl+S', act: () => void A.projectSave(false) },
+      { t: 'item', label: t('a.mb.saveVersion'), glyph: G.saveAs, kbd: 'Ctrl+N', title: t('a.mn.saveVersionTip'), act: () => void A.projectSave(false, true) },
       { t: 'item', label: t('a.mn.saveAs'), glyph: G.saveAs, kbd: 'Ctrl+Shift+S', act: () => void A.projectSave(true) },
-      { t: 'item', label: t('a.mn.saveVersion'), glyph: G.saveAs, kbd: 'Ctrl+N', title: t('a.mn.saveVersionTip'), act: () => void A.projectSave(false, true) },
-      { t: 'item', label: t('a.mn.saveTemplate'), glyph: G.saveAs, title: t('a.mn.saveTemplateTip'), act: () => {
+      { t: 'item', label: t('a.mb.saveTemplate'), glyph: G.saveAs, title: t('a.mn.saveTemplateTip'), act: () => {
         // the name prompt opens just below the menu bar (the menu itself is gone by now)
         const suggested = S.path ? baseName(S.path).replace(/\.(msk|synkopa|wave)$/i, '') : '';
         openRename(24, 40, suggested, v => void A.templateSave(v), t('a.mn.saveTemplate'));
       } },
+      { t: 'sec', label: t('a.mb.bounce') },
+      { t: 'item', label: t('a.mb.export'), glyph: G.export, kbd: 'Ctrl+Shift+R', act: () => setU('exportOpen', true) },
+      { t: 'item', label: t('a.mb.inPlace'), glyph: G.export, kbd: 'Ctrl+Alt+E', title: t('a.pl.inPlaceTip'), disabled: !S.project.clips.some(c => U.sel.includes(c.id) && c.kind !== 'auto') && !S.project.loop, act: () => void A.exportInPlace() },
+      { t: 'item', label: t('a.mb.inPlaceRange'), glyph: G.export, title: S.project.loop ? t('a.pl.inPlaceRangeTip') : t('d.act.inPlaceNoRange'), disabled: !A.rangeInPlaceClips().length, act: () => void A.exportRangeInPlace() },
+      { t: 'item', label: t('a.mb.zip'), glyph: G.exportZip, disabled: U.projectZipBusy || U.openingProject, act: () => void A.projectExportZip() },
+      { t: 'sec', label: 'MIDI' },
+      { t: 'item', label: t('a.mb.midiIn'), glyph: G.midiImport, act: () => void A.midiImport() },
+      { t: 'item', label: t('a.mb.midiOut'), glyph: G.midiExport, disabled: !S.project.clips.some(c => c.kind === 'pat' && !c.muted), act: () => void A.midiExport() },
+      { t: 'item', label: t('a.mb.midiMaps'), glyph: G.midiMaps, kbd: 'Ctrl+Alt+M', title: t('a.mn.midiMapsTip'), act: () => setU('midiMaps', true) },
       { t: 'sep' },
-      { t: 'item', label: t('a.mn.export'), glyph: G.export, kbd: 'Ctrl+Shift+R', act: () => setU('exportOpen', true) },
-      { t: 'item', label: t('a.pl.inPlace'), glyph: G.export, kbd: 'Ctrl+Alt+E', title: t('a.pl.inPlaceTip'), disabled: !S.project.clips.some(c => U.sel.includes(c.id) && c.kind !== 'auto') && !S.project.loop, act: () => void A.exportInPlace() },
-      { t: 'item', label: t('a.pl.inPlaceRange'), glyph: G.export, title: S.project.loop ? t('a.pl.inPlaceRangeTip') : t('d.act.inPlaceNoRange'), disabled: !A.rangeInPlaceClips().length, act: () => void A.exportRangeInPlace() },
-      { t: 'item', label: t('a.mn.exportProjectZip'), glyph: G.exportZip, disabled: U.projectZipBusy || U.openingProject, act: () => void A.projectExportZip() },
-      { t: 'sep' },
-      { t: 'item', label: t('d.midi.mnImport'), glyph: G.midiImport, act: () => void A.midiImport() },
-      { t: 'item', label: t('d.midi.mnExport'), glyph: G.midiExport, disabled: !S.project.clips.some(c => c.kind === 'pat' && !c.muted), act: () => void A.midiExport() },
-      { t: 'item', label: t('a.mn.midiMaps'), glyph: G.midiMaps, kbd: 'Ctrl+Alt+M', title: t('a.mn.midiMapsTip'), act: () => setU('midiMaps', true) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.settings'), glyph: G.settings, act: () => setU('settings', true) },
-      ...(win ? [{ t: 'sep' } as MenuItem, { t: 'item', label: t('a.mn.exit'), glyph: G.exit, kbd: 'Alt+F4', act: () => void win.close() } as MenuItem] : []),
-    ]],
-    ['a.mn.edit', () => [
-      { t: 'item', label: S.undoLabel ? `${t('a.mn.undo')}: ${S.undoLabel}` : t('a.mn.undo'), glyph: G.undo, kbd: 'Ctrl+Z', disabled: !S.canUndo, act: () => void A.undo() },
-      { t: 'item', label: S.redoLabel ? `${t('a.mn.redo')}: ${S.redoLabel}` : t('a.mn.redo'), glyph: G.redo, kbd: 'Ctrl+Shift+Z', disabled: !S.canRedo, act: () => void A.redo() },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.cut'), glyph: G.cut, kbd: 'Ctrl+X', disabled: none(), act: A.cut },
-      { t: 'item', label: t('a.mn.copy'), glyph: G.copy, kbd: 'Ctrl+C', disabled: none(), act: A.copy },
-      { t: 'item', label: t('a.mn.paste'), glyph: G.paste, kbd: 'Ctrl+V', disabled: !A.hasClipboard(), act: () => A.paste() },
-      { t: 'item', label: t('a.mn.dup'), glyph: G.dup, kbd: 'Ctrl+B', disabled: none(), act: A.duplicate },
-      { t: 'item', label: t('a.mn.del'), glyph: G.del, kbd: 'Del', disabled: none(), act: () => A.delIds([...U.sel]) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.selAll'), glyph: G.selAll, kbd: 'Ctrl+A', disabled: !S.project.clips.length, act: A.selectAll },
-      { t: 'sep' },
-      { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
+      { t: 'item', label: t('a.mb.settings'), glyph: G.settings, act: () => setU('settings', true) },
+      ...(win ? [{ t: 'item', label: t('a.mb.exit'), glyph: G.exit, kbd: 'Alt+F4', act: () => void win.close() } as MenuItem] : []),
     ]],
     ['a.mn.view', () => [
-      { t: 'item', label: t('a.mn.browser'), kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
-      { t: 'item', label: t('a.mn.mixer'), kbd: 'F9', checked: !U.mixMin, act: toggleMixer },
-      { t: 'item', label: t('a.mn.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
+      { t: 'sec', label: t('a.mb.panels') },
+      { t: 'item', label: t('a.mn.playlist'), checked: !U.plHidden, act: () => setU('plHidden', !U.plHidden) },
       { t: 'item', label: t('a.mn.rack'), kbd: 'F6', checked: !!U.rackWin, act: toggleRackShown },
       { t: 'item', label: t('a.mn.roll'), kbd: 'F7', checked: !!U.rollWin, act: toggleRollShown },
-      { t: 'sub', label: t('a.mn.layout'), glyph: G.windows, items: [
+      { t: 'item', label: t('a.mn.mixer'), kbd: 'F9', checked: !U.mixMin, act: toggleMixer },
+      { t: 'item', label: t('a.mb.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
+      { t: 'item', label: t('a.mb.browser'), kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
+      { t: 'item', label: t(anyTucked() ? 'a.mb.winsShow' : 'a.mb.winsHide'), glyph: G.windows, kbd: 'F5', disabled: !wins(), act: () => (anyTucked() ? A.showPlugs() : A.playlistFront()) },
+      { t: 'sub', label: t('a.mb.layout'), glyph: G.windows, items: [
         { t: 'sec', label: t('a.mn.rack') }, ...dockMenu('rack'),
         { t: 'sec', label: t('a.mn.roll') }, ...dockMenu('roll'),
         { t: 'sec', label: t('a.mn.mixer') }, ...dockMenu('mix'),
         { t: 'sep' },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
-      { t: 'item', label: t(anyTucked() ? 'a.mn.winsShow' : 'a.mn.winsHide'), glyph: G.windows, kbd: 'F5', disabled: !wins(), act: () => (anyTucked() ? A.showPlugs() : A.playlistFront()) },
-      { t: 'sep' },
-      // the transport toggles the toolbar hides first on a narrow window
+      { t: 'sec', label: t('a.mb.recording') },
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
-      { t: 'item', label: t('a.mn.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
-      { t: 'item', label: t('a.mn.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
-      { t: 'sep' },
-      { t: 'item', label: t('a.mn.follow'), kbd: 'F', checked: U.follow, act: () => setU('follow', !U.follow) },
+      { t: 'item', label: t('a.mb.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
+      { t: 'item', label: t('a.mb.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
+      { t: 'sec', label: t('a.mb.playlistSec') },
+      { t: 'item', label: t('a.mb.follow'), kbd: 'F', checked: U.follow, act: () => setU('follow', !U.follow) },
       tempoLaneMenuItem(),
       { t: 'item', label: t('a.mn.zoomIn'), glyph: G.zoomIn, kbd: 'Ctrl+=', act: () => A.zoomAt(1.25) },
       { t: 'item', label: t('a.mn.zoomOut'), glyph: G.zoomOut, kbd: 'Ctrl+−', act: () => A.zoomAt(0.8) },
-      { t: 'sep' },
+      { t: 'sub', label: t('a.mb.plBg'), items: [
+        { t: 'item', label: t('a.mn.plBgPick'), act: () => void choosePlBg().then(ok => { if (ok) say(t('a.mn.plBgSet')); }) },
+        { t: 'item', label: t('a.mn.plBgClear'), disabled: !plBg(), act: () => { clearPlBg(); say(t('a.mn.plBgCleared')); } },
+      ] },
+      { t: 'sec', label: t('a.mb.screen') },
+      { t: 'item', label: t('a.mb.aura'), title: t('a.mb.auraTip'), checked: aura(), act: () => setAura(!aura()) },
       { t: 'item', label: t('a.mn.fullscreen'), kbd: 'F11', checked: isFullscreen(), act: () => void toggleFullscreen() },
       // the whole interface's zoom, with its value in view: the same setting as Settings → Look
-      { t: 'sub', label: t('a.mn.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: UI_SCALES.map(z => ({
+      { t: 'sub', label: t('a.mb.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: UI_SCALES.map(z => ({
         t: 'item' as const, label: Math.round(z * 100) + '%', checked: prefs().uiScale === z, act: () => setPref('uiScale', z),
       })) },
     ]],
+    ['a.mn.edit', () => [
+      { t: 'sec', label: t('a.mb.history') },
+      { t: 'item', label: S.undoLabel ? `${t('a.mn.undo')}: ${S.undoLabel}` : t('a.mn.undo'), glyph: G.undo, kbd: 'Ctrl+Z', disabled: !S.canUndo, act: () => void A.undo() },
+      { t: 'item', label: S.redoLabel ? `${t('a.mn.redo')}: ${S.redoLabel}` : t('a.mn.redo'), glyph: G.redo, kbd: 'Ctrl+Shift+Z', disabled: !S.canRedo, act: () => void A.redo() },
+      { t: 'sec', label: t('a.mb.clips') },
+      { t: 'item', label: t('a.mb.selAll'), glyph: G.selAll, kbd: 'Ctrl+A', disabled: !S.project.clips.length, act: A.selectAll },
+      { t: 'item', label: t('a.mn.dup'), glyph: G.dup, kbd: 'Ctrl+B', disabled: none(), act: A.duplicate },
+      { t: 'item', label: t('a.mn.copy'), glyph: G.copy, kbd: 'Ctrl+C', disabled: none(), act: A.copy },
+      { t: 'item', label: t('a.mn.cut'), glyph: G.cut, kbd: 'Ctrl+X', disabled: none(), act: A.cut },
+      { t: 'item', label: t('a.mn.paste'), glyph: G.paste, kbd: 'Ctrl+V', disabled: !A.hasClipboard(), act: () => A.paste() },
+      { t: 'item', label: t('a.mb.del'), glyph: G.del, kbd: 'Del', danger: !none(), disabled: none(), act: () => A.delIds([...U.sel]) },
+      { t: 'sec', label: t('a.mb.song') },
+      { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
+    ]],
     ['a.mn.help', () => [
-      { t: 'item', label: t('a.cmd.title'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
-      { t: 'item', label: t('a.mn.shortcuts'), glyph: G.shortcuts, kbd: '?', act: () => setU('help', true) },
+      { t: 'item', label: t('a.mb.search'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
+      { t: 'item', label: t('a.mb.shortcuts'), glyph: G.shortcuts, kbd: 'F1', act: () => setU('help', true) },
     ]],
   ];
   setCommandMenus(menus);
@@ -605,7 +621,7 @@ function MenuBar() {
   const show = (i: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     closeMenu(); // remount: an open panel keeps the position it was mounted at
-    openMenu(r.left, r.bottom + 3, menus[i][1](), 340);
+    openMenu(r.left, r.bottom + 6, menus[i][1](), 340, 'appmenu');
     setOpen(i);
   };
   return (
@@ -642,7 +658,7 @@ function PatSelector() {
         <Show when={curPat()} fallback={<span class="ell" style={{ color: 'var(--fg5)' }}>—</span>}>
           {p => <>
             <span class="num mono">{n()}</span>
-            <span class="sw" style={{ background: p().color }} />
+            <span class="psk" style={{ color: p().color }} innerHTML={PAT_SKULL} />
             <span class="ell">{p().name}</span>
           </>}
         </Show>
@@ -658,7 +674,7 @@ function PatSelector() {
 
 const shortcuts = (): [string, string][] => [
   ['Play / Stop', t('a.sc.1')],
-  [t('d.ask.button'), 'F1'],
+  [t('a.mn.shortcuts'), 'F1'],
   [t('a.sc.2'), 'F9'],
   [t('a.sc.routeCh'), 'Ctrl+L'],
   [t('a.sc.spreadCh'), 'Shift+Ctrl+L'],
@@ -846,44 +862,30 @@ function MasterOut() {
  * a per-user setting, not undone and not exported. Drag ↕ (Ctrl or Shift = fine), wheel, Alt+click or middle click = 0 dB.
  */
 /**
- * The main volume as a slim slider: how loud the app plays (song, previews, metronome), independent
- * of the Master fader and not part of the project. Drag ↔ (Shift = fine), wheel, double-click or
- * Alt+click = 0 dB.
+ * FL Studio's main volume knob: how loud the app plays (the song, pattern and sample previews, the
+ * metronome), independent of the Master fader and not part of the project — a per-user setting,
+ * not undone and not exported. Drag ↕ (Ctrl or Shift = fine), wheel, Alt+click or middle click = 0 dB.
  */
-function MainVolSlider() {
+function MainVolume() {
   onMount(loadProgramVolume);
   const tell = (v: number) => say(t('a.tb.mainVol') + ' · ' + volText(v));
-  const set = (v: number) => { setProgramVolume(clamp(v, 0, 1)); tell(clamp(v, 0, 1)); };
+  const set = (v: number) => { setProgramVolume(v); tell(v); };
   const tip = () => t('a.tb.mainVolTip', { v: volText(programVolume()) });
-  const down = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.altKey) return set(VOL_UNITY);
-    const el = e.currentTarget as HTMLElement, r = el.getBoundingClientRect();
-    let lx = e.clientX, v = programVolume();
-    // a press on the track jumps there; a press on the thumb only drags
-    const at = clamp((e.clientX - r.left) / r.width, 0, 1);
-    if (Math.abs(at - v) > 0.06) { v = at; set(v); }
-    track(ev => { v = clamp(v + (ev.clientX - lx) / r.width * (ev.shiftKey ? 0.2 : 1), 0, 1); lx = ev.clientX; set(v); }, null, 'ew-resize');
-  };
   return (
-    <div class="odvol" title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuemin={0} aria-valuemax={1} aria-valuenow={programVolume()}
-      onPointerDown={down} onDblClick={() => set(VOL_UNITY)}
-      onWheel={e => { e.preventDefault(); set(programVolume() + (e.deltaY < 0 ? 1 : -1) * 0.03 * (e.shiftKey ? 0.2 : 1)); }}>
-      <span class="odtrack"><span class="odfill" style={{ width: programVolume() * 100 + '%' }} /><span class="odunity" style={{ left: VOL_UNITY * 100 + '%' }} /></span>
-      <span class="odthumb" style={{ left: programVolume() * 100 + '%' }} />
+    <div class="mainvol" title={tip()}>
+      <MiniKnob t={programVolume} key="mainvol" title={tip()}
+        onStart={() => {}} onChange={set} onEnd={() => {}}
+        onReset={() => set(VOL_UNITY)} onWheel={set} />
     </div>
   );
 }
 
-/** The output section of the Mixer's title bar (MSK): MASTER OUT, the master's stereo level, the main volume and the CPU load. */
+/** The output section of the Mixer's title bar (MSK): MASTER OUT, the master's stereo level and the CPU load (the main volume is the knob on the left of the top bar). */
 export function OutDeck() {
   return (
     <div class="outdeck" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
       <span class="odlab">MASTER OUT</span>
       <MasterOut />
-      <MainVolSlider />
-      <span class="odval mono">{volText(programVolume())}</span>
       <Show when={prefs().cpuMeter}><CpuMeter /></Show>
     </div>
   );

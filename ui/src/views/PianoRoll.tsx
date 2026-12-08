@@ -18,7 +18,7 @@ import { clipOfPattern, patBeatAt, songBeatIn } from '../lib/patLoop';
 import { rgba, T, themeVersion } from '../ui/theme';
 import { curBeat, patRecState, patRecSteps } from '../state/telemetry';
 import { clamp, panText } from '../lib/format';
-import { autoRollSnap, barOf, duplicateRight, rotateRollNotes, barLenMap, keyOf, noteAt, noteWidth, notesText, ROLL_SNAPS, ROLL_SNAPS_TRIPLET, rollSnapName, scaleMask, stepsOf, transpose, velOf } from '../lib/pattern';
+import { autoRollSnap, barOf, duplicateRight, rotateRollNotes, barLenMap, keyOf, noteAt, noteWidth, notesText, ROLL_SNAPS, ROLL_SNAPS_TRIPLET, rollSnapName, SCALES, scaleMask, stepsOf, transpose, velOf } from '../lib/pattern';
 import { compiledSig } from '../lib/signatures';
 import { noteName } from '../lib/pitch';
 
@@ -50,8 +50,7 @@ import { Icon } from '../ui/icons';
 import { drawRecNotes, drawRollLane, drawRoll, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
 import { noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
-import { KeyBadge } from './KeyBadge';
-import { songKey } from '../state/songKey';
+import { keyName, songKey } from '../state/songKey';
 import { PanelFrame, WinControls } from './PanelFrame';
 import { paneDock } from '../state/docking';
 import { KW, type RollCtx, type RollPtr, type Tool } from './roll/types';
@@ -116,6 +115,8 @@ const SLIDE_ICON = 'M4 19h16V6z';
 const [stampType, setStampType] = createSignal('min');
 const [stampInv, setStampInv] = createSignal(0);
 const [rollSnap, setRollSnap] = createSignal(1);
+/** Snap to scale (FL): new and moved notes land on the song's scale. Its key: right-click the chip. */
+const [scaleSnap, setScaleSnap] = createSignal(false);
 
 /** The song's key (state/songKey.ts; C in the project scale when none is known): the stamp tool's
  *  key. The grid highlights it only when it is known (`shownKey`). */
@@ -209,6 +210,28 @@ function Roll(props: { z: number; docked?: boolean }) {
   const numText = (v: number, step: number) => v.toFixed(step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
   /** The grid in steps: the chosen one, or (auto) the finest that is still comfortably wide at this zoom. */
   const snapNow = () => (rollSnap() < 0 ? autoRollSnap(geo().pps) : rollSnap());
+  /** The nearest pitch of the song's scale to `k` (a tie goes down), for Snap to scale. */
+  const nearestInScale = (k: number) => {
+    const r = root(), m = mask();
+    const inScale = (p: number) => p >= 0 && p <= 127 && ((m >> ((((p - r) % 12) + 12) % 12)) & 1) === 1;
+    for (let d = 0; d < 12; d++) { if (inScale(k - d)) return k - d; if (inScale(k + d)) return k + d; }
+    return k;
+  };
+  const songKeyName = () => keyName(songKey());
+  /** Right-click on the Scale chip (FL): the key (12 roots) and the scale, or Snap to scale off. */
+  const scaleMenu = (e: MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const k = songKey();
+    const setK = (rt: number, sc: number) => { commit([{ op: 'setKey', key: rt, scale: sc }], t('b.pr.scaleSet')); setScaleSnap(true); say(t('b.pr.scaleOn', { key: keyName({ root: rt, scale: sc }) })); };
+    openMenu(e.clientX, e.clientY, [
+      { t: 'title', label: t('b.pr.scaleMenu') },
+      { t: 'chips', label: t('b.pr.scaleRoot'), options: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], active: k.from === 'none' ? -1 : k.root, pick: i => setK(i, k.scale || 1) },
+      { t: 'sep' },
+      ...SCALES.filter(x => x[1] !== 0).map(([label, id]) => ({ t: 'item' as const, label: t(label), checked: k.from !== 'none' && k.scale === id, act: () => setK(k.from === 'none' ? 0 : k.root, id) })),
+      { t: 'sep' },
+      { t: 'item', label: t('b.pr.scaleOff'), checked: !scaleSnap(), act: () => { setScaleSnap(false); say(t('b.pr.scaleOffSay')); } },
+    ], 220);
+  };
   /** After a pick in a toolbar list the keyboard goes back to the roll (arrows transpose, Delete deletes) instead of staying in the list. */
   const backToRoll = (el: HTMLElement) => el.closest<HTMLElement>('.win')?.focus({ preventScroll: true });
   /** Width of the note grid (px). */
@@ -519,6 +542,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   const ctx: RollCtx = {
     pt: () => pt(), ch: () => rawOf(ch()), notes: notesRaw, chanNotes: () => chanNotes(), chans: chansMap,
     geo, snap: () => snapNow(),
+    toScale: k => (scaleSnap() ? nearestInScale(k) : k),
     hit: hitNote, edgeHit, edgeAfter, ghostAt,
     tool: () => rollTool(),
     sel: () => sel(), setSel,
@@ -1053,8 +1077,13 @@ function Roll(props: { z: number; docked?: boolean }) {
           sections={[{ options: ROLL_SNAPS.map(([l, v]): ChipOption => [l, String(v)]) }, { label: t('b.pe.snapTriplets'), options: ROLL_SNAPS_TRIPLET.map(([l, v]): ChipOption => [l, String(v)]) }]}
           implied={rollSnap() < 0 ? String(snapNow()) : undefined}
           onChange={(v, el) => { setRollSnap(+v); backToRoll(el); }} />
-        {/* the song's key, always in view (shared with the toolbar): views/KeyBadge.tsx */}
-        <KeyBadge class="toolmenu" onPicked={el => backToRoll(el)} />
+        {/* Snap to scale (FL), where the key badge was: click turns it on / off, right-click picks the key */}
+        <button class={['scalechip', { on: scaleSnap() }]} aria-pressed={scaleSnap() ? 'true' : 'false'} title={t('b.pr.scaleTip')}
+          onClick={e => { setScaleSnap(v => !v); say(scaleSnap() ? t('b.pr.scaleOn', { key: songKeyName() }) : t('b.pr.scaleOffSay')); backToRoll(e.currentTarget); }} onContextMenu={scaleMenu}>
+          <Icon d="M4 18h16 M6 18V9 M10 18V6 M14 18V11 M18 18V7" size={13} />
+          <span class="sclab">{t('b.pr.scale')}</span>
+          <span class="scval">{songKey().from === 'none' ? t('b.pr.scaleNoKey') : songKeyName()}</span>
+        </button>
         <div style={{ flex: 1 }} />
         <Show when={vocals().length > 0 && chanNotes().length > 0}>
           <button class="smallbtn" style={{ 'align-self': 'center' }} title={t('b.pr.vocalTip')} onClick={vocalRef}>♪ {t('b.pr.vocal')}{vocals().length > 1 ? ' …' : ''}</button>

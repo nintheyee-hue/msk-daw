@@ -254,6 +254,17 @@ pub struct StripEq {
     pub hp: f32,
     pub lp: f32,
     pub slope: FilterSlope,
+    /// FL's "invert phase" track property: the insert's output with its sign flipped.
+    /// Not an EQ setting (the section's `on` does not bypass it); written only when on.
+    #[serde(skip_serializing_if = "is_no")]
+    pub phase: bool,
+    /// FL's "swap left and right" track property. Written only when on.
+    #[serde(skip_serializing_if = "is_no")]
+    pub swap: bool,
+}
+
+fn is_no(b: &bool) -> bool {
+    !*b
 }
 
 impl Default for StripEq {
@@ -269,6 +280,8 @@ impl Default for StripEq {
             hp: Self::HP_OFF,
             lp: Self::LP_OFF,
             slope: FilterSlope::Normal,
+            phase: false,
+            swap: false,
         }
     }
 }

@@ -2995,56 +2995,6 @@ button.chip { color: var(--fg); }
 .lane .laneled > span { width: 11px; height: 11px; border-radius: 50%; }
 .lane .laneled { width: 20px; }
 
-/* ======================= the MSK browser ("MSK SOUNDS") =======================
-   A dark crate: a branded header, pill tabs with icons, a rounded search, category cards with a lit
-   icon and a count pill, file rows that glow when they play. Same rows and heights as before
-   (the list is virtualized on ROW_H / GHEAD_H), so every feature works as it did. */
-.browser { background: linear-gradient(180deg, #0d151d 0%, #0a1017 100%); border-right: 1px solid color-mix(in srgb, var(--blue) 18%, var(--line)); }
-.bbrand { height: 34px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
-.bbrand .bskull { width: 16px; height: 19px; flex: none; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 45%, transparent)); }
-.bbrand b { font: 800 12px var(--sans); letter-spacing: .16em; color: var(--fg-hi); }
-.bbrand > span:last-child { font: 600 10px var(--sans); letter-spacing: .24em; color: var(--blue-hi); }
-/* tabs: one pill row */
-.btabs { height: 30px; margin: 0 8px 6px; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; background: #060b10 !important; }
-.btabs > button { height: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 8px; color: var(--fg4); font: 650 9.5px var(--sans); letter-spacing: .08em; }
-.btabs > button > span { overflow: hidden; text-overflow: ellipsis; }
-.btabs > button:hover { color: var(--fg-hi); background: var(--bg5); }
-.btabs > button.on { color: var(--on-accent); background: var(--blue); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 45%, transparent); }
-/* search: a rounded field that lights up */
-.bsearch { height: 32px; margin: 0 8px 6px; padding: 0 6px 0 10px; border: 1px solid var(--line2) !important; border-radius: 10px; background: #060b10; }
-.bsearch:focus-within { border-color: var(--blue) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue-hi); }
-/* filters: pills */
-.bfilter { padding: 0 8px 8px; gap: 5px; border-bottom: 1px solid var(--line) !important; }
-.bfilter .seg { border-radius: 9px; background: #060b10; border: 1px solid var(--line); }
-.bfilter .seg > button { border-radius: 7px; }
-.bfilter .seg > button.on { background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue-hi); }
-.bfits { border-radius: 9px; }
-/* section headers: small caps with a glowing rule */
-.browser .bhead { height: 30px; border: 0 !important; padding: 0 12px; color: var(--fg4); letter-spacing: .14em; }
-.browser .bhead > .ell { display: flex; align-items: center; gap: 8px; }
-.browser .bhead > .ell::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 40%, transparent), transparent); }
-.browser .bhead .hmeta { padding: 1px 6px; border-radius: 6px; background: #060b10; color: var(--fg4); font: 600 9.5px var(--mono); }
-/* category rows: cards (same 26px slot, drawn 24px tall with a gap) */
-.browser .grow { height: 24px; margin: 1px 8px; padding: 0 8px 0 5px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; color: var(--fg2); }
-.browser .grow:hover { background: color-mix(in srgb, var(--c) 10%, var(--bg3)); border-color: color-mix(in srgb, var(--c) 35%, var(--line)); color: var(--fg-hi); }
-.browser .grow[aria-expanded="true"] { background: color-mix(in srgb, var(--c) 14%, var(--bg3)); border-color: color-mix(in srgb, var(--c) 45%, var(--line)); color: var(--fg-hi); }
-.browser .grow .chev { order: 9; margin-left: 2px; color: var(--fg5); }
-.browser .grow .gico { width: 18px; height: 18px; border-radius: 6px; background: color-mix(in srgb, var(--c) 28%, #060b10); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 30%, transparent); }
-.browser .grow .cnt { padding: 0 6px; height: 16px; display: inline-grid; place-items: center; border-radius: 8px; background: #060b10; color: var(--fg4); font-size: 9.5px; }
-/* files: rounded rows, a teal glow while they play */
-.browser .fitem { margin: 0 8px; border-radius: 6px; padding: 0 8px; color: var(--fg3); }
-.browser .fitem:hover { background: var(--bg5); color: var(--fg-hi); }
-.browser .fitem.sel { background: color-mix(in srgb, var(--blue) 16%, var(--bg3)); box-shadow: inset 2px 0 0 var(--blue); color: var(--fg-hi); }
-.browser .fitem.playing { background: color-mix(in srgb, var(--blue) 20%, var(--bg3)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent), 0 0 10px color-mix(in srgb, var(--blue) 25%, transparent); }
-.browser .fitem.playing, .browser .fitem.playing .fico { color: var(--blue-hi) !important; }
-/* folders, kits, notes */
-.browser .folder { margin: 1px 8px; border-radius: 8px; padding: 0 6px; }
-.browser .folder:hover { background: var(--bg5); }
-.browser .kit { margin: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #0b131a; }
-.browser .bnote { margin: 6px 8px 10px; padding: 8px 10px; border-radius: 8px; background: #060b10; color: var(--fg5); font-size: 10.5px; line-height: 1.45; }
-.browser .linkbtn.add { padding: 2px 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line)); color: var(--blue-hi); letter-spacing: .04em; }
-.browser .pitem, .browser .sitem { margin: 2px 8px; border-radius: 8px; }
-
 /* ======================= the MSK EQ (every EQ: mixer, channel rack, bottom panel, effect windows) ======================= */
 .eqpanel { background: linear-gradient(180deg, #0f1922 0%, #0b131a 100%); border-top: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line)); }
 .eqpanel .eqhd { height: 28px; }
@@ -3261,3 +3211,186 @@ button.chip { color: var(--fg); }
   background: radial-gradient(circle at 40% 35%, #e9fffb, var(--blue-hi) 45%, var(--blue)); box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 70%, transparent), 0 1px 3px rgba(0,0,0,.6); }
 .outdeck .odval { min-width: 50px; font-size: 10px; color: var(--fg2); text-align: right; }
 .outdeck .cpumeter { height: 18px; border-radius: 9px; }
+
+/* the skull by the pattern's name (it was a coloured square) and the main volume knob on the left */
+.toolbar .patselbtn .psk { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; filter: drop-shadow(0 0 4px currentColor); }
+.toolbar .tbmenus .mainvol { display: inline-flex; align-items: center; height: 26px; padding: 0 6px; border-radius: 13px; background: #060b10; border: 1px solid var(--line); }
+
+/* ======================= the MSK browser, third design: "SOUND VAULT" =======================
+   Nothing like the cards and pills before it: a violet vault, flat full-width rows split by hairlines,
+   a coloured edge per category, an underline search, text tabs and an animated level on a playing sample. */
+.browser { --bv: #a06af0; --bv-hi: #d2b6ff; background: linear-gradient(180deg, #120c1c 0%, #0c0913 100%); border-right: 1px solid #2a1d3d; }
+.bbrand { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #241834; }
+.bbrand .bskull { width: 24px; height: 29px; flex: none; filter: drop-shadow(0 0 8px rgba(160,106,240,.55)); }
+.bbrand b { font: 900 15px var(--sans); letter-spacing: .08em; color: #fff; }
+.bbrand > span:last-child { font: 600 9px var(--sans); letter-spacing: .34em; color: var(--bv-hi); padding-top: 3px; }
+.btabs { height: 34px; margin: 0; padding: 0 8px; gap: 14px; border: 0; border-radius: 0; background: transparent !important; border-bottom: 1px solid #241834 !important; }
+.btabs > button { height: 34px; padding: 0 2px; border-radius: 0; background: transparent !important; box-shadow: none !important; color: #8f7fa8; font: 700 9.5px var(--sans); letter-spacing: .16em; border-bottom: 2px solid transparent !important; }
+.btabs > button svg { display: none; }
+.btabs > button:hover { color: #fff; }
+.btabs > button.on { color: #fff; border-bottom-color: var(--bv) !important; text-shadow: 0 0 10px rgba(160,106,240,.7); }
+.bsearch { height: 36px; margin: 4px 12px 2px; padding: 0 2px; border: 0 !important; border-bottom: 1px solid #3a2a52 !important; border-radius: 0; background: transparent; color: #8f7fa8; box-shadow: none; }
+.bsearch:focus-within { border-bottom-color: var(--bv) !important; box-shadow: 0 1px 0 var(--bv); color: var(--bv-hi); }
+.bsearch input { font: 500 13px var(--sans); }
+.bfilter { padding: 6px 12px 8px; gap: 2px 10px; border-bottom: 1px solid #241834 !important; }
+.bfilter .seg { border: 0; background: transparent; padding: 0; gap: 10px; }
+.bfilter .seg > button { height: 18px; padding: 0; border-radius: 0; background: transparent !important; color: #8f7fa8; font: 600 11px var(--sans); }
+.bfilter .seg > button.on { color: #fff; box-shadow: 0 1px 0 var(--bv); }
+.bfits { height: 18px; padding: 0; border: 0; border-radius: 0; background: transparent !important; color: #8f7fa8; }
+.bfits.on { color: var(--bv-hi); box-shadow: 0 1px 0 var(--bv); }
+.browser .bhead { height: 30px; border: 0 !important; padding: 0 12px 0 10px; margin-top: 6px; color: #b9a6d6; letter-spacing: .22em; font-size: 9px; box-shadow: inset 3px 0 0 var(--bv); }
+.browser .bhead .hmeta { color: #6f6187; font: 600 10px var(--mono); }
+/* category rows: flat, full width, a coloured edge, hairlines between */
+.browser .grow { height: 26px; margin: 0; padding: 0 12px 0 10px; border-radius: 0; border: 0; border-bottom: 1px solid #1d1429; background: transparent; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 70%, transparent);
+  font: 700 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #cfc2e3; }
+.browser .grow:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%); color: #fff; }
+.browser .grow[aria-expanded="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 80%); color: #fff; box-shadow: inset 4px 0 0 var(--c); }
+.browser .grow .chev { order: 0; color: #6f6187; }
+.browser .grow .gico { width: 16px; height: 16px; border-radius: 0; background: transparent; box-shadow: none; color: var(--c); }
+.browser .grow .cnt { padding: 0; height: auto; background: transparent; color: color-mix(in srgb, var(--c) 70%, #8f7fa8); font: 600 10px var(--mono); }
+/* samples: a dotted thread down the left, a live level while one plays */
+.browser .fitem { margin: 0; border-radius: 0; padding: 0 12px 0 22px; color: #a99bc0; background-image: radial-gradient(circle, #3a2a52 1px, transparent 1.5px); background-size: 3px 4px; background-repeat: repeat-y; background-position: 13px 0; }
+.browser .fitem:hover { color: #fff; background-color: #1a1226; }
+.browser .fitem.sel { color: #fff; background-color: #23173a; box-shadow: inset 3px 0 0 var(--bv); }
+.browser .fitem.playing { color: var(--bv-hi) !important; background-color: #23173a; box-shadow: inset 3px 0 0 var(--bv-hi); }
+.browser .fitem.playing .fico { color: var(--bv-hi) !important; }
+.browser .fitem.playing::after { content: ''; flex: none; width: 12px; height: 10px; margin-left: 4px;
+  background: linear-gradient(var(--bv-hi), var(--bv-hi)) 0 100% / 2px 60% no-repeat, linear-gradient(var(--bv-hi), var(--bv-hi)) 5px 100% / 2px 100% no-repeat, linear-gradient(var(--bv-hi), var(--bv-hi)) 10px 100% / 2px 40% no-repeat;
+  animation: vaultlvl .6s ease-in-out infinite alternate; }
+@keyframes vaultlvl { from { opacity: .45; transform: scaleY(.6); } to { opacity: 1; transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .browser .fitem.playing::after { animation: none; } }
+.browser .folder { margin: 0; border-radius: 0; padding: 0 8px 0 10px; border-bottom: 1px solid #1d1429; color: #cfc2e3; }
+.browser .folder:hover { background: #1a1226; }
+.browser .kit { margin: 0; border: 0; border-bottom: 1px solid #1d1429; border-radius: 0; background: transparent; }
+.browser .bnote { margin: 8px 12px 12px; padding: 0 0 0 8px; border-radius: 0; background: transparent; border-left: 2px solid #3a2a52; color: #6f6187; }
+.browser .linkbtn.add { padding: 0; border: 0; border-radius: 0; color: var(--bv-hi); }
+.browser .pitem, .browser .sitem { margin: 0; border-radius: 0; border-bottom: 1px solid #1d1429; }
+
+/* ======================= the MSK piano roll, rebuilt =======================
+   Everything moves: the info line goes on top, the tools become a deck along the bottom, the overview
+   scrollbar drops under the notes, and the ruler sits right on the grid. */
+.rollwin .roll { display: flex; flex-direction: column; min-height: 0; background: #070b10; }
+.rollwin .roll > .pstatus { order: 0; height: 24px; border-top: 0; border-bottom: 1px solid #16202b; background: #0b131a; color: #8da0b1; font: 600 10.5px var(--sans); letter-spacing: .04em; }
+.rollwin .roll > .pstatus > span:first-child { color: #7df0da; text-transform: uppercase; letter-spacing: .14em; font-weight: 800; font-size: 9.5px; }
+.rollwin .roll > .rollgrid { order: 1; }
+.rollwin .roll > .lanesplit { order: 2; }
+.rollwin .roll > .lanerow { order: 3; }
+.rollwin .roll > .ptools { order: 4; border-bottom: 0; border-top: 1px solid color-mix(in srgb, var(--blue) 25%, #16202b);
+  background: linear-gradient(180deg, #0e1720 0%, #0a1118 100%); padding: 7px 12px; gap: 8px; box-shadow: 0 -6px 18px rgba(0,0,0,.35); }
+/* the grid: ruler on top of the notes, the overview under them */
+.rollwin .rollgrid { grid-template-rows: 26px minmax(0, 1fr) 28px; background: #05080c; }
+.rollwin .rollgrid > .rollruler { grid-row: 1; }
+.rollwin .rollgrid > .parea { grid-row: 2; }
+.rollwin .rollgrid > .zbar.v { grid-row: 2; }
+.rollwin .rollgrid > .ovrow { grid-row: 3; border-bottom: 0; border-top: 1px solid #16202b; background: #0a1118; }
+.rollwin .rollruler .corner { background: linear-gradient(180deg, #121c26, #0b131a); border-color: #16202b; }
+/* the deck's controls: glowing segments and chips */
+.rollwin .ptools .seg { border-radius: 11px; background: #05090d; border: 1px solid #1b2633; padding: 2px; }
+.rollwin .ptools .seg > button { border-radius: 8px; color: #8da0b1; }
+.rollwin .ptools .seg > button.on { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); }
+.rollwin .ptools .chip, .rollwin .ptools .smallbtn, .rollwin .ptools .gridchip, .rollwin .ptools .sel { border-radius: 10px; }
+.rollwin .ptools .vsep { background: #1b2633; }
+/* Snap to scale: where the key badge was */
+.scalechip { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 9px; border: 1px solid #1b2633; border-radius: 10px; background: #05090d; color: #8da0b1; cursor: pointer; font: 600 11px var(--sans); }
+.scalechip:hover { border-color: color-mix(in srgb, var(--pan) 50%, #1b2633); color: #fff; }
+.scalechip .sclab { font-weight: 800; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; }
+.scalechip .scval { color: #c9b0ff; font-weight: 600; }
+.scalechip.on { border-color: var(--pan); background: color-mix(in srgb, var(--pan) 18%, #05090d); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--pan) 40%, transparent); }
+.scalechip.on .scval { color: #fff; }
+/* the velocity lane: a dark strip with a violet edge */
+.rollwin .lanerow { background: #070b10; border-bottom: 0; }
+.rollwin .lanesplit { background: #0b131a; }
+.rollwin .lanesplit::after { background: color-mix(in srgb, var(--pan) 60%, #3a5066); }
+
+/* the Playlist closed (MSK) and its custom background picture */
+.workrow.plhidden > .plwrap { display: none; }
+.plclosed { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(60% 60% at 50% 45%, #0e1820, #070b10); color: #8da0b1; }
+.plclosed .plcskull { width: 54px; height: 65px; opacity: .55; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--blue) 35%, transparent)); }
+.plclosed b { font: 800 11px var(--sans); letter-spacing: .24em; }
+.plscroll.custombg { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #05080c; }
+
+/* the pattern menu (MSK): its own look, wider rows, a teal current pattern */
+.menu.patmenu { min-width: 250px; padding: 6px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--blue) 30%, #1b2633);
+  background: linear-gradient(170deg, #111a23 0%, #0a1017 100%); box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 24px color-mix(in srgb, var(--blue) 10%, transparent); }
+.menu.patmenu .menu-title, .menu.patmenu [class*="title"]:not(.menu-title-name) { font: 800 9px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--blue-hi); }
+.menu.patmenu button, .menu.patmenu [role="menuitem"] { border-radius: 9px; }
+.menu.patmenu button:hover, .menu.patmenu [role="menuitem"]:hover { background: color-mix(in srgb, var(--blue) 14%, #0b141b); }
+.menu.patmenu .tile { border-radius: 50% !important; }
+.menu.patmenu kbd { font-weight: 700; color: var(--blue-hi); }
+
+/* ---- FL mixer: send switches, track properties, inspector (Mixer.tsx SendSwitch / StripProps) ---- */
+.strip .rtport { height: 20px; gap: 4px; }
+.sendsw { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 22px; height: 20px; }
+.sendsw.fed::before { content: ''; position: absolute; top: -3px; left: 50%; translate: -50% 0; border: 3px solid transparent; border-bottom: 3px solid var(--fg4); border-top: 0; }
+.sendsw .sup { width: 22px; height: 16px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--fg3); cursor: pointer; }
+.sendsw .sup:hover:not(:disabled) { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.sendsw .sup:disabled { color: var(--line2); opacity: .45; cursor: not-allowed; }
+.sendsw.st-moff .sup { color: var(--fg4); }
+.sendsw .sdown { color: var(--green); display: grid; place-items: center; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--green) 60%, transparent)); }
+.sendsw .sdesel { width: 10px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--green); display: grid; place-items: center; cursor: pointer; opacity: .85; }
+.sendsw .sdesel:hover { color: var(--red); opacity: 1; }
+.sendsw .miniknob svg { width: 18px; height: 18px; }
+.sendsw .smaster { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--green); box-shadow: 0 0 6px color-mix(in srgb, var(--green) 50%, transparent); }
+.strip .sprops { flex: none; height: 18px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.strip .sprop { width: 20px; height: 18px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--fg4); cursor: pointer; }
+.strip .sprop:hover:not(:disabled) { color: var(--fg-hi); background: var(--bg5, var(--bg4)); }
+.strip .sprop.on { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+.strip .sprop.fxall.on { color: #f0b429; border-color: transparent; background: transparent; }
+.strip .sprop.fxall.off { color: var(--fg4); }
+.strip .sprop:disabled { opacity: .35; cursor: default; }
+.fxchain .iprops { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--sep); background: var(--bg4); }
+.fxchain .ipbtn { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg2); color: var(--fg2); font: 600 10.5px var(--sans); cursor: pointer; }
+.fxchain .ipbtn:hover { color: var(--fg-hi); border-color: var(--fg4); }
+.fxchain .ipbtn.on { color: var(--blue); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--bg2)); }
+.fxchain .ipout { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; justify-content: flex-end; font: 500 11px var(--sans); color: var(--fg2); }
+.fxchain .ipout .iolbl { width: auto; }
+.fxchain .iorow { border-top: 0; border-bottom: 1px solid var(--sep); }
+:root[data-skin="nebula"] .sendsw .sdown, :root[data-skin="nebula"] .sendsw .smaster { color: var(--green); }
+/* MSK skull device icons (skullArt.ts): third-party plugins carry their skull inside the outline */
+.devicon.ext .art { display: block; width: 84%; height: 84%; }
+.devicon.ext .art > svg { display: block; }
+.devicon.own .art { width: 88%; height: 88%; }
+
+/* ---- the MSK aura over the whole studio (index.html #msk-aura, state/aura.ts) ----
+   The start-up screen's look kept on: a slow teal / violet / pink nebula screened over the
+   interface, a glowing rim and fine film grain. Never takes a pointer; only transforms move
+   (compositor-only), and a reduced-motion setting holds it still. */
+#msk-aura { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; overflow: hidden; }
+#msk-aura .glow { position: absolute; inset: -25%; mix-blend-mode: screen; opacity: .5; will-change: transform;
+  background: radial-gradient(30% 26% at 18% 22%, rgba(34, 211, 182, .20), transparent 70%),
+              radial-gradient(32% 28% at 84% 80%, rgba(143, 107, 255, .24), transparent 70%),
+              radial-gradient(22% 18% at 70% 18%, rgba(244, 160, 171, .10), transparent 70%),
+              radial-gradient(26% 22% at 30% 86%, rgba(143, 107, 255, .10), transparent 70%);
+  animation: msk-aura-drift 26s ease-in-out infinite alternate; }
+#msk-aura .rim { position: absolute; inset: 0; box-shadow: inset 0 0 90px rgba(143, 107, 255, .16), inset 0 0 26px rgba(34, 211, 182, .10); }
+#msk-aura .grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes msk-aura-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 3%, 0) scale(1.06); } }
+html.noaura #msk-aura { display: none; }
+@media (prefers-reduced-motion: reduce) { #msk-aura .glow { animation: none; } }
+
+/* ---- MSK app menus (Project · Studio · Edit · Guide): glass panels with named sections ---- */
+:root:root .menubar .mbtn { height: 24px; padding: 0 10px; border-radius: 7px; font: 700 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--fg3); }
+:root:root .menubar .mbtn:hover { background: rgba(143, 107, 255, .14); color: var(--fg-hi); }
+:root:root .menubar .mbtn.on { background: linear-gradient(135deg, rgba(34, 211, 182, .22), rgba(143, 107, 255, .26)); color: #fff; box-shadow: 0 0 0 1px rgba(143, 107, 255, .45), 0 0 16px rgba(143, 107, 255, .3); }
+:root:root .menu.appmenu { min-width: 280px; padding: 10px 8px 8px; border-radius: 14px; border: 1px solid rgba(143, 107, 255, .34);
+  background: linear-gradient(180deg, rgba(20, 24, 38, .97), rgba(9, 12, 18, .98)); backdrop-filter: blur(14px);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .65), 0 0 0 1px rgba(34, 211, 182, .07), 0 0 34px rgba(143, 107, 255, .2); overflow-x: hidden; }
+:root:root .menu.appmenu::before { content: ''; position: sticky; top: -10px; display: block; flex: none; height: 2px; margin: -10px -8px 6px; border-radius: 14px 14px 0 0;
+  background: linear-gradient(90deg, #22d3b6, #8f6bff 55%, #f4a0ab); }
+:root:root .menu.appmenu .msec { display: flex; align-items: center; gap: 8px; padding: 9px 10px 4px; font: 800 9.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: #22d3b6; }
+:root:root .menu.appmenu .msec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(34, 211, 182, .35), transparent); }
+:root:root .menu.appmenu .msec:first-child { padding-top: 2px; }
+:root:root .menu.appmenu .ms { height: 1px; margin: 6px 6px; background: linear-gradient(90deg, transparent, rgba(143, 107, 255, .4), transparent); }
+:root:root .menu.appmenu .mi { height: 30px; padding: 0 10px; border-radius: 9px; gap: 28px; font: 500 12.5px var(--sans); color: #e8e3f5; }
+:root:root .menu.appmenu .mi:hover, :root:root .menu.appmenu .mi.hot { background: linear-gradient(90deg, rgba(34, 211, 182, .16), rgba(143, 107, 255, .12)); box-shadow: inset 2px 0 0 #22d3b6; color: #fff; }
+:root:root .menu.appmenu .mi.dis { opacity: .38; color: #c7c1d6; }
+:root:root .menu.appmenu .mi.dis:hover { background: transparent; box-shadow: none; }
+:root:root .menu.appmenu .mi.danger { color: #ff8fa3; }
+:root:root .menu.appmenu .mi.danger:hover { background: linear-gradient(90deg, rgba(255, 106, 133, .18), transparent); box-shadow: inset 2px 0 0 #ff6a85; }
+:root:root .menu.appmenu .mico { width: 22px; height: 22px; border-radius: 7px; background: rgba(143, 107, 255, .12); color: #b9a6ff; }
+:root:root .menu.appmenu .mi:hover .mico, :root:root .menu.appmenu .mi.hot .mico { background: rgba(34, 211, 182, .2); color: #7df0da; }
+:root:root .menu.appmenu .mi[role="menuitemcheckbox"][aria-checked="true"] .mico { background: rgba(34, 211, 182, .22); color: #22d3b6; }
+:root:root .menu.appmenu .kbd { padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04); font: 600 9.5px var(--mono); letter-spacing: .04em; color: #a8a2bd; }
+:root:root .menu.appmenu .kbd:empty { display: none; }
+:root:root .menu.appmenu .mi:hover .kbd { border-color: rgba(34, 211, 182, .35); color: #cdeee7; }

@@ -32,7 +32,11 @@ installModals();
 initPrefs();
 if (import.meta.env.VITE_PERF) void import('./perfHook'); // perf harness only; compiled out otherwise
 
+/** The start-up screen in index.html: what the app is doing, and when it is ready (or failed). */
+const splash = (window as unknown as { __mskSplash?: { stage(s: string): void; ready(): void; fail(): void } }).__mskSplash;
+
 async function boot() {
+  splash?.stage('Starting the audio engine');
   const be = await getBackend();
   // a drag that hid the pointer puts it back on the control's grip (a fader's cap, an EQ point)
   if (be.win?.setCursor) setPointerWarp((x, y) => void be.win!.setCursor!(x, y));
@@ -42,6 +46,7 @@ async function boot() {
   if (be.win && /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) setPointerLock(false);
   watchFullscreen();
   if (prefs().startFullscreen) void setFullscreen(true);
+  splash?.stage('Loading your project');
   const [catalog, state] = await Promise.all([be.fxCatalog(), be.getState()]);
   setS('catalog', catalog);
   install(state); // also arms the CC bindings the project boots with
@@ -58,13 +63,15 @@ async function boot() {
   const p = S.project.patterns[0];
   setU('cur', p ? { kind: 'pat', ref: p.id, clipId: null } : S.project.sources[0] ? { kind: 'audio', ref: S.project.sources[0].id, clipId: null } : null);
   setU('playing', S.transport.playing);
+  splash?.stage('Building the studio');
   const root = document.getElementById('root')!;
-  root.replaceChildren(); // the loading bar from index.html
+  root.replaceChildren();
   // the last guard: a render failure no panel caught shows a full-window message (retry, reload)
   // instead of a frozen window
   render(() => <AppBoundary><App /></AppBoundary>, root);
   // nothing on the playlist yet: start on the Channel Rack, where a beat begins (FL)
   if (!S.project.clips.length && S.project.patterns.length) openRack();
+  splash?.ready();
   const updatesReady = initUpdates(); // version, "What's new" after an update, the first automatic check
   let offerStartupRecovery = true;
   let projectOpens = Promise.resolve();
@@ -88,6 +95,7 @@ async function boot() {
 
 boot().catch(e => {
   console.error(e);
+  splash?.fail();
   const pre = document.createElement('pre');
   pre.style.cssText = 'color:#e8607a;padding:20px;font:12px monospace';
   pre.textContent = t('startup.failed', { error: String(e?.stack ?? e) });

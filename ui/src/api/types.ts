@@ -119,6 +119,8 @@ export interface StripEq {
   on: boolean;
   lo: number; loF: number; mid: number; midF: number; hi: number; hiF: number;
   hp: number; lp: number; slope: FilterSlope;
+  /** FL's track properties (engine `StripEq::phase` / `swap`): invert phase, swap left and right. Not EQ: `on` does not bypass them. */
+  phase?: boolean; swap?: boolean;
 }
 /** An automatable strip EQ parameter. */
 export type StripEqParam = 'lo' | 'loF' | 'mid' | 'midF' | 'hi' | 'hiF' | 'hp' | 'lp';
@@ -858,8 +860,15 @@ export interface AudioConfig {
    *  takes earlier. Omitted/null when sent = keep the saved value; saved with the audio
    *  config. Changing only this does not restart the audio device. */
   recOffsetMs?: number | null;
+  /** Send to Windows audio (MSK): while ASIO plays, a copy of the master also plays on a Windows
+   *  output, so OBS, Discord and screen sharing hear the DAW. */
+  mirror?: boolean;
+  /** The Windows output for that copy; null = the Windows default device. */
+  mirrorOutput?: string | null;
 }
 export interface AudioStatus extends AudioConfig {
+  /** The Windows output the master is being copied to right now (null: not running). */
+  mirrorActive?: string | null;
   running: boolean; actualRate: number; actualBuffer: number; latencyMs: number;
   inputChannels: number; error: string | null; note: string | null; asioCompiled: boolean;
   /** Unavailable output or driver that prevents the configured output from opening. */

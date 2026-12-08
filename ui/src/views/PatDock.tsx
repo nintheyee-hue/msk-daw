@@ -14,6 +14,7 @@ import { channels, closeRack, closeRoll, curPat, newPattern, openRack, RACK_LEFT
 import { rackDockFitWidth } from '../lib/rack';
 import { stepsOf } from '../lib/pattern';
 import { setU, U } from '../state/ui';
+import { mskSkull } from '../art/mskSkull';
 import { tuckOnClick } from '../state/actions';
 import { guides, openDockMenu, paneDock, paneHeadDown, paneOpen } from '../state/docking';
 import { track } from '../ui/drag';
@@ -141,11 +142,19 @@ export function Workspace() {
     // the Mix view (F9) covers this; it stays laid out (scroll, zoom and sizes are kept) but is not painted or reachable
     // a plain click in it (docked panels, Playlist; not the Browser) sends the floating windows behind it
     <div ref={[e => (col = e), captureOn('pointerdown', tuckOnClick)]} class={['workcol', { away: U.mixView }]} inert={U.mixView} aria-hidden={U.mixView ? 'true' : undefined}>
-      <div ref={row} class="workrow">
+      <div ref={row} class={['workrow', { plhidden: U.plHidden }]}>
         <Show when={U.pickOpen}><Browser /></Show>
         {/* left strips: the outermost first, each with its splitter on the Playlist side */}
         <For each={keys(left()).reverse()}>{k => <Strip k={k} splitFirst={false} />}</For>
         <PanelBoundary name={t('d.ui.pn.playlist')}><Playlist /></PanelBoundary>
+        {/* MSK: the Playlist closed (View → Playlist, or the Playlist button): its place says how to bring it back */}
+        <Show when={U.plHidden}>
+          <div class="plclosed" onDblClick={() => setU('plHidden', false)}>
+            <span class="plcskull" aria-hidden="true" innerHTML={mskSkull('plc-')} />
+            <b>{t('a.mn.plClosed')}</b>
+            <button class="smallbtn primary" onClick={() => setU('plHidden', false)}>{t('a.mn.plOpen')}</button>
+          </div>
+        </Show>
         <For each={keys(right())}>{k => <Strip k={k} splitFirst />}</For>
       </div>
       <For each={keys(bottom())}>{k => <Strip k={k} splitFirst />}</For>

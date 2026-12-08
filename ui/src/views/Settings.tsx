@@ -71,12 +71,16 @@ function SettingsDialog() {
     setErr(null);
     loadDevs(host, () => current, false);
   });
+  // the Windows outputs Send to Windows audio can use (read when the list opens, and once now)
+  const [mirrorOuts, setMirrorOuts] = createSignal<string[]>([]);
+  const loadMirrorOuts = () => { be().audioDevices('wasapi').then(d => setMirrorOuts(d.outputs)).catch(() => {}); };
+  loadMirrorOuts();
   /** FL's "Refresh device list". */
   const refreshDevs = () => { const host = st()?.host; if (host) loadDevs(host, () => true, false); };
   const apply = async (patch: Partial<AudioConfig>) => {
     const s = st(); if (!s) return;
     if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
-    const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, ...patch };
+    const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, ...patch };
     if (cfg.host !== s.host) { cfg.output = null; cfg.input = null; }
     return applyAudioConfig(cfg);
   };
@@ -150,6 +154,25 @@ function SettingsDialog() {
                 <For each={Array.from({ length: Math.max(s().inputChannels, (s().inputChannel ?? 0) + 1) }, (_, i) => i)}>{i => <option value={String(i)}>{t('d.set.inmono', { n: i + 1 })}</option>}</For>
               </select></div>
             </div>
+            {/* MSK: Send to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
+            <Show when={s().host === 'asio'}>
+              <SettingsHeading icon="device" label={t('d.set.sec.mirror')} />
+              <div class="form">
+                <label title={t('d.set.mirror.tip')}>{t('d.set.mirror')}</label>
+                <span class="ctl" title={t('d.set.mirror.tip')}><OnOff label={t('d.set.mirror')} on={() => !!s().mirror} set={v => void apply({ mirror: v })} /></span>
+                <label>{t('d.set.mirrorOut')}</label>
+                <div class="ctl"><select aria-label={t('d.set.mirrorOut')} class="sel" value={opt(s().mirrorOutput ?? null)} disabled={busy() || !s().mirror}
+                  onPointerDown={loadMirrorOuts} onChange={e => apply({ mirrorOutput: e.currentTarget.value || null })}>
+                  <option value="">{t('d.set.mirrorDefault')}</option>
+                  <Show when={s().mirrorOutput}>{o => <Show when={!mirrorOuts().includes(o())}><option value={o()}>{o()}</option></Show>}</Show>
+                  <For each={mirrorOuts()}>{d => <option value={d}>{d}</option>}</For>
+                </select></div>
+                <span />
+                <span class={['note', { warn: !!s().mirror && !s().mirrorActive }]}>
+                  {s().mirror ? (s().mirrorActive ? t('d.set.mirror.on', { dev: s().mirrorActive! }) : t('d.set.mirror.off')) : t('d.set.mirror.hint')}
+                </span>
+              </div>
+            </Show>
             <SettingsHeading icon="perf" label={t('d.set.sec.perf')} />
             <div class="form">
               <label>{t('d.set.rate')}</label>
@@ -288,7 +311,6 @@ function GeneralSection() {
         <Row label={t('d.set.routeFree')} desc={t('d.set.routeFree.tip')}><OnOff label={t('d.set.routeFree')} on={() => prefs().routeFreeInsert} set={v => setPref('routeFreeInsert', v)} /></Row>
         <Row label={t('d.set.mixRoute')} desc={t('d.set.mixRoute.tip')}><OnOff label={t('d.set.mixRoute')} on={() => prefs().mixRouting} set={v => setPref('mixRouting', v)} /></Row>
         <Row label={t('d.set.hints')} desc={t('d.set.hints.tip')}><OnOff label={t('d.set.hints')} on={() => prefs().hints} set={v => setPref('hints', v)} /></Row>
-        <Row label={t('d.set.askBtn')} desc={t('d.set.askBtn.tip')}><OnOff label={t('d.set.askBtn')} on={() => prefs().askButton} set={v => setPref('askButton', v)} /></Row>
       </div>
       <SettingsHeading icon="rec" label={t('d.set.sec.rec')} />
       <div class="form">

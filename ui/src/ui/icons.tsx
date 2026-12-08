@@ -1,5 +1,5 @@
 import type { FxKind } from '../api/types';
-import { FX_ART } from './fxArt';
+import { fxSkull } from './skullArt';
 import type { TranslationKey } from '../lib/i18n';
 
 export const ICONS = {
@@ -56,6 +56,6 @@ export function Icon(props: { d: string; size?: number; sw?: number }) {
 export function FxTile(props: { type: FxKind; size: number; icon?: number; dim?: boolean }) {
   return (
     <span class={['fxart', { dim: !!props.dim }]}style={{ width: props.size + 'px', height: props.size + 'px' }}
-      innerHTML={FX_ART[props.type] ?? ''} />
+      innerHTML={fxSkull(props.type)} />
   );
 }

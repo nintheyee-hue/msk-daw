@@ -9,7 +9,7 @@ import { clamp, panText, volText, widthText as widText } from '../lib/format';
 import { stripLabel } from '../lib/mixer';
 import { t as tr, tName } from '../lib/i18n';
 import { masterClip, masterClipTip, resetMasterClip } from '../state/masterClip';
-import { channels, routeSelectedChannels, selectedChannels } from '../state/pattern';
+import { routeSelectedChannels, selectedChannels } from '../state/pattern';
 import { hideMixer, mixFront, revealed, toggleMixView } from '../state/mixView';
 import { openDockMenu, paneDock, paneHeadDown } from '../state/docking';
 import { findPane } from '../lib/dock';
@@ -32,15 +32,16 @@ import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
 import { openFxChains, saveFxChain } from './FxChains';
 import { useSize } from './patternShared';
-import { canSend, sendsOf, toMaster } from '../lib/routing';
-import { drivesKey, pct, removeSend, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
-import { listening, sidechainItems, sidechainSources, unkey } from '../state/sidechain';
+import { canSend, SEND_MAX, sendsOf, toMaster } from '../lib/routing';
+import { drivesKey, pct, removeSend, routeMany, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
+import { listening, sidechainItems, sidechainSources, sidechainTo, unkey } from '../state/sidechain';
 import { collisionText, fixCollision, ignoreCollision, maskedBy } from '../state/mixAssist';
 import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
 import { OutDeck } from './Toolbar';
 import { EqPanel, StripEqMini } from './StripEq';
+import { eqOf } from '../lib/stripEq';
 
 const L30 = 51.84, C30 = 69.12;
 
@@ -113,7 +114,10 @@ function openStripMenu(x: number, y: number, id: Id) {
     { t: 'item', label: tr('c.mix.addFx'), act: () => openFxMenu(x, y, id) },
     { t: 'sub', label: tr('c.mix.fxChain'), items: chainItems(x, y, m) },
     { t: 'item', label: tr('c.mix.resetVolPan'), act: () => A.setInsert(id, { vol: VOL_UNITY, pan: 0 }, tr('c.mix.undoReset')) },
+    { t: 'item', label: tr('c.mix.phase'), checked: !!m.eq?.phase, title: tr('c.mix.phaseTip'), act: () => toggleProp(id, 'phase') },
+    { t: 'item', label: tr('c.mix.swap'), checked: !!m.eq?.swap, title: tr('c.mix.swapTip'), act: () => toggleProp(id, 'swap') },
     { t: 'sep' },
+    ...trackRoutingItems(id),
     // only while channels are selected in the Channel Rack (the header's chip says so too)
     ...(selectedChannels().length ? routeItems(id) : []),
     ...(id === 0 ? [] : sendItems(m)),
@@ -121,6 +125,140 @@ function openStripMenu(x: number, y: number, id: Id) {
     { t: 'sub', label: tr('c.mix.layout'), items: stripSizeItems() },
     ...(id === 0 ? [] : [{ t: 'sep' }, { t: 'item', label: tr('c.mix.removeInsert'), danger: true, act: () => A.removeInsert(id) }] as MenuItem[]),
   ], 330);
+}
+
+/** FL's track properties (invert phase, swap left/right): kept with the strip EQ (engine `StripEq`), not bypassed with it. */
+export function toggleProp(id: Id, k: 'phase' | 'swap') {
+  const m = S.project.inserts.find(v => v.id === id); if (!m) return;
+  const on = !m.eq?.[k];
+  const eq = { ...eqOf(m) };
+  if (on) eq[k] = true; else delete eq[k];
+  A.setInsert(id, { eq }, tr(k === 'phase' ? 'c.mix.phase' : 'c.mix.swap'));
+  say(insName(m) + ' · ' + tr(k === 'phase' ? 'c.mix.phase' : 'c.mix.swap') + ' ' + (on ? tr('c.mix.on') : tr('c.mix.off')));
+}
+
+/**
+ * FL's "Track routing ▸" on a strip ("this track"): the strips selected with Ctrl+Shift+click
+ * routed to it (or "only" to it: their master link cut), or this track routed to them.
+ */
+function trackRoutingItems(id: Id): MenuItem[] {
+  const others = A.selectedInserts().filter(x => x !== id);
+  const none = others.length ? undefined : tr('c.rt.selNone');
+  const fromSel = others.filter(x => x !== 0), toSel = others;
+  return [{
+    t: 'sub', label: tr('c.rt.trackRouting'), items: [
+      { t: 'sec', label: tr('c.rt.selToThis') },
+      { t: 'item', label: tr('c.rt.routeSelHere'), disabled: !fromSel.length, title: none, act: () => routeMany(fromSel, [id], false) },
+      { t: 'item', label: tr('c.rt.routeSelHereOnly'), disabled: !fromSel.length, title: none, act: () => routeMany(fromSel, [id], true) },
+      { t: 'item', label: tr('c.rt.scSelHere'), disabled: !fromSel.length || id === 0, title: none, act: () => { for (const f of fromSel) void sidechainTo(f, id); } },
+      { t: 'sec', label: tr('c.rt.thisToSel') },
+      { t: 'item', label: tr('c.rt.routeHereToSel'), disabled: !toSel.length || id === 0, title: none, act: () => routeMany([id], toSel, false) },
+      { t: 'item', label: tr('c.rt.routeHereToSelOnly'), disabled: !toSel.length || id === 0, title: none, act: () => routeMany([id], toSel, true) },
+    ],
+  }];
+}
+
+/**
+ * FL's send switch, under every strip, for the selected track (the source): its own strip shows
+ * the green arrow; every other strip an up-arrow (click = send there), or, where it already
+ * sends, the send's level knob and the small arrow that removes it. Grey where a send would
+ * loop. On the Master the switch is the selected track's output into the master.
+ */
+function SendSwitch(props: { m: Insert }) {
+  const me = () => props.m;
+  const src = () => S.project.inserts.find(x => x.id === U.mixSel);
+  const send = () => { const s = src(); return s ? sendsOf(s).find(v => v.to === me().id) : undefined; };
+  // something else sends here (FL's small arrow above the switch)
+  const fed = () => me().id === 0 ? S.project.inserts.some(x => x.id !== 0 && toMaster(x)) : S.project.inserts.some(x => sendsOf(x).some(v => v.to === me().id));
+  const state = (): 'none' | 'src' | 'on' | 'off' | 'blocked' | 'mon' | 'moff' => {
+    const s = src(); if (!s) return 'none';
+    if (s.id === me().id) return me().id === 0 ? 'none' : 'src';
+    if (s.id === 0) return 'none';
+    if (me().id === 0) return toMaster(s) ? 'mon' : 'moff';
+    if (send()) return 'on';
+    return sendBlock(s.id, me().id) ? 'blocked' : 'off';
+  };
+  const stop = (e: Event) => e.stopPropagation();
+  const menu = (e: MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const s = src(); if (!s || s.id === me().id || s.id === 0) return;
+    if (me().id === 0) return openMenu(e.clientX, e.clientY, [
+      { t: 'title', label: nameOf(s.id) + ' → Master' },
+      { t: 'item', label: toMaster(s) ? tr('c.rt.masterCut') : tr('c.rt.masterOnItem'), act: () => setToMaster(s.id, !toMaster(s)) },
+    ], 200);
+    const on = !!send(), why = on ? null : sendBlock(s.id, me().id);
+    openMenu(e.clientX, e.clientY, [
+      { t: 'title', label: nameOf(s.id) + ' → ' + nameOf(me().id) },
+      { t: 'item', label: tr('c.rt.routeOnlyHere'), disabled: !!why, title: why ?? undefined, act: () => routeMany([s.id], [me().id], true) },
+      { t: 'item', label: tr('c.rt.scHere'), title: tr('c.sc.toTip', { from: nameOf(s.id), to: nameOf(me().id) }), act: () => void sidechainTo(s.id, me().id) },
+      ...(on ? [
+        { t: 'item' as const, label: tr('c.rt.reset100'), act: () => { const op = sendGainOp(s.id, me().id, 1); if (op) commit([op], tr('c.rt.undoLevel')); } },
+        { t: 'sep' as const },
+        { t: 'item' as const, label: tr('c.rt.removeSend'), danger: true, act: () => removeSend(s.id, me().id) },
+      ] : []),
+    ], 220);
+  };
+  let g: Gesture | null = null;
+  const gain = () => send()?.gain ?? 0;
+  return (
+    <div class={['sendsw', 'st-' + state(), { fed: fed() && state() !== 'src' }]} onPointerDown={stop} onContextMenu={menu}>
+      <Show when={state() === 'src'}>
+        <span class="sdown" title={tr('c.rt.srcTip')}>
+          <svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 1h4v6h3l-5 6-5-6h3z" fill="currentColor" /></svg>
+        </span>
+      </Show>
+      <Show when={state() === 'off' || state() === 'blocked' || state() === 'moff'}>
+        <button class="sup" disabled={state() === 'blocked'}
+          title={state() === 'blocked' ? sendBlock(U.mixSel, me().id) ?? '' : state() === 'moff' ? tr('c.rt.masterOnTip', { a: nameOf(U.mixSel) }) : tr('c.rt.sendSwTip', { a: nameOf(U.mixSel), b: nameOf(me().id) })}
+          onClick={e => { e.stopPropagation(); if (state() === 'moff') setToMaster(U.mixSel, true); else sendTo(U.mixSel, me().id); }}>
+          <svg width="12" height="8" viewBox="0 0 12 8"><path d="M6 0l6 8H0z" fill="currentColor" /></svg>
+        </button>
+      </Show>
+      <Show when={state() === 'mon'}>
+        <button class="sdesel" title={tr('c.rt.masterCutTip', { a: nameOf(U.mixSel) })} onClick={e => { e.stopPropagation(); setToMaster(U.mixSel, false); }}>
+          <svg width="8" height="5" viewBox="0 0 8 5"><path d="M4 0l4 5H0z" fill="currentColor" /></svg>
+        </button>
+        <span class="smaster" title={tr('c.rt.masterSwTip', { a: nameOf(U.mixSel) })} />
+      </Show>
+      <Show when={state() === 'on'}>
+        <button class="sdesel" title={tr('c.rt.removeSendTip', { a: nameOf(U.mixSel), b: nameOf(me().id) })} onClick={e => { e.stopPropagation(); removeSend(U.mixSel, me().id); }}>
+          <svg width="8" height="5" viewBox="0 0 8 5"><path d="M4 0l4 5H0z" fill="currentColor" /></svg>
+        </button>
+        <MiniKnob key={'snd' + U.mixSel + ':' + me().id} color="var(--green)" title={levelText(U.mixSel, me().id, gain())}
+          t={() => gain() / SEND_MAX}
+          onStart={() => { g = new Gesture(tr('c.rt.undoLevel')); }}
+          onChange={t => { const v = Math.abs(t * SEND_MAX - 1) < 0.03 ? 1 : t * SEND_MAX; const op = sendGainOp(U.mixSel, me().id, v); if (op) g?.update([op]); say(levelText(U.mixSel, me().id, v)); }}
+          onEnd={() => { g?.end(); g = null; }}
+          onReset={() => { const op = sendGainOp(U.mixSel, me().id, 1); if (op) commit([op], tr('c.rt.undoLevel')); }}
+          onWheel={t => { const op = sendGainOp(U.mixSel, me().id, t * SEND_MAX); if (op) wheelEdit('snd' + U.mixSel + ':' + me().id, tr('c.rt.undoLevel'), [op]); say(levelText(U.mixSel, me().id, t * SEND_MAX)); }}
+          onMenu={(x, y) => menu(new MouseEvent('contextmenu', { clientX: x, clientY: y }))} />
+      </Show>
+    </div>
+  );
+}
+
+/** FL's track property switches on a strip: invert phase, swap left and right, all effects on / off. */
+function StripProps(props: { m: Insert }) {
+  const m = () => props.m;
+  const stop = (e: Event) => e.stopPropagation();
+  const fxOff = () => m().fx.length > 0 && m().fx.every(f => f.bypass);
+  return (
+    <div class="sprops" onPointerDown={stop}>
+      <button class={['sprop', { on: !!m().eq?.phase }]} aria-pressed={m().eq?.phase ? 'true' : 'false'} title={tr('c.mix.phaseTip')} aria-label={tr('c.mix.phase')}
+        onClick={e => { e.stopPropagation(); toggleProp(m().id, 'phase'); }}>
+        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0l3.5 4.5h-7zM6 12l3.5-4.5h-7z" fill="currentColor" /></svg>
+      </button>
+      <button class={['sprop', { on: !!m().eq?.swap }]} aria-pressed={m().eq?.swap ? 'true' : 'false'} title={tr('c.mix.swapTip')} aria-label={tr('c.mix.swap')}
+        onClick={e => { e.stopPropagation(); toggleProp(m().id, 'swap'); }}>
+        <svg width="14" height="12" viewBox="0 0 14 12"><path d="M0 6l5-4.5v9zM14 6l-5-4.5v9z" fill="currentColor" /></svg>
+      </button>
+      <button class={['sprop fxall', { on: m().fx.length > 0 && !fxOff(), off: fxOff() }]} disabled={!m().fx.length}
+        title={m().fx.length ? tr('c.mix.fxCountTip', { n: m().fx.length }) + ' · ' + tr('c.mix.fxToggleTip') : tr('c.mix.fxAllNone')} aria-label={tr('c.mix.fxAll')}
+        onClick={e => { e.stopPropagation(); A.toggleInsertFx(m().id); }}>
+        <svg width="10" height="13" viewBox="0 0 10 13"><path d="M2 0v3M8 0v3M0 3h10v3a5 5 0 0 1-10 0zM5 11v2" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+      </button>
+    </div>
+  );
 }
 
 /** The mix assistant's dot: what this insert covers, and the two answers (make room / ignore). */
@@ -228,8 +366,9 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
   onCleanup(() => { meterEls.delete(props.m.id); rmsEls.delete(props.m.id); });
   // solo follows the routing: a soloed bus keeps what feeds it (lib/routing.ts)
   const audible = () => heardInserts().has(m().id);
-  // what plays into this insert: tracks, channels, samples routed to it ('' when nothing is)
-  const sources = () => m().id === 0 ? '' : [...new Set([...S.project.tracks.filter(t => t.insert === m().id).map(t => t.name), ...channels().filter(c => c.insert === m().id).map(c => c.name), ...samplesOn(m().id)])].join(', ');
+  // the playlist tracks that play into this insert ("Track 1"; '' when none does). Instrument
+  // and sample names are left out: the strip is numbered by its track, as the user asked
+  const sources = () => m().id === 0 ? '' : [...new Set(S.project.tracks.filter(t => t.insert === m().id).map(t => t.name))].join(', ');
   const route = () => m().id === 0 ? 'OUT' : sources() || '—';
   const panT = () => ({ kind: 'insertPan' as const, id: m().id }), volT = () => ({ kind: 'insertVol' as const, id: m().id });
   const shownPan = () => autoDisplay(panT()) ?? m().pan, shownVol = () => autoDisplay(volT()) ?? m().vol;
@@ -372,7 +511,8 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
             onToggle={() => A.toggleInsertLed(m().id)} onSolo={m().id === 0 ? undefined : () => A.soloInsertLed(m().id)} />
           {/* M and S, as on a console: mute this insert / hear it alone (Ctrl+S adds to the solo) */}
           <button class={['msbtn', 'mute', { on: m().muted }]} onPointerDown={stop} aria-pressed={m().muted ? 'true' : 'false'}
-            title={tr('c.mix.muteTip')} onClick={e => { e.stopPropagation(); A.toggleInsertMute(m().id); }}>M</button>
+            title={tr('c.mix.muteTip') + (m().id === 0 ? '' : ' · ' + tr('c.mix.muteSoloTip'))} onClick={e => { e.stopPropagation(); A.toggleInsertMute(m().id); }}
+            onContextMenu={e => { e.preventDefault(); e.stopPropagation(); if (m().id !== 0) A.soloInsertLed(m().id); }}>M</button>
           <Show when={m().id !== 0}>
             <button class={['msbtn', 'solo', { on: m().solo }]} onPointerDown={stop} aria-pressed={m().solo ? 'true' : 'false'}
               title={tr('c.mix.soloTip')} onClick={e => { e.stopPropagation(); A.toggleInsertSolo(m().id, e.ctrlKey || e.metaKey); }}>S</button>
@@ -448,6 +588,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
         </div>
       </div>
       <Show when={lay().foot}><span class={['db', { unity: Math.abs(shownVol() - VOL_UNITY) < 1e-4 }]}>{volText(shownVol())}</span></Show>
+      <Show when={lay().props}><StripProps m={m()} /></Show>
       <Show when={lay().io}>
         <div class="siorow" onPointerDown={stop}>
           <Show when={m().id !== 0} fallback={<span class="siomaster">{tr('c.mix.masterOut')}</span>}>
@@ -462,9 +603,10 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
           Master = its output back into the master. Always maximized; docked while the cable lane
           shows (#437): the lane's hint and drags assume the dot is there. The output into the
           master is the selected insert's cable to the Master (FL), not a button per strip */}
-      <Show when={props.full || props.routed}>
+      <Show when={props.full || props.routed || lay().send}>
         <div class="rtport">
-          <Show when={m().id !== 0}>
+          <SendSwitch m={m()} />
+          <Show when={m().id !== 0 && (props.full || props.routed)}>
             {/* heard nowhere (no master, no send, no sidechain it drives): the dot warns, as FL's unrouted insert */}
             <span class={['rtdot', { silent: !toMaster(m()) && !sendsOf(m()).length && !drivesKey(m().id) }]}
               title={!toMaster(m()) && !sendsOf(m()).length && !drivesKey(m().id) ? tr('c.rt.unroutedTip') : tr('c.rt.portTip')} onPointerDown={portDown} />
@@ -599,13 +741,13 @@ type EqRoom = 'none' | 'line' | 'knobs';
  * their values. `foot`: the fader's dB readout. `scale`: the
  * numbers on the fader's dB scale. `eq`: the strip EQ. `fx`: the effect rows.
  */
-export interface StripLayout { knobs: 'none' | 'mini' | 'full'; foot: boolean; scale: boolean; eq: EqRoom; fx: boolean; io: boolean }
+export interface StripLayout { knobs: 'none' | 'mini' | 'full'; foot: boolean; scale: boolean; eq: EqRoom; fx: boolean; io: boolean; send: boolean; props: boolean }
 /** What the user keeps on the strips (the Mixer's menu, `prefs`): each one left out gives its room to the faders and meters. */
 export interface StripShow { fx: boolean; eq: boolean; vals: boolean; foot: boolean; routing: boolean }
 const SHOW_ALL: StripShow = { fx: true, eq: true, vals: true, foot: true, routing: true };
 const stripShow = (): StripShow => { const p = prefs(); return { fx: p.mixFxRows, eq: p.mixStripEq, vals: p.mixKnobVals, foot: p.mixDbFoot, routing: p.mixRouting }; };
 /** Heights (px) the layout counts with; they match styles.css (`.strip`, `.sctl`, `.seq`). `knobsBare`: full knobs without their values; `route` / `port`: the Mix view's foot (what plays into the insert; the send dot and "M"). */
-const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare: 30, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50 };
+const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare: 30, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50, props: 18 };
 /**
  * The strip's layout for a strip row `h` px tall (0 = not measured yet: everything). One list in
  * the order a mix needs it: the fader always; then, each only while the fader keeps a good
@@ -616,7 +758,7 @@ const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare
  */
 export function stripLayout(size: MixStrip, h: number, full = false, show: StripShow = SHOW_ALL, routed = false): StripLayout {
   const want: EqRoom = !show.eq || size === 'compact' ? 'none' : size === 'wide' ? 'knobs' : 'line';
-  if (!h) return { knobs: 'full', foot: show.foot, scale: true, eq: want, fx: show.fx, io: true };
+  if (!h) return { knobs: 'full', foot: show.foot, scale: true, eq: want, fx: show.fx, io: true, send: true, props: true };
   const L = LAY;
   // the fader's length with the least a strip shows: its name (the Mix view's strips carry the
   // route row and, while routing shows, the send port; docked with the cable lane (#437), just the port)
@@ -634,7 +776,12 @@ export function stripLayout(size: MixStrip, h: number, full = false, show: Strip
   const scale = f >= 112;
   // last, so it never costs anything above: the input picker and IN (record) under the fader
   const io = knobs && take(L.io + L.gap, FADER_H);
-  return { knobs: knobs ? 'full' : mini ? 'mini' : 'none', foot, scale, eq: eqKnobs ? 'knobs' : line ? 'line' : 'none', fx, io };
+  // FL's send switches (the selected track's sends): the port row carries them where it shows;
+  // without it they take a row of their own once the fader keeps a usable length
+  const send = full || (routed && show.routing) || take(L.port, 88);
+  // FL's track property switches (phase, swap, effects): the last thing a strip gets
+  const props = mini && take(L.props + L.gap, 120);
+  return { knobs: knobs ? 'full' : mini ? 'mini' : 'none', foot, scale, eq: eqKnobs ? 'knobs' : line ? 'line' : 'none', fx, io, send, props };
 }
 
 /** The strip sizes (FL's mixer layouts): the Mixer's title-bar menu. Compact leaves the EQ out. */
@@ -675,12 +822,6 @@ export function wheelStrips(row: HTMLElement, e: WheelEvent) {
   }
   e.preventDefault();
   row.scrollLeft += e.deltaMode === 1 ? d * stripPx() / 3 : e.deltaMode === 2 ? d * row.clientWidth : d;
-}
-
-/** Names of the samples whose clips play into insert `id` on their own (the clip editor's MIXER). */
-function samplesOn(id: Id): string[] {
-  const refs = new Set(S.project.clips.filter(c => c.kind === 'audio' && c.insert === id).map(c => c.ref));
-  return S.project.sources.filter(s => refs.has(s.id)).map(s => s.name);
 }
 
 /**
@@ -1034,6 +1175,8 @@ function FxChain() {
             <span class="mono ell" style={{ 'font-size': '10px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
             <button class="chainbtn" title={tr('e.fxc.btnTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openChainMenu(r.left, r.bottom + 4, ins()); }}>{tr('e.fxc.btn')}</button>
           </div>
+          {/* FL: the track's audio input is the first thing in its inspector (not on the master) */}
+          <Show when={ins().id !== 0}><InputRow m={ins()} /></Show>
           <div style={{ flex: 1, 'min-height': 0, overflow: 'auto' }}>
             <For each={ins().fx}>{(f, i) => <FxSlot f={f} n={i() + 1} insId={ins().id} />}</For>
             <div class="slot addslot" title={tr('c.mix.addFxTip')} onPointerDown={e => { if (e.button === 0) openFxMenu(e.clientX, e.clientY, ins().id); }}>
@@ -1050,8 +1193,14 @@ function FxChain() {
           </div>
           {/* the track's own EQ, after the effects above (the signal path reads top to bottom) */}
           <EqPanel m={ins()} fxCount={ins().fx.length} />
-          {/* the audio interface input (not on the master: it is not an input track) */}
-          <Show when={ins().id !== 0}><InputRow m={ins()} /></Show>
+          {/* FL's track properties and where the track goes */}
+          <div class="iprops">
+            <button class={['ipbtn', { on: !!ins().eq?.phase }]} aria-pressed={ins().eq?.phase ? 'true' : 'false'} title={tr('c.mix.phaseTip')} onClick={() => toggleProp(ins().id, 'phase')}>{tr('c.mix.phaseShort')}</button>
+            <button class={['ipbtn', { on: !!ins().eq?.swap }]} aria-pressed={ins().eq?.swap ? 'true' : 'false'} title={tr('c.mix.swapTip')} onClick={() => toggleProp(ins().id, 'swap')}>{tr('c.mix.swapShort')}</button>
+            <span class="ipout ell" title={routeSummary(ins().id)}>
+              <span class="iolbl">{tr('c.mix.outLabel')}</span>{ins().id === 0 ? (audioStatus()?.output ?? tr('c.mix.toOutput')) : routeSummary(ins().id).replace(/^→ /, '')}
+            </span>
+          </div>
         </div>
       )}
     </Show>

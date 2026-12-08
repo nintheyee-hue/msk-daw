@@ -67,7 +67,8 @@ describe('DeviceIcon', () => {
     const [inst, fx] = container.querySelectorAll('.devicon.ext');
     expect(inst.classList.contains('inst')).toBe(true);
     expect(fx.classList.contains('fx')).toBe(true);
-    expect(fx.querySelector('path')!.getAttribute('d')).toBe(FXMETA.delay.icon);
+    // MSK: a skull, the one of the effect kind its category names
+    expect(fx.querySelector('svg')!.getAttribute('data-skull')).toBe('delay');
     setPref('pluginIcons', 'letters');
     expect(fx.textContent).toBe('EB');
     expect(fx.querySelector('svg')).toBeNull();

@@ -154,20 +154,20 @@ pub fn empty_project() -> Project {
 /// One row of the Pro Studio Hybrid mixer map: insert number, name, colour, and where it plays
 /// to (an insert number; 0 is the master).
 const STUDIO_MIXER: [(Id, &str, &str, Id); 20] = [
-    (1, "Kick", "#e5484d", 15),
-    (2, "Snare", "#f76b15", 15),
-    (3, "Hi-Hats", "#f5d90a", 15),
-    (4, "Percussion", "#d4a72c", 15),
-    (5, "808", "#8e4ec6", 15),
-    (6, "Bass", "#6e56cf", 15),
-    (7, "Piano", "#3e63dd", 16),
-    (8, "Keys", "#3e63dd", 16),
-    (9, "Synths", "#12a594", 16),
-    (10, "Guitar", "#0d9b8a", 16),
-    (11, "Lead Vocal", "#30a46c", 17),
-    (12, "Vocal Doubles", "#30a46c", 17),
-    (13, "Ad-libs", "#8ad8a4", 17),
-    (14, "Harmonies", "#8ad8a4", 17),
+    (1, "Insert 1", "#e5484d", 0),
+    (2, "Insert 2", "#f76b15", 0),
+    (3, "Insert 3", "#f5d90a", 0),
+    (4, "Insert 4", "#d4a72c", 0),
+    (5, "Insert 5", "#8e4ec6", 0),
+    (6, "Insert 6", "#6e56cf", 0),
+    (7, "Insert 7", "#3e63dd", 0),
+    (8, "Insert 8", "#3e63dd", 0),
+    (9, "Insert 9", "#12a594", 0),
+    (10, "Insert 10", "#0d9b8a", 0),
+    (11, "Insert 11", "#30a46c", 0),
+    (12, "Insert 12", "#30a46c", 0),
+    (13, "Insert 13", "#8ad8a4", 0),
+    (14, "Insert 14", "#8ad8a4", 0),
     (15, "Drum Bus", "#e5484d", 20),
     (16, "Instrument Bus", "#3e63dd", 20),
     (17, "Vocal Bus", "#30a46c", 20),
@@ -177,7 +177,7 @@ const STUDIO_MIXER: [(Id, &str, &str, Id); 20] = [
 ];
 
 /// The Pro Studio Hybrid playlist lanes: the insert each one plays into (0: none). The lanes are
-/// named "Track 1", "Track 2", … like every other lane; the mixer inserts carry the instrument names.
+/// named "Track 1", "Track 2", … like every other lane, and Track N plays into Insert N (FL's numbering).
 const STUDIO_LANES: [Id; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 0];
 
 /// The Pro Studio Hybrid song sections, in beats: Intro, then 16-bar hooks and longer verses
@@ -187,9 +187,9 @@ const STUDIO_MARKERS: [(f64, &str); 6] =
 
 /// What File > New and the first start open with: the Pro Studio Hybrid template. 120 BPM in
 /// 4/4, Playlist lanes named Track 1, Track 2, … (the first fourteen play into their inserts)
-/// with the section markers on the ruler, and a mixer of 20 named, coloured inserts: sources
-/// play into the Drum, Instrument and Vocal buses, those and the two sends into the Mix Bus,
-/// and the Mix Bus into the empty Master. Each lane plays into its insert, so a take recorded on
+/// with the section markers on the ruler, and a mixer of 20 named, coloured inserts: as in FL,
+/// every source insert (1–14) plays straight into the Master; the Drum, Instrument and Vocal
+/// buses and the two sends (free to route into) play into the Mix Bus, and that into the Master. Each lane plays into its insert, so a take recorded on
 /// an armed insert lands on its own lane. The starter kit plays into Kick, Snare, Hi-Hats
 /// and Percussion.
 pub fn studio_project() -> Project {
@@ -402,21 +402,22 @@ mod studio_tests {
         assert_eq!(p.inserts.len(), 21);
         assert!(p.inserts[0].fx.is_empty());
         let name = |id: Id| p.inserts.iter().find(|m| m.id == id).unwrap().name.clone();
-        assert_eq!((name(1), name(11), name(15), name(20)), ("Kick".into(), "Lead Vocal".into(), "Drum Bus".into(), "Mix Bus".into()));
+        assert_eq!((name(1), name(11), name(15), name(20)), ("Insert 1".into(), "Insert 11".into(), "Drum Bus".into(), "Mix Bus".into()));
         // every insert's routing is one the mixer accepts
         for m in p.inserts.iter().skip(1) {
             crate::routing::validate(&p, m).unwrap_or_else(|e| panic!("insert {} ({}): {e}", m.id, m.name));
         }
-        // sources → buses → Mix Bus → master
+        // FL: every source insert plays straight into the master (a mic on one insert is heard only there and on the master)
         let ins = |id: Id| p.inserts.iter().find(|m| m.id == id).unwrap();
-        assert_eq!(ins(1).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![15]);
-        assert!(!ins(1).master);
+        for id in 1..=14 {
+            assert!(ins(id).master && ins(id).sends.is_empty(), "insert {id}");
+        }
         assert_eq!(ins(15).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![20]);
         assert_eq!(ins(18).sends.iter().map(|s| s.to).collect::<Vec<_>>(), vec![20]);
         assert!(ins(20).master && ins(20).sends.is_empty());
         // the mixer has no loop and every insert reaches the master
         let o = crate::routing::order(&p);
-        assert_eq!(o.sends.iter().map(|v| v.len()).sum::<usize>(), 19);
+        assert_eq!(o.sends.iter().map(|v| v.len()).sum::<usize>(), 5);
         // lanes and markers
         assert_eq!(p.tracks.len(), EMPTY_TRACKS);
         assert_eq!(p.tracks[10].name, "Track 11");

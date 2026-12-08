@@ -400,6 +400,10 @@ pub struct InsertRt {
     /// Stereo width (M/S side gain): 0 mono, 1 unchanged, 2 extra wide.
     pub width: f32,
     w_cur: f32,
+    /// The invert-phase sign (−1 / 1) and the swap mix (0 as is, 1 swapped) last block: a
+    /// toggle ramps across one block instead of jumping (no click).
+    ph_cur: f32,
+    sw_cur: f32,
     pub on: bool,
     pub fx: Vec<FxSlot>,
     /// The insert's own EQ and filter, after the chain (`dsp::strip_eq`).
@@ -480,6 +484,8 @@ impl InsertRt {
             pan,
             width,
             w_cur: width,
+            ph_cur: 1.0,
+            sw_cur: 0.0,
             on,
             fx,
             eq: Default::default(),
@@ -514,6 +520,8 @@ impl InsertRt {
 
     /// Its strip EQ's settings (built on: no fade-in when the graph is rebuilt).
     pub fn with_eq(mut self, eq: crate::model::StripEq) -> Self {
+        self.ph_cur = if eq.phase { -1.0 } else { 1.0 };
+        self.sw_cur = if eq.swap { 1.0 } else { 0.0 };
         self.eq = crate::dsp::strip_eq::StripEqRt::new(eq);
         self
     }
@@ -4073,6 +4081,23 @@ fn process_insert(
         }
     }
     ins.w_cur = ins.width;
+    // FL's track properties: swap left and right, invert phase (ramped across the block)
+    let (ph, sw) = {
+        let t = ins.eq.target();
+        (if t.phase { -1.0f32 } else { 1.0 }, if t.swap { 1.0f32 } else { 0.0 })
+    };
+    if gate == Gate::Run && (ph != 1.0 || ins.ph_cur != 1.0 || sw != 0.0 || ins.sw_cur != 0.0) {
+        let (p0, s0) = (ins.ph_cur, ins.sw_cur);
+        let (pstep, sstep) = ((ph - p0) / n as f32, (sw - s0) / n as f32);
+        for i in 0..n {
+            let (p, s) = if i + 1 == n { (ph, sw) } else { (p0 + pstep * (i + 1) as f32, s0 + sstep * (i + 1) as f32) };
+            let (l, r) = (ins.l[i], ins.r[i]);
+            ins.l[i] = (l + (r - l) * s) * p;
+            ins.r[i] = (r + (l - r) * s) * p;
+        }
+    }
+    ins.ph_cur = ph;
+    ins.sw_cur = sw;
     // fader + pan, smoothed across the block (a skipped chain outputs zeros)
     let target = if ins.on { ins.gain } else { 0.0 };
     if gate == Gate::Run {
