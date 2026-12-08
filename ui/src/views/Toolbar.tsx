@@ -35,7 +35,6 @@ import { UpdateChip } from './Updates';
 import { AskButton, AskSlot } from './Ask';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
-import { MiniKnob } from '../ui/Knob';
 import { VOL_UNITY, type MetronomeSound } from '../api/types';
 import { volText } from '../lib/format';
 import { loadProgramVolume, programVolume, setProgramVolume } from '../state/programVolume';
@@ -264,10 +263,9 @@ export function Toolbar() {
     void win.startDragging();
   };
   const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
-  // Two rows on shared columns (FL's bar): row 1 holds what is used all the time — menus, transport,
-  // tempo and key, pattern, output, panels — at one height; row 2, quieter, holds what belongs to
-  // the control above it: the status line under the menus, the song position under the transport,
-  // the time under the tempo, the transport's switches under the pattern, loop and follow on the right.
+  // The MSK bar: the mark, the menus and the status line on the left; the deck in the middle (mode,
+  // transport, tempo, time and song position, pattern and the transport's switches, in one capsule);
+  // the output, the panels and the view switches on the right.
   // Each part sits behind its own error boundary: a failed part says so in its place; the others,
   // the window buttons (outside every part) and the drag areas keep working.
   return (
@@ -309,12 +307,21 @@ export function Toolbar() {
             </div>
           </ChipBoundary>
         </div>
-        <div class="tbc tbtransport">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
+        <div class="tbc tbfill tbfill0" data-drag />
+        {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
+            (PAT over SONG), the big transport, the tempo display, the time over the song position, and the
+            pattern over the transport's switches */}
+        <div class="tbdeck">
+          <div class="tbc tbmode">
+            <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg patsong" title={t('a.tb.patSongTip')}>
               <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
               <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
             </div>
+            </ChipBoundary>
+          </div>
+          <div class="tbc tbtransport">
+            <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg tport">
               <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
                 <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
@@ -324,62 +331,56 @@ export function Toolbar() {
                 <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
               </button>
             </div>
-          </ChipBoundary>
-        </div>
-        <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
-        <div class="tbc tbtempo">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
-            <div class="clockbox" onContextMenu={bpmMenu}>
-              <Show when={bpmEditing()} fallback={
-                <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
-                  onPointerDown={bpmDown} onWheel={bpmWheel} onDblClick={editBpm}
-                  onKeyDown={e => {
-                    if (e.key !== 'Enter' && e.key !== ' ') return;
-                    e.preventDefault(); e.stopPropagation(); editBpm();
-                  }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
-              }>
-                <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
-                  value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
-                  onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
-                  onKeyDown={e => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter' || e.key === 'Escape') {
-                      e.preventDefault(); finishBpm(e.key === 'Enter', true);
-                    }
-                  }} />
-              </Show>
-              <span class="tag9">BPM</span>
-              <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
-            </div>
-          </ChipBoundary>
-        </div>
-        <div class="tbc tbtime" data-drag><PosReadout /></div>
-        <div class="tbc tbpat"><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
-        {/* the transport's switches, under the pattern: plain icons, lit when on */}
-        <div class="tbc tbtoggles">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
-            <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
-              <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
-            </button>
-            <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
-            {/* an input mode, like record and monitor: with the transport's switches */}
-            <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
-              onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
-              <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
-              <span class="lbl">{t('a.tb.typLabel')}</span>
-              <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
-            </button>
-          </ChipBoundary>
+            </ChipBoundary>
+          </div>
+          <div class="tbc tbtempo">
+            <ChipBoundary name={t('d.ui.pn.transport')}>
+              <div class="clockbox" onContextMenu={bpmMenu}>
+                <Show when={bpmEditing()} fallback={
+                  <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
+                    onPointerDown={bpmDown} onWheel={bpmWheel} onDblClick={editBpm}
+                    onKeyDown={e => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return;
+                      e.preventDefault(); e.stopPropagation(); editBpm();
+                    }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
+                }>
+                  <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
+                    value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
+                    onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
+                    onKeyDown={e => {
+                      e.stopPropagation();
+                      if (e.key === 'Enter' || e.key === 'Escape') {
+                        e.preventDefault(); finishBpm(e.key === 'Enter', true);
+                      }
+                    }} />
+                </Show>
+                <span class="tag9">BPM</span>
+                <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
+              </div>
+            </ChipBoundary>
+          </div>
+          <div class="tbc tbtime" data-drag><PosReadout /></div>
+          <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
+          <div class="tbc tbpat"><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
+          {/* the transport's switches, under the pattern: plain icons, lit when on */}
+          <div class="tbc tbtoggles">
+            <ChipBoundary name={t('d.ui.pn.transport')}>
+              <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
+                <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
+              </button>
+              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
+              {/* an input mode, like record and monitor: with the transport's switches */}
+              <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
+                onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
+                <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
+                <span class="lbl">{t('a.tb.typLabel')}</span>
+                <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
+              </button>
+            </ChipBoundary>
+          </div>
         </div>
         <div class="tbc tbfill" data-drag />
-        {/* the output: main volume, the master's level (and clip latch), the engine's load */}
-        <div class="tbc tbout">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
-            <MainVolume />
-            <MasterOut />
-            <Show when={prefs().cpuMeter}><CpuMeter /></Show>
-          </ChipBoundary>
-        </div>
+        {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
         <div class="tbc tbpanels">
           <ChipBoundary name={t('d.ui.pn.panels')}>
             <Show when={wins()}>
@@ -844,16 +845,46 @@ function MasterOut() {
  * sample previews, the metronome), independent of the Master fader and not part of the project —
  * a per-user setting, not undone and not exported. Drag ↕ (Ctrl or Shift = fine), wheel, Alt+click or middle click = 0 dB.
  */
-function MainVolume() {
+/**
+ * The main volume as a slim slider: how loud the app plays (song, previews, metronome), independent
+ * of the Master fader and not part of the project. Drag ↔ (Shift = fine), wheel, double-click or
+ * Alt+click = 0 dB.
+ */
+function MainVolSlider() {
   onMount(loadProgramVolume);
   const tell = (v: number) => say(t('a.tb.mainVol') + ' · ' + volText(v));
-  const set = (v: number) => { setProgramVolume(v); tell(v); };
+  const set = (v: number) => { setProgramVolume(clamp(v, 0, 1)); tell(clamp(v, 0, 1)); };
   const tip = () => t('a.tb.mainVolTip', { v: volText(programVolume()) });
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.altKey) return set(VOL_UNITY);
+    const el = e.currentTarget as HTMLElement, r = el.getBoundingClientRect();
+    let lx = e.clientX, v = programVolume();
+    // a press on the track jumps there; a press on the thumb only drags
+    const at = clamp((e.clientX - r.left) / r.width, 0, 1);
+    if (Math.abs(at - v) > 0.06) { v = at; set(v); }
+    track(ev => { v = clamp(v + (ev.clientX - lx) / r.width * (ev.shiftKey ? 0.2 : 1), 0, 1); lx = ev.clientX; set(v); }, null, 'ew-resize');
+  };
   return (
-    <div class="mainvol" title={tip()}>
-      <MiniKnob t={programVolume} key="mainvol" title={tip()}
-        onStart={() => {}} onChange={set} onEnd={() => {}}
-        onReset={() => set(VOL_UNITY)} onWheel={set} />
+    <div class="odvol" title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuemin={0} aria-valuemax={1} aria-valuenow={programVolume()}
+      onPointerDown={down} onDblClick={() => set(VOL_UNITY)}
+      onWheel={e => { e.preventDefault(); set(programVolume() + (e.deltaY < 0 ? 1 : -1) * 0.03 * (e.shiftKey ? 0.2 : 1)); }}>
+      <span class="odtrack"><span class="odfill" style={{ width: programVolume() * 100 + '%' }} /><span class="odunity" style={{ left: VOL_UNITY * 100 + '%' }} /></span>
+      <span class="odthumb" style={{ left: programVolume() * 100 + '%' }} />
+    </div>
+  );
+}
+
+/** The output section of the Mixer's title bar (MSK): MASTER OUT, the master's stereo level, the main volume and the CPU load. */
+export function OutDeck() {
+  return (
+    <div class="outdeck" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
+      <span class="odlab">MASTER OUT</span>
+      <MasterOut />
+      <MainVolSlider />
+      <span class="odval mono">{volText(programVolume())}</span>
+      <Show when={prefs().cpuMeter}><CpuMeter /></Show>
     </div>
   );
 }

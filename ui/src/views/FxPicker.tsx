@@ -23,6 +23,7 @@ import { DeviceIcon, pluginDevice } from '../ui/deviceIcons';
 import { pluginThumb } from '../state/pluginThumbs';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
+import { mskSkull } from '../art/mskSkull';
 
 /** What each built-in effect is for, in one line (the tooltip of its row). */
 const DESC: Record<BuiltinKind, TranslationKey> = {
@@ -320,6 +321,8 @@ function FxPicker(props: { insId: Id }) {
       <div class="fxpick" aria-label={tr('d.ui.pn.fxPicker')} ref={el => modal(el, { close })} style={{ left: pos().left + 'px', top: pos().top + 'px', width: pos().w + 'px', height: pos().h + 'px', 'pointer-events': drag() ? 'none' : 'auto', opacity: drag() ? 0.35 : 1 }}
         onPointerDown={e => e.stopPropagation()}>
         <div class="fxp-hd">
+          {/* MSK: the picker's own mark */}
+          <span class="fxp-brand"><span class="fxp-skull" aria-hidden="true" innerHTML={mskSkull('fxp-')} /><b>MSK</b><span>FX</span></span>
           <span class="fxp-search">
             <Icon d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z M21 21l-5.2-5.2" size={14} />
             <input ref={input} data-autofocus placeholder={tr('c.picker.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={onKey} spellcheck="false" aria-label={tr('c.picker.search')} />

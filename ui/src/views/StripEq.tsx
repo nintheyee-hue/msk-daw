@@ -229,12 +229,22 @@ function EqGraph(props: { m: Insert; h: number }) {
   return (
     <div ref={el} class="eqgraph" style={{ height: props.h + 'px' }} onContextMenu={e => e.preventDefault()}>
       <svg width={w()} height={props.h} aria-hidden="true">
+        {/* MSK skin: the curve's fill fades from the accent into the dark, a finer grid behind the main lines */}
+        <defs>
+          <linearGradient id={'eqfill' + props.m.id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--blue)" stop-opacity=".42" />
+            <stop offset=".5" stop-color="var(--pan)" stop-opacity=".16" />
+            <stop offset="1" stop-color="var(--blue)" stop-opacity=".02" />
+          </linearGradient>
+        </defs>
+        <For each={[50, 200, 500, 2000, 5000]}>{f => <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid2" />}</For>
+        <For each={[0.25, 0.75]}>{k => <line x1="0" x2={w()} y1={props.h * k} y2={props.h * k} class="grid2" />}</For>
         <For each={[100, 1000, 10000]}>{f => <>
           <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid" />
           <text x={xOf(f) + 3} y={props.h - 4} class="tick">{f >= 1000 ? f / 1000 + 'k' : f}</text>
         </>}</For>
         <line x1="0" x2={w()} y1={props.h / 2} y2={props.h / 2} class="zero" />
-        <path d={path() + `L${GX + span()} ${props.h / 2}L${GX} ${props.h / 2}Z`} class="area" />
+        <path d={path() + `L${GX + span()} ${props.h / 2}L${GX} ${props.h / 2}Z`} class="area" style={{ fill: `url(#eqfill${props.m.id})` }} />
         <path d={path()} class="line" />
       </svg>
       <For each={HANDLES}>{h => {
@@ -269,17 +279,18 @@ export function eqRoom(h: number, fx: number): 'graph' | 'head' | 'none' {
 }
 
 /** The EQ editor under the selected insert's effects: one tall graph; the light, the filters' slope and Flat in its header. */
-export function EqPanel(props: { m: Insert; fxCount: number }) {
+/** `fill`: the panel has a box of its own (the channel rack's): the graph fills it and always has room. */
+export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   const m = () => props.m;
   // the graph takes what the chain panel can spare: taller in the Mix view, shorter docked
   let el!: HTMLDivElement;
   const size = useSize(() => el?.parentElement ?? undefined);
   // (in a short panel that shows it for a short chain: what the effects leave)
-  const graphH = () => { const h = size().h; if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12; return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
+  const graphH = () => { const h = size().h; if (props.fill) return Math.max(84, (h || 170) - EQ_HD - 14); if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12; return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
   const e = () => eqOf(m());
   // a short chain panel belongs to the effects: under `EQ_HEAD_H` the EQ leaves it, under
   // `EQ_GRAPH_H` it is its header alone (the light and the curve), with no graph to open
-  const room = () => eqRoom(size().h, props.fxCount);
+  const room = () => (props.fill ? 'graph' : eqRoom(size().h, props.fxCount));
   const open = () => prefs().mixEqOpen && room() === 'graph';
   const toggle = () => { if (room() === 'graph') setPref('mixEqOpen', !open()); else say(tr('c.seq.noRoom')); };
   const setSlope = (s: FilterSlope) => { const op = eqOp(m().id, { slope: s }); if (op) commit([op], tr('c.seq.undoSlope')); };

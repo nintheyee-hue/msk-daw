@@ -2867,7 +2867,7 @@ button.chip { color: var(--fg); }
 .sketchdlg .err { margin-bottom: 12px; }
 
 /* Project MSK */
-.rackeq { height: 210px; flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.rackeq { height: 170px; flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .rackeq > .eqpanel { flex: 1; min-height: 0; }
 .msksplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: radial-gradient(circle at 50% 40%, #3a2470, #0a0710 70%); color: #efe9ff; transition: opacity .5s; }
 .msksplash.fade { opacity: 0; pointer-events: none; }
@@ -2941,7 +2941,7 @@ button.chip { color: var(--fg); }
 /* Nebula: the playlist's track list (a coloured dot, round lights) and the effects list as rounded rows */
 :root[data-skin="nebula"] .lane { background: var(--bg3); }
 :root[data-skin="nebula"] .lane .stripe { width: 8px; height: 8px; border-radius: 50%; align-self: center; margin-left: 9px; }
-:root[data-skin="nebula"] .lane .laneled { border-radius: 50%; }
+
 :root[data-skin="nebula"] .fxchain .hd { background: var(--bg4); border-bottom: 1px solid var(--line); }
 :root[data-skin="nebula"] .fxchain .slot { margin: 3px 6px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg2); }
 :root[data-skin="nebula"] .fxchain .slot.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg2)); }
@@ -2989,3 +2989,275 @@ button.chip { color: var(--fg); }
 /* the rack's counts and help sit in its title bar (no status line under the bar) */
 .rackwin .rackinfo { margin-left: 4px; font-size: 10px; color: var(--fg5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .rackwin .rackhelp { font: 700 11px var(--sans); color: var(--fg4); }
+.rackeq.closed { height: 29px; }
+
+/* the track's light: a round dot (MSK), not a bar */
+.lane .laneled > span { width: 11px; height: 11px; border-radius: 50%; }
+.lane .laneled { width: 20px; }
+
+/* ======================= the MSK browser ("MSK SOUNDS") =======================
+   A dark crate: a branded header, pill tabs with icons, a rounded search, category cards with a lit
+   icon and a count pill, file rows that glow when they play. Same rows and heights as before
+   (the list is virtualized on ROW_H / GHEAD_H), so every feature works as it did. */
+.browser { background: linear-gradient(180deg, #0d151d 0%, #0a1017 100%); border-right: 1px solid color-mix(in srgb, var(--blue) 18%, var(--line)); }
+.bbrand { height: 34px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.bbrand .bskull { width: 16px; height: 19px; flex: none; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 45%, transparent)); }
+.bbrand b { font: 800 12px var(--sans); letter-spacing: .16em; color: var(--fg-hi); }
+.bbrand > span:last-child { font: 600 10px var(--sans); letter-spacing: .24em; color: var(--blue-hi); }
+/* tabs: one pill row */
+.btabs { height: 30px; margin: 0 8px 6px; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; background: #060b10 !important; }
+.btabs > button { height: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 8px; color: var(--fg4); font: 650 9.5px var(--sans); letter-spacing: .08em; }
+.btabs > button > span { overflow: hidden; text-overflow: ellipsis; }
+.btabs > button:hover { color: var(--fg-hi); background: var(--bg5); }
+.btabs > button.on { color: var(--on-accent); background: var(--blue); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 45%, transparent); }
+/* search: a rounded field that lights up */
+.bsearch { height: 32px; margin: 0 8px 6px; padding: 0 6px 0 10px; border: 1px solid var(--line2) !important; border-radius: 10px; background: #060b10; }
+.bsearch:focus-within { border-color: var(--blue) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue-hi); }
+/* filters: pills */
+.bfilter { padding: 0 8px 8px; gap: 5px; border-bottom: 1px solid var(--line) !important; }
+.bfilter .seg { border-radius: 9px; background: #060b10; border: 1px solid var(--line); }
+.bfilter .seg > button { border-radius: 7px; }
+.bfilter .seg > button.on { background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue-hi); }
+.bfits { border-radius: 9px; }
+/* section headers: small caps with a glowing rule */
+.browser .bhead { height: 30px; border: 0 !important; padding: 0 12px; color: var(--fg4); letter-spacing: .14em; }
+.browser .bhead > .ell { display: flex; align-items: center; gap: 8px; }
+.browser .bhead > .ell::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 40%, transparent), transparent); }
+.browser .bhead .hmeta { padding: 1px 6px; border-radius: 6px; background: #060b10; color: var(--fg4); font: 600 9.5px var(--mono); }
+/* category rows: cards (same 26px slot, drawn 24px tall with a gap) */
+.browser .grow { height: 24px; margin: 1px 8px; padding: 0 8px 0 5px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; color: var(--fg2); }
+.browser .grow:hover { background: color-mix(in srgb, var(--c) 10%, var(--bg3)); border-color: color-mix(in srgb, var(--c) 35%, var(--line)); color: var(--fg-hi); }
+.browser .grow[aria-expanded="true"] { background: color-mix(in srgb, var(--c) 14%, var(--bg3)); border-color: color-mix(in srgb, var(--c) 45%, var(--line)); color: var(--fg-hi); }
+.browser .grow .chev { order: 9; margin-left: 2px; color: var(--fg5); }
+.browser .grow .gico { width: 18px; height: 18px; border-radius: 6px; background: color-mix(in srgb, var(--c) 28%, #060b10); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 30%, transparent); }
+.browser .grow .cnt { padding: 0 6px; height: 16px; display: inline-grid; place-items: center; border-radius: 8px; background: #060b10; color: var(--fg4); font-size: 9.5px; }
+/* files: rounded rows, a teal glow while they play */
+.browser .fitem { margin: 0 8px; border-radius: 6px; padding: 0 8px; color: var(--fg3); }
+.browser .fitem:hover { background: var(--bg5); color: var(--fg-hi); }
+.browser .fitem.sel { background: color-mix(in srgb, var(--blue) 16%, var(--bg3)); box-shadow: inset 2px 0 0 var(--blue); color: var(--fg-hi); }
+.browser .fitem.playing { background: color-mix(in srgb, var(--blue) 20%, var(--bg3)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent), 0 0 10px color-mix(in srgb, var(--blue) 25%, transparent); }
+.browser .fitem.playing, .browser .fitem.playing .fico { color: var(--blue-hi) !important; }
+/* folders, kits, notes */
+.browser .folder { margin: 1px 8px; border-radius: 8px; padding: 0 6px; }
+.browser .folder:hover { background: var(--bg5); }
+.browser .kit { margin: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #0b131a; }
+.browser .bnote { margin: 6px 8px 10px; padding: 8px 10px; border-radius: 8px; background: #060b10; color: var(--fg5); font-size: 10.5px; line-height: 1.45; }
+.browser .linkbtn.add { padding: 2px 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line)); color: var(--blue-hi); letter-spacing: .04em; }
+.browser .pitem, .browser .sitem { margin: 2px 8px; border-radius: 8px; }
+
+/* ======================= the MSK EQ (every EQ: mixer, channel rack, bottom panel, effect windows) ======================= */
+.eqpanel { background: linear-gradient(180deg, #0f1922 0%, #0b131a 100%); border-top: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line)); }
+.eqpanel .eqhd { height: 28px; }
+.eqpanel .eqhd:hover { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.eqpanel .eqt { font: 800 10.5px var(--sans); letter-spacing: .18em; color: var(--blue-hi); text-shadow: 0 0 8px color-mix(in srgb, var(--blue) 45%, transparent); }
+.eqpanel .eqslope { border-radius: 8px; background: #060b10; border: 1px solid var(--line); }
+.eqpanel .eqslope > button { border-radius: 6px; font: 600 10px var(--mono); }
+.eqpanel .eqslope > button.on { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 45%, transparent); }
+.eqpanel .chainbtn { border-radius: 7px; }
+.eqled.on > span { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+/* the graph: a dark screen with a soft vignette, a fine grid, a glowing curve */
+.eqgraph { border-radius: 10px; border: 1px solid color-mix(in srgb, var(--blue) 20%, var(--line)); background:
+  radial-gradient(120% 90% at 50% 50%, #0c1820 0%, #060b10 100%); box-shadow: inset 0 0 24px rgba(0,0,0,.55); }
+.eqgraph .grid { stroke: color-mix(in srgb, var(--blue) 22%, transparent); }
+.eqgraph .grid2 { stroke: color-mix(in srgb, var(--fg6) 18%, transparent); stroke-width: 1; stroke-dasharray: 2 4; }
+.eqgraph .zero { stroke: color-mix(in srgb, var(--blue) 35%, transparent); stroke-dasharray: 4 3; }
+.eqgraph .tick { fill: color-mix(in srgb, var(--blue-hi) 60%, var(--fg5)); font-weight: 600; }
+.eqgraph .line { stroke: var(--blue-hi); stroke-width: 2.25; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--blue) 80%, transparent)); }
+/* handles: glowing rings with a dark core; the filters are capsules */
+.eqh { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-width: 2px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--hc) 45%, #0b131a), #060b10 75%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--hc) 55%, transparent), inset 0 0 0 1px rgba(0,0,0,.4); color: #fff; font-weight: 700; }
+.eqh.flat { background: #060b10; box-shadow: 0 0 6px color-mix(in srgb, var(--hc) 30%, transparent); color: color-mix(in srgb, var(--hc) 70%, var(--fg3)); }
+.eqh.filt { width: 30px; height: 17px; margin: -8.5px 0 0 -15px; border-radius: 9px; letter-spacing: .04em; }
+.eqh.hot, .eqh:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--hc) 30%, transparent), 0 0 16px color-mix(in srgb, var(--hc) 70%, transparent); }
+.eqreadout { border-radius: 7px; border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line)); background: rgba(6,11,16,.9); color: var(--blue-hi); }
+.eqcurve .line { stroke-width: 1.75; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--blue) 70%, transparent)); }
+
+/* ======================= the MSK top bar, rebuilt =======================
+   Left: the mark, the menus, the status line under them. Middle: the deck, one glowing capsule with
+   everything that plays. Right: the output and the panels, the view switches under them. */
+:root .toolbar { background: linear-gradient(180deg, #101b25 0%, #0a1118 100%); border-bottom: 1px solid color-mix(in srgb, var(--blue) 26%, var(--line)); }
+:root .toolbar::after { display: none; }
+:root .toolbar .tbgrid { grid-template-columns: max-content minmax(10px, 1fr) max-content minmax(10px, 1fr) max-content max-content; grid-template-rows: 27px 25px; column-gap: 14px; row-gap: 2px; padding: 3px 12px 3px 0; }
+:root .toolbar .tbmenus { grid-area: 1 / 1; }
+:root .toolbar .tbstatus { grid-area: 2 / 1; }
+:root .toolbar .tbfill0 { grid-area: 1 / 2 / 3 / 3; align-self: stretch; }
+:root .toolbar .tbdeck { grid-area: 1 / 3 / 3 / 4; }
+:root .toolbar .tbfill { grid-area: 1 / 4 / 3 / 5; }
+:root .toolbar .tbout { grid-area: 1 / 5; }
+:root .toolbar .tbview { grid-area: 2 / 5 / 3 / 7; }
+:root .toolbar .tbpanels { grid-area: 1 / 6; }
+/* the deck */
+:root .toolbar .tbdeck { display: grid; grid-template-columns: max-content max-content max-content max-content max-content; grid-template-rows: 1fr 1fr;
+  column-gap: 14px; align-items: center; height: 54px; box-sizing: border-box; padding: 3px 14px 3px 6px; border-radius: 18px;
+  background: linear-gradient(180deg, #071018 0%, #050a0f 100%); border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 0 18px color-mix(in srgb, var(--blue) 10%, transparent); }
+:root .toolbar .tbdeck .tbc { height: auto; }
+:root .toolbar .tbmode { grid-area: 1 / 1 / 3 / 2; }
+:root .toolbar .tbtransport { grid-area: 1 / 2 / 3 / 3; }
+:root .toolbar .tbdeck .tbtempo { grid-area: 1 / 3 / 3 / 4; }
+:root .toolbar .tbdeck .tbtime { grid-area: 1 / 4; padding-left: 0; }
+:root .toolbar .tbdeck .tbpos { grid-area: 2 / 4; width: 150px; }
+:root .toolbar .tbdeck .tbpat { grid-area: 1 / 5; }
+:root .toolbar .tbdeck .tbtoggles { grid-area: 2 / 5; }
+/* mode: PAT over SONG, a little vertical switch */
+:root .toolbar .tbdeck .seg.patsong { flex-direction: column; height: 46px; padding: 2px; gap: 2px; border-radius: 12px; background: #0b141c; border: 1px solid var(--line); }
+:root .toolbar .tbdeck .seg.patsong > button { height: 20px; width: 46px; padding: 0; border-radius: 9px; font: 800 9.5px var(--sans); letter-spacing: .14em; }
+/* transport: a big round play, stop and record beside it */
+:root .toolbar .tbdeck .seg.tport { height: 46px; gap: 6px; padding: 0; border: 0; background: transparent; }
+:root .toolbar .tbdeck .seg.tport > button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line2); background: #0b141c; color: var(--fg3); }
+:root .toolbar .tbdeck .seg.tport > button:hover { color: var(--fg-hi); border-color: var(--fg5); }
+:root .toolbar .tbdeck .seg.tport > button[data-act="play"] { width: 44px; height: 44px; border-color: color-mix(in srgb, var(--blue) 60%, var(--line)); color: var(--blue-hi); }
+:root .toolbar .tbdeck .seg.tport > button[data-act="play"] svg { width: 15px; height: 15px; margin-left: 2px; }
+:root .toolbar .tbdeck .seg.tport > button.play { background: var(--blue); border-color: var(--blue); color: var(--on-accent); box-shadow: 0 0 16px color-mix(in srgb, var(--blue) 65%, transparent); }
+:root .toolbar .tbdeck .seg.tport > button.rec { color: var(--red); }
+:root .toolbar .tbdeck .seg.tport > button.rec.armed { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 14px color-mix(in srgb, var(--red) 60%, transparent); }
+/* tempo: big glowing digits, BPM and TAP stacked beside them */
+:root .toolbar .tbdeck .clockbox { height: 44px; display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr 1fr; column-gap: 8px; align-items: center; padding: 0 6px 0 12px; border-radius: 12px;
+  background: #03070b; border: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line)); box-shadow: inset 0 2px 8px rgba(0,0,0,.6); }
+:root .toolbar .tbdeck .clockbox .bpm { grid-row: 1 / 3; font: 700 24px/30px var(--mono); height: 30px; flex: none; width: 6.2ch; color: var(--blue-hi); text-shadow: 0 0 10px color-mix(in srgb, var(--blue) 65%, transparent); }
+:root .toolbar .tbdeck .clockbox .tag9 { grid-area: 1 / 2; align-self: end; font-size: 8.5px; letter-spacing: .18em; color: var(--fg5); }
+:root .toolbar .tbdeck .tapbtn { grid-area: 2 / 2; height: 17px; padding: 0 6px; border-radius: 6px; font: 700 8.5px var(--sans); letter-spacing: .12em; }
+/* time and song position, pattern and switches */
+:root .toolbar .tbdeck .tbtime .clock { font: 600 13px var(--mono); color: var(--fg-hi); letter-spacing: .04em; }
+:root .toolbar .tbdeck .songpos .spfill { background: var(--blue); }
+:root .toolbar .tbdeck .songpos .spfill.pat { background: var(--pan); }
+:root .toolbar .tbdeck .patselbox, :root .toolbar .tbdeck .patselbtn, :root .toolbar .tbdeck .patselarrow, :root .toolbar .tbdeck .patselnew { height: 24px; border-radius: 8px; }
+:root .toolbar .tbdeck .tsw { height: 20px; border-radius: 6px; }
+:root .toolbar .tbdeck .tsw.on { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue-hi); }
+/* left and right */
+:root .toolbar .tbmenus { gap: 12px; }
+:root .toolbar .tbstatus { padding: 0 10px; height: 22px; border-radius: 8px; background: #060b10; border: 1px solid var(--line); color: var(--fg3); }
+:root .toolbar .tbout { height: 28px; border-radius: 14px; background: #060b10; border: 1px solid var(--line); }
+:root .toolbar .panelstrip { border-radius: 14px; background: #060b10; border: 1px solid var(--line); }
+:root .toolbar .panelstrip .panelbtn { border-radius: 11px; }
+:root .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
+/* narrow windows: the deck's extras step aside first (the fit levels still run on top of this) */
+:root .toolbar.f6 .tbdeck .tbpos { width: 110px; }
+:root .toolbar.f8 .tbdeck .clockbox { grid-template-columns: auto; }
+/* polish: one segmented control for the panels, a hairline glow under the bar, a tighter pattern picker */
+:root:root .toolbar .panelstrip { padding: 3px; gap: 3px; }
+:root:root .toolbar .panelstrip .panelbtn { height: 22px; padding: 0 10px; border: 0; background: transparent; box-shadow: none; color: var(--fg4); }
+:root:root .toolbar .panelstrip .panelbtn:hover { color: var(--fg-hi); background: var(--bg5); }
+:root:root .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 16%, #0b141c); color: var(--blue-hi); box-shadow: none; }
+:root .toolbar .tbdeck .patselbtn { min-width: 128px; }
+:root .toolbar .tbdeck .tbtime .clock { font-size: 14px; }
+:root .toolbar .tbout { gap: 10px; padding: 0 10px; }
+:root .toolbar { box-shadow: 0 1px 0 color-mix(in srgb, var(--blue) 14%, transparent), 0 6px 18px rgba(0,0,0,.35); }
+:root .toolbar .tbdeck .seg.tport > button[data-act="play"]:not(.play) { box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 22%, transparent); }
+
+/* ======================= MSK SERIES: the skin of every effect and instrument that ships with the DAW =======================
+   Dark hardware units lit in each effect's own colour (--fxc): a heavy header with the MSK tag and a
+   power ring, modules sunk into the panel, machined knobs with a glowing ring and pointer, and the
+   displays framed like screens. Third-party plugin windows (.fxwin without .mskfx) keep the plain look. */
+.fxwin.mskfx { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--fxc) 38%, #1b2633);
+  background: linear-gradient(165deg, #121a23 0%, #0b1118 55%, #080c11 100%);
+  box-shadow: 0 24px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.4), 0 0 28px color-mix(in srgb, var(--fxc) 16%, transparent); }
+.fxwin.mskfx > .winhd { height: 42px; gap: 9px; padding: 0 8px 0 12px; border: 0;
+  background: linear-gradient(180deg, #17212c 0%, #0f161e 100%); box-shadow: inset 0 2px 0 var(--fxc), inset 0 -1px 0 rgba(0,0,0,.5); }
+.fxwin.mskfx .winhd .title { font: 800 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+.fxwin.mskfx .winhd .sub { font-size: 10.5px; color: var(--fg5); }
+.fxwin.mskfx .fxbrand { flex: none; padding: 2px 6px; border-radius: 5px; background: var(--fxc); color: #05080c; font: 900 9px var(--sans); letter-spacing: .16em; box-shadow: 0 0 10px color-mix(in srgb, var(--fxc) 55%, transparent); }
+.fxwin.mskfx .winhd .pwr { width: 16px; height: 16px; border-radius: 50%; background: transparent; border: 2px solid var(--fxc); box-shadow: 0 0 8px color-mix(in srgb, var(--fxc) 70%, transparent), inset 0 0 6px color-mix(in srgb, var(--fxc) 60%, transparent); }
+.fxwin.mskfx .winhd .pwr.off { border-color: #3a4a5c; box-shadow: none; }
+.fxwin.mskfx .bypasstag { padding: 2px 6px; border-radius: 5px; background: #3a1622; color: #ff8aa0; font: 800 9px var(--sans); letter-spacing: .14em; }
+.fxwin.mskfx .presetbar { height: 28px; padding: 2px; border-radius: 9px; background: #05090d; border-color: color-mix(in srgb, var(--fxc) 25%, #1b2633); }
+.fxwin.mskfx .presetbar > button { height: 22px; border-radius: 7px; }
+.fxwin.mskfx .presetbar .name { font-weight: 600; }
+.fxwin.mskfx .closebtn { border-radius: 8px; }
+.fxwin.mskfx .mixctl { height: 28px; border-radius: 9px; background: #05090d; }
+/* the panel and its modules */
+.fxwin.mskfx .fxsecs { gap: 10px; padding: 12px; border-top: 0; background: transparent; }
+.fxwin.mskfx .fxsec { gap: 8px; padding: 10px 12px 12px; border-radius: 12px; border: 1px solid #1b2633;
+  background: linear-gradient(180deg, #0a1016 0%, #070b10 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.03), inset 0 -10px 20px rgba(0,0,0,.25); }
+.fxwin.mskfx .fxsec.adv { border-style: solid; border-color: color-mix(in srgb, var(--fxc) 18%, #1b2633); }
+.fxwin.mskfx .fxsec-h { display: flex; align-items: center; gap: 7px; font: 800 9.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--fxc) 70%, #fff); }
+.fxwin.mskfx .fxsec-h::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--fxc); box-shadow: 0 0 6px var(--fxc); flex: none; }
+.fxwin.mskfx .fxsec-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--fxc) 35%, transparent), transparent); }
+/* displays as screens */
+.fxwin.mskfx .vizcv, .fxwin.mskfx .eqgraph { border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fxc) 25%, #1b2633); box-shadow: inset 0 0 22px rgba(0,0,0,.6); }
+/* machined knobs: a dark ring, a brushed cap, a glowing pointer; value in a little LCD */
+.fxwin.mskfx .knob, .chanwin .syn .knob, .chanwin .keyspanel .knob { gap: 4px; }
+.fxwin.mskfx .knob .cap, .chanwin .syn .knob .cap, .chanwin .keyspanel .knob .cap {
+  background: radial-gradient(circle at 38% 30%, #4a5869 0%, #26313d 45%, #141b23 100%);
+  box-shadow: 0 2px 6px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 1px #0a0f14; }
+.fxwin.mskfx .knob .ptr { background: var(--fxc); box-shadow: 0 0 6px var(--fxc); width: 2.5px; }
+.fxwin.mskfx .knob .val, .chanwin .syn .knob .val, .chanwin .keyspanel .knob .val { padding: 1px 6px; border-radius: 5px; background: #04070a; border: 1px solid #16202b; color: color-mix(in srgb, var(--fxc, var(--blue)) 75%, #fff); font-weight: 600; }
+.fxwin.mskfx .knob .lab, .chanwin .syn .knob .lab, .chanwin .keyspanel .knob .lab { font: 800 9px var(--sans); letter-spacing: .14em; color: #7f93a6; }
+.fxwin.mskfx .knob .dial svg circle:first-child { stroke: #18222d !important; }
+.fxwin.mskfx .smallbtn, .fxwin.mskfx .segp .seg2 > button { border-radius: 8px; }
+.fxwin.mskfx .advbtn.on { border-color: var(--fxc); color: color-mix(in srgb, var(--fxc) 75%, #fff); }
+/* the built-in synth: the same hardware */
+.chanwin .syn { background: linear-gradient(165deg, #121a23 0%, #0a1017 100%); }
+.chanwin .syn-top { border-bottom: 0; background: linear-gradient(180deg, #17212c, #0f161e); box-shadow: inset 0 2px 0 var(--pan); }
+.chanwin .syn-card { border-radius: 12px !important; border: 1px solid #1b2633 !important; background: linear-gradient(180deg, #0a1016 0%, #070b10 100%) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.03); }
+.chanwin .syn-chd .t { font: 800 9.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #c4a6ff; }
+.chanwin .syn-tabs { border-radius: 10px; background: #05090d; }
+.chanwin .syn-tabs button { border-radius: 8px; }
+.chanwin .syn-tabs button.on { background: var(--pan); color: #fff; box-shadow: 0 0 10px color-mix(in srgb, var(--pan) 50%, transparent); }
+.chanwin .syn-preset .arrow, .chanwin .syn-preset .name { border-radius: 9px; background: #05090d; }
+.chanwin .syn-plot { border-radius: 9px; }
+
+/* ======================= the MSK plugin picker ======================= */
+.fxpick-veil { background: rgba(3,6,10,.55); backdrop-filter: blur(3px); }
+.fxpick { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--blue) 30%, #1b2633);
+  background: linear-gradient(170deg, #111a23 0%, #0a1017 60%, #070b10 100%);
+  box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 40px color-mix(in srgb, var(--blue) 12%, transparent); }
+.fxp-hd { gap: 12px; padding: 14px 14px 12px 16px; border-bottom: 1px solid #16202b; }
+.fxp-brand { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.fxp-brand .fxp-skull { width: 18px; height: 22px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--blue) 50%, transparent)); }
+.fxp-brand b { font: 900 13px var(--sans); letter-spacing: .18em; color: #fff; }
+.fxp-brand > span:last-child { font: 700 10px var(--sans); letter-spacing: .24em; color: var(--blue-hi); }
+.fxp-search { height: 40px; padding: 0 14px; border-radius: 20px; background: #04080c; border: 1px solid color-mix(in srgb, var(--blue) 45%, #1b2633); color: var(--blue-hi);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 10%, transparent), inset 0 2px 6px rgba(0,0,0,.5); }
+.fxp-search input { font: 500 14.5px var(--sans); }
+.fxp-dest { padding: 4px 10px; border-radius: 10px; background: #04080c; border: 1px solid #16202b; }
+.fxp-dest b { color: var(--blue-hi); }
+.fxp-x { border-radius: 10px; }
+.fxp-main { padding: 4px 16px 16px; }
+.fxp-h { margin: 16px 2px 8px; font: 800 9.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--fg4); align-items: center; }
+.fxp-h::after { content: ''; flex: 1; height: 1px; margin-left: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 35%, transparent), transparent); }
+.fxp-h .grow { display: none; }
+/* suggestions: tiles */
+.fxp-sug { gap: 8px; }
+.fxp-s { padding: 14px 6px 10px; border-radius: 14px; border: 1px solid #16202b; background: linear-gradient(180deg, #0d151d, #080d12); }
+.fxp-s:hover { border-color: color-mix(in srgb, var(--blue) 45%, #1b2633); background: linear-gradient(180deg, #102029, #0a1218); box-shadow: 0 0 14px color-mix(in srgb, var(--blue) 15%, transparent); }
+.fxp-s.focus { border-color: var(--blue); background: linear-gradient(180deg, #11262b, #0a1418); box-shadow: 0 0 0 1px var(--blue), 0 0 18px color-mix(in srgb, var(--blue) 30%, transparent); }
+.fxp-k { top: 6px; right: 8px; padding: 0 4px; border-radius: 4px; background: #04080c; color: var(--fg5); }
+/* every effect, by family: cards */
+.fxp-cols { column-gap: 10px; }
+.fxp-grp { margin-bottom: 10px; padding: 6px 4px 6px; border-radius: 12px; border: 1px solid #141d27; background: #090e14; }
+.fxp-gn { padding: 2px 8px 4px; font: 800 9px var(--sans); letter-spacing: .18em; text-transform: uppercase; color: color-mix(in srgb, var(--blue-hi) 70%, var(--fg4)); }
+.fxp-li { height: 28px; margin: 0 2px; border-radius: 8px; color: var(--fg2); }
+.fxp-li:hover { background: #122029; color: #fff; }
+.fxp-li.focus { background: color-mix(in srgb, var(--blue) 16%, #0b141b); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%, transparent); }
+/* search results */
+.fxp-row { height: 40px; border-radius: 10px; margin-bottom: 2px; }
+.fxp-row:hover { background: #122029; }
+.fxp-row.focus { background: color-mix(in srgb, var(--blue) 16%, #0b141b); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%, transparent); }
+.fxp-badge { border-radius: 5px; background: color-mix(in srgb, var(--pan) 22%, transparent); color: #c9b0ff; }
+/* presets column */
+.fxp-presets { border-left: 1px solid #16202b; background: #070b10; padding: 14px 10px; }
+.fxp-ph { font-weight: 700; }
+.fxp-plabel { font-weight: 800; letter-spacing: .18em; color: var(--fg5); }
+.fxp-pi { height: 30px; border-radius: 8px; }
+.fxp-pi:hover, .fxp-pi.focus { background: color-mix(in srgb, var(--blue) 14%, #0b141b); }
+.fxp-ft { border-top: 1px solid #16202b !important; background: #070b10; }
+.fxp-ft kbd { border-radius: 5px; background: #04080c; border: 1px solid #1b2633; }
+
+/* ======================= OUTPUT in the Mixer's title bar (MSK) ======================= */
+.outdeck { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 10px 0 12px; border-radius: 13px; flex: none;
+  background: #04080c; border: 1px solid color-mix(in srgb, var(--blue) 28%, #1b2633); box-shadow: inset 0 1px 4px rgba(0,0,0,.6); cursor: default; }
+.outdeck .odlab { font: 800 8.5px var(--sans); letter-spacing: .2em; color: var(--blue-hi); white-space: nowrap; }
+.outdeck .masterout { height: 14px; width: 150px; }
+.outdeck .mobars { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; height: 100%; }
+.outdeck .mobar { position: relative; height: 4px; border-radius: 2px; overflow: hidden;
+  background: linear-gradient(90deg, #13917e 0%, #22d3b6 calc(var(--full) * 78%), #f0c25a calc(var(--full) * 100%), #ff6a85 calc(var(--full) * 100% + 3px)); }
+.outdeck .mobar > span { position: absolute; inset: 0; background: #0b141c; transform-origin: right center; }
+.outdeck .odvol { position: relative; width: 84px; height: 18px; cursor: pointer; touch-action: none; }
+.outdeck .odtrack { position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: #16212c; }
+.outdeck .odfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 50%, #0b141c), var(--blue)); }
+.outdeck .odunity { position: absolute; top: -3px; width: 1px; height: 10px; background: color-mix(in srgb, var(--fg) 40%, transparent); }
+.outdeck .odthumb { position: absolute; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 40% 35%, #e9fffb, var(--blue-hi) 45%, var(--blue)); box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 70%, transparent), 0 1px 3px rgba(0,0,0,.6); }
+.outdeck .odval { min-width: 50px; font-size: 10px; color: var(--fg2); text-align: right; }
+.outdeck .cpumeter { height: 18px; border-radius: 9px; }

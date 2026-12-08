@@ -169,7 +169,15 @@ export function rulerDown(h: RulerHost, e: PointerEvent) {
   const snapAt = (ev: PointerEvent) => clamp((h.snapAt ?? ((b, a) => snapRound(b, h.unit(a))))(h.beatAt(ev.clientX), ev.altKey), 0, h.max());
   const b0 = snapAt(e);
   let g: { set(r: BeatRange): void; end(): void } | null = null;
-  // an existing loop: grab its start or end edge (or with Shift its body) instead of drawing a new one
+  // MSK: a plain press (or drag) only moves the start position, freely; Ctrl (Cmd) works the loop:
+  // Ctrl+drag draws one, Ctrl on an existing loop's edge (Ctrl+Shift: its body) moves it
+  const loopKey = e.ctrlKey || e.metaKey;
+  if (!loopKey) {
+    let at = b0;
+    h.seek(b0);
+    tr(ev => { const b = snapAt(ev); if (b !== at) { at = b; h.seek(b); } }, () => {}, 'ew-resize');
+    return;
+  }
   const lp = h.loop(), edge = loopEdgeAt(lp, h.beatAt(e.clientX), h.bw(), e.shiftKey);
   if (lp && edge) {
     const raw0 = h.beatAt(e.clientX);
@@ -183,15 +191,8 @@ export function rulerDown(h: RulerHost, e: PointerEvent) {
     }, () => { if (g) g.end(); else h.seek(b0); }, edge === 'body' ? 'grabbing' : 'ew-resize');
     return;
   }
-  // FL: a click sets the start position, a drag draws the loop. Ctrl+drag scrubs the start position
-  // with the pointer instead. A sloppy click leaves no loop (nor an undo step): the loop starts only
-  // after a real drag that spans a grid unit.
-  if (e.ctrlKey || e.metaKey) {
-    let at = b0;
-    h.seek(b0);
-    tr(ev => { const b = snapAt(ev); if (b !== at) { at = b; h.seek(b); } }, () => {}, 'ew-resize');
-    return;
-  }
+  // Ctrl+drag draws the loop. A sloppy Ctrl+click leaves no loop (nor an undo step), only the start
+  // position: the loop starts after a real drag that spans a grid unit.
   let last: BeatRange | null = lp;
   tr(ev => {
     const r = drawnLoop(b0, snapAt(ev));

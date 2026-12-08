@@ -29,6 +29,8 @@ import { noteName } from '../lib/pitch';
 import { libFileGlyph, libGroupGlyph, type MenuGlyph } from '../ui/menuIcons';
 import { patternItemMenu } from './patternShared';
 import { InstIcon, patternIcon, sampleIcon } from '../ui/instIcons';
+import { Icon } from '../ui/icons';
+import { mskSkull } from '../art/mskSkull';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { analysisPending, keepInfoFor, requestInfo, sampleInfo } from '../state/sampleInfo';
 import { bpmText, fitsSong, relativeKey, shortKey, songMode } from '../lib/loopFit';
@@ -1034,6 +1036,11 @@ function LibraryTab() {
 }
 
 const BROWSER_TABS = ['patterns', 'audio', 'library'] as const;
+const TAB_ICON: Record<typeof BROWSER_TABS[number], string> = {
+  patterns: 'M4 5h4v4H4z M10 5h4v4h-4z M16 5h4v4h-4z M4 15h4v4H4z M10 15h4v4h-4z M16 15h4v4h-4z',
+  audio: 'M3 12h2 M7 8v8 M11 5v14 M15 9v6 M19 11v2',
+  library: 'M4 4h5v16H4z M10 4h4v16h-4z M15.5 5l4 .8-2.8 14.6-4-.8z',
+};
 /** A tab as a failure names it: "Browser (Library)" (the tab's label is in capitals). */
 const tabName = (k: typeof BROWSER_TABS[number]) => { const l = t(`d.br.tab.${k}`); return t('d.ui.pn.browserTab', { tab: l[0] + l.slice(1).toLowerCase() }); };
 
@@ -1052,8 +1059,11 @@ export function Browser() {
   return (
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
+        {/* MSK: the browser's own header, then the tabs as one pill row with an icon each */}
+        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>MSK</b><span>SOUNDS</span></div>
         <div class="btabs">
-          <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
+          <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>
+            <Icon d={TAB_ICON[k]} size={12} /><span>{t(`d.br.tab.${k}`)}</span></button>}</For>
         </div>
         {/* each tab behind its own error boundary: a failed tab leaves the tabs and the splitter working */}
         <Switch fallback={<PanelBoundary name={tabName('library')}><LibraryTab /></PanelBoundary>}>

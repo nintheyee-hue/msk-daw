@@ -1660,14 +1660,7 @@ impl Engine {
         // 4) Create a new track; route it to the first armed insert if one exists
         let n = c.project.tracks.len();
         let id = c.project.alloc_id();
-        let insert_id = c
-            .project
-            .inserts
-            .iter()
-            .skip(1)
-            .find(|m| m.arm)
-            .map(|m| m.id)
-            .unwrap_or(0); // Master
+        let insert_id = c.project.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id).unwrap_or(0); // Master
         c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#8b93a1", insert_id));
         c.rec_added = Some(id);
         c.revision += 1;

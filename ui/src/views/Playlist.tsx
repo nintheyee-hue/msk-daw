@@ -6,13 +6,13 @@ import { t as tl } from '../lib/i18n';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { InstIcon, laneAutoIcons, trackIcon } from '../ui/instIcons';
-import { VOL_UNITY, type Automation, type AutoPoint, type Channel, type Clip, type Comp, type CurveShape, type Id, type Marker, type Op, type Take, type Track } from '../api/types';
+import { type Automation, type AutoPoint, type Channel, type Clip, type Comp, type CurveShape, type Id, type Marker, type Op, type Take, type Track } from '../api/types';
 import { boundaries, boundaryXfade, moveBoundary, setBoundaryXfade, slipTakes, takeEnd, toComp, toTimeline, unusedTakes, usedBeats, writeRange } from '../lib/comp';
 import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import { clampMove, DEFAULT_TRACK_HEIGHT, markersAtTransients, MIN_CLIP_LEN, moveClips, moveWarp, newClip, newTrack, paintCells, pinWarp, quantizeWarp, snapWarpTime, placeClipCopy, removeWarp, resizeClip, resizeClips, sliceAcross, slipClips, slipRange, stackPatternClips, stretchClip, stretchClips, sharedSound, TOTAL, warpActive, warpDragBounds, warpedFrom } from '../lib/clipOps';
 import { be } from '../api/backend';
-import { clamp, fmtPos, volText } from '../lib/format';
+import { clamp, fmtPos } from '../lib/format';
 import { EDGE_MAGNET_PX, edgeIndex, magnetEdge, magnetMove, snapName, snapFloor, snapRes, snapRound } from '../lib/snap';
 import * as A from '../state/actions';
 import { insertBoxClick, insertBoxDown, wheelInsert, type InsertChoice } from '../ui/InsertPicker';
@@ -27,7 +27,7 @@ import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
 import { openStems } from '../state/stems';
 import { openAudioMidi } from '../state/audioMidi';
-import { dblCheck, dragCursor, edgeScroller, escCancels, fineMul, panDrag, track } from '../ui/drag';
+import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '../ui/drag';
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
 import { barsText } from '../lib/pattern';
 import { addFrameTask, fitCanvas, fonts, shiftCanvas } from '../ui/frameLoop';
@@ -41,8 +41,7 @@ import { playlistRightDown, type PlRightEv } from './playlistRight';
 import type { ZRange } from '../lib/zoomBar';
 import { laneOverlaps } from '../lib/overlaps';
 import { damageRects, followScroll, planTile, snapPx, type Rect, type Tile } from './playlistTile';
-import { autoDisplay, autoTweak, generateLfo, isAutomated, paramMenu } from '../state/automation';
-import { locateMatches } from '../state/locate';
+import { generateLfo } from '../state/automation';
 import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automation';
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
@@ -137,7 +136,9 @@ function sameDrawnChannel(a: Channel | undefined, b: Channel): boolean {
 /** `cb`: a comp region boundary (`bnd` = its index in `boundaries(comp.regions)`). */
 /** `head`: on the clip's name bar (the top CLIP_HEAD px). */
 /** `warp`: a warp pin under the pointer (its index in `Clip.warp`); drag re-times around it. */
-interface Hit { c: Clip; edge: 'l' | 'r' | 'fi' | 'fo' | 'cb' | 'menu' | 'delete' | null; bnd?: number; head?: boolean; warp?: number }
+/** The clip gain bump: shown on audio clips at least this wide (px); its range in dB. */
+const GAIN_MIN_W = 60, GAIN_MIN_DB = -24, GAIN_MAX_DB = 24;
+interface Hit { c: Clip; edge: 'l' | 'r' | 'fi' | 'fo' | 'cb' | 'gain' | 'menu' | 'delete' | null; bnd?: number; head?: boolean; warp?: number }
 /** Height (px) of a clip's name bar. */
 const CLIP_HEAD = 15;
 /** Trim zone of a clip's edge (px): this far inside the clip, and this far outside it. Together
@@ -807,6 +808,8 @@ export function Playlist() {
         const fi = cx + c.fadeIn / spb * bw, fo = cx + cwid - c.fadeOut / spb * bw;
         if (x >= fi - 1 && x <= fi + 8) edge = 'fi';
         else if (x >= fo - 8 && x <= fo + 1) edge = 'fo';
+        // the gain bump, in the middle of the top of the wave (drag it up / down)
+        else if (cwid >= GAIN_MIN_W && Math.abs(x - (cx + cwid / 2)) <= 8) edge = 'gain';
       }
       if (!edge && c.kind === 'comp' && editable() && y - cy >= 15) {
         const cp = compById(c.ref);
@@ -880,6 +883,7 @@ export function Playlist() {
     else if (h) {
       if (h.edge === 'menu' || h.edge === 'delete') cur = 'pointer';
       else if (h.edge === 'fi' || h.edge === 'fo' || h.edge === 'cb') cur = 'col-resize';
+      else if (h.edge === 'gain') cur = 'ns-resize';
       else if (h.edge) cur = editable() ? 'ew-resize' : toolCursor();
       else cur = editable() ? 'grab' : toolCursor();
     }
@@ -949,6 +953,7 @@ export function Playlist() {
       if (h.edge === 'menu') return openClipMenu(e.clientX, e.clientY, clip, p);
       if (h.warp != null) return warpDrag(e, clip, h.warp);
       if (h.edge === 'fi' || h.edge === 'fo') return fadeDrag(e, clip, h.edge);
+      if (h.edge === 'gain') return gainDrag(e, clip);
       if (h.edge === 'cb') return boundaryDrag(e, clip, h.bnd!);
       if (h.edge === 'l' || h.edge === 'r') return resizeDrag(e, clip, h.edge);
       return moveDrag(e, clip, e.shiftKey);
@@ -1194,6 +1199,27 @@ export function Playlist() {
       g.update([{ op: 'putClips', clips: out }]);
       say((which === 'fi' ? 'Fade in ' : 'Fade out ') + Math.round((which === 'fi' ? nc.fadeIn : nc.fadeOut) * 1000) + ' ms');
     }, () => g.end(), 'ew-resize');
+  }
+
+  /** The clip's gain bump: drag up for louder, down for quieter (Shift: fine); a click without a drag
+   *  on a clip that has gain puts it back to 0 dB. A selected clip moves every selected audio clip by the same amount. */
+  function gainDrag(e: PointerEvent, clip: Clip) {
+    const g = new Gesture('Clip gain');
+    const o = plain(clip), sy = e.clientY;
+    const all = [o, ...(U.sel.includes(o.id) ? S.project.clips.filter(c => c.id !== o.id && U.sel.includes(c.id) && (c.kind === 'audio' || c.kind === 'comp')).map(plain) : [])];
+    let moved = false;
+    const show = (db: number) => say('Clip gain ' + (db > 0 ? '+' : '') + db.toFixed(1) + ' dB');
+    track(ev => {
+      if (!moved && Math.abs(ev.clientY - sy) < 3) return;
+      moved = true;
+      const d = (sy - ev.clientY) * (ev.shiftKey ? 0.05 : 0.25);
+      const out = all.map(c => ({ ...c, gain: Math.round(clamp(c.gain + d, GAIN_MIN_DB, GAIN_MAX_DB) * 10) / 10 }));
+      g.update([{ op: 'putClips', clips: out }]);
+      show(out[0].gain);
+    }, () => {
+      if (!moved && o.gain !== 0) { g.update([{ op: 'putClips', clips: all.map(c => ({ ...c, gain: 0 })) }]); show(0); }
+      g.end();
+    }, 'ns-resize');
   }
 
   /** Paint (FL): a clip under the pointer wherever it goes — left or right, and onto other lanes. */
@@ -2240,22 +2266,6 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
       say(tl('a.pl.nameHeight', { name: t().name, h }));
     }, () => g.end(), 'row-resize');
   };
-  const volTarget = () => ({ kind: 'trackVol' as const, id: t().id });
-  const shownVol = () => autoDisplay(volTarget()) ?? t().vol;
-  const vol = (e: PointerEvent) => {
-    if (e.button === 2) { e.preventDefault(); e.stopPropagation(); paramMenu(e.clientX, e.clientY, volTarget(), () => A.setTrack(props.i, { vol: VOL_UNITY }, tl('a.pl.volume')), t().color); return; }
-    if (e.button !== 0) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.altKey || dblCheck('lvol' + props.i)) { A.setTrack(props.i, { vol: VOL_UNITY }, tl('a.pl.volume')); say(t().name + ' · 0.0 dB'); return; }
-    const w = (e.currentTarget as HTMLElement).getBoundingClientRect().width;
-    const g = autoTweak(volTarget(), tl('a.pl.trackVolume'), n => [{ op: 'putTrack', track: { ...plain(t()), vol: n } }]);
-    let v = shownVol(), lx = e.clientX;
-    track(ev => {
-      v = clamp(v + (ev.clientX - lx) / w * fineMul(ev), 0, 1); lx = ev.clientX;
-      g.move(v);
-      say(t().name + ' · ' + volText(v));
-    }, () => g.end(), 'ew-resize');
-  };
   const stop = (e: Event) => e.stopPropagation();
   // tracks play into the master unless the user sends one to a mixer channel (lane menu); only then is it shown.
   // It sits beside the volume, so the name has the whole first row; a track too low for a second row keeps it up there.
@@ -2305,13 +2315,7 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
         </div>
         <Show when={t().h >= 50}>
           <div class="row" style={{ gap: '6px', 'padding-left': '20px' }}>
-            <div class={['lvol', { auto: isAutomated(volTarget()), 'loc-pulse': locateMatches(volTarget()) }]} onPointerDown={vol} onContextMenu={e => e.preventDefault()} title={tl('a.pl.volTip')}>
-              <div class="track">
-                <div class="fill" style={{ width: shownVol() * 100 + '%', background: audible() ? 'var(--fg5)' : 'var(--line2)' }} />
-                <div class="thumb" style={{ left: shownVol() * 100 + '%' }} />
-              </div>
-            </div>
-            <span class={['mono lvtxt', { unity: Math.abs(shownVol() - VOL_UNITY) < 1e-4 }]}>{volText(shownVol())}</span>
+            {/* no volume line here (MSK): a clip's level is its gain bump; the track's level is its mixer insert */}
             {route()}
           </div>
         </Show>

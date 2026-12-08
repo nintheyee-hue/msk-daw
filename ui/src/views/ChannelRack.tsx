@@ -326,7 +326,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     if (Math.abs(h - U.paneSize.rack.h) > 1) setU('paneSize', 'rack', 'h', h);
   };
   effect(() => {
-    void chans().length; void graph(); void prefs().rackAutoH; void prefs().hints; void props.docked; void U.mixView; // hints: the status line comes or goes; Mix view: fit on return
+    void chans().length; void graph(); void prefs().rackAutoH; void prefs().mixEqOpen; void prefs().hints; void props.docked; void U.mixView; // hints: the status line comes or goes; Mix view: fit on return
     if (!fitRaf) fitRaf = requestAnimationFrame(fitHeight);
   });
   // The window's width follows the pattern's length: the pattern and its greyed bar at the
@@ -602,7 +602,8 @@ function Rack(props: { z: number; docked?: boolean }) {
             </div>
           </div>
         {/* MSK: the master EQ lives at the bottom of the rack (fxCount -1: no effect rows share this panel) */}
-        <div class="rackeq"><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} />}</Show></div>
+        {/* its box is exactly the EQ: the graph fills it when open, only the header shows when closed (no empty space) */}
+        <div class={['rackeq', { closed: !prefs().mixEqOpen }]}><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} fill />}</Show></div>
         <div class="rackbar">
           <button class="rkbtn" title={t('b.rk.selAllTip')} onClick={selectAll}>{t('b.rk.selAll')}</button>
           <button class="rkbtn" title={t('b.rk.clearTip')} onClick={clearSteps}>

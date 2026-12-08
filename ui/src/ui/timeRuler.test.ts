@@ -56,34 +56,38 @@ describe('ruler presses (FL)', () => {
     expect(r.rec.seeks).toEqual([4]);
     expect(r.rec.sets).toEqual([]);
   });
-  it('Ctrl+drag moves the start position with the pointer instead of drawing a loop', () => {
+  it('a plain drag moves the start position with the pointer and draws no loop (MSK)', () => {
     const r = host();
-    rulerDown(r.h, r.ev(40, { ctrlKey: true }));
+    rulerDown(r.h, r.ev(40));
     r.move(52); r.move(58); r.move(81); r.up(81);
     expect(r.rec.seeks).toEqual([4, 5, 6, 8]);
     expect(r.rec.sets).toEqual([]);
     expect(r.rec.ended).toBe(0);
   });
-  it('a drag draws the loop, as one edit (FL)', () => {
+  it('Ctrl+drag draws the loop, as one edit', () => {
     const r = host();
-    rulerDown(r.h, r.ev(40));
+    rulerDown(r.h, r.ev(40, { ctrlKey: true }));
     r.move(80); r.move(120); r.up(120);
     expect(r.rec.sets.at(-1)).toEqual({ a: 4, b: 12 });
     expect(r.rec.ended).toBe(1);
     expect(r.rec.drawn).toBe(1);
     expect(r.rec.seeks).toEqual([]);
   });
-  it('a sloppy click that moves a few pixels draws no loop and adds no undo step', () => {
+  it('a sloppy Ctrl+click that moves a few pixels draws no loop and adds no undo step', () => {
     const r = host();
-    rulerDown(r.h, r.ev(40));
+    rulerDown(r.h, r.ev(40, { ctrlKey: true }));
     r.move(42); r.move(43); r.up(43);
     expect(r.rec.sets).toEqual([]);
     expect(r.rec.ended).toBe(0);
     expect(r.rec.seeks).toEqual([4]);
   });
-  it('an existing loop\'s edge drags too', () => {
+  it('an existing loop\'s edge drags with Ctrl; without it the press only moves the start position', () => {
+    const plainPress = host({ a: 4, b: 12 });
+    rulerDown(plainPress.h, plainPress.ev(120)); plainPress.up(120);
+    expect(plainPress.rec.sets).toEqual([]);
+    expect(plainPress.rec.seeks).toEqual([12]);
     const r = host({ a: 4, b: 12 });
-    rulerDown(r.h, r.ev(120));
+    rulerDown(r.h, r.ev(120, { ctrlKey: true }));
     r.move(160); r.up(160);
     expect(r.rec.sets.at(-1)).toEqual({ a: 4, b: 16 });
     expect(r.rec.ended).toBe(1);

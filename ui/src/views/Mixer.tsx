@@ -39,6 +39,7 @@ import { collisionText, fixCollision, ignoreCollision, maskedBy } from '../state
 import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
+import { OutDeck } from './Toolbar';
 import { EqPanel, StripEqMini } from './StripEq';
 
 const L30 = 51.84, C30 = 69.12;
@@ -1108,6 +1109,9 @@ function MixBar(props: { docked?: boolean }) {
       }}
       onDblClick={e => { if (!(e.target as HTMLElement).closest('button')) toggleMixView(); }}>
       <MixHead />
+      <div style={{ flex: 1 }} />
+      {/* MSK: the output lives here (the top bar has none): master level, main volume, CPU */}
+      <OutDeck />
       <div style={{ flex: 1 }} />
       <MixControls />
     </div>

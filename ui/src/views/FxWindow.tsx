@@ -121,12 +121,14 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         const isVst = () => fx().type === 'plugin';
         const info = () => presetInfo(S.catalog, fx(), S.project.bpm);
         return (
-          <div class="win fxwin" style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z }} data-fxwin={props.pw.fxId}
+          <div class={['win fxwin', { mskfx: !isVst() }]} style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)' }} data-fxwin={props.pw.fxId}
             ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
             <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
               <button class={['pwr', { off: fx().bypass }]} title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')}
                 onPointerDown={e => { e.stopPropagation(); A.toggleBypass(fx().id); }} />
               <DeviceIcon d={fxDevice(fx())} size={20} />
+              {/* MSK: every effect that ships with the DAW wears the MSK tag (a third-party plugin keeps its own name alone) */}
+              <Show when={!isVst()}><span class="fxbrand">MSK</span></Show>
               <span class="title">{A.fxName(fx())}</span>
               <Show when={fx().type === 'comp' || fx().type === 'fet'}>
                 <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={FXMETA[fx().type].color}

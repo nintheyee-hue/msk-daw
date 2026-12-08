@@ -3363,17 +3363,13 @@ impl Rt {
             _ if ahead => self.graph.mon_ins,
             // an armed mixer insert takes the live input itself (FL Studio style); else the
             // armed or recording playlist track's insert does
-            Some(_) if self.monitor => self
-                .graph
-                .monitor_insert
-                .filter(|&k| k > 0 && k < self.graph.inserts.len())
-                .or_else(|| {
-                    self.graph
-                        .monitor_track
-                        .and_then(|t| self.graph.tracks.get(t))
-                        .map(|t| t.insert)
-                        .filter(|&k| k > 0 && k < self.graph.inserts.len())
-                }),
+            Some(_) if self.monitor => self.graph.monitor_insert.filter(|&k| k > 0 && k < self.graph.inserts.len()).or_else(|| {
+                self.graph
+                    .monitor_track
+                    .and_then(|t| self.graph.tracks.get(t))
+                    .map(|t| t.insert)
+                    .filter(|&k| k > 0 && k < self.graph.inserts.len())
+            }),
             _ => None,
         };
         if mon_ins != self.graph.mon_ins {

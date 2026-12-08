@@ -1,29 +1,24 @@
 import { VOL_UNITY } from '../src/api/types';
-import { boxStays, centre, drag, engine, expect, MOD, pollEngine, test, toolbarSettled } from './fixtures';
+import { boxStays, drag, engine, expect, MOD, pollEngine, test, toolbarSettled } from './fixtures';
 
 test.describe('Transport', () => {
-  test('Main volume turns with a vertical drag only (FL); a double click or Alt+click resets it', async ({ app }) => {
-    const knob = app.locator('.mainvol .miniknob');
+  test('Main volume (the Mixer title bar slider) drags sideways; a double click or Alt+click resets it', async ({ app }) => {
+    const vol = app.locator('.outdeck .odvol');
+    await expect(vol).toBeVisible();
     const current = () => app.evaluate(() => {
       const mock = (window as unknown as { __waveMock: { programVolume(): Promise<number> } }).__waveMock;
       return mock.programVolume();
     });
-    const from = await centre(knob);
-    // 150 px is the whole travel: 30 px up = +20 %
-    await drag(app, from, { x: from.x, y: from.y - 30 }, { steps: 6 });
-    await expect.poll(current).toBeCloseTo(VOL_UNITY + 0.2, 5);
-    await drag(app, from, { x: from.x, y: from.y + 60 }, { steps: 6 });
-    await expect.poll(current).toBeCloseTo(VOL_UNITY - 0.2, 5);
-    // sideways does nothing
-    await drag(app, from, { x: from.x + 40, y: from.y });
-    await expect.poll(current).toBeCloseTo(VOL_UNITY - 0.2, 5);
-    // the quick drags above were nudges, never a reset; a double click is
-    await knob.dblclick();
+    const box = (await vol.boundingBox())!;
+    const at = (v: number) => ({ x: box.x + v * box.width, y: box.y + box.height / 2 });
+    // the whole width is the whole travel: a fifth of it = +20 %
+    await drag(app, at(VOL_UNITY), at(VOL_UNITY + 0.2), { steps: 6 });
+    await expect.poll(current).toBeCloseTo(VOL_UNITY + 0.2, 2);
+    await vol.dblclick();
     await expect.poll(current).toBe(VOL_UNITY);
-    // a drag straight after it turns the knob again; Alt+click resets too
-    await drag(app, from, { x: from.x, y: from.y + 30 }, { steps: 6 });
-    await expect.poll(current).toBeCloseTo(VOL_UNITY - 0.2, 5);
-    await knob.click({ modifiers: ['Alt'] });
+    await drag(app, at(VOL_UNITY), at(VOL_UNITY - 0.2), { steps: 6 });
+    await expect.poll(current).toBeCloseTo(VOL_UNITY - 0.2, 2);
+    await vol.click({ modifiers: ['Alt'] });
     await expect.poll(current).toBe(VOL_UNITY);
   });
 
