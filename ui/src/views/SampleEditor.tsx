@@ -972,7 +972,7 @@ function StripSection(props: { id: string; title: string; lit?: () => boolean; s
         <b>{props.title}</b>
         <Show when={props.lit}>{l => <i class={['envdot', { lit: l()() }]} />}</Show>
         <span class="sp" />
-        <Show when={!open() && props.summary}>{sm => <span class="sssum ell">{sm()()}</span>}</Show>
+        <Show when={open() ? undefined : props.summary}>{sm => <span class="sssum ell">{sm()()}</span>}</Show>
       </button>
       <Show when={open()}><div class="ssbody">{props.children}</div></Show>
     </section>
