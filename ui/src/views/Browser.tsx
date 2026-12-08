@@ -629,7 +629,7 @@ const Glyph = (props: { g: MenuGlyph; size: number }) => (
 );
 
 /** FL's "Send to selected channel": the middle-click's target, named in the tooltip; disabled with the reason when there is none. */
-function sendToSamplerItem(item: SamplerLoad): MenuItem {
+function sendToSamplerItem(item: SamplerLoad): Extract<MenuItem, { t: 'item' }> {
   const to = samplerTarget();
   return { t: 'item', label: t('d.br.send'), kbd: t('d.br.send.kbd'), disabled: !to.ch,
     title: to.ch ? t(to.via === 'window' ? 'd.br.send.tipWin' : 'd.br.send.tipSel', { name: to.ch.name }) : to.why,
