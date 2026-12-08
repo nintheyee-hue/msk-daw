@@ -98,9 +98,9 @@ describe('a strip shows less in a shorter mixer', () => {
   it('adds one thing at a time as the strip row grows, and never takes one back', async () => {
     const { stripLayout } = await import('./Mixer');
     // not measured yet: everything the strip size has
-    expect(stripLayout('wide', 0)).toEqual({ knobs: 'full', foot: true, scale: true, eq: 'knobs', fx: true });
+    expect(stripLayout('wide', 0)).toEqual({ knobs: 'full', foot: true, scale: true, eq: 'knobs', fx: true, io: true });
     // the shortest docked mixer (170 px, a 142 px strip row): names, faders and meters only
-    expect(stripLayout('normal', 142)).toEqual({ knobs: 'none', foot: false, scale: false, eq: 'none', fx: false });
+    expect(stripLayout('normal', 142)).toEqual({ knobs: 'none', foot: false, scale: false, eq: 'none', fx: false, io: false });
     expect(stripLayout('normal', 172)).toMatchObject({ knobs: 'mini', foot: false });
     // then the dB readout, full knobs, the EQ line, the effect rows
     expect(stripLayout('normal', 192)).toMatchObject({ knobs: 'mini', foot: true, eq: 'none', fx: false });

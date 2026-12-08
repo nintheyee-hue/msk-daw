@@ -2874,3 +2874,75 @@ button.chip { color: var(--fg); }
 .msksplash svg { width: min(28vw, 260px); }
 .msksplash h1 { margin: 8px 0 0; font: 800 clamp(80px, 18vw, 220px)/1 var(--sans); letter-spacing: .06em; }
 .msksplash p { margin: 18px 0 0; color: #b4a8da; font: 500 13px var(--sans); }
+
+/* ---------- Nebula skin: rounded cards, teal / violet accents (the mixer, playlist and rack mockups) ---------- */
+:root[data-skin="nebula"] .toolbar { background: var(--bg3); border-bottom-color: var(--line); }
+:root[data-skin="nebula"] .clockbox, :root[data-skin="nebula"] .seg { border-radius: 10px; background: var(--bg1); border-color: var(--line); }
+:root[data-skin="nebula"] .seg > button, :root[data-skin="nebula"] .tbtn, :root[data-skin="nebula"] .smallbtn, :root[data-skin="nebula"] .ibtn { border-radius: 8px; }
+:root[data-skin="nebula"] .smallbtn { background: var(--bg5); border: 1px solid var(--line); color: var(--fg2); }
+:root[data-skin="nebula"] .smallbtn:hover { border-color: var(--blue); color: var(--fg-hi); }
+:root[data-skin="nebula"] .smallbtn.primary { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+:root[data-skin="nebula"] .seg > button.on, :root[data-skin="nebula"] .tbtn.on { background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent); }
+/* mixer: every strip is its own rounded card with a coloured header and a glowing teal meter */
+:root[data-skin="nebula"] .mixer { background: var(--mixer-bg); }
+:root[data-skin="nebula"] .strip { background: var(--bg3); border: 1px solid var(--line); border-radius: 10px; margin: 6px 3px; }
+:root[data-skin="nebula"] .strip.on { background: var(--bg4); border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 14px color-mix(in srgb, var(--blue) 28%, transparent); }
+:root[data-skin="nebula"] .strip .nmrow { border-radius: 9px 9px 0 0; background: color-mix(in srgb, var(--c, var(--pan)) 34%, var(--bg3)); }
+:root[data-skin="nebula"] .strip .bar { border-radius: 2px; }
+:root[data-skin="nebula"] .fader .fslot { width: 4px; left: 10px; border-radius: 2px; background: var(--bg0); }
+:root[data-skin="nebula"] .fader .cap { border-radius: 4px; box-shadow: 0 2px 6px var(--shadow), inset 0 0 0 1px var(--line3), inset 0 -2px 0 var(--blue); }
+:root[data-skin="nebula"] .fxchain { background: var(--bg3); border-left-color: var(--line); }
+:root[data-skin="nebula"] .fxchain .slot { border-radius: 8px; }
+/* dialogs and the channel rack frame */
+:root[data-skin="nebula"] .dialog, :root[data-skin="nebula"] .menu { border-radius: 14px; border: 1px solid var(--line2); }
+:root[data-skin="nebula"] .themecard.on { box-shadow: 0 0 0 2px var(--blue); }
+
+/* ---------- mixer strip parts: M / S, knob names, input + IN foot (every theme) ---------- */
+.strip .msbtn { flex: none; width: 20px; height: 18px; padding: 0; border: 1px solid var(--line2); border-radius: 4px; background: var(--bg2); color: var(--fg4); font: 700 10px var(--sans); cursor: pointer; display: grid; place-items: center; }
+.strip .msbtn:hover { color: var(--fg-hi); border-color: var(--fg5); }
+.strip .msbtn.mute.on { background: var(--pan); border-color: var(--pan); color: var(--on-accent); }
+.strip .msbtn.solo.on { background: var(--amber); border-color: var(--amber); color: var(--on-warm); }
+.strip .sctl .kn[data-k] { position: relative; }
+.strip .sctl .kn[data-k]::before { content: attr(data-k); position: absolute; top: -9px; left: 0; right: 0; text-align: center; font: 700 7.5px var(--sans); letter-spacing: .08em; color: var(--fg5); pointer-events: none; }
+.strip .siorow { flex: none; display: flex; flex-direction: column; gap: 4px; height: 50px; }
+.strip .siosel { width: 100%; height: 22px; padding: 0 4px; border: 1px solid var(--line2); border-radius: 5px; background: var(--bg2); color: var(--fg2); font: 500 10px var(--sans); cursor: pointer; }
+.strip .inbtn { height: 22px; padding: 0; border: 1px solid var(--line2); border-radius: 5px; background: var(--bg2); color: var(--fg3); font: 700 10px var(--sans); letter-spacing: .1em; cursor: pointer; }
+.strip .inbtn:hover { color: var(--fg-hi); border-color: var(--fg5); }
+.strip .inbtn.on { color: #fff; background: color-mix(in srgb, var(--red) 70%, var(--bg2)); border-color: var(--red); box-shadow: 0 0 8px color-mix(in srgb, var(--red) 45%, transparent); }
+.strip .siomaster { height: 22px; margin-top: 26px; display: grid; place-items: center; border: 1px solid var(--blue); border-radius: 5px; color: var(--blue-hi); font: 700 10px var(--sans); letter-spacing: .12em; background: color-mix(in srgb, var(--blue) 12%, transparent); }
+/* Nebula: the mockup's teal meters, rounded pills, the audibility light left to M */
+:root[data-skin="nebula"] .strip .mixled { display: none; }
+:root[data-skin="nebula"] .meter > .rms { background: linear-gradient(0deg, #13917e, #22d3b6 60%, #f0c25a 84%, #ff7a2e 89.5%, var(--meter-clip) 90.9%); }
+:root[data-skin="nebula"] .strip .msbtn, :root[data-skin="nebula"] .strip .siosel, :root[data-skin="nebula"] .strip .inbtn { border-radius: 7px; background: var(--bg1); }
+:root[data-skin="nebula"] .strip.on .inbtn:not(.on) { border-color: var(--blue); color: var(--blue-hi); }
+
+/* ---------- channel rack bottom bar: select / clear / randomize, transport, swing ---------- */
+.rackbar { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-top: 1px solid var(--sep); background: var(--bg3); }
+.rackbar .rkbtn { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 7px; background: var(--bg2); color: var(--fg2); font: 600 10.5px var(--sans); letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
+.rackbar .rkbtn:hover { color: var(--fg-hi); border-color: var(--blue); }
+.rackbar .rkgrow { flex: 1; min-width: 4px; }
+.rackbar .rktr { width: 36px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg2); color: var(--fg2); cursor: pointer; }
+.rackbar .rktr:hover { color: var(--fg-hi); }
+.rackbar .rktr.on { color: var(--blue-hi); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, var(--bg2)); }
+.rackbar .rktr.play { width: 44px; }
+.rackbar .rkswing { display: inline-flex; align-items: center; gap: 8px; font: 600 10.5px var(--sans); letter-spacing: .08em; color: var(--fg3); }
+.rackbar .rkswing input { width: 120px; height: 4px; -webkit-appearance: none; appearance: none; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(90deg, var(--blue) var(--v, 0%), var(--line2) var(--v, 0%)); }
+.rackbar .rkswing input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--blue-hi); box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 70%, transparent); }
+.rackbar .rkswv { min-width: 30px; color: var(--fg2); }
+/* a narrow rack scrolls the bar sideways rather than squeezing its buttons */
+.rackbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+
+/* ---------- FL's ten effect slots: the free ones as "<empty>" ---------- */
+.slot.emptyslot { height: 30px; gap: 10px; color: var(--fg6); }
+.slot.emptyslot .en { width: 16px; flex: none; text-align: right; font: 500 10px var(--mono); color: var(--fg6); }
+.slot.emptyslot .et { font: 500 11px var(--mono); }
+.slot.emptyslot:hover .et { color: var(--fg3); }
+/* Nebula: the playlist's track list (a coloured dot, round lights) and the effects list as rounded rows */
+:root[data-skin="nebula"] .lane { background: var(--bg3); }
+:root[data-skin="nebula"] .lane .stripe { width: 8px; height: 8px; border-radius: 50%; align-self: center; margin-left: 9px; }
+:root[data-skin="nebula"] .lane .laneled { border-radius: 50%; }
+:root[data-skin="nebula"] .fxchain .hd { background: var(--bg4); border-bottom: 1px solid var(--line); }
+:root[data-skin="nebula"] .fxchain .slot { margin: 3px 6px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg2); }
+:root[data-skin="nebula"] .fxchain .slot.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg2)); }
+:root[data-skin="nebula"] .fxchain .slot.emptyslot { border-style: dashed; background: transparent; }

@@ -35,10 +35,12 @@ function stepOff(s: number) {
   return mix(T.fg5, Math.floor(s / 4) % 2 ? (theme.light ? 14 : 9) : (theme.light ? 34 : 30), T.bg2);
 }
 /** A lit step: one neutral colour for every channel (the channel colour is the row's strip); velocity = brightness. */
-function stepOn(v: number, dim: boolean) {
-  const c = mix(theme.light ? T.fg2 : T.fgHi, Math.round(45 + 50 * v), T.bg7);
+function stepOn(v: number, dim: boolean, accent: string | null = null) {
+  const c = accent ? mix(accent, Math.round(55 + 45 * v), T.bg7) : mix(theme.light ? T.fg2 : T.fgHi, Math.round(45 + 50 * v), T.bg7);
   return dim ? mix(c, 45, T.bg7) : c;
 }
+/** The Nebula skin (theme.ts sets `data-skin`): lit pads in the accents, teal and violet by row, with a glow. */
+const nebulaSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
 
 /** Cell backgrounds, bar lines, the greyed extra bar. Cached: depends only on geometry and theme. */
 function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
@@ -50,7 +52,7 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
       const x = stepX(s, G.cw) - G.sx;
       g.globalAlpha = s >= G.end ? 0.35 : 1;
       g.fillStyle = stepOff(s);
-      g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, STEP_R); g.fill();
+      g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, nebulaSkin() ? 5 : STEP_R); g.fill();
     }
   }
   g.globalAlpha = 1;
@@ -68,9 +70,11 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
   const bg = layer.get(W, H, ['rack', G.cw, G.pad, G.sx, G.sy, G.rh, G.steps, G.end, G.rows].join('|'), (gg, w, h) => rackBg(gg, w, h, G));
   g.drawImage(bg, 0, 0, W, H);
   const vpad = STEP_VPAD;
+  const neb = nebulaSkin();
   const r0 = Math.max(0, Math.floor(G.sy / G.rh)), r1 = Math.min(chans.length - 1, Math.ceil((G.sy + H) / G.rh));
   for (let r = r0; r <= r1; r++) {
     const c = chans[r], y = r * G.rh - G.sy;
+    const acc = neb ? (r % 2 ? T.pan : T.blue) : null;
     const dim = c.mute || (anySolo && !c.solo);
     if (c.id === selCh) { g.fillStyle = rgba(T.blue, theme.light ? 0.07 : 0.06); g.fillRect(0, y, W, G.rh); }
     // FL 20.1's channel looping: the tail dims and a line in the channel's colour marks the
@@ -137,8 +141,10 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
       const x = stepX(step, G.cw) - G.sx, cw = G.cw * (spanOf.get(n) ?? 1);
       if (x > W || x + cw < 0) return;
       g.globalAlpha = alpha;
-      g.fillStyle = stepOn(velOf(n), dim);
-      g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(STEP_R, cw / 4)); g.fill();
+      g.fillStyle = stepOn(velOf(n), dim, acc);
+      if (acc && !dim && alpha === 1) { g.shadowColor = rgba(acc, 0.7); g.shadowBlur = 8; }
+      g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(acc ? 5 : STEP_R, cw / 4)); g.fill();
+      g.shadowBlur = 0;
       // a step with its own key (graph editor): its note name, or a tick when the cell is narrow
       if (n.p != null && n.p !== c.root) {
         g.fillStyle = T.onFill;

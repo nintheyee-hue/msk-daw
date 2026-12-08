@@ -21,8 +21,9 @@ import { commit, Gesture } from '../state/edit';
 import {
   addBar, RACK_MIN_W, stepPad, stepW, audition, chanById, chanKindLabel, chanOp, channels, closeRack, curPat, openRoll, patOp, playStep, putNotes, RACK_LEFT, RACK_FRAME_X, RACK_ROW, RACK_SEL_W,
   rackFront, rackPlaceFor, removeBar, selChan, selectChannel, selectChannelRange, toggleChannelSelected, isChannelSelected, scrollPattern, chanAudible,
-  rackChannels, rackFilter, setRackFilter,
+  rackChannels, rackFilter, setRackFilter, selectedChannels,
 } from '../state/pattern';
+import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
 import { ensurePluginScan } from '../state/pluginScan';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
@@ -34,7 +35,7 @@ import { cleanGroup, fullIndexFor, rackGroups } from '../lib/rackGroups';
 import { LANE_ICONS, LaneSwitch } from '../ui/LaneSwitch';
 import { T } from '../ui/theme';
 import { ChannelIcon } from '../ui/ChannelIcon';
-import { MiniKnob, NumField, parseNum } from '../ui/Knob';
+import { MiniKnob } from '../ui/Knob';
 import { PanelFrame, WinControls } from './PanelFrame';
 import { paneDock } from '../state/docking';
 import { findPane, PANE_MIN } from '../lib/dock';
@@ -263,6 +264,36 @@ function Rack(props: { z: number; docked?: boolean }) {
     else commit([op], 'Swing');
     say(pt().name + ' · swing ' + Math.round(clamp(v, 0, 100)) + '%');
   };
+  // ---- the bottom bar (the Nebula mockup): select all, clear and randomize steps, transport, swing ----
+  const selectAll = () => {
+    const ids = chans().map(c => c.id);
+    if (!ids.length) return;
+    if (ids.length === 1) selectChannel(ids[0]); else setU('chSel', ids);
+    say(t('b.rk.selAllSay', { n: ids.length }));
+  };
+  /** Step channels the bar acts on: the selection (Select all first for every channel); piano-roll rows keep their notes. */
+  const stepTargets = () => selectedChannels().filter(c => !rollRows().has(c.id));
+  const clearSteps = () => {
+    const cs = stepTargets(); if (!cs.length) return say(t('b.rk.noStepCh'));
+    let notes = rawOf(pt()).notes;
+    for (const c of cs) notes = clearChannel(notes, c.id);
+    commit([putNotes(pt(), notes)], t('b.rk.clearGest'));
+    say(t('b.rk.clearSay', { n: cs.length }));
+  };
+  const randomize = () => {
+    const cs = stepTargets(); if (!cs.length) return say(t('b.rk.noStepCh'));
+    const p = rawOf(pt());
+    let notes = p.notes;
+    for (const c of cs) {
+      notes = clearChannel(notes, c.id);
+      const n = channelStepsOf(p, c.id);
+      // a groove, not noise: downbeats more likely than the in-between steps
+      for (let s = 0; s < n; s++) if (Math.random() < (s % 4 === 0 ? 0.5 : s % 2 === 0 ? 0.25 : 0.15)) notes = setStep(notes, c.id, s, true);
+    }
+    commit([putNotes(pt(), notes)], t('b.rk.randGest'));
+    say(t('b.rk.randSay', { n: cs.length }));
+  };
+  const swingNow = () => Math.round((pt().swing ?? 0) * 100);
   /** The graph editor adds its own height to the floating window instead of squeezing the channel rows; docked, it shares the panel's height (the rows scroll). */
   const toggleGraph = () => {
     const on = !graph(), w = U.rackWin;
@@ -515,10 +546,6 @@ function Rack(props: { z: number; docked?: boolean }) {
           <span class="mono">{barsText(pt().len / barOf(pt()))}</span>
           <button onClick={() => addBar(pt())} title={t('b.pm.addBarTitle')}>+</button>
         </div>
-        <div>
-          <NumField label="SWING" width={58} value={() => Math.round((pt().swing ?? 0) * 100)} text={v => Math.round(v) + '%'} parse={parseNum}
-            drag={(v, d) => clamp(Math.round(v + d * 0.5), 0, 100)} apply={applySwing} title={t('b.pe.swingTitle')} />
-        </div>
         <button class={['iconbtn', { on: !!graph() }]} title={t('b.rk.graphTitle')} onClick={toggleGraph}><Icon d={GRAPH_ICON} size={13} /></button>
       </>}>
       <div class="rack">
@@ -570,6 +597,27 @@ function Rack(props: { z: number; docked?: boolean }) {
           </div>
         {/* MSK: the master EQ lives at the bottom of the rack (fxCount -1: no effect rows share this panel) */}
         <div class="rackeq"><Show when={S.project.inserts[0]}>{m => <EqPanel m={m()} fxCount={-1} />}</Show></div>
+        <div class="rackbar">
+          <button class="rkbtn" title={t('b.rk.selAllTip')} onClick={selectAll}>{t('b.rk.selAll')}</button>
+          <button class="rkbtn" title={t('b.rk.clearTip')} onClick={clearSteps}>
+            <Icon d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13" size={12} />{t('b.rk.clear')}</button>
+          <button class="rkbtn" title={t('b.rk.randTip')} onClick={randomize}>
+            <Icon d="M4 4h16v16H4z M8.5 8.5h.01 M15.5 15.5h.01 M15.5 8.5h.01 M8.5 15.5h.01 M12 12h.01" size={12} />{t('b.rk.rand')}</button>
+          <div class="rkgrow" />
+          <button class="rktr" title={t('b.rk.stopTip')} onClick={() => void A.stop()}><Icon d="M7 7h10v10H7z" size={12} /></button>
+          <button class={['rktr', 'play', { on: U.playing || U.patPlaying }]} title={t('b.rk.playTip')} onClick={() => A.togglePlay()}><Icon d="M8 5l11 7-11 7z" size={13} /></button>
+          <button class={['rktr', { on: S.transport.metro }]} title={t('a.tb.metroTip')} onClick={() => void A.setTransportFlag('metro', !S.transport.metro)}><Icon d="M9 3h6l4 18H5z M12 16l6-9" size={12} /></button>
+          <div class="rkgrow" />
+          <label class="rkswing" title={t('b.pe.swingTitle')}>
+            <span>SWING</span>
+            <input type="range" min="0" max="100" step="1" value={swingNow()}
+              onPointerDown={() => applySwing(swingNow(), 'begin')}
+              onInput={e => { const v = +e.currentTarget.value; applySwing(v, swingG.g ? 'move' : 'set'); }}
+              onChange={() => { if (swingG.g) applySwing(swingNow(), 'end'); }}
+              style={{ '--v': swingNow() + '%' }} />
+            <span class="mono rkswv">{swingNow()}%</span>
+          </label>
+        </div>
         <div class="pstatus mono">
           <span>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
           <span class="hintshort">{t('b.rk.hintShort')}</span>

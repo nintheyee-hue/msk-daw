@@ -217,8 +217,35 @@ const MSK: ThemeDef = {
   },
 };
 
+
+/** Nebula: the look of the new mixer, playlist and channel-rack mockups: deep blue-black surfaces,
+ *  a teal accent and a violet second accent, soft rounded panels. Every CSS variable is explicit. */
+const NEBULA_T: Tokens = {
+  bg0: '#070b10', bg1: '#0b1118', bg2: '#0e151d', bg3: '#121b25', bg4: '#142029', bg5: '#172431', bg6: '#1f2f3e', bg7: '#2a3c4e',
+  line: '#223140', line2: '#2c3f52', line3: '#3a5066',
+  fg: '#e3ebf2', fgHi: '#ffffff', fg2: '#c9d5df', fg3: '#a9b9c7', fg4: '#8da0b1', fg5: '#71859a', fg6: '#586c80',
+  blue: '#22d3b6', blueHi: '#7df0da', green: '#2fe0a8', amber: '#f2b95a', pan: '#a06af0', red: '#ff6a85', onBg: '#14473f',
+  viz: '#090e14', vizPanel: '#0e151d', vizGrid: '#15202b', vizGrid2: '#1c2a38', vizAxis: '#2f4356', vizLabel: '#7d91a4',
+  ink: '#ffffff', pre: '#a9b9c7', post: '#7df0da', playhead: '#ffffff', onFill: '#06110f',
+  grid: '#0e151d', gridBar: '#2a3c4e', gridBeat: '#18242f', laneAlt: '#101922', rulerBg: '#121b25', rulerText: '#8da0b1', clipBody: '#0b1118',
+  shade: 'rgba(3,6,10,.55)',
+  keyW: '#cfd9e2', keyB: '#121b25', keyWText: '#0b1118', keyBText: '#e3ebf2', onBand: '#06110f', tint: 1,
+  clipBase: '#0b1118', clipBodyPct: 22, clipHeadPct: 55, clipHeadSelPct: 80, clipHeadSelTo: '#ffffff',
+  clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#ffffff', clipTextSel: '#06110f', laneArm: '#2a1630', gridShade: 'rgba(255,255,255,.04)',
+};
+const NEBULA: ThemeDef = {
+  id: 'nebula', name: 'Nebula', light: false, t: NEBULA_T, swatch: [NEBULA_T.bg2, '#a06af0', NEBULA_T.blue],
+  css: {
+    '--sel-bg': '#1b4a47', '--sel-bg2': '#143b3b', '--sel-ring': '#22d3b6', '--drag-bg': '#1f5a55', '--mixer-bg': '#0a1016', '--dialog-bg': '#142029',
+    '--on-accent': '#06110f', '--on-warm': '#06110f', '--danger': '#ff7a93', '--arm-bg': '#3a1830', '--playhead': NEBULA_T.playhead,
+    '--knob-track': '#2c3f52', '--knob-cap': '#3a5066', '--knob-ptr': '#ffffff', '--fader-cap': '#e3ebf2', '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.45)',
+    '--viz': NEBULA_T.viz, '--win-close': '#c42b1c', '--on-band': NEBULA_T.onBand,
+  },
+};
+
 /** Every theme the settings offer. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
+  NEBULA,
   MSK,
   { id: 'dark', name: 'Grafit', light: false, t: DARK, css: {}, swatch: [DARK.bg2, DARK.bg6, DARK.blue] },
   SLATE,
@@ -237,7 +264,7 @@ export const THEMES: ThemeDef[] = [
 ];
 
 const THEME_NAME_KEYS: Record<string, TranslationKey> = {
-  dark: 'd.theme.dark', slate: 'd.theme.slate', midnight: 'd.theme.midnight', violet: 'd.theme.violet', forest: 'd.theme.forest', studio: 'd.theme.studio',
+  nebula: 'd.theme.nebula', msk: 'd.theme.msk', dark: 'd.theme.dark', slate: 'd.theme.slate', midnight: 'd.theme.midnight', violet: 'd.theme.violet', forest: 'd.theme.forest', studio: 'd.theme.studio',
   rose: 'd.theme.rose', oled: 'd.theme.oled', light: 'd.theme.light', paper: 'd.theme.paper', sky: 'd.theme.sky',
   dim: 'd.theme.dim', fog: 'd.theme.fog', sand: 'd.theme.sand',
 };
@@ -250,7 +277,7 @@ export const T: Tokens = { ...DARK };
 export type ThemeMode = string;
 export const theme = { epoch: 0, light: false };
 const [themeVersion, setThemeVersion] = createSignal(0);
-const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('msk');
+const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('nebula');
 export { themeMode, themeVersion };
 
 const KEY = 'msk.theme';
@@ -271,6 +298,7 @@ function apply(def: ThemeDef) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
+    root.dataset.skin = def.id; // lets styles.css give one theme its own shapes (Nebula's rounded cards)
     for (const k of cssSet) root.style.removeProperty(k);
     cssSet = [];
     if (def.id !== 'dark' && def.id !== 'light') {
@@ -293,7 +321,7 @@ export function setTheme(mode: ThemeMode) {
 export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
-  let mode: ThemeMode = 'msk';
+  let mode: ThemeMode = 'nebula';
   try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
