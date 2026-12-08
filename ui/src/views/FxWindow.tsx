@@ -54,6 +54,7 @@ import { MasterHeader } from './fx/MasterHeader';
 import { PatinaViz } from './fx/patina';
 import { bloomGeom, bloomHit, BloomViz, cloudBack, cloudSt } from './fx/bloom';
 import { BloomPanel } from './fx/BloomPanel';
+import { HW } from './fxHardware';
 
 
 function makeViz(f: Fx): Viz | null {
@@ -120,16 +121,21 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         const fx = () => got().f, m = () => got().m;
         const isVst = () => fx().type === 'plugin';
         const info = () => presetInfo(S.catalog, fx(), S.project.bpm);
+        // MSK: the effect dressed as hardware (fxHardware.ts): its panel, knob kind and lettering
+        const hw = () => (isVst() ? undefined : HW[fx().type]);
         return (
-          <div class={['win fxwin', { mskfx: !isVst() }]} style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)' }} data-fxwin={props.pw.fxId}
+          <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob}
+            style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)',
+              ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '' } : {}) }} data-fxwin={props.pw.fxId}
             ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
             <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
               <button class={['pwr', { off: fx().bypass }]} title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')}
                 onPointerDown={e => { e.stopPropagation(); A.toggleBypass(fx().id); }} />
-              <DeviceIcon d={fxDevice(fx())} size={20} />
-              {/* MSK: every effect that ships with the DAW wears the MSK tag (a third-party plugin keeps its own name alone) */}
-              <Show when={!isVst()}><span class="fxbrand">MSK</span></Show>
-              <span class="title">{A.fxName(fx())}</span>
+              <Show when={!hw()}><DeviceIcon d={fxDevice(fx())} size={20} /></Show>
+              {/* MSK: a built-in effect wears its faceplate lettering (maker, model, name); a third-party plugin keeps its own name alone */}
+              <Show when={hw()} fallback={<><Show when={!isVst()}><span class="fxbrand">MSK</span></Show><span class="title">{A.fxName(fx())}</span></>}>
+                {h => <span class="hwplate" title={A.fxName(fx())}><b>MSK AUDIO</b><i>{h().model}</i><span class="hwname">{h().name}</span><span class="hwkind">{A.fxName(fx())}</span></span>}
+              </Show>
               <Show when={fx().type === 'comp' || fx().type === 'fet'}>
                 <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={FXMETA[fx().type].color}
                   pick={i => A.swapFxType(fx().id, i ? 'fet' : 'comp')} title={t('c.fx.compTypeTip')} />
@@ -167,6 +173,14 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                 <Body fx={fx()} />
               </Show>
             </PanelBoundary>
+            {/* a stomp box's footswitch and its light: the effect's real bypass */}
+            <Show when={hw()?.form === 'pedal'}>
+              <div class="hwfoot">
+                <span class={['hwled', { on: !fx().bypass }]} />
+                <button class="footsw" title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')} aria-pressed={fx().bypass ? 'false' : 'true'}
+                  aria-label={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')} onClick={() => A.toggleBypass(fx().id)} />
+              </div>
+            </Show>
           </div>
         );
       }}

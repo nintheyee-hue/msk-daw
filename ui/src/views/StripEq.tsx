@@ -20,7 +20,8 @@ import { useSize } from './patternShared';
 const target = (id: Id, param: StripEqParam) => ({ kind: 'insertEq' as const, id, param });
 const label = (p: StripEqParam) => tr(('c.seq.p.' + p) as TranslationKey);
 /** Bands and filters in the order the knobs show them, with their colours. */
-const COLOR: Record<StripEqParam, string> = { lo: 'var(--amber)', loF: 'var(--amber)', mid: 'var(--green)', midF: 'var(--green)', hi: 'var(--blue)', hiF: 'var(--blue)', hp: 'var(--pan)', lp: 'var(--pan)' };
+// MSK Nebula Spectrum: low teal, mid violet, high pink, the filters ice blue
+const COLOR: Record<StripEqParam, string> = { lo: '#22d3b6', loF: '#22d3b6', mid: '#8f6bff', midF: '#8f6bff', hi: '#f4a0ab', hiF: '#f4a0ab', hp: '#7dd3fc', lp: '#7dd3fc' };
 
 /** The insert as the project has it (a strip's `m` can be a step behind during a drag). */
 const live = (id: Id) => S.project.inserts.find(x => x.id === id);
@@ -137,6 +138,28 @@ const HANDLES: Handle[] = [
   { id: 'hp', f: 'hp', color: COLOR.hp }, { id: 'lo', f: 'loF', g: 'lo', color: COLOR.lo }, { id: 'mid', f: 'midF', g: 'mid', color: COLOR.mid },
   { id: 'hi', f: 'hiF', g: 'hi', color: COLOR.hi }, { id: 'lp', f: 'lp', color: COLOR.lp },
 ];
+/** MSK: the bands are numbered orbs (1 low, 2 mid, 3 high), as on the band cards under the graph. */
+const BAND_NUM: Record<string, string> = { lo: '1', mid: '2', hi: '3' };
+/** The band cards under the graph (Nebula Spectrum): each band's gain and frequency and the
+ *  filters' corners, read at a glance (the points on the graph are where they are edited). */
+function EqCards(props: { m: Insert }) {
+  const v = (p: StripEqParam) => shown(props.m, p);
+  const cards = () => [
+    { n: 'LOW', c: COLOR.lo, a: eqValueText('lo', v('lo')), b: eqValueText('loF', v('loF')) },
+    { n: 'MID', c: COLOR.mid, a: eqValueText('mid', v('mid')), b: eqValueText('midF', v('midF')) },
+    { n: 'HIGH', c: COLOR.hi, a: eqValueText('hi', v('hi')), b: eqValueText('hiF', v('hiF')) },
+    { n: 'CUT', c: COLOR.hp, a: 'HP ' + eqValueText('hp', v('hp')), b: 'LP ' + eqValueText('lp', v('lp')) },
+  ];
+  return (
+    <div class="eqcards">
+      <For each={cards()}>{c => (
+        <div class="eqcard" style={{ '--bc': c.c }}><b>{c.n}</b><span class="g">{c.a}</span><span class="f">{c.b}</span></div>
+      )}</For>
+    </div>
+  );
+}
+/** Height (px) of the band cards and their gap (styles.css `.eqcards`). */
+const CARDS_H = 50;
 /** Graph margins (px): a handle at either end stays whole. */
 const GX = 16, GY = 10;
 
@@ -232,10 +255,15 @@ function EqGraph(props: { m: Insert; h: number }) {
         {/* MSK skin: the curve's fill fades from the accent into the dark, a finer grid behind the main lines */}
         <defs>
           <linearGradient id={'eqfill' + props.m.id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--blue)" stop-opacity=".42" />
-            <stop offset=".5" stop-color="var(--pan)" stop-opacity=".16" />
-            <stop offset="1" stop-color="var(--blue)" stop-opacity=".02" />
+            <stop offset="0" stop-color="#8f6bff" stop-opacity=".5" />
+            <stop offset=".5" stop-color="#8f6bff" stop-opacity=".16" />
+            <stop offset="1" stop-color="#22d3b6" stop-opacity=".03" />
           </linearGradient>
+          {/* Nebula Spectrum: the curve runs teal → violet → pink across the spectrum, with a glow */}
+          <linearGradient id={'eqline' + props.m.id} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#22d3b6" /><stop offset=".6" stop-color="#8f6bff" /><stop offset="1" stop-color="#f4a0ab" />
+          </linearGradient>
+          <filter id={'eqglow' + props.m.id} x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="3.5" /></filter>
         </defs>
         <For each={[50, 200, 500, 2000, 5000]}>{f => <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid2" />}</For>
         <For each={[0.25, 0.75]}>{k => <line x1="0" x2={w()} y1={props.h * k} y2={props.h * k} class="grid2" />}</For>
@@ -245,7 +273,8 @@ function EqGraph(props: { m: Insert; h: number }) {
         </>}</For>
         <line x1="0" x2={w()} y1={props.h / 2} y2={props.h / 2} class="zero" />
         <path d={path() + `L${GX + span()} ${props.h / 2}L${GX} ${props.h / 2}Z`} class="area" style={{ fill: `url(#eqfill${props.m.id})` }} />
-        <path d={path()} class="line" />
+        <path d={path()} class="glow" style={{ stroke: `url(#eqline${props.m.id})`, filter: `url(#eqglow${props.m.id})` }} />
+        <path d={path()} class="line" style={{ stroke: `url(#eqline${props.m.id})` }} />
       </svg>
       <For each={HANDLES}>{h => {
         const flat = () => (h.g ? val(h.g) === 0 : h.f === 'hp' ? val('hp') <= HP_OFF : val('lp') >= LP_OFF);
@@ -255,7 +284,7 @@ function EqGraph(props: { m: Insert; h: number }) {
             style={{ left: pos(h).x + 'px', top: pos(h).y + 'px', '--hc': h.color }} role="slider"
             aria-label={label(h.g ?? h.f)} aria-valuetext={text(h)} title={tr(h.g ? 'c.seq.bandTip' : 'c.seq.filterTip')}
             onPointerDown={e => down(e, h)} onPointerEnter={() => { if (!dragging) setHot(h.id); }} onPointerLeave={() => { if (!dragging) setHot(null); }}
-            onKeyDown={e => key(e, h)}>{h.g ? tr(('c.seq.s.' + h.id) as TranslationKey).slice(0, 1) : tr(('c.seq.s.' + h.id) as TranslationKey)}</button>
+            onKeyDown={e => key(e, h)}>{h.g ? BAND_NUM[h.id] : tr(('c.seq.s.' + h.id) as TranslationKey)}</button>
         );
       }}</For>
       <Show when={hotH()}>{h => <span class="eqreadout">{text(h())}</span>}</Show>
@@ -286,7 +315,9 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   let el!: HTMLDivElement;
   const size = useSize(() => el?.parentElement ?? undefined);
   // (in a short panel that shows it for a short chain: what the effects leave)
-  const graphH = () => { const h = size().h; if (props.fill) return Math.max(84, (h || 170) - EQ_HD - 14); if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12; return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
+  const graphH = () => { const h = size().h; if (props.fill) return Math.max(84, (h || 170) - EQ_HD - 14 - (cards() ? CARDS_H : 0)); if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12 - (cards() ? CARDS_H : 0); return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
+  // the band cards under the graph, when the panel has room for both (always in the rack's own box)
+  const cards = () => props.fill ? (size().h || 0) >= 84 + EQ_HD + 14 + CARDS_H : size().h === 0 || size().h >= EQ_GRAPH_H;
   const e = () => eqOf(m());
   // a short chain panel belongs to the effects: under `EQ_HEAD_H` the EQ leaves it, under
   // `EQ_GRAPH_H` it is its header alone (the light and the curve), with no graph to open
@@ -317,6 +348,7 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
       <Show when={open()}>
         <div class={['eqbody', { off: !e().on }]}>
           <EqGraph m={m()} h={graphH()} />
+          <Show when={cards()}><EqCards m={m()} /></Show>
         </div>
       </Show>
     </div>

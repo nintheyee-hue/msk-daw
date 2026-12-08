@@ -264,7 +264,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     else commit([op], 'Swing');
     say(pt().name + ' · swing ' + Math.round(clamp(v, 0, 100)) + '%');
   };
-  // ---- the bottom bar (the Nebula mockup): select all, clear and randomize steps, transport, swing ----
+  // ---- the bottom bar (the Nebula mockup): select all, clear steps, transport, swing ----
   const selectAll = () => {
     const ids = chans().map(c => c.id);
     if (!ids.length) return;
@@ -279,19 +279,6 @@ function Rack(props: { z: number; docked?: boolean }) {
     for (const c of cs) notes = clearChannel(notes, c.id);
     commit([putNotes(pt(), notes)], t('b.rk.clearGest'));
     say(t('b.rk.clearSay', { n: cs.length }));
-  };
-  const randomize = () => {
-    const cs = stepTargets(); if (!cs.length) return say(t('b.rk.noStepCh'));
-    const p = rawOf(pt());
-    let notes = p.notes;
-    for (const c of cs) {
-      notes = clearChannel(notes, c.id);
-      const n = channelStepsOf(p, c.id);
-      // a groove, not noise: downbeats more likely than the in-between steps
-      for (let s = 0; s < n; s++) if (Math.random() < (s % 4 === 0 ? 0.5 : s % 2 === 0 ? 0.25 : 0.15)) notes = setStep(notes, c.id, s, true);
-    }
-    commit([putNotes(pt(), notes)], t('b.rk.randGest'));
-    say(t('b.rk.randSay', { n: cs.length }));
   };
   const swingNow = () => Math.round((pt().swing ?? 0) * 100);
   /** The graph editor adds its own height to the floating window instead of squeezing the channel rows; docked, it shares the panel's height (the rows scroll). */
@@ -548,8 +535,7 @@ function Rack(props: { z: number; docked?: boolean }) {
           <button onClick={() => addBar(pt())} title={t('b.pm.addBarTitle')}>+</button>
         </div>
         <button class={['iconbtn', { on: !!graph() }]} title={t('b.rk.graphTitle')} onClick={toggleGraph}><Icon d={GRAPH_ICON} size={13} /></button>
-        {/* what the old status line said, up here: the counts, and the help (the hint is its tooltip) */}
-        <span class="rackinfo mono" title={t('b.rk.hintShort')}>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
+        {/* MSK: no channel / note count up here (the help keeps the hint as its tooltip) */}
         <button class="iconbtn rackhelp" title={t('b.rk.hintShort') + ' · ' + t('a.mn.shortcuts')} aria-label={t('a.mn.shortcuts')} onClick={() => setU('help', true)}>?</button>
       </>}>
       <div class="rack">
@@ -608,8 +594,6 @@ function Rack(props: { z: number; docked?: boolean }) {
           <button class="rkbtn" title={t('b.rk.selAllTip')} onClick={selectAll}>{t('b.rk.selAll')}</button>
           <button class="rkbtn" title={t('b.rk.clearTip')} onClick={clearSteps}>
             <Icon d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13" size={12} />{t('b.rk.clear')}</button>
-          <button class="rkbtn" title={t('b.rk.randTip')} onClick={randomize}>
-            <Icon d="M4 4h16v16H4z M8.5 8.5h.01 M15.5 15.5h.01 M15.5 8.5h.01 M8.5 15.5h.01 M12 12h.01" size={12} />{t('b.rk.rand')}</button>
           <div class="rkgrow" />
           <button class="rktr" title={t('b.rk.stopTip')} onClick={() => void A.stop()}><Icon d="M7 7h10v10H7z" size={12} /></button>
           <button class={['rktr', 'play', { on: U.playing || U.patPlaying }]} title={t('b.rk.playTip')} onClick={() => A.togglePlay()}><Icon d="M8 5l11 7-11 7z" size={13} /></button>
@@ -674,7 +658,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
     toggleChannelWindow(c().id);
   };
   return (
-    <div class={['crow', { sel: sel(), muted: !audible() }]} data-ch={c().id} style={{ height: RACK_ROW + 'px' }}
+    <div class={['crow', { sel: sel(), muted: !audible() }]} data-ch={c().id} style={{ height: RACK_ROW + 'px', '--cc': c().color }}
       onPointerDown={e => { if (e.button === 0 && !e.shiftKey) selectChannel(c().id); }}
       onContextMenu={e => props.onMenu(c(), e)}>
       <span class="cstrip" style={{ color: c().color }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />

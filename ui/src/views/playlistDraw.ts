@@ -140,6 +140,13 @@ export function patternPreview(p: PreviewPattern, chans: Map<Id, Channel>, h: nu
   return patRects(p, patSig(p, chans), 0, p.len, h, chans);
 }
 
+/** MSK's calm playlist (the Nebula skin): FL's plain grey grid — two close greys, quiet lines — and
+ *  muted clips; the colour is a faint nebula over it (styles.css `.plbody::after`), not in the grid. */
+const calmSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
+const CALM = { lane: '#212122', laneAlt: '#1f1f20', sep: '#141415', beat: '#1b1b1c', bar: '#161617', bar4: '#111112', shade: 'rgba(255,255,255,.012)', arm: '#261d20' };
+/** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
+const calmColor = (c: string) => (calmSkin() ? mix(c, 48, '#77777c') : c);
+
 export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: null | { track: number; clipStart: number; seconds: number; peaks: Float32Array; nPeaks: number; pass?: number }) {
   const { offX, offY, W, H, bw, tops } = v;
   const map: SigPoint[] = compiledSig(p.sigPoints);
@@ -147,11 +154,11 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   g.translate(-(v.orgX ?? offX), -(v.orgY ?? offY));
   const x0 = offX, x1 = offX + W, y0 = offY, y1 = offY + H;
   // lanes
-  const bgOn = !!plBg();
+  const bgOn = !!plBg(), calm = calmSkin();
   p.tracks.forEach((t: Track, i) => {
     const a = tops[i], b = tops[i + 1];
     if (b < y0 || a > y1) return;
-    g.fillStyle = t.arm && v.recArmedBg ? T.laneArm : T.grid;
+    g.fillStyle = t.arm && v.recArmedBg ? (calm ? CALM.arm : T.laneArm) : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
     // a custom background picture (View → Playlist background) shows through the lanes
     if (bgOn) g.globalAlpha = 0.42;
     g.fillRect(x0, a, W, b - a - 1);
@@ -163,25 +170,30 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       g.fillStyle = rgba(T.bg0, 0.6);
       for (let k = 0; k <= row.comp.takes.length; k++) g.fillRect(x0, a + t.h + k * lh - 1, W, 1);
     }
-    g.fillStyle = T.bg0;
+    g.fillStyle = calm ? CALM.sep : T.bg0;
     g.fillRect(x0, b - 1, W, 1);
   });
   const gridBottom = Math.min(y1, tops[tops.length - 1]);
   // every other bar (beat when zoomed far in, 4 bars when zoomed out) a shade lighter: odd and even are told apart at a glance
   const b0 = Math.floor(x0 / bw), b1 = Math.ceil(x1 / bw);
-  g.fillStyle = T.gridShade;
+  g.fillStyle = calm ? CALM.shade : T.gridShade;
   for (const [b, n] of shadeBands(b0, b1, shadeUnit(bw, 48))) g.fillRect(Math.round(b * bw), y0, Math.round((b + n) * bw) - Math.round(b * bw), gridBottom - y0);
   // sub-beat lines follow the active snap
   const sr = snapRes(v.snap, bw), u = sr > 0 && sr < 1 ? sr : 0.25;
-  const stepCol = sr > 0 && sr < 1 && sr * bw >= 6 ? T.gridBeat : bw >= 36 ? T.gridBeat : null;
+  const beatCol = calm ? CALM.beat : T.gridBeat;
+  const stepCol = sr > 0 && sr < 1 && sr * bw >= 6 ? beatCol : bw >= 36 ? beatCol : null;
   if (stepCol) {
     g.fillStyle = stepCol;
     for (let k = Math.floor(b0 / u); k * u <= b1; k++) g.fillRect(Math.round(k * u * bw), y0, 1, gridBottom - y0);
   }
-  g.fillStyle = T.gridBeat;
+  g.fillStyle = beatCol;
   for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
-  g.fillStyle = T.gridBar;
-  for (const { beat } of barLines(map, b0, b1)) g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
+  g.fillStyle = calm ? CALM.bar : T.gridBar;
+  // calm: every fourth bar a shade darker, as FL's bold bar numbers
+  for (const { beat, bar } of barLines(map, b0, b1)) {
+    if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
+    g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
+  }
   // (the loop range is shaded on the playlist's overlay canvas: moving it repaints no clip)
   // clips
   const { pats, chans, sigs, srcs, autos, comps, patIcons } = lookupsOf(p, v.ver);
@@ -462,7 +474,7 @@ export function drawFollowFlash(g: CanvasRenderingContext2D, v: View, p: Project
 }
 
 function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, sig: string, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null) {
-  const sel = v.sel.has(c.id), color = src.color, bh = ch - 15, prevAlpha = g.globalAlpha;
+  const sel = v.sel.has(c.id), color = calmColor(src.color), bh = ch - 15, prevAlpha = g.globalAlpha;
   g.save();
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx, cy, cw, ch, 3); g.clip();

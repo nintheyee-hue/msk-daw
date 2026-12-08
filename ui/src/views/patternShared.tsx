@@ -2,28 +2,27 @@
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
-import type { Channel, LibFile, Note, Pattern } from '../api/types';
-import { FACTORY_KIT, LIB_SCHEME } from '../lib/factory';
+import type { Channel, Note, Pattern } from '../api/types';
 import { barOf, barsText, channelStepsOf, clearChannel, fillEvery, loopStepsOf, notesText, rotate, stepsOf } from '../lib/pattern';
 import { cleanGroup, rackGroups } from '../lib/rackGroups';
-import { libGroup, loadStdLib, stdLibGroups } from '../state/library';
-import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
+import { pluginScan, runPluginScan } from '../state/pluginScan';
 import { isTypingKey } from '../state/typingKeys';
 import { commit } from '../state/edit';
 import { pickInsert, type InsertChoice } from '../ui/InsertPicker';
 import { toggleChannelWindow } from './ChannelWindow';
 import {
   addBar, addHybrid, addKeys, addMusicBox, addPlugin, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, curPat, deleteChannel,
-  deletePattern, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putChannelLoop, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, replaceChannel, replaceWithFile, setChannel, setCurPattern, splitByChannel,
+  deletePattern, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putChannelLoop, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, setChannel, setCurPattern, splitByChannel,
   rollMoved,
 } from '../state/pattern';
 import { arrVersion, insName, S } from '../state/store';
 import { midiOutputs } from '../state/midi';
 import { openMenu, openRename, say, setU, U, type MenuItem, type PatWin } from '../state/ui';
-import { APP_GLYPH, libGlyph, PICK_GLYPH, synthCategoryGlyph } from '../ui/menuIcons';
+import { APP_GLYPH, synthCategoryGlyph } from '../ui/menuIcons';
 import { pluginDevice } from '../ui/deviceIcons';
 import { theme } from '../ui/theme';
 import { midiExport, midiImport } from '../state/actions';
+import { openSpacePicker } from './SpacePicker';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -135,16 +134,19 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
     { step: 8, label: t('b.pe.fill8') },
   ];
   const edit = (notes: Note[], label: string) => commit([putNotes(pt, notes)], label);
+  // MSK: four coloured sections (Play, Sound, Notes, Organise), the channel's colour down the side
   openMenu(x, y, [
     { t: 'title', label: c.name, detail: chanKindLabel(c), rename: {
       label: t('b.pe.renameChannel'), act: () => openRename(x, y, c.name, v => setChannel(c, { name: v }, t('b.pe.chName'))),
     } },
+    { t: 'sec', label: t('b.cm.play'), color: '#22d3b6' },
     { t: 'item', label: 'Piano roll', kbd: 'F7', act: () => openRoll(c.id) },
-    { t: 'sub', label: t('b.pe.replace'), items: replacementItems(p => replaceChannel(c, p), f => void replaceWithFile(c, f)) },
+    { t: 'item', label: t('b.pe.preview'), kbd: t('b.pe.ctrlClick'), act: () => audition(c.id, undefined, 0.8, true) },
+    { t: 'sec', label: t('b.cm.sound'), color: '#b9a6ff' },
+    { t: 'item', label: t('b.cm.replace'), title: t('b.cm.replaceTip'), act: () => openSpacePicker(c.id) },
+    { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
+    { t: 'sec', label: t('b.cm.notes'), color: '#fbbf24' },
     ...clipboardItems,
-    { t: 'item', label: t('d.midi.mnImportCh'), title: t('d.midi.mnImportChTip'), act: () => void midiImport({ into: { pattern: pt.id, ch: c.id } }) },
-    { t: 'sub', label: t('b.st.outMidi'), items: midiOutItems(c, x, y) },
-    { t: 'sep' },
     { t: 'chips', label: t('b.pe.fillEvery'), options: fills.map(({ step }) => String(step)), active: -1,
       optionLabels: fills.map(({ label }) => label),
       pick: i => edit(fillEvery(pt.notes, c.id, span, fills[i].step), t('b.pe.fill')) },
@@ -155,15 +157,15 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
       t: 'item', label: t('b.rk.loopBurn'), title: t('b.rk.loopBurnTip'),
       act: () => { commit([putBurnLoop(pt, c.id)], t('b.rk.loopBurn')); say(t('b.rk.loopBurnSaid', { name: c.name })); },
     } as const] : []),
+    { t: 'item', label: t('d.midi.mnImportCh'), title: t('d.midi.mnImportChTip'), act: () => void midiImport({ into: { pattern: pt.id, ch: c.id } }) },
+    { t: 'sub', label: t('b.st.outMidi'), items: midiOutItems(c, x, y) },
     { t: 'item', label: t('b.pe.clear'), disabled: !pt.notes.some(n => n.ch === c.id), act: () => edit(clearChannel(pt.notes, c.id), t('b.pe.clearCh')) },
-    { t: 'sep' },
-    { t: 'item', label: t('b.pe.preview'), kbd: t('b.pe.ctrlClick'), act: () => audition(c.id, undefined, 0.8, true) },
+    { t: 'sec', label: t('b.cm.organise'), color: '#f472b6' },
     { t: 'sub', label: t('b.rk.groupMenu'), items: groupItems(c, x, y) },
     { t: 'swatches', current: c.color, pick: col => setChannel(c, { color: col }, t('b.pe.chColor')) },
-    { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
     { t: 'sep' },
     { t: 'item', label: t('b.pe.delete'), danger: true, act: () => deleteChannel(c) },
-  ], 520);
+  ], 560, 'chmenu', c.color);
 }
 
 /** FL 20.1's channel looping, as menu items: off, or the cell repeats to fill the pattern.
@@ -221,29 +223,6 @@ function presetItems(kind: 'synth' | 'hybrid', pick: (p: InstrumentPick) => void
     t: 'item', label: t(kind === 'synth' ? 'b.pe.menuSynthEmpty' : 'b.pe.menuHybridEmpty'),
     device: { t: 'inst', kind }, act: () => pick({ kind, preset: null }),
   });
-  return items;
-}
-
-/** Replace also needs the audio sources that can take over an existing channel. */
-function replacementItems(pick: (p: InstrumentPick) => void, file: (f?: LibFile) => void): MenuItem[] {
-  // samplers first: the samples that ship with the program, the project's own audio, a file
-  const items: MenuItem[] = [{ t: 'title', label: t('b.pe.menuStdLib') }];
-  void loadStdLib();
-  for (const [g, fs] of stdLibGroups()) items.push({ t: 'sub', label: libGroup(g), glyph: libGlyph(g), items: fs.map(f => ({ t: 'item', label: f.name, glyph: libGlyph(g), act: () => file(f) }) as MenuItem) });
-  // the project's audio that is not a standard-library sample (those are in the groups above)
-  const own = S.project.sources.filter(s => !s.path.startsWith(LIB_SCHEME + FACTORY_KIT + '/'));
-  if (own.length) {
-    items.push({ t: 'sub', label: t('b.pe.menuSampler'), glyph: PICK_GLYPH.source, items: own.slice(0, 24).map(s => ({ t: 'item', label: s.name, glyph: PICK_GLYPH.source, kbd: s.dur.toFixed(1) + ' s', act: () => pick({ kind: 'sample', source: s.id }) }) as MenuItem) });
-  }
-  items.push({ t: 'item', label: t('b.pe.menuFile'), act: () => file() });
-  const synth = presetItems('synth', pick);
-  if (synth.length) items.push({ t: 'sep' }, { t: 'title', label: t('b.pe.menuSynth') }, ...synth);
-  const hybrid = presetItems('hybrid', pick);
-  if (hybrid.length) items.push({ t: 'sep' }, { t: 'title', label: t('b.pe.menuHybrid') }, ...hybrid);
-  items.push({ t: 'sep' }, { t: 'title', label: t('b.pe.menuSampled') }, { t: 'item', label: t('b.pe.menuKeys'), device: { t: 'inst', kind: 'keys' }, act: () => pick({ kind: 'keys' }) });
-  items.push({ t: 'item', label: t('b.pe.menuMusicBox'), device: { t: 'inst', kind: 'musicbox' }, act: () => pick({ kind: 'musicbox' }) });
-  ensurePluginScan();
-  items.push({ t: 'sep' }, { t: 'title', label: t('b.pe.menuPlugins') }, ...pluginItems(pick, true));
   return items;
 }
 

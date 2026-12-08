@@ -42,6 +42,16 @@ function stepOn(v: number, dim: boolean, accent: string | null = null) {
 /** The Nebula skin (theme.ts sets `data-skin`): lit pads in the accents, teal and violet by row, with a glow. */
 const nebulaSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
 
+/** MSK glass lanes: the height of a step pill in a row. */
+const pillH = (G: RackGeo) => Math.max(7, Math.round((G.rh - 2 * STEP_VPAD) * 0.5));
+/** MSK glass lanes: each channel's lane, a glass strip in its own colour (it carries on the row's name part, ChannelRack `.crow`). */
+function glassLane(g: CanvasRenderingContext2D, G: RackGeo, y: number, color: string, sel: boolean) {
+  const x0 = -G.sx - 24, x1 = gridW(G.end, G.cw) - G.sx + 4, top = y + 3, h = G.rh - 6;
+  const grd = g.createLinearGradient(x0, 0, Math.max(x0 + 1, x1), 0);
+  grd.addColorStop(0, rgba(color, sel ? 0.2 : 0.13)); grd.addColorStop(0.45, rgba(color, sel ? 0.07 : 0.035)); grd.addColorStop(1, rgba(color, 0.02));
+  g.fillStyle = grd; g.beginPath(); rr(g, x0, top, x1 - x0, h, 12); g.fill();
+  g.strokeStyle = rgba(color, sel ? 0.55 : 0.27); g.lineWidth = 1; g.beginPath(); rr(g, x0 + 0.5, top + 0.5, x1 - x0 - 1, h - 1, 12); g.stroke();
+}
 /** Cell backgrounds, bar lines, the greyed extra bar. Cached: depends only on geometry and theme. */
 function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
   const s0 = Math.max(0, stepAt(G.sx, G.cw)), s1 = Math.min(G.steps - 1, stepAt(G.sx + W, G.cw));
@@ -51,8 +61,15 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
     for (let s = s0; s <= s1; s++) {
       const x = stepX(s, G.cw) - G.sx;
       g.globalAlpha = s >= G.end ? 0.35 : 1;
+      if (nebulaSkin()) {
+        // MSK glass lanes: an unlit step is a faint light pill in the middle of the lane
+        const ph = pillH(G), pw = G.cw - 2 * G.pad - 2;
+        g.fillStyle = rgba(T.fgHi, Math.floor(s / 4) % 2 ? 0.05 : 0.085);
+        g.beginPath(); rr(g, x + G.pad + 1, y + (G.rh - ph) / 2, pw, ph, ph / 2); g.fill();
+        continue;
+      }
       g.fillStyle = stepOff(s);
-      g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, nebulaSkin() ? 5 : STEP_R); g.fill();
+      g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, STEP_R); g.fill();
     }
   }
   g.globalAlpha = 1;
@@ -67,16 +84,18 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
 
 export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo, layer: Layer, pt: Pattern, chans: Channel[], selCh: Id | null, roll: Set<Id>, anySolo: boolean) {
   g.clearRect(0, 0, W, H);
-  const bg = layer.get(W, H, ['rack', G.cw, G.pad, G.sx, G.sy, G.rh, G.steps, G.end, G.rows].join('|'), (gg, w, h) => rackBg(gg, w, h, G));
+  const bg = layer.get(W, H, ['rack', G.cw, G.pad, G.sx, G.sy, G.rh, G.steps, G.end, G.rows, nebulaSkin() ? 'glass' : 'pads'].join('|'), (gg, w, h) => rackBg(gg, w, h, G));
   g.drawImage(bg, 0, 0, W, H);
   const vpad = STEP_VPAD;
   const neb = nebulaSkin();
   const r0 = Math.max(0, Math.floor(G.sy / G.rh)), r1 = Math.min(chans.length - 1, Math.ceil((G.sy + H) / G.rh));
   for (let r = r0; r <= r1; r++) {
     const c = chans[r], y = r * G.rh - G.sy;
-    const acc = neb ? (r % 2 ? T.pan : T.blue) : null;
+    // MSK glass lanes: every lit step in the channel's own colour, on the channel's lane
+    const acc = neb ? c.color : null;
     const dim = c.mute || (anySolo && !c.solo);
-    if (c.id === selCh) { g.fillStyle = rgba(T.blue, theme.light ? 0.07 : 0.06); g.fillRect(0, y, W, G.rh); }
+    if (neb) glassLane(g, G, y, c.color, c.id === selCh);
+    else if (c.id === selCh) { g.fillStyle = rgba(T.blue, theme.light ? 0.07 : 0.06); g.fillRect(0, y, W, G.rh); }
     // FL 20.1's channel looping: the tail dims and a line in the channel's colour marks the
     // loop's end, on every kind of row — steps, a mini roll, or an empty looped channel
     const loop = loopStepsOf(pt, c.id);
@@ -142,8 +161,9 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
       if (x > W || x + cw < 0) return;
       g.globalAlpha = alpha;
       g.fillStyle = stepOn(velOf(n), dim, acc);
-      if (acc && !dim && alpha === 1) { g.shadowColor = rgba(acc, 0.7); g.shadowBlur = 8; }
-      g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(acc ? 5 : STEP_R, cw / 4)); g.fill();
+      if (acc && !dim && alpha === 1) { g.shadowColor = rgba(acc, 0.85); g.shadowBlur = 10; }
+      if (acc) { const ph = pillH(G); g.beginPath(); rr(g, x + G.pad + 1, y + (G.rh - ph) / 2, Math.max(3, cw - 2 * G.pad - 2), ph, ph / 2); g.fill(); }
+      else { g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(STEP_R, cw / 4)); g.fill(); }
       g.shadowBlur = 0;
       // a step with its own key (graph editor): its note name, or a tick when the cell is narrow
       if (n.p != null && n.p !== c.root) {

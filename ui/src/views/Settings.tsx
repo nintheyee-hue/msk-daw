@@ -154,7 +154,7 @@ function SettingsDialog() {
                 <For each={Array.from({ length: Math.max(s().inputChannels, (s().inputChannel ?? 0) + 1) }, (_, i) => i)}>{i => <option value={String(i)}>{t('d.set.inmono', { n: i + 1 })}</option>}</For>
               </select></div>
             </div>
-            {/* MSK: Send to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
+            {/* MSK: Vox (Larp), the copy to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
             <Show when={s().host === 'asio'}>
               <SettingsHeading icon="device" label={t('d.set.sec.mirror')} />
               <div class="form">

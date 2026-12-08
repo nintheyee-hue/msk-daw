@@ -31,7 +31,7 @@ import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
-import { MiniKnob } from '../ui/Knob';
+import { knobDown } from '../ui/Knob';
 import { choosePlBg, clearPlBg, plBg } from '../state/plBg';
 import { aura, setAura } from '../state/aura';
 import { UpdateChip } from './Updates';
@@ -871,11 +871,23 @@ function MainVolume() {
   const tell = (v: number) => say(t('a.tb.mainVol') + ' · ' + volText(v));
   const set = (v: number) => { setProgramVolume(v); tell(v); };
   const tip = () => t('a.tb.mainVolTip', { v: volText(programVolume()) });
+  // MSK (FL's main volume): a bare ring, nothing behind it; its gap is the pointer. Drag ↕ (Ctrl =
+  // fine), wheel, double-click or Alt+click = unity, as every knob
+  const R = 9, C = 2 * Math.PI * R, GAP = 34;
+  const k = { t: programVolume, key: 'mainvol', onStart: () => {}, onChange: set, onEnd: () => {}, onReset: () => set(VOL_UNITY) };
+  const rot = () => -135 + clamp(programVolume(), 0, 1) * 270 - 90 + GAP / 2;
+  const wheel = (e: WheelEvent) => {
+    const d = e.deltaY || e.deltaX; if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    set(clamp(programVolume() + (d < 0 ? 1 : -1) * 0.03 * (e.shiftKey ? 0.2 : 1), 0, 1));
+  };
   return (
-    <div class="mainvol" title={tip()}>
-      <MiniKnob t={programVolume} key="mainvol" title={tip()}
-        onStart={() => {}} onChange={set} onEnd={() => {}}
-        onReset={() => set(VOL_UNITY)} onWheel={set} />
+    <div class="mainvol ring" title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuetext={volText(programVolume())}
+      onPointerDown={e => knobDown(e, k)} onWheel={wheel} onContextMenu={e => e.preventDefault()}>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r={R} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+          stroke-dasharray={`${C * (1 - GAP / 360)} ${C * GAP / 360}`} transform={`rotate(${rot()} 12 12)`} />
+      </svg>
     </div>
   );
 }

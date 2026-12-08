@@ -60,6 +60,7 @@ import { clonePattern, closeRack, closeRoll, nextEmptyPattern, patMode, pickPatt
 import { anyTucked, mixFloating, topFloating, win, type Floating } from './state/winOrder';
 import { Help, Toolbar, TOOLS } from './views/Toolbar';
 import { Palette, setPaletteOpen } from './views/Palette';
+import { SpacePickerHost } from './views/SpacePicker';
 
 /** Closes one floating window. */
 function closeFloating(f: Floating) {
@@ -446,6 +447,7 @@ export function App() {
       <SelectPopup />
       <Help />
       <Palette />
+      <SpacePickerHost />
       <ConfirmDialog />
       <Export />
       <Settings />

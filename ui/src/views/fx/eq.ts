@@ -9,6 +9,16 @@ import { hzToMidi, noteName } from '../../lib/pitch';
 import { Layer } from '../../ui/frameLoop';
 import { BAND_F, bandColor, freqGrid, MONO10, MONO9, rgba, SpecSmoother, specCurve, specTilt, T, TeleGate, type Viz, type VizExtra } from './common';
 
+/** MSK's Nebula skin (theme.ts `data-skin`): the "Nebula Spectrum" EQ look — a violet-to-teal analyser,
+ *  a glowing teal → violet → pink curve and the bands as glowing numbered orbs. */
+const nebula = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
+const NEB = ['#22d3b6', '#8f6bff', '#f4a0ab'];
+function nebulaLine(g: CanvasRenderingContext2D, W: number) {
+  const grd = g.createLinearGradient(0, 0, W, 0);
+  grd.addColorStop(0, NEB[0]); grd.addColorStop(0.6, NEB[1]); grd.addColorStop(1, NEB[2]);
+  return grd;
+}
+
 export const PLACE_COLOR: Record<Placement, string> = { stereo: '#9aa2ad', left: '#5aa9e6', right: '#e05263', mid: '#f0c25a', side: '#9a8cf0' };
 export const PLACE_SHORT: Record<Placement, string> = { stereo: 'ST', left: 'L', right: 'R', mid: 'M', side: 'S' };
 
@@ -117,8 +127,10 @@ export class EqViz implements Viz {
     g.fillStyle = rgba(T.pre, 0.07); g.fill(); g.strokeStyle = rgba(T.pre, 0.35); g.lineWidth = 1; g.stroke();
     specCurve(g, this.post.cur, W, sy, H);
     const grad = g.createLinearGradient(0, H * 0.1, 0, H);
-    grad.addColorStop(0, rgba(T.blue, 0.26 * T.tint)); grad.addColorStop(1, rgba(T.blue, 0.02));
-    g.fillStyle = grad; g.fill(); g.strokeStyle = rgba(T.post, 0.8); g.lineWidth = 1; g.stroke();
+    const neb = nebula();
+    if (neb) { grad.addColorStop(0, rgba(NEB[1], 0.5)); grad.addColorStop(1, rgba(NEB[0], 0.04)); }
+    else { grad.addColorStop(0, rgba(T.blue, 0.26 * T.tint)); grad.addColorStop(1, rgba(T.blue, 0.02)); }
+    g.fillStyle = grad; g.fill(); g.strokeStyle = neb ? rgba('#b9a6ff', 0.6) : rgba(T.post, 0.8); g.lineWidth = 1; g.stroke();
     // peak hold: thin line only
     g.beginPath();
     for (let k = 0; k < 128; k++) { const x = k / 127 * W, y = sy(this.post.peak[k] + specTilt(k)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -126,7 +138,7 @@ export class EqViz implements Viz {
 
     const grid = this.ensureGrid(W);
     const hb = this.hover?.band ?? null;
-    const key = JSON.stringify(bands) + '|' + (fx.params.out ?? 0) + '|' + fx.bypass + '|' + ex.selBand + '|' + hb + '|' + range;
+    const key = JSON.stringify(bands) + '|' + (fx.params.out ?? 0) + '|' + fx.bypass + '|' + ex.selBand + '|' + hb + '|' + range + '|' + nebula();
     // the curve layer spans the margins too: a handle at either end is drawn whole there
     const CW = W + 2 * EQ_PAD;
     const fg = this.fg.get(CW, H, key, (c, _w, h) => {
@@ -224,8 +236,13 @@ export class EqViz implements Viz {
     const tot = this.totals.get('stereo')!;
     g.beginPath(); for (let k = 0; k < n; k++) { const y = dbY(tot[k], H, range); k ? g.lineTo(X(k), y) : g.moveTo(0, y); }
     g.lineJoin = 'round';
-    if (!bypass) { g.strokeStyle = rgba(T.ink, 0.12); g.lineWidth = 6; g.stroke(); }
-    g.strokeStyle = bypass ? T.vizLabel : T.ink; g.lineWidth = 2; g.stroke();
+    if (nebula() && !bypass) {
+      // Nebula Spectrum: the curve glows in the MSK gradient
+      g.save(); g.shadowColor = rgba(NEB[1], 0.9); g.shadowBlur = 12; g.strokeStyle = nebulaLine(g, W); g.lineWidth = 2.6; g.stroke(); g.restore();
+    } else {
+      if (!bypass) { g.strokeStyle = rgba(T.ink, 0.12); g.lineWidth = 6; g.stroke(); }
+      g.strokeStyle = bypass ? T.vizLabel : T.ink; g.lineWidth = 2; g.stroke();
+    }
     // handles
     g.textAlign = 'center'; g.textBaseline = 'middle';
     bands.forEach((b, i) => {
@@ -236,11 +253,20 @@ export class EqViz implements Viz {
         g.strokeStyle = rgba(col, 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y2); g.stroke();
         g.beginPath(); g.moveTo(x - 5, y2); g.lineTo(x + 5, y2); g.stroke();
       }
-      g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.fillStyle = rgba(T.viz, 0.7); g.fill();
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-      if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = T.viz; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
-      if (i === sel) { g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
-      g.fillStyle = b.on ? T.onBand : col; g.font = '600 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+      const neb = nebula();
+      if (neb) {
+        // a glowing orb: dark glass, the band's colour as its ring and its number
+        g.save(); g.shadowColor = rgba(col, b.on ? 0.95 : 0.4); g.shadowBlur = i === sel ? 18 : 11;
+        g.beginPath(); g.arc(x, y, r + 1, 0, Math.PI * 2); g.fillStyle = '#0b0f17'; g.fill(); g.restore();
+        g.beginPath(); g.arc(x, y, r + 1, 0, Math.PI * 2); g.strokeStyle = b.on ? col : rgba(col, 0.45); g.lineWidth = i === sel ? 3 : 2.2; g.stroke();
+        g.fillStyle = b.on ? col : rgba(col, 0.6); g.font = '700 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+      } else {
+        g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.fillStyle = rgba(T.viz, 0.7); g.fill();
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+        if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = T.viz; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
+        if (i === sel) { g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
+        g.fillStyle = b.on ? T.onBand : col; g.font = '600 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+      }
       const pl = placeOf(b);
       if (pl !== 'stereo' || b.dynamic) {
         const tag = (pl !== 'stereo' ? PLACE_SHORT[pl] : '') + (b.dynamic ? 'D' : '');
