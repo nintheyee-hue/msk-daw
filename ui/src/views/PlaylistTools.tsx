@@ -3,19 +3,28 @@
 import { t } from '../lib/i18n';
 import { autoSnap, SNAPS, snapName } from '../lib/snap';
 import * as A from '../state/actions';
-import { setU, U } from '../state/ui';
+import { say, setU, U } from '../state/ui';
 import { ToolSeg } from '../ui/EditorBar';
 import { Show, For } from 'solid-js';
 import { createSignal, onCleanup } from '../lib/reactive';
 import { Icon, ICONS } from '../ui/icons';
 import { TOOL_HINT, TOOLS } from './Toolbar';
+import { barToolToRoll } from './PianoRoll';
+import type { Tool } from '../state/ui';
+
+/** A tool from the app bar (update 29): the Playlist's, and the Piano roll's too while it is open (FL: the
+ *  bar's tools work in whichever editor you use). Mute, Slip and Slice exist on the Playlist only. */
+function pickTool(id: Tool) {
+  setU('tool', id);
+  if (U.rollWin && !barToolToRoll(id)) say(t('b.pe.rollToolNA', { tool: t(TOOLS.find(x => x[0] === id)![2]) }));
+}
 
 export function PlaylistTools() {
   return (
     <div class="pltools" style={{ 'min-width': U.headW + 'px' }} onPointerDown={e => e.stopPropagation()}>
       {/* Infinite Audios top bar: each group with its caption under it (styles.css .toolbar [data-cap]) */}
       <span class="capgrp" data-cap={t('a.tb.capTools1')}>
-        <ToolSeg label={t('a.pl.toolsLabel')} size={13} sw={1.9} value={U.tool} onPick={id => setU('tool', id)}
+        <ToolSeg label={t('a.pl.toolsLabel')} size={13} sw={1.9} value={U.tool} onPick={id => pickTool(id)}
           tools={TOOLS.map(([id, key, title]) => ({ id, icon: ICONS[id], title: t(title) + ' (' + key + ') — ' + t(TOOL_HINT[id]) }))} />
       </span>
       {/* MSK: Snap and Edges in one panel (one chip on the bar, both columns in its dropdown) */}

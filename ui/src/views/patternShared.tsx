@@ -1,7 +1,7 @@
 // What the Channel Rack and the Piano roll windows share: sizing hooks, the window frame
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
-import { t, tName } from '../lib/i18n';
+import { t, tName, soundName } from '../lib/i18n';
 import type { Channel, Note, Pattern } from '../api/types';
 import { barOf, barsText, channelStepsOf, clearChannel, fillEvery, loopStepsOf, notesText, rotate, stepsOf } from '../lib/pattern';
 import { cleanGroup, rackGroups } from '../lib/rackGroups';
@@ -24,6 +24,7 @@ import { theme } from '../ui/theme';
 import { midiExport, midiImport } from '../state/actions';
 import { openSpacePicker } from './SpacePicker';
 import { openSkullWheel } from './SkullWheel';
+import { AddTiles, PatCard } from './popupCards';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -241,7 +242,7 @@ function presetItems(kind: 'synth' | 'hybrid', pick: (p: InstrumentPick) => void
     if (!presets.length) continue;
     const glyph = synthCategoryGlyph(category);
     items.push({ t: 'sub', label: tName(category), glyph, items: presets.map(p => ({
-      t: 'item', label: tName(p.name), glyph, act: () => pick({ kind, preset: p.name }),
+      t: 'item', label: soundName(p.name), glyph, act: () => pick({ kind, preset: p.name }),
     })) });
   }
   items.push({
@@ -289,20 +290,25 @@ export function addChannelMenu(x: number, y: number) {
     // Open the instrument immediately so it can be played and edited.
     if (U.selCh != null && U.selCh !== before) toggleChannelWindow(U.selCh);
   };
-  const stock: MenuItem[] = [];
-  const synth = presetItems('synth', add);
-  if (synth.length) stock.push({ t: 'sub', label: t('b.pe.menuSynth'), device: { t: 'inst', kind: 'synth' }, items: synth });
-  stock.push({ t: 'item', label: 'Infinite Instruments', device: { t: 'inst', kind: 'keys' }, act: () => add({ kind: 'keys' }) });
-  const hybrid = presetItems('hybrid', add);
-  if (hybrid.length) stock.push({ t: 'sub', label: 'Hybrid', device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
+  // Infinite Audios (update 29): the four instruments as tiles, then their sounds, samples and plugins
+  const stock: MenuItem[] = [
+    { t: 'sec', label: t('b.pe.secInstruments') },
+    { t: 'el', el: () => <AddTiles tiles={[
+      { name: t('b.pe.menuSynth'), sub: t('b.pe.tPulseSub'), color: '#38bdf8', device: { t: 'inst', kind: 'synth' }, act: () => add({ kind: 'synth', preset: null }) },
+      { name: 'Infinite Live', sub: t('b.pe.tLiveSub'), color: '#4ade80', device: { t: 'inst', kind: 'keys' }, act: () => add({ kind: 'keys' }) },
+      { name: 'Infinite Halo', sub: t('b.pe.tHaloSub'), color: '#a78bfa', device: { t: 'inst', kind: 'hybrid' }, act: () => add({ kind: 'hybrid', preset: null }) },
+      { name: t('b.pe.menuMusicBoxShort'), sub: t('b.pe.tTineSub'), color: '#f472b6', device: { t: 'inst', kind: 'musicbox' }, act: () => add({ kind: 'musicbox' }) },
+    ]} /> },
+  ];
+  const synth = presetItems('synth', add), hybrid = presetItems('hybrid', add);
+  if (synth.length || hybrid.length) stock.push({ t: 'sec', label: t('b.pe.secSounds') });
+  if (synth.length) stock.push({ t: 'sub', label: t('b.pe.pulseSounds'), device: { t: 'inst', kind: 'synth' }, items: synth });
+  if (hybrid.length) stock.push({ t: 'sub', label: t('b.pe.haloSounds'), device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
   stock.push(
-    { t: 'item', label: t('b.pe.menuMusicBoxShort'), device: { t: 'inst', kind: 'musicbox' }, act: () => add({ kind: 'musicbox' }) },
-    { t: 'sep' },
     { t: 'item', label: t('b.pe.menuBrowseSamples'), glyph: APP_GLYPH.open, act: () => setU({ pickOpen: true, browserTab: 'library' }) },
-    { t: 'sep' },
     { t: 'sec', label: t('b.pe.menuPlugins') },
   );
-  openMenu(x, y, [...stock, ...pluginItems(add, false)], 0);
+  openMenu(x, y, [...stock, ...pluginItems(add, false)], 0, 'addmenu');
   const menu = U.menu;
   if (!pluginScan()) {
     // The rack starts scanning on mount. Keep this menu open and update it when that scan arrives.
@@ -348,8 +354,20 @@ function patDelete(p: Pattern): MenuItem {
 }
 /** Right-click on a pattern in the browser (FL's picker panel): open it, then everything in `patItems`. */
 export function patternItemMenu(p: Pattern, x: number, y: number) {
-  const items: MenuItem[] = [{ t: 'title', label: p.name }, { t: 'item', label: t('b.pm.open'), act: () => openPattern(p.id) }, { t: 'sep' }, ...patItems(p, x, y)];
-  openMenu(x, y, items, 40 + items.length * 26);
+  // Infinite Audios (update 29): one card instead of a list (patternShared's actions, popupCards' look)
+  const live = () => S.project.patterns.find(q => q.id === p.id) ?? p;
+  const items: MenuItem[] = [{ t: 'el', el: () => <PatCard
+    name={live().name} color={live().color} len={barsText(live().len / barOf(live()))}
+    info={live().notes.length ? notesText(live().notes.length) + ' · ' + new Set(live().notes.map(n => n.ch)).size + ' ' + t('b.pm.cardSounds') : t('b.pm.empty')}
+    labels={{ open: t('b.pm.open'), rename: t('b.pm.rename'), clone: t('b.pm.clone'), split: t('b.pm.split'), midi: t('d.midi.mnExportPat'), length: t('b.pm.length'), del: t('b.pm.delete') }}
+    keys={{ rename: live().id === curPat()?.id ? 'F2' : undefined }}
+    open={() => openPattern(p.id)} rename={() => openRename(x, y, live().name, v => renamePattern(live(), v))} clone={() => clonePattern(live())}
+    split={new Set(live().notes.map(n => n.ch)).size < 2 ? null : () => splitByChannel(live())} splitTip={t('b.pm.splitTitle')}
+    midi={live().notes.length ? () => void midiExport(p.id) : null}
+    more={() => addBar(live())} less={() => { if (live().len > 4) removeBar(live()); else say(t('b.pm.removeBarTitle')); }}
+    recolor={c => recolorPattern(live(), c)}
+    del={S.project.patterns.length < 2 ? null : () => deletePattern(live())} delTip={S.project.patterns.length < 2 ? t('b.pm.lastOne') : ''} /> }];
+  openMenu(x, y, items, 380, 'pcardmenu');
 }
 
 /** The pattern selector's menu (toolbar and Channel Rack title): pick, new, clone, rename, colour, split, delete. */

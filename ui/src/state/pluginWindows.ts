@@ -87,6 +87,34 @@ export function reportKeys(id: Id, toPlugin: boolean) {
 export function reportPin(id: Id, pinned: boolean) {
   const p = pluginOf(id);
   if (p) setPinPref(p.ref.cid, pinned);
+  if (pinned) pinnedIds.add(id); else pinnedIds.delete(id);
+}
+
+// ---- update 29: an instrument's plugin window closes when you click back into the app (unless pinned)
+/** Plugin windows pinned on top: they stay open on a click elsewhere. */
+const pinnedIds = new Set<Id>();
+/** When a click elsewhere closed a window: the same click on its channel must not open it again. */
+const closedAt = new Map<Id, number>();
+const justClosed = (id: Id) => Date.now() - (closedAt.get(id) ?? 0) < 600;
+/** Close every open instrument plugin window that is not pinned, unless the click is in its own settings window. */
+function clickAway(e: PointerEvent) {
+  const el = e.target instanceof Element ? e.target : null;
+  // a menu (the header's mixer box list, a knob's menu) belongs to whatever opened it
+  if (el?.closest('.menu, .ctxmenu, .selpop')) return;
+  for (const id of open()) {
+    const p = pluginOf(id);
+    if (!p?.instrument || pinnedIds.has(id)) continue;
+    if (el?.closest(`[data-channel-window="${id}"], [data-fxwin="${id}"]`)) continue;
+    closedAt.set(id, Date.now());
+    void closeEditor(id);
+  }
+}
+let awayOn = false;
+/** Once, at startup (App): a click anywhere in the app closes the unpinned instrument windows. */
+export function startClickAway() {
+  if (awayOn) return;
+  awayOn = true;
+  window.addEventListener('pointerdown', clickAway, true);
 }
 
 // the user may close a plugin window with its own X (or the plugin may go): follow it
@@ -109,6 +137,7 @@ export async function openEditor(id: Id): Promise<void> {
   if (!p) throw new Error(`${id} is not a plugin`);
   try {
     await be().pluginEditor(id, true, pluginLabel(id), pinPref(p.ref.cid), keysPref(p.ref.cid));
+    if (pinPref(p.ref.cid)) pinnedIds.add(id); else pinnedIds.delete(id);
   } catch (e) {
     if (isNoEditor(e)) noEditorCids.add(p.ref.cid);
     throw e;
@@ -148,5 +177,7 @@ export async function showPlugin(id: Id, fallback: () => void): Promise<void> {
 /** A second click on a plugin whose window is open closes it (FL); otherwise as `showPlugin`. */
 export function togglePlugin(id: Id, fallback: () => void) {
   if (editorOpen(id)) return void closeEditor(id);
+  // this click closed it already (clickAway): a click on its channel closes, it does not reopen
+  if (justClosed(id)) return;
   void showPlugin(id, fallback);
 }

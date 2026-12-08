@@ -50,3 +50,30 @@ export const plNames: Record<string, string> = {
   'Clean': 'Czysty',
   'Free': 'Swobodna',
 };
+
+// Infinite Audios (update 29): the built-in sounds' own names. The engine keeps its factory names
+// (projects and the CLI still find a preset by them); these are what the app shows, in every language.
+export const soundNames: Record<string, string> = {
+  // Infinite Pulse (the synth)
+  '808 Deep': 'Abyss 808', '808 Distorted': 'Crush 808', '808 Glide': 'Slide 808', 'Sub Clean': 'Pure Sub',
+  'Reese Moving': 'Drift Reese', 'Growl Bass': 'Beast Bass', 'FM Bass': 'Metal Bass', 'Sync Bass': 'Rip Bass', 'Formant Bass': 'Mouth Bass',
+  'Acid 303': 'Acid Line', 'Warm Bass': 'Velvet Bass', 'Click Bass': 'Knock Bass', 'Ladder Bass': 'Thick Bass', 'Melodic Bass': 'Sing Bass',
+  'Snarl Bass': 'Fang Bass', 'Talk Bass': 'Talkbox Bass', 'Jack Bass': 'Bounce Bass',
+  'Pluck Glass': 'Crystal Pluck', 'Pluck Future': 'Neon Pluck', 'Pluck Progressive': 'Rise Pluck', 'Pluck Nylon': 'Nylon Pick',
+  'Pluck Comb': 'Wire Pluck', 'Pluck Vocal': 'Voice Pluck', 'Ladder Pluck': 'Round Pluck', 'Delay Pluck': 'Echo Pluck',
+  'Supersaw Hymn': 'Anthem Saw', 'Lead Sync': 'Razor Lead', 'Lead Whistle': 'Whistle Lead', 'Lead Creamy': 'Cream Lead', 'Lead Hyper': 'Hyper Lead',
+  'Lead Chip': '8-Bit Lead', 'Ladder Lead': 'Warm Lead', 'Bite Lead': 'Teeth Lead', 'Singing Lead': 'Siren Lead',
+  'Pad Warm': 'Blanket Pad', 'Pad Choir': 'Angel Choir', 'Pad Motion': 'Tide Pad', 'Pad Dark': 'Midnight Pad', 'Pad Glass': 'Frost Pad',
+  'Analog Pad': 'Vintage Pad', 'Silk Pad': 'Satin Pad', 'Cinema Drone': 'Movie Drone',
+  'EP FM': 'Electric Keys', 'Keys Soft': 'Pillow Keys', 'Organ': 'Drawbar Organ', 'Future Chord': 'Future Chords', 'Keys House': 'House Keys',
+  'Analog Keys': 'Retro Keys', 'Glass Keys': 'Ice Keys', 'House Stab': 'Club Stab',
+  'FM Bell': 'Chime Bell', 'Vibraphone': 'Vibes', 'Marimba': 'Wood Marimba', 'Kalimba': 'Thumb Kalimba',
+  'Strings': 'Silk Strings', 'Brass': 'Gold Brass', 'Analog Brass': 'Retro Brass', 'Fanfare Brass': 'Royal Brass', 'Flute': 'Air Flute',
+  'Arp Digital': 'Pixel Arp', 'Arp Trance': 'Euphoria Arp', 'Arp Sync': 'Laser Arp', 'Ice Arp': 'Glacier Arp',
+  'Lo-fi Keys': 'Dusty Keys', 'Lo-fi Pad': 'Cassette Pad',
+  'Uplifter': 'Riser', 'Sub Drop': 'Floor Drop', 'Wind Noise': 'Wind Sweep', 'Impact': 'Boom Hit', 'Resonance Bubbles': 'Bubble FX',
+  // Infinite Halo (the hybrid)
+  'Glass Bell': 'Prism Bell', 'Dark Chime': 'Shadow Chime', 'Vibe Haze': 'Haze Vibes', 'Felt Dream': 'Felt Piano', 'Tape Piano': 'Tape Keys',
+  'FM Glow': 'Glow Keys', 'Kalimba Sky': 'Sky Kalimba', 'Marimba Sub': 'Deep Marimba', 'Harp Glass': 'Glass Harp', 'Lo-Fi Flute': 'Dusty Flute',
+  'Breath Pad': 'Whisper Pad', 'String Machine': 'Strings 80', 'Piano Pad': 'Piano Cloud',
+};

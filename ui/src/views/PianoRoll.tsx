@@ -105,7 +105,15 @@ const [lastTrig, setLastTrig] = createSignal(false);
 const setLastLen = (len: number, trig = false) => { setLastLenRaw(len); setLastTrig(trig); };
 /** Velocity of the last note touched: new notes take it, like the length (FL). 1 = full, stored as none. */
 const [lastVel, setLastVel] = createSignal(1);
-const [rollTool, setRollTool] = createSignal<Tool>('draw');
+const [rollTool, setRollToolRaw] = createSignal<Tool>('draw');
+/** The roll's tool; the app bar's tools (U.tool) follow it where they have the same one (update 29). */
+const setRollTool = (id: Tool) => { setRollToolRaw(id); if (id !== 'stamp' && U.tool !== id) setU('tool', id); };
+/** The app bar's tool picked while the Piano roll is open: the roll takes it too when it has it. False: it has none. */
+export function barToolToRoll(id: string): boolean {
+  if (!TOOLS.some(x => x.id === id)) return false;
+  setRollToolRaw(id as Tool);
+  return true;
+}
 /** FL's slide toggle (S): notes drawn while it is on are slide notes. */
 const [slideMode, setSlideMode] = createSignal(false);
 /** FL's slide icon: a ramp triangle. */

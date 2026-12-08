@@ -6,7 +6,7 @@ import { createRoot } from 'solid-js';
 import { createSignal, watch } from '../lib/reactive';
 import { inFilter, liveFilter, type RackFilter } from '../lib/rackGroups';
 import { topFloating } from './winOrder';
-import { t, tName } from '../lib/i18n';
+import { t, tName, soundName } from '../lib/i18n';
 import { HYBRID_DEFAULT_INSTRUMENT, hybridView, newHybridChannel, newSynthChannel } from '../lib/synth';
 import { nextChannelColor } from '../lib/color';
 import { prefs } from './prefs';
@@ -514,7 +514,7 @@ export function addSynth(name: string | null) {
   const c = newSynthChannel(cat, allocId(), name, freshColor());
   commit(addChannelOps([c]), t('b.st.addSynth'));
   selectChannel(c.id);
-  say(t('b.st.synthSay', { name: name ? tName(name) : t('b.st.emptySound') }));
+  say(t('b.st.synthSay', { name: name ? soundName(name) : t('b.st.emptySound') }));
 }
 /** A new Hybrid channel playing factory preset `name` (or the grand piano's recordings alone). */
 export function addHybrid(name: string | null) {
@@ -522,14 +522,14 @@ export function addHybrid(name: string | null) {
   const c = newHybridChannel(hybridView(cat.synth, cat.hybrid), allocId(), name, freshColor());
   commit(addChannelOps([c]), t('b.st.addHybrid'));
   selectChannel(c.id);
-  say(t('b.st.hybridSay', { name: name ? tName(name) : keysInstrument(HYBRID_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano' }));
+  say(t('b.st.hybridSay', { name: name ? soundName(name) : keysInstrument(HYBRID_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano' }));
 }
 /** A new channel's colour: one the rack uses least, so its steps and notes stand apart. */
 const freshColor = () => nextChannelColor(channels().map(c => c.color));
 const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
 /** A new Music Box channel: the modeled tine instrument. */
 const musicBoxChannel = (id: Id): Channel => ({
-  id, name: 'Music Box', color: '#cf8e52', kind: 'musicbox',
+  id, name: 'Infinite Tine', color: '#cf8e52', kind: 'musicbox',
   musicBox: { ring: MB_RING.def, brightness: MB_BRIGHTNESS.def, body: MB_BODY.def, mechanical: MB_MECHANICAL.def, spread: MB_SPREAD.def, release: MB_RELEASE.def },
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });

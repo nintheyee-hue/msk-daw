@@ -17,28 +17,30 @@ const BUTTON_W: f32 = 30.0;
 const TEXT_PX: f32 = 12.0;
 const PAD: f32 = 10.0;
 
-// Synkopa's dark theme (ui/src/styles.css)
-const BG: u32 = 0x171b21; // --bg5
-const RULE: u32 = 0x0a0c0f; // --bg0
-const FG: u32 = 0xd5dae2; // --fg
-const FG_DIM: u32 = 0x7d8592; // --fg4
-const ICON: u32 = 0x9aa2ad; // --fg3
+// the app's dark theme (ui/src/styles.css)
+// Infinite Audios (update 29): a darker header with the app's teal accent and a violet edge
+const BG: u32 = 0x0e1218;
+const RULE: u32 = 0x1a4a44; // a teal hairline under the header
+const FG: u32 = 0xf2f5f8;
+const FG_DIM: u32 = 0x5f8f88;
+const ICON: u32 = 0x8f9ba6;
 const ICON_HI: u32 = 0xf2f4f7; // --fg-hi
-const HOVER: u32 = 0x252b34; // --line
-const CLOSE_HOVER: u32 = 0xe05263; // --red
-const ACCENT: u32 = 0x4f8ef7; // --blue
-                              // the strip (ui/src/styles.css `.knob.hd`, `.rkled`, `.cins.hd`)
-const KNOB_TRACK: u32 = 0x3c4452; // --line3
+const HOVER: u32 = 0x1b2530;
+const CLOSE_HOVER: u32 = 0xe5484d;
+const ACCENT: u32 = 0x22d3b6; // the app's teal
+const EDGE: u32 = 0x8f6bff;
+// the strip (ui/src/styles.css `.knob.hd`, `.rkled`, `.cins.hd`)
+const KNOB_TRACK: u32 = 0x2a3540;
 const KNOB_PTR: u32 = 0xf4f6f9; // --fg-hi
 const PAN: u32 = 0xb18cf5; // --pan
 const LABEL: u32 = 0x808a99; // --fg5
 const VALUE: u32 = 0xc0c6cf; // --fg2
-const LED_ON: u32 = 0x4ec08a; // --green
+const LED_ON: u32 = 0x3ddc84;
 const LED_OFF: u32 = 0x2f343d; // --fg5 at 30 % over --bg1
-const BOX_BG: u32 = 0x111318; // --bg1
-const BOX_LINE: u32 = 0x2a303b; // --line
+const BOX_BG: u32 = 0x070a0e;
+const BOX_LINE: u32 = 0x23303b;
 const BOX_LINE_HI: u32 = 0x4a5362; // between --line3 and --fg6: the hovered box
-const BOX_FG: u32 = 0x8fb6ff; // --blue-hi
+const BOX_FG: u32 = 0x7ff0dc;
 
 // the strip's geometry at 100 %
 const LED_W: f32 = 16.0;
@@ -564,6 +566,8 @@ impl Header {
         let w = canvas.width as i32;
         canvas.fill(0, 0, w, h, BG);
         canvas.fill(0, h - 1, w, h, RULE);
+        // the brand edge: a violet bar down the left (stops above the rule)
+        canvas.fill(0, 0, (3.0 * s).round() as i32, h - 1, EDGE);
         let layout = self.layout(canvas.width, s);
         let state = |p: Part| (self.hover == Some(p), self.pressed == Some(p));
         let mid = (h - 1) as f32 / 2.0;

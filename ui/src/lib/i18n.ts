@@ -2,7 +2,7 @@ import { createSignal } from './reactive';
 import { en } from '../i18n/en';
 import { pl } from '../i18n/pl';
 import { names as fxNames } from '../i18n/names-fx';
-import { names as synthNames, plNames } from '../i18n/names-synth';
+import { names as synthNames, plNames, soundNames } from '../i18n/names-synth';
 
 export type Lang = 'en' | 'pl';
 export type TranslationKey = keyof typeof en;
@@ -28,4 +28,9 @@ export function tName(name: string): string {
   const own = (m: Record<string, string>) => Object.prototype.hasOwnProperty.call(m, name);
   if (lang() === 'en') return own(names) ? names[name] : name;
   return own(plNames) ? plNames[name] : name;
+}
+
+/** A built-in sound's name as the app shows it (Infinite Audios' own names; the engine keeps the factory one). */
+export function soundName(name: string): string {
+  return Object.prototype.hasOwnProperty.call(soundNames, name) ? soundNames[name] : tName(name);
 }

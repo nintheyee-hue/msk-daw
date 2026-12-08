@@ -5,7 +5,7 @@
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import type { Channel, Id } from '../api/types';
-import { t, tName } from '../lib/i18n';
+import { t, tName, soundName } from '../lib/i18n';
 import { FACTORY_KIT, LIB_SCHEME } from '../lib/factory';
 import { libGroup, loadStdLib, stdLibGroups } from '../state/library';
 import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
@@ -46,14 +46,14 @@ function Galaxy(props: { c: Channel }) {
     const out: Body[] = [];
     const synth = S.catalog?.synth, hybrid = S.catalog?.hybrid;
     const inst = (kind: 'synth' | 'hybrid' | 'keys' | 'musicbox'): DeviceRef => ({ t: 'inst', kind });
-    out.push({ key: 'synth:', name: t('b.sp.synthBlank'), sub: 'Infinite Synth', fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: null }) });
-    for (const p of synth?.presets ?? []) out.push({ key: 'synth:' + p.name, name: tName(p.name), sub: 'Infinite Synth · ' + tName(p.category), fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: p.name }) });
+    out.push({ key: 'synth:', name: t('b.sp.synthBlank'), sub: 'Infinite Pulse', fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: null }) });
+    for (const p of synth?.presets ?? []) out.push({ key: 'synth:' + p.name, name: soundName(p.name), sub: 'Infinite Pulse · ' + tName(p.category), fam: 'msk', color: '#3b82f6', icon: inst('synth'), pick: () => pick({ kind: 'synth', preset: p.name }) });
     if (hybrid) {
-      out.push({ key: 'hybrid:', name: t('b.sp.hybridBlank'), sub: 'Infinite Hybrid', fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: null }) });
-      for (const p of hybrid.presets) out.push({ key: 'hybrid:' + p.name, name: tName(p.name), sub: 'Infinite Hybrid · ' + tName(p.category), fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: p.name }) });
+      out.push({ key: 'hybrid:', name: t('b.sp.hybridBlank'), sub: 'Infinite Halo', fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: null }) });
+      for (const p of hybrid.presets) out.push({ key: 'hybrid:' + p.name, name: soundName(p.name), sub: 'Infinite Halo · ' + tName(p.category), fam: 'msk', color: '#a855f7', icon: inst('hybrid'), pick: () => pick({ kind: 'hybrid', preset: p.name }) });
     }
-    out.push({ key: 'keys', name: t('b.pe.menuKeys'), sub: 'Infinite Keys', fam: 'msk', color: '#22c55e', icon: inst('keys'), pick: () => pick({ kind: 'keys' }) });
-    out.push({ key: 'musicbox', name: t('b.pe.menuMusicBox'), sub: 'Infinite Music Box', fam: 'msk', color: '#f472b6', icon: inst('musicbox'), pick: () => pick({ kind: 'musicbox' }) });
+    out.push({ key: 'keys', name: t('b.pe.menuKeys'), sub: 'Infinite Live', fam: 'msk', color: '#22c55e', icon: inst('keys'), pick: () => pick({ kind: 'keys' }) });
+    out.push({ key: 'musicbox', name: t('b.pe.menuMusicBox'), sub: 'Infinite Tine', fam: 'msk', color: '#f472b6', icon: inst('musicbox'), pick: () => pick({ kind: 'musicbox' }) });
     for (const p of pluginScan()?.instruments ?? []) {
       if (p.unsupported) continue;
       const k = /sampler|drum/i.test(p.category) ? 'sampler' : /piano|keys|organ/i.test(p.category) ? 'keys' : 'synth';

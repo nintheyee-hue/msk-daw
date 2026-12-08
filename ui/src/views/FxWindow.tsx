@@ -23,7 +23,7 @@ import { closeEditor, editorOpen, isNoEditor, knownWithoutEditor, openEditor } f
 import { dblCheck, moveWindow, track } from '../ui/drag';
 import { addFrameTask, fitCanvas, fonts } from '../ui/frameLoop';
 import { FXMETA } from '../ui/icons';
-import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
+import { DeviceIcon, fxDevice, pluginDevice } from '../ui/deviceIcons';
 import { Knob, MiniKnob, Segmented, type KnobSize } from '../ui/Knob';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { theme } from '../ui/theme';
@@ -85,6 +85,12 @@ function makeViz(f: Fx): Viz | null {
     default: return null;
   }
 }
+/** The effects drawn as the picture's front panel: a header line, the screen, then every knob in one row
+ *  (no section boxes). The rest (EQ, Bloom, Pitch Correct, Master, Warp, Voice, Patina, Multiband) keep
+ *  their own panels until they get theirs. */
+export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
+/** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
+const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
 const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
@@ -123,8 +129,10 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         const info = () => presetInfo(S.catalog, fx(), S.project.bpm);
         // MSK: the effect dressed as hardware (fxHardware.ts): its panel, knob kind and lettering
         const hw = () => (isVst() ? undefined : HW[fx().type]);
+        // Infinite Audios: the picture's front panel (one header line, the screen, one row of knobs)
+        const face = () => !!hw() && FACE.has(fx().type);
         return (
-          <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob} data-scr={hw()?.scr} data-name={hw()?.name}
+          <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light, fxface: face() }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob} data-scr={hw()?.scr} data-name={hw()?.name}
             style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)',
               ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '', '--hwacc': hw()!.acc ?? hw()!.ink } : {}) }} data-fxwin={props.pw.fxId}
             ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
@@ -134,17 +142,21 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               <Show when={!hw()}><DeviceIcon d={fxDevice(fx())} size={20} /></Show>
               {/* MSK: a built-in effect wears its faceplate lettering (maker, model, name); a third-party plugin keeps its own name alone */}
               <Show when={hw()} fallback={<><Show when={!isVst()}><span class="fxbrand">INFINITE</span></Show><span class="title">{A.fxName(fx())}</span></>}>
-                {h => <span class="hwplate" title={A.fxName(fx())}><b>INFINITE AUDIOS</b><i>{h().model}</i><span class="hwname">{h().name}</span><span class="hwkind">{A.fxName(fx())}</span></span>}
+                {h => <Show when={face()} fallback={<span class="hwplate" title={A.fxName(fx())}><b>INFINITE AUDIOS</b><i>{h().model}</i><span class="hwname">{h().name}</span><span class="hwkind">{A.fxName(fx())}</span></span>}>
+                  <span class="faceplate" title={h().name + ' · ' + insName(m())}><i>{A.fxName(fx())}</i><b>{h().name}</b></span>
+                </Show>}
               </Show>
               <Show when={fx().type === 'comp' || fx().type === 'fet'}>
                 <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={FXMETA[fx().type].color}
                   pick={i => A.swapFxType(fx().id, i ? 'fet' : 'comp')} title={t('c.fx.compTypeTip')} />
               </Show>
-              <span style={{ width: '6px', height: '6px', flex: 'none', 'border-radius': '2px', background: m().color }} />
-              <span class="sub">{insName(m())}</span>
+              <Show when={!face()}>
+                <span style={{ width: '6px', height: '6px', flex: 'none', 'border-radius': '2px', background: m().color }} />
+                <span class="sub">{insName(m())}</span>
+              </Show>
               <Show when={fx().bypass}><span class="bypasstag">BYPASS</span></Show>
               <div style={{ flex: 1 }} />
-              <HintIcon fx={fx()} />
+              <Show when={!face()}><HintIcon fx={fx()} /></Show>
               {/* effects with their own wet/dry knob don't need a second one in the header */}
               <Show when={!OWN_MIX.has(fx().type) || (fx().mix ?? 1) !== 1}><MixControl fx={fx()} /></Show>
               <Show when={!isVst() && presetList(S.catalog, fx().type).length}>
@@ -163,7 +175,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>
               <Show when={!isVst()} fallback={<PluginBody id={fx().id} plugin={fx().plugin} />}>
-                <Show when={fx().type === 'eq'} fallback={<VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} />}>
+                <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
                   {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                   <div class="eqmain">
                     <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
@@ -520,16 +532,18 @@ function synced(fx: Fx) { return (fx.params.sync ?? 0) >= 0.5; }
 /** The delay's model index (0 mono, 1 stereo, 2 ping-pong, 3 off). */
 const dlyModel = (fx: Fx) => Math.round(fx.params.model ?? 1);
 
-function LayoutItem(props: { fx: Fx; it: Item }) {
+/** In the front panel every knob is a size up (trims md, the rest lg): the picture's one row of big knobs. */
+const faceSize = (size?: KnobSize): KnobSize => (size === 'sm' ? 'md' : 'lg');
+function LayoutItem(props: { fx: Fx; it: Item; face?: boolean }) {
   const it = props.it;
-  if ('stack' in it) return <div class="stack">{it.stack.map(x => <LayoutItem fx={props.fx} it={x} />)}</div>;
+  if ('stack' in it) return <div class="stack">{it.stack.map(x => <LayoutItem fx={props.fx} it={x} face={props.face} />)}</div>;
   if ('x' in it && it.x === 'key') return <KeyPicker fx={props.fx} />;
   if ('x' in it) {
     const mode = () => fetModes.get(props.fx.id);
     return <Segmented label={t('c.fx.meter')} small options={['GR', 'OUT']} value={() => (mode() === 'gr' ? 0 : 1)} pick={i => fetModes.set(props.fx.id, i ? 'out' : 'gr')} title={t('c.fx.meterTip')} />;
   }
   const ends = () => { const e = typeof it.ends === 'function' ? it.ends(props.fx) : it.ends; return e ? [L(e[0]), L(e[1])] as [string, string] : undefined; };
-  return <Ctl fx={props.fx} id={it.id} size={it.size} ends={ends()} labels={it.labels?.map(L)} danger={it.danger} small={it.small} hideLabel={it.hideLabel} />;
+  return <Ctl fx={props.fx} id={it.id} size={props.face ? faceSize(it.size) : it.size} ends={ends()} labels={it.labels?.map(L)} danger={it.danger} small={it.small} hideLabel={it.hideLabel} />;
 }
 
 /** What a keyed source does to each effect that takes one (the hint under the picker, the tooltip). */
@@ -581,6 +595,18 @@ function Sections(props: { fx: Fx }) {
   const hasAdv = () => secs().some(s => s.adv);
   const adv = () => !!advOpen()[props.fx.id];
   const shown = () => secs().filter(s => !s.adv || adv());
+  // the picture's front panel: every control of the shown sections in one row, no boxes or titles
+  if (FACE.has(props.fx.type) && HW[props.fx.type]) {
+    return (
+      <div class="facerow" style={{ '--fxc': FXMETA[props.fx.type].color }}>
+        <For each={shown()}>{sec => <For each={sec.items}>{it => <LayoutItem fx={props.fx} it={it} face />}</For>}</For>
+        <Show when={hasAdv()}>
+          <button class={['smallbtn advbtn faceadv', { on: adv() }]} title={t('c.fx.advTip')}
+            onClick={() => setAdvOpen(m => ({ ...m, [props.fx.id]: !adv() }))}>{adv() ? t('c.fx.less') : t('c.fx.advanced')}</button>
+        </Show>
+      </div>
+    );
+  }
   return (
     <div class={['fxsecs', { 'fxsecs-cols': COLUMNS.has(props.fx.type) }]} style={{ '--fxc': FXMETA[props.fx.type].color }}>
       <For each={shown()}>
@@ -983,18 +1009,23 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
   };
   const shown = () => { const s = q().toLowerCase(); return params().filter(p => !s || p.name.toLowerCase().includes(s) || (p.symbol ?? '').toLowerCase().includes(s)); };
   return (
-    <div style={{ padding: '12px 14px', display: 'flex', 'flex-direction': 'column', gap: '10px' }}>
-      <div class="row" style={{ gap: '8px' }}>
+    <div class="vpbody">
+      {/* Infinite Audios: the plugin's card (name, maker, format) with its window button, then the search */}
+      <div class="vphead">
+        <DeviceIcon d={pluginDevice({ name: props.plugin?.name ?? '', category: '' }, !!props.instrument)} size={30} />
+        <span class="vpname"><b>{props.plugin?.name ?? label()}</b><small title={props.plugin?.path || props.plugin?.cid}>{[props.plugin?.vendor, label()].filter(Boolean).join(' · ')}</small></span>
         {/* a plugin that is not loaded has no window to show: the reason is below */}
         <Show when={editors() && !loadErr()} fallback={<Show when={!loadErr()}><span class="note" style={{ flex: 'none' }} title={editorsWhy() ?? t('c.fx.guiNone')}>{t('c.fx.guiNoneShort')}</span></Show>}>
           <Show when={!noEd()} fallback={<span class="note" style={{ flex: 'none' }} title={t('c.fx.guiNoWindowTip')}>{t('c.fx.guiNoWindow')}</span>}>
-            <button class="smallbtn primary" style={{ height: '26px', padding: '0 12px' }} onClick={toggleGui}>{editorOpen(props.id) ? t('c.fx.guiClose') : t('c.fx.guiOpen')}</button>
+            <button class={['vpopen', { on: editorOpen(props.id) }]} onClick={toggleGui}>{editorOpen(props.id) ? t('c.fx.guiClose') : t('c.fx.guiOpen')}</button>
           </Show>
         </Show>
-        <span class="fxp-badge" style={{ flex: 'none' }}>{label()}</span>
-        <span class="note ell" style={{ flex: 1 }} title={props.plugin?.cid}>{[props.plugin?.vendor, props.plugin?.path || props.plugin?.cid].filter(Boolean).join(' · ')}</span>
       </div>
-      <input class="textin" placeholder={t('c.fx.searchParam')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={e => e.stopPropagation()} />
+      <label class="vpsearch">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" /></svg>
+        <input placeholder={t('c.fx.searchParam')} aria-label={t('c.fx.searchParam')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={e => e.stopPropagation()} />
+        <span class="vpcount">{shown().length}</span>
+      </label>
       <Show when={guiErr()}>{e => <span class="note err">{e()}</span>}</Show>
       <Show when={unsafeReason(loadErr())} fallback={
         <Show when={loadErr() ?? err()}>{e => <span class="note err">{loadErr() ? t(props.instrument ? 'c.fx.instNotLoaded' : 'c.fx.pluginNotLoaded', { e: e() }) : e()}</span>}</Show>
@@ -1009,7 +1040,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
           </div>
         )}
       </Show>
-      <div style={{ 'max-height': '320px', overflow: 'auto', 'padding-right': '4px' }}>
+      <div class="vplist">
         {/* rows keyed by the parameter's id: a value change (a new object per parameter, here and on
             every refresh) updates the row in place, so the slider being dragged stays in the page */}
         <For each={shown()} keyed={p => p.id} fallback={<span class="note">{t('c.fx.noParams')}</span>}>

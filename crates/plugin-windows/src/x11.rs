@@ -75,7 +75,7 @@ x11rb::atom_manager! {
 }
 
 /// Header background, also the frame's (its resize border).
-const FRAME_BG: u32 = 0x171b21;
+const FRAME_BG: u32 = 0x0e1218;
 /// Border round a resizable plugin, at 100 %.
 const BORDER: f32 = 4.0;
 /// Pixels at the top of a resizable window's header that resize instead of move.

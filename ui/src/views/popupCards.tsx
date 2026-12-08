@@ -3,6 +3,8 @@
 // so a click updates them in place, and the ones that start something close the menu first.
 import { For, Show } from 'solid-js';
 import { closeMenu } from '../state/ui';
+import { DeviceIcon, type DeviceRef } from '../ui/deviceIcons';
+import { SWATCHES } from '../lib/color';
 
 /** Ctrl+T style key caps. */
 function Keys(props: { k: string }) {
@@ -61,6 +63,53 @@ export function ValueCard(props: { value: string; frac: number | null; typeTip: 
           <button type="button" class={['pcard-btn', { primary: !!a.primary }]} disabled={a.disabled} title={a.title} onClick={() => { closeMenu(); a.act(); }}>{a.label}</button>
         )}</For>
       </div>
+    </div>
+  );
+}
+
+export interface AddTile { name: string; sub: string; color: string; device: DeviceRef; act: () => void }
+/** The add-instrument menu's head (update 29): the four Infinite instruments as tiles. A click adds one and closes the menu. */
+export function AddTiles(props: { tiles: AddTile[] }) {
+  return (
+    <div class="addtiles">
+      <For each={props.tiles}>{tl => (
+        <button type="button" class="addtile" style={{ '--tc': tl.color }} title={tl.name + ' · ' + tl.sub} onClick={() => { closeMenu(); tl.act(); }}>
+          <span class="ati"><DeviceIcon d={tl.device} size={20} /></span>
+          <b>{tl.name}</b><small>{tl.sub}</small>
+        </button>
+      )}</For>
+    </div>
+  );
+}
+
+export interface PatCardProps {
+  name: string; color: string; info: string; len: string;
+  labels: { open: string; rename: string; clone: string; split: string; midi: string; length: string; del: string };
+  open: () => void; rename: () => void; clone: () => void;
+  split: (() => void) | null; midi: (() => void) | null; splitTip?: string;
+  more: () => void; less: () => void; recolor: (c: string) => void;
+  del: (() => void) | null; delTip?: string; keys?: { rename?: string; clone?: string };
+}
+/** A pattern's card (right-click in the pattern library, update 29): its colour and name, Open, the four
+ *  actions as buttons, its length, its colour, and Delete. Length and colour keep the card open. */
+export function PatCard(props: PatCardProps) {
+  const go = (f: () => void) => () => { closeMenu(); f(); };
+  const ic = (d: string) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>;
+  return (
+    <div class="patcard" style={{ '--pc': props.color }}>
+      <div class="pchd"><span class="pcsw" /><span><b>{props.name}</b><small>{props.info}</small></span></div>
+      <button type="button" class="pcopen" onClick={go(props.open)}>{props.labels.open}</button>
+      <div class="pcgrid">
+        <button type="button" class="pcbtn" onClick={go(props.rename)}>{ic('M4 20l4.5-1L19 8.5 15.5 5 5 15.5z')}{props.labels.rename}<Show when={props.keys?.rename}>{k => <small>{k()}</small>}</Show></button>
+        <button type="button" class="pcbtn" onClick={go(props.clone)}>{ic('M8 8h12v12H8z M4 16V4h12')}{props.labels.clone}</button>
+        <button type="button" class="pcbtn" disabled={!props.split} title={props.splitTip} onClick={() => { const f = props.split; if (f) go(f)(); }}>{ic('M8 4v16 M16 4v16')}{props.labels.split}</button>
+        <button type="button" class="pcbtn" disabled={!props.midi} onClick={() => { const f = props.midi; if (f) go(f)(); }}>{ic('M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z')}{props.labels.midi}</button>
+      </div>
+      <div class="pclen"><span>{props.labels.length}</span>
+        <span class="pcstep"><button type="button" aria-label="−" onClick={() => props.less()}>−</button><b>{props.len}</b><button type="button" aria-label="+" onClick={() => props.more()}>+</button></span>
+      </div>
+      <div class="pccols"><For each={SWATCHES}>{c => <button type="button" class={{ on: c.toLowerCase() === props.color.toLowerCase() }} style={{ '--c': c }} aria-label={c} onClick={() => props.recolor(c)} />}</For></div>
+      <button type="button" class="pcdel" disabled={!props.del} title={props.delTip} onClick={() => { const f = props.del; if (f) go(f)(); }}>{props.labels.del}</button>
     </div>
   );
 }

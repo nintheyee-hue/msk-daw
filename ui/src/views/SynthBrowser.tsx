@@ -7,7 +7,7 @@
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onMount } from '../lib/reactive';
 import type { SynthCatalog, SynthPreset } from '../api/types';
-import { t, tName } from '../lib/i18n';
+import { t, tName, soundName } from '../lib/i18n';
 import { MODEL } from '../lib/synth';
 import { Icon } from '../ui/icons';
 
@@ -34,7 +34,7 @@ export function searchPresets(cat: SynthCatalog, list: SynthPreset[], q: string)
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return list;
   const score = (p: SynthPreset) => {
-    const name = (p.name + ' ' + tName(p.name)).toLowerCase();
+    const name = (p.name + ' ' + soundName(p.name)).toLowerCase();
     const model = presetModel(cat, p);
     const meta = [p.category, tName(p.category), model ?? '', model ? 'analog' : '', voiceMode(p) ?? 'poly'].join(' ').toLowerCase();
     let s = 0;
@@ -109,7 +109,7 @@ export function SynthBrowser(props: {
               return (
                 <div class={['synb-row', { on: p.name === props.current }]} data-name={p.name}
                   onClick={e => { if (e.detail <= 1) pick(p); }} onDblClick={props.close} title={t('b.sp.rowTip')}>
-                  <span class="nm ell">{tName(p.name)}</span>
+                  <span class="nm ell">{soundName(p.name)}</span>
                   <span class="tags">
                     <Show when={rail() === 'all' || rail() === 'fav' || q()}><span class="tag cat">{tName(p.category)}</span></Show>
                     <Show when={model()}><span class="tag">{model()}</span></Show>

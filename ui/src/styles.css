@@ -4306,3 +4306,91 @@ html.noaura #msk-aura { display: none; }
 /* Infinite Audios studio strip (C): the envelope as a plain graph over its five knobs */
 .envgraph.simple { border-radius: 10px; }
 .envgraph.simple .envoff, .envgraph.simple .envofftext, .envgraph.simple .envbend { display: none; }
+
+/* ===== Infinite Audios update 29: built-in plugins as the picture's front panel (FxWindow FACE):
+   one header line (light, small kind, the full INFINITE name, preset, close), the framed screen,
+   then every knob in one row, with no section boxes ===== */
+.fxwin:not(.fxface) .facescr { display: contents; }
+:root:root:root .fxwin.mskfx.fxface > .winhd { height: 46px; gap: 10px; padding: 0 10px 0 14px; }
+:root:root:root .fxwin.mskfx.fxface .faceplate { display: flex; align-items: baseline; gap: 9px; min-width: 0; flex: 0 1 auto; white-space: nowrap; color: var(--ink); }
+:root:root:root .fxwin.mskfx.fxface .faceplate i { font: 700 8.5px var(--sans); font-style: normal; letter-spacing: .2em; text-transform: uppercase; opacity: .65; flex: none; }
+:root:root:root .fxwin.mskfx.fxface .faceplate b { font: var(--hwfont); font-size: 19px; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:root:root:root .fxwin.mskfx.fxface .winhd .pwr { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #3a1010; box-shadow: inset 0 1px 2px #000; }
+:root:root:root .fxwin.mskfx.fxface .winhd .pwr:not(.off) { background: #ff3b30; box-shadow: 0 0 9px #ff3b30; }
+:root:root:root .fxwin.mskfx.fxface .presetbar { height: 24px; border-radius: 7px; background: rgba(0, 0, 0, .42); border: 1px solid rgba(255, 255, 255, .14); max-width: 170px; }
+:root:root:root .fxwin.mskfx.fxface .presetbar > button { height: 20px; color: #fff; }
+:root:root:root .fxwin.mskfx.fxface .mixctl { background: rgba(0, 0, 0, .35); }
+:root:root:root .fxwin.mskfx.fxface .closebtn { color: var(--ink); opacity: .7; }
+:root:root:root .fxwin.mskfx.fxface .seg2, :root:root:root .fxwin.mskfx.fxface > .winhd .segp { transform: scale(.9); }
+/* the screen: framed and inset, as on the picture */
+:root:root:root .fxwin.mskfx.fxface .facescr { display: block; margin: 2px 14px 0; }
+:root:root:root .fxwin.mskfx.fxface .facescr .vizcv { display: block; width: 100%; }
+/* light screens: the plugin's own drawing, turned to paper / LCD / white (the lines keep their meaning) */
+:root:root:root .fxwin.mskfx.fxface[data-scr="paper"] .vizcv { filter: invert(.9) hue-rotate(180deg) sepia(.55) saturate(1.3); border: 3px solid rgba(0, 0, 0, .5); border-radius: 8px; }
+:root:root:root .fxwin.mskfx.fxface[data-scr="lcd"] .vizcv { filter: invert(.82) hue-rotate(180deg) sepia(.6) hue-rotate(38deg) saturate(.8); border: 3px solid #333; border-radius: 6px; }
+:root:root:root .fxwin.mskfx.fxface[data-scr="light"] .vizcv { filter: invert(.94) hue-rotate(180deg); border: 1px solid #c8d3e0; border-radius: 12px; }
+:root:root:root .fxwin.mskfx.fxface[data-scr="led"] .vizcv { filter: sepia(1) saturate(4) hue-rotate(-45deg); }
+:root:root:root .fxwin.mskfx.fxface[data-scr="lcd2"] .vizcv { filter: sepia(1) saturate(2.4) hue-rotate(120deg); }
+/* the one row of knobs */
+.fxwin.fxface .facerow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-around; gap: 12px 6px; padding: 14px 16px 16px; }
+.fxwin.fxface .facerow .stack { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.fxwin.fxface .facerow .knob .lab { font-size: 9.5px !important; letter-spacing: .1em !important; }
+.fxwin.fxface .facerow .scpick { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 120px; }
+.fxwin.fxface .facerow .scpick .sclab { font: 600 9px var(--sans); color: var(--ink); opacity: .7; text-align: center; }
+.fxwin.fxface .facerow .faceadv { align-self: center; height: 24px; border-radius: 7px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .16); color: #fff; font: 700 10px var(--sans); letter-spacing: .08em; }
+.fxwin.fxface .hwfoot { padding-top: 0; }
+
+/* ===== update 29: a plugin's settings page (the gear in its window: its parameters) ===== */
+.vpbody { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.vphead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, #13202a, #0d1117); border: 1px solid #1f2b36; }
+.vphead .vpname { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.vphead .vpname b { font: 800 14px var(--sans); color: #fff; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vphead .vpname small { font: 500 10.5px var(--sans); color: #7d8a96; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vphead .vpopen { height: 30px; padding: 0 14px; border-radius: 9px; border: 0; background: #22d3b6; color: #04221d; font: 800 11.5px var(--sans); cursor: pointer; flex: none; }
+.vphead .vpopen.on { background: #1b2a33; color: #9ff3e4; box-shadow: inset 0 0 0 1px #22d3b6; }
+.vpsearch { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 9px; background: #0a0d12; border: 1px solid #1f2731; color: #6d7a86; }
+.vpsearch input { flex: 1; min-width: 0; height: 28px; border: 0; background: transparent; color: #e8edf2; font: 500 12px var(--sans); outline: none; }
+.vpsearch .vpcount { font: 600 10px var(--mono); color: #5d6a76; }
+.vplist { max-height: 340px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+.vplist .vparam { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) 64px; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: #11161d; border: 1px solid transparent; }
+.vplist .vparam:hover { border-color: #263240; background: #141b23; }
+.vplist .vparam > span:first-child { font: 600 11.5px var(--sans) !important; color: #d6dde4 !important; text-transform: none; }
+.vplist .vparam > span:last-child { justify-self: end; padding: 2px 7px; border-radius: 5px; background: #070a0e; color: #7ff0dc !important; }
+.vplist input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: #26303b; accent-color: #22d3b6; }
+.vplist input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22d3b6; border: 2px solid #0b1015; box-shadow: 0 0 0 1px #22d3b6; }
+
+/* ===== update 29: the Channel Rack's add button is a plain + ===== */
+:root:root .rack .addch.plus { width: 30px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: #22d3b6; color: #04221d; border: 0; }
+:root:root .rack .addch.plus:hover { filter: brightness(1.1); }
+
+/* ===== update 29: the add-instrument menu: four instrument tiles, their sounds, samples, plugins ===== */
+.menu.addmenu { min-width: 300px; padding: 8px; border-radius: 14px; }
+.addtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 2px 0 6px; }
+.addtile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; border-radius: 10px; border: 1px solid #263240; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 22%, #111821), #0d1218); color: #e8edf2; cursor: pointer; text-align: left; }
+.addtile:hover { border-color: var(--tc); box-shadow: 0 0 0 1px var(--tc); }
+.addtile .ati { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--tc) 30%, #000); color: var(--tc); }
+.addtile b { font: 800 11.5px var(--sans); letter-spacing: .05em; }
+.addtile small { font: 500 9.5px var(--sans); color: #7d8a96; }
+
+/* ===== update 29: a pattern's card (right-click a pattern in the library) ===== */
+.patcard { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 2px; width: 268px; }
+.patcard .pchd { display: flex; align-items: center; gap: 10px; }
+.patcard .pchd .pcsw { width: 30px; height: 30px; border-radius: 8px; background: var(--pc); box-shadow: 0 0 12px color-mix(in srgb, var(--pc) 50%, transparent); flex: none; }
+.patcard .pchd b { display: block; font: 800 13px var(--sans); color: #fff; }
+.patcard .pchd small { font: 500 10.5px var(--sans); color: #7d8a96; }
+.patcard .pcopen { height: 32px; border-radius: 9px; border: 0; background: var(--pc); color: #0a0d12; font: 800 12px var(--sans); cursor: pointer; }
+.patcard .pcgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.patcard .pcbtn { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #263240; background: #11161d; color: #d6dde4; font: 600 11.5px var(--sans); cursor: pointer; }
+.patcard .pcbtn:hover:not(:disabled) { border-color: #3a4a5c; background: #161d26; }
+.patcard .pcbtn:disabled { opacity: .4; cursor: default; }
+.patcard .pcbtn small { margin-left: auto; font: 600 9.5px var(--mono); color: #5d6a76; }
+.patcard .pclen { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 9px; background: #0a0d12; border: 1px solid #1f2731; }
+.patcard .pclen span { font: 800 9px var(--sans); letter-spacing: .18em; color: #6d7a86; }
+.patcard .pclen .pcstep { display: flex; align-items: center; gap: 6px; }
+.patcard .pclen .pcstep button { width: 26px; height: 24px; border-radius: 7px; border: 1px solid #263240; background: #11161d; color: #fff; font: 700 14px var(--sans); cursor: pointer; }
+.patcard .pclen .pcstep b { min-width: 58px; text-align: center; font: 700 12px var(--mono); color: #7ff0dc; }
+.patcard .pccols { display: flex; gap: 6px; flex-wrap: wrap; }
+.patcard .pccols button { width: 22px; height: 22px; border-radius: 6px; border: 2px solid transparent; background: var(--c); cursor: pointer; }
+.patcard .pccols button.on { border-color: #fff; }
+.patcard .pcdel { height: 30px; border-radius: 8px; border: 1px solid #4a1f28; background: #1a0d11; color: #ff8a9a; font: 700 11.5px var(--sans); cursor: pointer; }
+.patcard .pcdel:disabled { opacity: .4; cursor: default; }

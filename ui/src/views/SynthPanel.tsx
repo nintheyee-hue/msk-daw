@@ -7,7 +7,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { AutoTarget, Channel, KeysStatus, ParamDef, SynthCatalog } from '../api/types';
-import { t, tName } from '../lib/i18n';
+import { t, tName, soundName } from '../lib/i18n';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { catalogFor, clampSynth, filterDb, synthOf, synthParam, synthValue, withSynthParam, withSynthPreset } from '../lib/synth';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
@@ -93,7 +93,7 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
   const list = () => props.cat.presets;
   const load = (name: string) => {
     const done = commit([chanOp(withSynthPreset(props.cat, ch(), name))], t('b.sp.presetUndo'));
-    say(t('b.sp.presetSay', { name: tName(name) }));
+    say(t('b.sp.presetSay', { name: soundName(name) }));
     return done;
   };
   const step = (d: number) => {
@@ -120,7 +120,7 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
         <div class="syn-preset">
           <button class="arrow" title={t('b.sp.prev')} onClick={() => step(-1)}>‹</button>
           <button class={['name', { open: browsing() }]} onClick={() => setBrowsing(!browsing())} title={t('b.sp.choose')} aria-expanded={browsing() ? "true" : "false"}>
-            <span class="ell">{presetName() ? tName(presetName()!) : t('b.sp.custom')}</span>
+            <span class="ell">{presetName() ? soundName(presetName()!) : t('b.sp.custom')}</span>
             <span class="cat">{tName(list().find(p => p.name === presetName())?.category ?? '') || t('b.sp.edited')}</span>
           </button>
           <button class="arrow" title={t('b.sp.next')} onClick={() => step(1)}>›</button>

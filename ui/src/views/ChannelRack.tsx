@@ -541,9 +541,10 @@ function Rack(props: { z: number; docked?: boolean }) {
             <div style={{ transform: `translateY(${-scroll().y}px)` }}>
               <For each={chans()}>{c => <ChanRow c={c} onMenu={openChannelMenu} onMove={startChannelMove} />}</For>
               <div class="crow addrow" style={{ height: RACK_ROW + 'px' }}>
-                <button class="smallbtn addch" title={t('b.pe.addChTitle')}
+                {/* Infinite Audios: a plain + (its menu: the instruments, their sounds, samples, plugins) */}
+                <button class="smallbtn addch plus" title={t('b.pe.addChTitle')} aria-label={t('b.pe.addChTitle')}
                   onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); addChannelMenu(r.left, r.bottom + 4); }}>
-                  <Icon d="M12 5v14 M5 12h14" size={11} />{t('b.pe.addCh')}
+                  <Icon d="M12 5v14 M5 12h14" size={15} sw={2.4} />
                 </button>
               </div>
             </div>

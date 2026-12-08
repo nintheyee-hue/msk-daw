@@ -22,7 +22,7 @@ import { MixerWindow, MixView } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
 import { WindowBoundary } from './ui/PanelBoundary';
 import { chanById, routeSelectedChannels } from './state/pattern';
-import { reportKeys, reportPin } from './state/pluginWindows';
+import { reportKeys, reportPin, startClickAway } from './state/pluginWindows';
 import { flipToSettings, onPluginChan, startHeaderSync } from './state/pluginHeader';
 import { playlistZoom } from './views/Playlist';
 import { DockGuides, Workspace } from './views/PatDock';
@@ -344,6 +344,7 @@ export function App() {
     onCleanup(() => void offSettings.then(off => off()));
     // the strip in a plugin window's header (LED, pan, volume, mixer box; an effect's mix): ops, and the values back
     startHeaderSync();
+    startClickAway();
     const offChan = be().on('plugin-chan', onPluginChan);
     onCleanup(() => void offChan.then(off => off()));
     // the pin in a plugin window's header: remember the choice for its next window
