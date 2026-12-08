@@ -1,0 +1,758 @@
+[
+ {
+  "file": "msk-kicks-classic-soft-kik.flac",
+  "name": "classic soft kik",
+  "group": "Kicks",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.124,
+  "ch": 2
+ },
+ {
+  "file": "msk-kicks-cruelty-kik-clean.flac",
+  "name": "cruelty kik clean",
+  "group": "Kicks",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.4663,
+  "ch": 2
+ },
+ {
+  "file": "msk-kicks-nirvana-kik-clean.flac",
+  "name": "nirvana kik clean",
+  "group": "Kicks",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.556,
+  "ch": 2
+ },
+ {
+  "file": "msk-kicks-sxprano-kik-clean.flac",
+  "name": "sxprano kik clean",
+  "group": "Kicks",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.4663,
+  "ch": 2
+ },
+ {
+  "file": "msk-kicks-trauma-kik-clean.flac",
+  "name": "trauma kik clean",
+  "group": "Kicks",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.9279,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-boombap.flac",
+  "name": "boombap",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.2777,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-heated.flac",
+  "name": "heated",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.16,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-i-guess-this-is-good.flac",
+  "name": "i guess this is good",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.1364,
+  "ch": 1
+ },
+ {
+  "file": "msk-snares-if-u-can-use-it-use-it.flac",
+  "name": "if u can use it use it",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.2197,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-jugger.flac",
+  "name": "jugger",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.7019,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-low-eq.flac",
+  "name": "low eq",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.2188,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-magic-johnson.flac",
+  "name": "magic johnson",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.1883,
+  "ch": 1
+ },
+ {
+  "file": "msk-snares-metroooo.flac",
+  "name": "metroooo",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.4286,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-redd.flac",
+  "name": "redd",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.6107,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-rexv2.flac",
+  "name": "rexv2",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.1741,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-sum-2010-shi.flac",
+  "name": "sum 2010 shi",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.7188,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-weird.flac",
+  "name": "weird",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.3295,
+  "ch": 1
+ },
+ {
+  "file": "msk-snares-y2k.flac",
+  "name": "y2k",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.3259,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-zay-snare-2.flac",
+  "name": "zay snare_2",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.2489,
+  "ch": 2
+ },
+ {
+  "file": "msk-snares-zaytoven-ii.flac",
+  "name": "zaytoven ii",
+  "group": "Snares",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.4663,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-basic-clap.flac",
+  "name": "basic clap",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.189,
+  "ch": 1
+ },
+ {
+  "file": "msk-claps-best-clap.flac",
+  "name": "best clap",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0815,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-bouncey.flac",
+  "name": "bouncey",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.7143,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-chrissss-paullllll.flac",
+  "name": "chrissss paullllll",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0681,
+  "ch": 1
+ },
+ {
+  "file": "msk-claps-donda.flac",
+  "name": "donda",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.979,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-jazz.flac",
+  "name": "jazz",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.504,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-like-a-zay.flac",
+  "name": "like a zay",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0709,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-low-res.flac",
+  "name": "low res",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.2242,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-luger.flac",
+  "name": "luger",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.189,
+  "ch": 1
+ },
+ {
+  "file": "msk-claps-zay-2.flac",
+  "name": "zay 2",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.074,
+  "ch": 2
+ },
+ {
+  "file": "msk-claps-zay-3.flac",
+  "name": "zay 3",
+  "group": "Claps",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0693,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-15drtt.flac",
+  "name": "15drtt",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0937,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-808-mafia.flac",
+  "name": "808 mafia",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.072,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-basic-asf2.flac",
+  "name": "basic asf2",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0744,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-crisp-hat.flac",
+  "name": "crisp_hat",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.5,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-cut.flac",
+  "name": "cut",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.04,
+  "ch": 1
+ },
+ {
+  "file": "msk-hats-da-og.flac",
+  "name": "da og",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.187,
+  "ch": 1
+ },
+ {
+  "file": "msk-hats-da-regular.flac",
+  "name": "da regular",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0808,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-eq.flac",
+  "name": "eq",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.851,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-fly-shi.flac",
+  "name": "fly shi",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.2921,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-hihatarena.flac",
+  "name": "hihatarena",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0804,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-hitman.flac",
+  "name": "hitman",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.3617,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-plugg.flac",
+  "name": "plugg",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0374,
+  "ch": 2
+ },
+ {
+  "file": "msk-hats-very-very-old.flac",
+  "name": "very very old",
+  "group": "Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.0776,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-909oh.flac",
+  "name": "909oh",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.5158,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-acoustic.flac",
+  "name": "acoustic",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.5,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-adel.flac",
+  "name": "adel",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 2.1727,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-bounce.flac",
+  "name": "bounce",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.9135,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-double.flac",
+  "name": "double",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.5252,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-edge.flac",
+  "name": "edge",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.9183,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-oldskool.flac",
+  "name": "oldskool",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 2.2846,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-rexv2-oh.flac",
+  "name": "rexv2 oh",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.7277,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-ride.flac",
+  "name": "ride",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 3.886,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-roll-open-hat.flac",
+  "name": "roll open hat",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.2575,
+  "ch": 1
+ },
+ {
+  "file": "msk-open-hats-shawty-redd.flac",
+  "name": "shawty redd",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.9359,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-swish-openhat.flac",
+  "name": "swish openhat",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 1.7236,
+  "ch": 2
+ },
+ {
+  "file": "msk-open-hats-this-one-is-crazy.flac",
+  "name": "this one is crazy",
+  "group": "Open Hats",
+  "root": 60,
+  "pitched": false,
+  "dur": 0.4631,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-808-kobe.flac",
+  "name": "808 kobe",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 3.4175,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-808-osiris.flac",
+  "name": "808 osiris",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 2.8778,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-808-override.flac",
+  "name": "808 override",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 2.7221,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-808-rexv4-shi.flac",
+  "name": "808 rexv4 shi",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.5134,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-clique.flac",
+  "name": "clique",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.8482,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-mafia.flac",
+  "name": "MAFIA",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.6948,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-mafia2.flac",
+  "name": "MAFIA2",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.7209,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-phat.flac",
+  "name": "Phat",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.602,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-retarted-808.flac",
+  "name": "retarted 808",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.5855,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-wobbly.flac",
+  "name": "wobbly",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.7978,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-wtf.flac",
+  "name": "wtf",
+  "group": "808",
+  "root": 36,
+  "pitched": true,
+  "dur": 1.7835,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-overtime.flac",
+  "name": "overtime",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 2.7152,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-rexv2-808.flac",
+  "name": "rexv2 (808)",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 3.6683,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-ivv-sub.flac",
+  "name": "ivv sub",
+  "group": "808",
+  "root": 26,
+  "pitched": true,
+  "dur": 2.8437,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-red-sub.flac",
+  "name": "red sub",
+  "group": "808",
+  "root": 27,
+  "pitched": true,
+  "dur": 3.9052,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-band-sub.flac",
+  "name": "band sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 2.1429,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-boom-sub.flac",
+  "name": "boom sub",
+  "group": "808",
+  "root": 31,
+  "pitched": true,
+  "dur": 1.9018,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-bunny-sub.flac",
+  "name": "bunny sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.0275,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-candy-sub.flac",
+  "name": "candy sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.8461,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-demon-sub.flac",
+  "name": "demon sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 7.1993,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-glory-sub.flac",
+  "name": "glory sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.7188,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-m-to-the-b-m-to-the-b-m-to-the-b-sub.flac",
+  "name": "m to the b m to the b m to the b sub",
+  "group": "808",
+  "root": 32,
+  "pitched": true,
+  "dur": 0.3214,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-talk-sub.flac",
+  "name": "talk sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.8125,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-vanish-sub.flac",
+  "name": "vanish sub",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 2.5134,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-young-nudy.flac",
+  "name": "young nudy",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.4955,
+  "ch": 2
+ },
+ {
+  "file": "msk-808-808-lugerrrrrrrr-kam.flac",
+  "name": "808 lugerrrrrrrr @kam",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 1.7277,
+  "ch": 1
+ },
+ {
+  "file": "msk-808-808-spinzzzz-kam.flac",
+  "name": "808 spinzzzz @kam",
+  "group": "808",
+  "root": 24,
+  "pitched": true,
+  "dur": 14.8372,
+  "ch": 2
+ }
+]

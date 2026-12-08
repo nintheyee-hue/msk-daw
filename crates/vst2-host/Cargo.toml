@@ -1,0 +1,24 @@
+[package]
+name = "wave-vst2"
+description = "Project MSK: VST2 effects and instruments (Windows), hosted from the public VST 2.4 binary interface (no Steinberg SDK), with crash-proof out-of-process scanning and editor windows."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wave-engine.workspace = true
+wave-plugin-scan.workspace = true
+wave-plugin-windows = { path = "../plugin-windows" }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+
+# A VST2 plugin is a DLL: `LoadLibraryW` + `GetProcAddress`, loader error dialogs suppressed.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+] }

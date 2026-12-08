@@ -974,8 +974,11 @@ select option { background: var(--bg4); color: var(--fg); }
 .toolbar.f10 .keybox { display: none; }
 .toolbar.f11 .patselbtn { min-width: 0; max-width: none; }
 .toolbar.f11 .patselbtn .ell { display: none; }
-.toolbar.f12 .panelstrip { display: none; }
-.toolbar.f12 .updsw .lbl { display: none; }
+.toolbar.f12 .mskword { display: none; }
+.toolbar.f13 .pltools .chip, .toolbar.f13 .pltools .gridchip > button { font-size: 0; gap: 0; }
+.toolbar.f13 .pltools .chip select, .toolbar.f13 .pltools .gcval { font-size: 11px; }
+.toolbar.f14 .panelstrip { display: none; }
+.toolbar.f14 .updsw .lbl { display: none; }
 .ibtn:disabled { color: var(--fg6); cursor: default; background: transparent; }
 .seg > button:disabled { color: var(--fg6); cursor: default; background: transparent; }
 .seg > button.play { background: var(--green); color: var(--on-accent); }
@@ -3839,3 +3842,188 @@ html.noaura #msk-aura { display: none; }
 .soundcard .mi .kbd { font: 500 9.5px var(--mono); color: #6f685f; }
 .soundcard .mi.dis .row { color: #5e574e; }
 .soundcard .mi.dis .tile { color: #4a4640 !important; }
+
+/* ===== MSK update 14: the top bar always fits, and the window buttons stand apart =====
+   Panels and Follow are icons only (their names are on hover), the gaps are tighter, and the
+   status line gives up its room first, so Playlist / Browser / Roll / Rack / Mixer never slide
+   under minimise / maximise / close. */
+:root:root .toolbar .tbgrid { grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content max-content; column-gap: 8px; }
+:root:root .toolbar .tbstatus { min-width: 0; }
+:root:root .toolbar .panelstrip .lbl, :root:root .toolbar .tbview .follow .lbl { display: none; }
+:root:root .toolbar .panelstrip { gap: 2px; }
+:root:root .toolbar .panelstrip .panelbtn { min-width: 30px; height: 30px; justify-content: center; }
+:root:root .toolbar .winbtns { align-self: stretch; height: auto; margin-left: 8px; padding-left: 6px; border-left: 1px solid var(--line); }
+:root:root .toolbar .winbtns > button { width: 42px; }
+
+/* ===== MSK update 14: the Skull Wheel (a channel's right-click menu, views/SkullWheel.tsx) ===== */
+.skwheel { position: fixed; z-index: 80; outline: none; font-family: var(--sans); animation: skin 120ms ease-out; }
+@keyframes skin { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.skwheel .skring { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(13, 12, 19, .97) 0 62%, rgba(13, 12, 19, .9) 100%);
+  border: 1px solid color-mix(in srgb, #8f6bff 45%, transparent); box-shadow: 0 24px 60px rgba(0, 0, 0, .7), 0 0 40px rgba(143, 107, 255, .14); pointer-events: none; }
+.skwheel .sktile { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border-radius: 14px;
+  background: #16151d; border: 1px solid #2a2836; color: #b9a6ff; font: 700 11.5px var(--sans); cursor: pointer; transition: transform 90ms ease-out, background-color 90ms, border-color 90ms; }
+.skwheel .sktile span { color: #e8e6f0; white-space: nowrap; }
+.skwheel .sktile.hot { background: linear-gradient(160deg, color-mix(in srgb, var(--acc, #8f6bff) 30%, #1a1830), #17152a); border-color: color-mix(in srgb, var(--acc, #8f6bff) 80%, #fff 0%);
+  color: #fff; transform: scale(1.07); box-shadow: 0 0 22px color-mix(in srgb, var(--acc, #8f6bff) 45%, transparent); }
+.skwheel .sktile:disabled { opacity: .4; cursor: default; }
+.skwheel .skhub { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #1d1b2a, #0b0a10); border: 1px dashed color-mix(in srgb, var(--acc, #22d3b6) 45%, transparent); color: #fff; }
+.skwheel .skhub:hover { border-style: solid; box-shadow: 0 0 24px color-mix(in srgb, var(--acc, #22d3b6) 30%, transparent); }
+.skwheel .skhub b { font: 800 14px var(--sans); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
+.skwheel .skhub i { font: 700 9px var(--sans); font-style: normal; letter-spacing: .18em; text-transform: uppercase; color: color-mix(in srgb, var(--acc, #22d3b6) 75%, #fff); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skwheel .skhub em { font: 600 9.5px var(--sans); font-style: normal; color: #77748a; margin-top: 3px; }
+@media (prefers-reduced-motion: reduce) { .skwheel { animation: none; } .skwheel .sktile { transition: none; } }
+/* MSK update 14: "+ Add" / "+ Import" are a plus only (their names are on hover); the empty Audio tab is one big plus */
+.linkbtn.add.plusonly { width: 22px; padding: 0; justify-content: center; }
+.linkbtn.add.plusonly::before { margin: 0; font-size: 15px; }
+.bempty.bempty-plus { display: grid; place-items: center; min-height: 200px; }
+.bempty-plus .bigplus { width: 64px; height: 64px; border-radius: 18px; border: 1.5px dashed color-mix(in srgb, #22d3b6 55%, transparent); background: color-mix(in srgb, #22d3b6 6%, transparent);
+  color: #22d3b6; font: 300 38px/1 var(--sans); cursor: pointer; display: grid; place-items: center; }
+.bempty-plus .bigplus:hover { background: color-mix(in srgb, #22d3b6 14%, transparent); border-style: solid; }
+.addTrack { min-width: 30px; justify-content: center; font-size: 16px !important; }
+/* MSK update 14: the main volume shows its level beside the ring (live while it moves) */
+:root:root .toolbar .tbmenus .mainvol.ring, :root:root .mainvol.ring { width: auto; gap: 5px; border-radius: 14px; padding: 0 6px 0 2px; }
+:root:root .mainvol.ring .mvval { min-width: 50px; font: 600 10.5px var(--mono); color: #cfcbe0; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; }
+:root:root .mainvol.ring:hover .mvval, :root:root .mainvol.ring:active .mvval { color: #22d3b6; }
+
+/* ===== MSK update 15: Replace = the wheel + list (views/SpacePicker.tsx) ===== */
+.wlpick-back { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(3, 4, 8, .55); backdrop-filter: blur(3px); font-family: var(--sans); animation: skin 140ms ease-out; }
+.wlpick { display: flex; width: min(760px, 94vw); height: min(560px, 88vh); background: #111018; border: 1px solid #2a2836; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .7), 0 0 0 1px rgba(143, 107, 255, .1); color: #e8e6f0; }
+.wlpick .wl-left { width: 270px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 16px 16px; border-right: 1px solid #22212c;
+  background: radial-gradient(80% 60% at 50% 30%, rgba(143, 107, 255, .1), transparent 70%); }
+.wlpick .wl-kick { align-self: stretch; font: 800 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #22d3b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlpick .wl-wheelbox { position: relative; flex: none; }
+.wlpick .wl-wheel { display: block; }
+.wlpick .wl-wedge { cursor: pointer; outline: none; }
+.wlpick .wl-wedge path { fill: #16151d; stroke: #2a2836; transition: fill 90ms; }
+.wlpick .wl-wedge text { font: 800 9.5px var(--sans); letter-spacing: 1.5px; fill: #8d8aa0; pointer-events: none; }
+.wlpick .wl-wedge:hover path { fill: #1d1b27; }
+.wlpick .wl-wedge.on path { fill: color-mix(in srgb, var(--fc) 20%, #16151d); stroke: var(--fc); stroke-width: 1.4; }
+.wlpick .wl-wedge.on text { fill: var(--fc); }
+.wlpick .wl-hub { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, #1d1b2a, #0b0a10); border: 1px solid rgba(143, 107, 255, .35); color: #fdba74; pointer-events: none; }
+.wlpick .wl-now { text-align: center; min-height: 38px; max-width: 230px; }
+.wlpick .wl-now b { display: block; font: 800 15px var(--sans); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlpick .wl-now i { display: block; font: 600 11px var(--sans); font-style: normal; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlpick .wl-acts { margin-top: auto; display: flex; gap: 6px; }
+.wlpick .wl-acts button { font: 700 11px var(--sans); color: #cfcbe0; background: #1b1a23; border: 1px solid #2a2836; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.wlpick .wl-acts button:hover { color: #fff; border-color: #3a384a; }
+.wlpick .wl-right { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 14px 10px; }
+.wlpick .wl-top { display: flex; gap: 8px; align-items: center; }
+.wlpick .wl-search { flex: 1; display: flex; gap: 8px; align-items: center; height: 38px; padding: 0 12px; border-radius: 10px; background: #0b0a10; border: 1px solid #2f2d3c; color: #8d8aa0; }
+.wlpick .wl-search:focus-within { border-color: rgba(34, 211, 182, .6); box-shadow: 0 0 0 3px rgba(34, 211, 182, .1); }
+.wlpick .wl-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #e8e6f0; font: 500 13.5px var(--sans); }
+.wlpick .wl-x { width: 32px; height: 32px; border-radius: 9px; border: 0; background: transparent; color: #8d8aa0; cursor: pointer; font-size: 14px; }
+.wlpick .wl-x:hover { background: #1b1a23; color: #fff; }
+.wlpick .wl-chips { display: flex; gap: 6px; margin: 10px 0 8px; flex-wrap: wrap; }
+.wlpick .wl-chips button { font: 700 11px var(--sans); color: #a8a4bd; padding: 4px 10px; border-radius: 999px; background: #1a1922; border: 0; cursor: pointer; }
+.wlpick .wl-chips button.on { background: rgba(34, 211, 182, .14); color: #22d3b6; }
+.wlpick .wl-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding-right: 2px; }
+.wlpick .wl-row { display: flex; align-items: center; gap: 10px; height: 44px; flex: none; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.wlpick .wl-row.on { background: linear-gradient(90deg, color-mix(in srgb, var(--oc) 16%, transparent), transparent); box-shadow: inset 3px 0 0 var(--oc); }
+.wlpick .wl-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; color: var(--oc); }
+.wlpick .wl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wlpick .wl-tx b { font: 700 13px var(--sans); color: #e8e6f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlpick .wl-tx i { font: 500 10.5px var(--sans); font-style: normal; color: #7c7990; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlpick .wl-f { font: 800 8px var(--sans); letter-spacing: .08em; padding: 2px 5px; border-radius: 4px; background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+.wlpick .wl-f.VST2 { background: rgba(245, 158, 11, .14); color: #fbbf24; }
+.wlpick .wl-f.LV2 { background: rgba(134, 239, 172, .14); color: #86efac; }
+.wlpick .wl-empty { padding: 30px 10px; text-align: center; font: 500 12.5px var(--sans); color: #77748a; }
+
+/* ===== MSK update 15: the track card (a Playlist track's right-click menu) ===== */
+.menu.trackmenu { min-width: 300px; }
+.menu.trackmenu .tmtiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px 4px 4px; }
+.menu.trackmenu .tmtile { --c: #cfcbe0; height: 54px; border-radius: 10px; background: #17161f; border: 1px solid #24222e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--c); font: 700 11px var(--sans); cursor: pointer; padding: 0 2px; }
+.menu.trackmenu .tmtile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.menu.trackmenu .tmtile:hover { background: #1d1c27; border-color: #34323f; }
+.menu.trackmenu .tmtile.on { background: color-mix(in srgb, var(--c) 16%, #17161f); border-color: var(--c); }
+
+/* ===== MSK update 15: Snap & Edges in one panel (views/PlaylistTools.tsx) ===== */
+.snapedges { position: relative; display: inline-flex; }
+.snapedges .sechip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.snapedges .sechip .sedot { color: var(--fg5, #6a6780); }
+.snapedges .sepanel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 70; display: flex; width: 380px; background: #111018; border: 1px solid #2a2836; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .65), 0 0 0 1px rgba(143, 107, 255, .08); font-family: var(--sans); }
+.snapedges .secol { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 1px; }
+.snapedges .secol + .secol { border-left: 1px solid #22212c; }
+.snapedges .sehd { font: 800 9.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; padding: 2px 6px 8px; }
+.snapedges .seop { display: flex; align-items: center; gap: 8px; min-height: 27px; padding: 3px 8px; border: 0; border-radius: 7px; background: transparent; color: #dcd8ea; font: 500 12px var(--sans); text-align: left; cursor: pointer; }
+.snapedges .seop:hover { background: rgba(255, 255, 255, .05); }
+.snapedges .seop.on { background: rgba(34, 211, 182, .1); color: #fff; }
+.snapedges .seic { width: 14px; flex: none; display: grid; place-items: center; color: #8d8aa0; }
+.snapedges .seop.on .seic { color: #22d3b6; }
+.snapedges .setx { flex: 1; display: flex; flex-direction: column; }
+.snapedges .setx i { font: 500 10px var(--sans); font-style: normal; color: #77748a; }
+.snapedges .seck { color: #22d3b6; font-size: 11px; }
+.snapedges .sekbd { margin-top: auto; padding: 10px 6px 2px; font: 500 10.5px var(--sans); color: #77748a; }
+
+/* ===== MSK update 15: the Library's side rail (views/Browser.tsx) ===== */
+.blibrow { flex: 1; min-height: 0; display: flex; }
+.blibmain { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.blibmain > .scroll { flex: 1; min-height: 0; }
+.brail { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0; background: #111017; border-right: 1px solid #22212c; overflow-y: auto; }
+.brailbtn { --c: #8d8aa0; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 52px; padding: 6px 0; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
+.brailbtn .rb { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, #1b1a23); color: var(--c); font: 800 11px var(--sans); }
+.brailbtn i { font: 600 8.5px var(--sans); font-style: normal; color: #77748a; max-width: 50px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brailbtn:hover .rb { background: color-mix(in srgb, var(--c) 30%, #1b1a23); }
+.brailbtn.on { background: rgba(255, 255, 255, .04); }
+.brailbtn.on .rb { background: var(--c); color: #111; box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); }
+.brailbtn.on i { color: #fff; }
+.bfilter .bfits { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ===== MSK update 15: the mixer EQ (knobs under the graph, slope + Flat at the bottom) ===== */
+.eqpanel .eqknobs { height: 58px; display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 10px 0; }
+.eqpanel .eqkn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; }
+.eqpanel .eqkn b { font: 800 8px var(--sans); letter-spacing: .1em; color: var(--bc); white-space: nowrap; }
+.eqpanel .eqkn i { font: 500 9.5px var(--mono); font-style: normal; color: #cfcbe0; white-space: nowrap; }
+.eqpanel .eqfoot { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-top: 1px solid rgba(255, 255, 255, .05); }
+.eqpanel .eqfootl { font: 600 9.5px var(--sans); color: #6a6780; }
+
+/* ===== MSK update 15: the minimal Mixer bar ===== */
+.mixhd .mvcrumb, .mixwin .mvcrumb { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 3px 10px; border-radius: 7px; background: #1b1a23; font: 600 11.5px var(--sans); white-space: nowrap; max-width: 260px; overflow: hidden; }
+.mvcrumb b { color: #e8e6f0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.mvcrumb span { color: #77748a; overflow: hidden; text-overflow: ellipsis; }
+.mvtools { display: inline-flex; gap: 4px; margin-left: 8px; }
+.mvtools .mvib { position: relative; width: 28px; height: 24px; border-radius: 7px; border: 0; background: #1b1a23; color: #cfcbe0; display: grid; place-items: center; font: 700 14px var(--sans); cursor: pointer; padding: 0; }
+.mvtools .mvib:hover { background: #24222e; color: #fff; }
+.mvtools .mvib.on { color: #22d3b6; box-shadow: inset 0 0 0 1px rgba(34, 211, 182, .45); }
+.mvtools .mvib em { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; border-radius: 7px; background: #22d3b6; color: #06121a; font: 800 9px/14px var(--sans); font-style: normal; text-align: center; padding: 0 3px; }
+
+/* ===== MSK update 15: the effect picker as a quick search (one list of rows) ===== */
+.fxpick.quick .fxp-search { height: 44px; }
+.fxpick.quick .fxp-search input { font-size: 15px; }
+.fxpick.quick .fxp-main { padding: 4px 8px 10px; }
+.fxpick.quick .fxp-presets { width: 200px; flex: none; }
+.fxpick.quick .fxp-h { padding: 12px 8px 4px; font: 800 9.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #8d8aa0; display: flex; align-items: center; gap: 6px; }
+.fxpick.quick .fxp-row { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 9px; cursor: pointer; }
+.fxpick.quick .fxp-row.focus { background: rgba(34, 211, 182, .1); box-shadow: inset 3px 0 0 #22d3b6; }
+.fxpick.quick .fxp-row .fxp-rn { font: 700 13px var(--sans); color: #e8e6f0; flex: none; max-width: 45%; }
+.fxpick.quick .fxp-row .fxp-ctx { font: 500 11px var(--sans); color: #6f6c80; min-width: 0; }
+.fxpick.quick .fxp-row .fxp-ctx.pin { color: #fbbf24; }
+.fxpick.quick .fxp-row .fxp-pre { font: 700 10.5px var(--sans); color: #22d3b6; opacity: 0; }
+.fxpick.quick .fxp-row.focus .fxp-pre { opacity: 1; }
+.fxpick.quick .fxp-row .fxp-k { position: static; font-size: 9.5px; }
+.fxpick.quick .fxp-fmt { font: 800 8px var(--sans); letter-spacing: .08em; padding: 2px 5px; border-radius: 4px; background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+.fxpick.quick .fxp-fmt.vst2 { background: rgba(245, 158, 11, .14); color: #fbbf24; }
+.fxpick.quick .fxp-fmt.lv2 { background: rgba(134, 239, 172, .14); color: #86efac; }
+
+/* ===== MSK update 15: the sampler's Studio Strip (one page of bars that open and close) ===== */
+.smpwin .sstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-items: start; gap: 0; border-top: 1px solid #161617; }
+.smpwin .sscol { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #161617; }
+.smpwin .sscol:last-child { border-right: 0; }
+.smpwin .sssec { border-bottom: 1px solid #161617; }
+.smpwin .sshd { width: 100%; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; background: #1a1922; color: #fff; cursor: pointer; text-align: left; font: 700 13px var(--sans); }
+.smpwin .sssec.open .sshd { background: #1d1c26; }
+.smpwin .sshd:hover { background: #22212c; }
+.smpwin .sstri { width: 10px; color: #77748a; font-size: 10px; }
+.smpwin .sshd .sp { flex: 1; }
+.smpwin .sssum { max-width: 55%; font: 600 11px var(--sans); color: #8d8aa0; }
+.smpwin .ssbody { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.smpwin .ssw { margin: 0; }
+.smpwin .sschips { display: flex; flex-wrap: wrap; gap: 5px; }
+.smpwin .sschips > * { flex: none; }
+.smpwin .ssfx { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.smpwin .sstrip { max-height: 62vh; overflow-y: auto; }

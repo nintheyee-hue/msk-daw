@@ -102,7 +102,8 @@ describe('the Length menu', () => {
 });
 
 describe('one window for a sample, from the Playlist or the Channel Rack', () => {
-  const tabs = () => [...document.querySelectorAll('.smpwin .smptabs [role=tab]')].map(e => e.textContent?.trim());
+  // MSK Studio Strip: a sampler's parts are bars on one page (a clip has none)
+  const tabs = () => [...document.querySelectorAll('.smpwin .sstrip .sshd b')].map(e => e.textContent?.trim());
 
   it('a clip has the Sample page; Play from notes makes a Channel Rack sampler of it and shows it here', async () => {
     A.openSampleEditor({ kind: 'clip', id: audioClip().id }); settle();
@@ -116,7 +117,7 @@ describe('one window for a sample, from the Playlist or the Channel Rack', () =>
     await syncEngine(mock, store, edit); settle();
     expect(store.S.project.channels!.length).toBe(before + 1);
     expect(ui.U.editor?.kind).toBe('channel');
-    expect(tabs()).toEqual(['Sample', 'Shape', 'Functions', 'Slice']);
+    expect(tabs()).toEqual(['Sample', 'Playback', 'Time stretching', 'Slice', 'Shape', 'Functions']);
     expect(document.querySelector('.smpwin [data-to-sampler]')).toBeNull();
     // how a held key plays it: one line of three choices
     expect(document.querySelectorAll('.smpwin .smpplay [role=radio]').length).toBe(3);

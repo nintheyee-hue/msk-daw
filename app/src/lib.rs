@@ -2296,6 +2296,11 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     wave_vst3::set_main_thread_executor(move |job| {
         let _ = mh.run_on_main_thread(job);
     });
+    // VST2 plugins too are created, configured and shown on the UI thread
+    let mh2 = tapp.handle().clone();
+    wave_vst2::set_main_thread_executor(move |job| {
+        let _ = mh2.run_on_main_thread(job);
+    });
     // Linux: GTK's loop reads the plugin windows' X11 connection and serves the plugins' IRunLoop
     #[cfg(target_os = "linux")]
     plugin_loop::install();

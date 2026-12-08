@@ -117,7 +117,7 @@ export function FxPickerHost() {
   return <Show when={U.fxPicker}>{p => <DialogBoundary name={tr('d.ui.pn.fxPicker')} close={() => setU('fxPicker', null)}><FxPicker insId={p().insId} /></DialogBoundary>}</Show>;
 }
 
-const W = 880, H = 560;
+const W = 680, H = 560;
 /** Presets shown in search results at most (the effect's full list is in the preset column). */
 const MAX_PRESET_HITS = 8;
 
@@ -318,7 +318,7 @@ function FxPicker(props: { insId: Id }) {
 
   return (
     <div class="fxpick-veil" style={{ 'pointer-events': drag() ? 'none' : 'auto' }} onPointerDown={close}>
-      <div class="fxpick" aria-label={tr('d.ui.pn.fxPicker')} ref={el => modal(el, { close })} style={{ left: pos().left + 'px', top: pos().top + 'px', width: pos().w + 'px', height: pos().h + 'px', 'pointer-events': drag() ? 'none' : 'auto', opacity: drag() ? 0.35 : 1 }}
+      <div class="fxpick quick" aria-label={tr('d.ui.pn.fxPicker')} ref={el => modal(el, { close })} style={{ left: pos().left + 'px', top: pos().top + 'px', width: pos().w + 'px', height: pos().h + 'px', 'pointer-events': drag() ? 'none' : 'auto', opacity: drag() ? 0.35 : 1 }}
         onPointerDown={e => e.stopPropagation()}>
         <div class="fxp-hd">
           {/* MSK: the picker's own mark */}
@@ -335,42 +335,43 @@ function FxPicker(props: { insId: Id }) {
           <div class="fxp-main" ref={list}>
             <Show when={q().trim()} fallback={
               <>
+                {/* MSK quick search: one list of rows (suggestions, then each group, then your plugins); type to narrow it */}
                 <Show when={suggested().length}>
                   <div class="fxp-h">{tr('c.picker.suggested')}<Show when={soundLabel(sound())}><span> · {soundLabel(sound())}</span></Show></div>
-                  <div class="fxp-sug">
-                    <For each={suggested()}>
-                      {(it, i) => (
-                        <div class={['fxp-s', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), it.e)}>
-                          <Show when={i() < 9}><span class="fxp-k">{i() + 1}</span></Show>
-                          <EntryIcon e={it.e} size={34} />
-                          <span class="fxp-sn ell">{it.e.name}</span>
-                          <span class={['fxp-why ell', { pin: it.why?.kind === 'pinned' }]}>{whyText(it.why)}</span>
-                        </div>
-                      )}
-                    </For>
-                  </div>
-                </Show>
-                <div class="fxp-h">{tr('c.picker.allFx')}</div>
-                <div class="fxp-cols">
-                  <For each={groups()}>
-                    {(g, gi) => (
-                      <div class="fxp-grp">
-                        <div class="fxp-gn">{g.label}</div>
-                        <For each={g.items}>
-                          {(e, j) => {
-                            const i = () => base.groups() + groups().slice(0, gi()).reduce((n, x) => n + x.items.length, 0) + j();
-                            return (
-                              <div class={['fxp-li', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), e)}>
-                                <EntryIcon e={e} size={18} /><span class="ell">{e.name}</span>
-                                <Show when={isPinned(e)}><PinMark /></Show>
-                              </div>
-                            );
-                          }}
-                        </For>
+                  <For each={suggested()}>
+                    {(it, i) => (
+                      <div class={['fxp-row fxp-s', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), it.e)}>
+                        <EntryIcon e={it.e} size={22} />
+                        <span class="fxp-rn ell">{it.e.name}</span>
+                        <span class={['fxp-ctx ell', { pin: it.why?.kind === 'pinned' }]}>{whyText(it.why)}</span>
+                        <span class="grow" />
+                        <Show when={it.e.builtin && (presetCache().get(it.e.builtin)?.length ?? 0) > 1}><span class="fxp-pre">{tr('c.picker.presetsArrow')}</span></Show>
+                        <Show when={i() < 9}><kbd class="fxp-k">Alt {i() + 1}</kbd></Show>
                       </div>
                     )}
                   </For>
-                </div>
+                </Show>
+                <For each={groups()}>
+                  {(g, gi) => (
+                    <>
+                      <div class="fxp-h">{g.label}</div>
+                      <For each={g.items}>
+                        {(e, j) => {
+                          const i = () => base.groups() + groups().slice(0, gi()).reduce((n, x) => n + x.items.length, 0) + j();
+                          return (
+                            <div class={['fxp-row fxp-li', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), e)}>
+                              <EntryIcon e={e} size={22} /><span class="fxp-rn ell">{e.name}</span>
+                              <span class="fxp-ctx ell">{e.desc}</span>
+                              <Show when={isPinned(e)}><PinMark /></Show>
+                              <span class="grow" />
+                              <Show when={e.builtin && (presetCache().get(e.builtin)?.length ?? 0) > 1}><span class="fxp-pre">{tr('c.picker.presetsArrow')}</span></Show>
+                            </div>
+                          );
+                        }}
+                      </For>
+                    </>
+                  )}
+                </For>
                 <div class="fxp-h">
                   {tr('c.picker.cat.vst')}<Show when={pluginScan()}><span> · {plugins().length}</span></Show>
                   <span class="grow" />
@@ -379,17 +380,17 @@ function FxPicker(props: { insId: Id }) {
                 <For each={unavailable()}>{s => <div class="fxp-note" title={s}>{s}</div>}</For>
                 <Show when={pluginScan()} fallback={<div class="fxp-note">{tr('c.picker.scanning')}</div>}>
                   <Show when={plugins().length} fallback={<div class="fxp-note">{tr('c.picker.noPlugins')}</div>}>
-                    <div class="fxp-plugs">
-                      <For each={plugins()}>
-                        {(e, j) => (
-                          <div class={['fxp-li', { focus: focus() === base.plugins() + j() && presetFocus() < 0, off: !!e.plugin?.unsupported }]} {...row(base.plugins() + j(), e)}>
-                            <EntryIcon e={e} size={18} /><span class="ell">{e.name}</span>
-                            <Show when={isPinned(e)}><PinMark /></Show>
-                            <span class="fxp-ctx ell">{e.plugin!.vendor}</span>
-                          </div>
-                        )}
-                      </For>
-                    </div>
+                    <For each={plugins()}>
+                      {(e, j) => (
+                        <div class={['fxp-row fxp-li', { focus: focus() === base.plugins() + j() && presetFocus() < 0, off: !!e.plugin?.unsupported }]} {...row(base.plugins() + j(), e)}>
+                          <EntryIcon e={e} size={22} /><span class="fxp-rn ell">{e.name}</span>
+                          <span class="fxp-ctx ell">{e.plugin!.vendor}</span>
+                          <Show when={isPinned(e)}><PinMark /></Show>
+                          <span class="grow" />
+                          <span class={'fxp-fmt ' + e.plugin!.format}>{PLUGIN_FORMAT_LABEL[e.plugin!.format]}</span>
+                        </div>
+                      )}
+                    </For>
                   </Show>
                 </Show>
               </>

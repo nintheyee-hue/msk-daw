@@ -153,9 +153,9 @@ describe('the sampler', () => {
     const win = document.querySelector('.smpwin')!;
     // the Sampler has pages of its own: Functions is one of its tabs, and its header has no gear
     expect(win.querySelector('.winhd [data-func-gear]')).toBeNull();
-    fireEvent.click(byText(win, '.smptabs [role=tab]', 'Functions')); settle();
+    // MSK Studio Strip: Functions is a bar that opens on the same page as Shape
+    if (!win.querySelector('.fnpage')) { fireEvent.click(byText(win, '.sshd', 'Functions')); settle(); }
     expect(win.querySelector('.fnpage')).not.toBeNull();
-    fireEvent.click(byText(win, '.smptabs [role=tab]', 'Shape')); settle();
     fireEvent.click(byText(win, '.shq', 'Pluck')); await sync();
     expect(sampler().sampler.filterType).toBe(1);
     expect(sampler().sampler.filterEnv?.on).toBe(true);

@@ -140,26 +140,27 @@ const HANDLES: Handle[] = [
 ];
 /** MSK: the bands are numbered orbs (1 low, 2 mid, 3 high), as on the band cards under the graph. */
 const BAND_NUM: Record<string, string> = { lo: '1', mid: '2', hi: '3' };
-/** The band cards under the graph (Nebula Spectrum): each band's gain and frequency and the
- *  filters' corners, read at a glance (the points on the graph are where they are edited). */
-function EqCards(props: { m: Insert }) {
-  const v = (p: StripEqParam) => shown(props.m, p);
-  const cards = () => [
-    { n: 'LOW', c: COLOR.lo, a: eqValueText('lo', v('lo')), b: eqValueText('loF', v('loF')) },
-    { n: 'MID', c: COLOR.mid, a: eqValueText('mid', v('mid')), b: eqValueText('midF', v('midF')) },
-    { n: 'HIGH', c: COLOR.hi, a: eqValueText('hi', v('hi')), b: eqValueText('hiF', v('hiF')) },
-    { n: 'CUT', c: COLOR.hp, a: 'HP ' + eqValueText('hp', v('hp')), b: 'LP ' + eqValueText('lp', v('lp')) },
-  ];
+/** MSK (EQ "knobs under it"): a knob per band and per cut, its value under it; turning one moves its point on the graph. */
+function EqKnobs(props: { m: Insert }) {
   return (
-    <div class="eqcards">
-      <For each={cards()}>{c => (
-        <div class="eqcard" style={{ '--bc': c.c }}><b>{c.n}</b><span class="g">{c.a}</span><span class="f">{c.b}</span></div>
-      )}</For>
+    <div class="eqknobs">
+      <For each={['hp', 'lo', 'mid', 'hi', 'lp'] as StripEqParam[]}>{p => {
+        const c = control(() => props.m, p);
+        return (
+          <span class="eqkn" style={{ '--bc': COLOR[p] }}>
+            <MiniKnob key={'eqk' + props.m.id + p} color={COLOR[p]} title={tr('c.seq.knobTip', { p: label(p), v: c.text() })} t={c.t}
+              automated={c.automated} overridden={c.overridden} onStart={c.onStart} onChange={c.onChange} onEnd={c.onEnd}
+              onReset={c.onReset} onWheel={c.onWheel} onMenu={c.onMenu} />
+            <b>{tr(('c.seq.s.' + p) as TranslationKey)}</b>
+            <i>{c.text()}</i>
+          </span>
+        );
+      }}</For>
     </div>
   );
 }
-/** Height (px) of the band cards and their gap (styles.css `.eqcards`). */
-const CARDS_H = 50;
+/** Height (px) of the knob row (styles.css `.eqknobs`) and of the foot (slope, Flat). */
+const CARDS_H = 58, FOOT_H = 32;
 /** Graph margins (px): a handle at either end stays whole. */
 const GX = 16, GY = 10;
 
@@ -284,7 +285,7 @@ function EqGraph(props: { m: Insert; h: number }) {
             style={{ left: pos(h).x + 'px', top: pos(h).y + 'px', '--hc': h.color }} role="slider"
             aria-label={label(h.g ?? h.f)} aria-valuetext={text(h)} title={tr(h.g ? 'c.seq.bandTip' : 'c.seq.filterTip')}
             onPointerDown={e => down(e, h)} onPointerEnter={() => { if (!dragging) setHot(h.id); }} onPointerLeave={() => { if (!dragging) setHot(null); }}
-            onKeyDown={e => key(e, h)}>{h.g ? BAND_NUM[h.id] : tr(('c.seq.s.' + h.id) as TranslationKey)}</button>
+            onKeyDown={e => key(e, h)}>{h.g ? BAND_NUM[h.id] : <CutGlyph low={h.id === 'hp'} />}</button>
         );
       }}</For>
       <Show when={hotH()}>{h => <span class="eqreadout">{text(h())}</span>}</Show>
@@ -315,7 +316,7 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   let el!: HTMLDivElement;
   const size = useSize(() => el?.parentElement ?? undefined);
   // (in a short panel that shows it for a short chain: what the effects leave)
-  const graphH = () => { const h = size().h; if (props.fill) return Math.max(84, (h || 170) - EQ_HD - 14 - (cards() ? CARDS_H : 0)); if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12 - (cards() ? CARDS_H : 0); return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
+  const graphH = () => { const h = size().h; if (props.fill) return Math.max(84, (h || 170) - EQ_HD - 14 - FOOT_H - (cards() ? CARDS_H : 0)); if (h === 0) return 150; const spare = h - CHAIN_HD - (props.fxCount + 1) * CHAIN_ROW - EQ_HD - 12 - FOOT_H - (cards() ? CARDS_H : 0); return Math.round(Math.max(84, Math.min(260, h >= EQ_GRAPH_H ? h * 0.3 : Math.min(h * 0.3, spare)))); };
   // the band cards under the graph, when the panel has room for both (always in the rack's own box)
   const cards = () => props.fill ? (size().h || 0) >= 84 + EQ_HD + 14 + CARDS_H : size().h === 0 || size().h >= EQ_GRAPH_H;
   const e = () => eqOf(m());
@@ -333,24 +334,36 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
       <div class="eqhd" onClick={e => { if (!(e.target as HTMLElement).closest('button')) toggle(); }} title={tr(room() !== 'graph' ? 'c.seq.noRoom' : open() ? 'c.seq.collapse' : 'c.seq.expand')}>
         <span class="chev">{room() !== 'graph' ? '' : open() ? '▾' : '▸'}</span>
         <EqLed m={m()} />
-        <span class="eqt">{tr('c.seq.title')}</span>
+        {/* MSK: no "EQ" title and no slope buttons up here: the header is the light and, closed, the curve */}
         <Show when={!open()}><EqCurve m={m()} w={120} h={16} /></Show>
         <div style={{ flex: 1 }} />
-        <Show when={open()}>
-          <div class="seg2 small eqslope" title={filtered() ? tr('c.seq.slopeTip') : tr('c.seq.slopeIdle')}>
-            <For each={SLOPES}>{s => (
-              <button class={{ on: e().slope === s.id }} onClick={() => setSlope(s.id)}>{s.db}</button>
-            )}</For>
-          </div>
-          <button class="chainbtn" disabled={eqIsDefault(e())} title={tr('c.seq.resetTip')} onClick={reset}>{tr('c.seq.reset')}</button>
-        </Show>
       </div>
       <Show when={open()}>
         <div class={['eqbody', { off: !e().on }]}>
           <EqGraph m={m()} h={graphH()} />
-          <Show when={cards()}><EqCards m={m()} /></Show>
+          <Show when={cards()}><EqKnobs m={m()} /></Show>
+          {/* MSK: the cut slope and Flat sit under the graph, next to the track's Phase / Swap */}
+          <div class="eqfoot">
+            <div class="seg2 small eqslope" title={filtered() ? tr('c.seq.slopeTip') : tr('c.seq.slopeIdle')}>
+              <For each={SLOPES}>{s => (
+                <button class={{ on: e().slope === s.id }} onClick={() => setSlope(s.id)}>{s.db}</button>
+              )}</For>
+            </div>
+            <span class="eqfootl">dB/oct</span>
+            <div style={{ flex: 1 }} />
+            <button class="chainbtn" disabled={eqIsDefault(e())} title={tr('c.seq.resetTip')} onClick={reset}>{tr('c.seq.reset')}</button>
+          </div>
         </div>
       </Show>
     </div>
+  );
+}
+
+/** MSK: the cut handles show the cut's shape instead of "HP" / "LP": the low cut rises from the left, the high cut falls to the right. */
+function CutGlyph(props: { low: boolean }) {
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+      <path d={props.low ? 'M1 11Q4 2 13 2' : 'M1 2Q10 2 13 11'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </svg>
   );
 }

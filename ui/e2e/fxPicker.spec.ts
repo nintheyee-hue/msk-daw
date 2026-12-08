@@ -99,7 +99,7 @@ test.describe('Effect picker', () => {
     await expect(app.locator('.fxp-s').first()).toContainText('pinned');
     // from the first suggestion, down lands in the list below; Enter adds that one
     await app.keyboard.press('ArrowDown');
-    const name = (await app.locator('.fxp-li.focus').innerText()).trim();
+    const name = (await app.locator('.fxp-row.focus .fxp-rn').innerText()).trim();
     const n0 = ins(3)(await engine(app)).fx.length;
     await app.keyboard.press('Enter');
     await pollEngine(app, s => ins(3)(s).fx.length).toBe(n0 + 1);

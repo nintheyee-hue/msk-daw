@@ -19,6 +19,7 @@ use wave_engine::{Id, Instrument, PluginFactory, PluginRef, Processor};
 #[derive(Clone)]
 enum Handle {
     Vst3(wave_vst3::Vst3Handle),
+    Vst2(wave_vst2::Vst2Handle),
     Lv2(wave_lv2::Lv2Handle),
 }
 
@@ -26,24 +27,28 @@ impl Handle {
     fn params(&self) -> Vec<ParamInfo> {
         match self {
             Handle::Vst3(h) => h.params().into_iter().map(ParamInfo::Vst3).collect(),
+            Handle::Vst2(h) => h.params().into_iter().map(ParamInfo::Vst2).collect(),
             Handle::Lv2(h) => h.params().into_iter().map(ParamInfo::Lv2).collect(),
         }
     }
     fn set_param(&self, id: u32, v: f64) -> Result<(), String> {
         match self {
             Handle::Vst3(h) => h.set_param(id, v).map_err(|e| e.to_string()),
+            Handle::Vst2(h) => h.set_param(id, v),
             Handle::Lv2(h) => h.set_param(id, v),
         }
     }
     fn state(&self) -> Result<Vec<u8>, String> {
         match self {
             Handle::Vst3(h) => h.get_state().map_err(|e| e.to_string()),
+            Handle::Vst2(h) => h.get_state(),
             Handle::Lv2(h) => h.get_state(),
         }
     }
     fn latency(&self) -> usize {
         match self {
             Handle::Vst3(h) => h.latency(),
+            Handle::Vst2(h) => h.latency(),
             Handle::Lv2(h) => h.latency(),
         }
     }
@@ -56,6 +61,7 @@ impl Handle {
 #[serde(untagged)]
 pub enum ParamInfo {
     Vst3(wave_vst3::ParamInfo),
+    Vst2(wave_vst2::ParamInfo),
     Lv2(wave_lv2::ParamInfo),
 }
 
@@ -63,12 +69,14 @@ impl ParamInfo {
     pub fn id(&self) -> u32 {
         match self {
             ParamInfo::Vst3(p) => p.id,
+            ParamInfo::Vst2(p) => p.id,
             ParamInfo::Lv2(p) => p.id,
         }
     }
     pub fn name(&self) -> &str {
         match self {
             ParamInfo::Vst3(p) => &p.name,
+            ParamInfo::Vst2(p) => &p.name,
             ParamInfo::Lv2(p) => &p.name,
         }
     }
@@ -175,6 +183,11 @@ impl PluginFactory for Factory {
                     wave_vst3::instantiate(&path, &p.cid, state.as_deref(), sr, max_block).map_err(|e| format!("{}: {e}", p.name))?;
                 (proc, Handle::Vst3(h))
             }
+            PluginRef::VST2 => {
+                let (proc, h) = wave_vst2::instantiate(&p.path, &p.cid, state.as_deref(), sr, max_block)
+                    .map_err(|e| format!("{} (VST2): {e}", p.name))?;
+                (proc, Handle::Vst2(h))
+            }
             other => return Err(format!("{}: Project MSK does not host `{other}` plugins", p.name)),
         };
         if live {
@@ -184,11 +197,20 @@ impl PluginFactory for Factory {
         Ok(proc)
     }
     fn create_instrument(&self, chan_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Instrument>, String> {
-        if p.format != PluginRef::VST3 {
-            return Err(format!("{}: {} instruments are not supported (VST3 only)", p.name, p.format_label()));
+        if p.format != PluginRef::VST3 && p.format != PluginRef::VST2 {
+            return Err(format!("{}: {} instruments are not supported (VST3 and VST2 only)", p.name, p.format_label()));
         }
         let state = p.state.as_deref().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok());
         self.0.safe(chan_id, p, true).map_err(|e| format!("{}: {e}", p.name))?;
+        if p.format == PluginRef::VST2 {
+            let (inst, h) = wave_vst2::instantiate_instrument(&p.path, &p.cid, state.as_deref(), sr, max_block)
+                .map_err(|e| format!("{} (VST2): {e}", p.name))?;
+            if live {
+                self.0.handles.lock().insert(chan_id, Handle::Vst2(h));
+                self.0.live_loaded(chan_id, p);
+            }
+            return Ok(inst);
+        }
         let path = self.0.vst3_path(p);
         let (inst, h) = wave_vst3::instantiate_instrument(&path, &p.cid, state.as_deref(), sr, max_block, !live)
             .map_err(|e| format!("{}: {e}", p.name))?;
@@ -407,7 +429,21 @@ impl Plugins {
         });
         let (effects, instruments) = wave_vst3::scan_both(rescan, &folders);
         let mut plugins: Vec<ScanEntry> = effects.into_iter().map(vst3).collect();
-        let instruments = instruments.into_iter().map(vst3).collect();
+        let mut instruments: Vec<ScanEntry> = instruments.into_iter().map(vst3).collect();
+        if cfg!(windows) {
+            let vst2 = |p: wave_vst2::PluginInfo| ScanEntry {
+                format: PluginRef::VST2.into(),
+                path: p.path,
+                cid: p.cid,
+                name: p.name,
+                vendor: p.vendor,
+                category: p.category,
+                unsupported: None,
+            };
+            let (effects, synths) = wave_vst2::scan_both(rescan, &folders);
+            plugins.extend(effects.into_iter().map(vst2));
+            instruments.extend(synths.into_iter().map(vst2));
+        }
         if cfg!(target_os = "linux") {
             match wave_lv2::scan(rescan) {
                 Ok(list) => plugins.extend(list.into_iter().map(|p| ScanEntry {
@@ -445,9 +481,9 @@ impl Plugins {
         self.find(format, path, cid, |r| &r.plugins)
     }
 
-    /// A scanned instrument (VST3): from the last scan, else a scan that opens nothing new.
+    /// A scanned instrument (VST3 or VST2): from the last scan, else a scan that opens nothing new.
     pub fn instrument(&self, path: &str, cid: &str) -> Option<ScanEntry> {
-        self.find(PluginRef::VST3, path, cid, |r| &r.instruments)
+        self.find(PluginRef::VST3, path, cid, |r| &r.instruments).or_else(|| self.find(PluginRef::VST2, path, cid, |r| &r.instruments))
     }
 
     fn find(&self, format: &str, path: &str, cid: &str, list: fn(&ScanResult) -> &Vec<ScanEntry>) -> Option<ScanEntry> {
@@ -514,6 +550,7 @@ impl Plugins {
     pub fn editor_open(&self, fx: Id) -> Result<bool, String> {
         Ok(match self.handle(fx)? {
             Handle::Vst3(h) => h.is_editor_open(),
+            Handle::Vst2(h) => h.is_editor_open(),
             Handle::Lv2(h) => h.is_editor_open(),
         })
     }
@@ -534,6 +571,7 @@ impl Plugins {
         if open {
             let has = match &h {
                 Handle::Vst3(h) => h.has_editor(),
+                Handle::Vst2(h) => h.has_editor(),
                 Handle::Lv2(h) => h.has_editor(),
             };
             if !has {
@@ -548,6 +586,7 @@ impl Plugins {
                 && open
                 && !match &h {
                     Handle::Vst3(h) => h.is_editor_open(),
+                    Handle::Vst2(h) => h.is_editor_open(),
                     Handle::Lv2(h) => h.is_editor_open(),
                 };
             if opening {
@@ -556,6 +595,8 @@ impl Plugins {
             let r = match (&h, open) {
                 (Handle::Vst3(h), true) => h.open_editor(&w, &label).map_err(vst3_editor_error),
                 (Handle::Vst3(h), false) => h.close_editor().map_err(vst3_editor_error),
+                (Handle::Vst2(h), true) => h.open_editor(&w, &label),
+                (Handle::Vst2(h), false) => h.close_editor(),
                 (Handle::Lv2(h), true) => h.open_editor(&w, &label),
                 (Handle::Lv2(h), false) => h.close_editor(),
             };
@@ -567,6 +608,7 @@ impl Plugins {
                     Handle::Vst3(h) => {
                         let _ = h.set_editor_pinned(pinned);
                     }
+                    Handle::Vst2(h) => h.set_editor_pinned(pinned),
                     Handle::Lv2(h) => h.set_editor_pinned(pinned),
                 }
             }

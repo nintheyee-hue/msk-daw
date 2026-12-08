@@ -431,6 +431,16 @@ fn ctx(beat: f64) -> ProcessCtx {
 /// What the check does with the plugin: everything a session does with it first, except
 /// its editor (a window cannot be checked without a screen and a user).
 pub fn exercise(req: &Request) -> Result<(), String> {
+    if req.instrument && req.format == PluginRef::VST2 {
+        let (mut a, ha) = wave_vst2::instantiate_instrument(&req.path, &req.cid, None, SR, BLOCK)?;
+        play(&mut *a);
+        let state = ha.get_state()?;
+        let (mut b, _hb) = wave_vst2::instantiate_instrument(&req.path, &req.cid, Some(&state), SR, BLOCK)?;
+        play(&mut *b);
+        drop(b);
+        drop(a);
+        return Ok(());
+    }
     if req.instrument {
         let (mut a, ha) = wave_vst3::instantiate_instrument(&req.path, &req.cid, None, SR, BLOCK, false).map_err(|e| e.to_string())?;
         play(&mut *a);
@@ -451,6 +461,10 @@ pub fn exercise(req: &Request) -> Result<(), String> {
             PluginRef::VST3 => {
                 let (p, h) = wave_vst3::instantiate(&req.path, &req.cid, state, SR, BLOCK).map_err(|e| e.to_string())?;
                 Ok((p, Box::new(move || h.get_state().map_err(|e| e.to_string()))))
+            }
+            PluginRef::VST2 => {
+                let (p, h) = wave_vst2::instantiate(&req.path, &req.cid, state, SR, BLOCK)?;
+                Ok((p, Box::new(move || h.get_state())))
             }
             f => Err(format!("Project MSK does not host `{f}` plugins")),
         }

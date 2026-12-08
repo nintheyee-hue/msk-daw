@@ -38,9 +38,9 @@ export interface EqBand {
 }
 export const MAX_BANDS = 24;
 
-/** Hosted plugin formats: VST3 everywhere, LV2 on Linux. */
-export type PluginFormat = 'vst3' | 'lv2';
-export const PLUGIN_FORMAT_LABEL: Record<PluginFormat, string> = { vst3: 'VST3', lv2: 'LV2' };
+/** Hosted plugin formats: VST3 everywhere, VST2 on Windows, LV2 on Linux. */
+export type PluginFormat = 'vst3' | 'vst2' | 'lv2';
+export const PLUGIN_FORMAT_LABEL: Record<PluginFormat, string> = { vst3: 'VST3', vst2: 'VST2', lv2: 'LV2' };
 /** What a project stores about a hosted plugin. `cid`: VST3 class id, LV2 plugin URI. */
 export interface PluginRef {
   format: PluginFormat; path: string; cid: string; name: string; vendor: string; state?: string;

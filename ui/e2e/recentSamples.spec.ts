@@ -43,7 +43,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
 test('the keyboard follows the selected Library row when its sample also appears in Recent', async ({ app }) => {
   const browser = app.locator('.browser');
   await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
-  const standard = browser.locator('.bhead.tog').filter({ hasText: 'Standard library' });
+  const standard = browser.locator('.bhead.tog').filter({ hasText: 'Library' });
   if (await standard.getAttribute('aria-expanded') === 'false') await standard.click();
   const files = standard.locator('xpath=following-sibling::*[1]');
   const group = files.locator('.grow').first();

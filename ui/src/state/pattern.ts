@@ -539,7 +539,7 @@ const samplerChannel = (id: Id, s: { id: Id; name: string; color: string }, root
 /** A channel hosting a scanned VST3 instrument, from its default sound (no saved state yet). */
 const pluginChannel = (id: Id, p: PluginInfo): Channel => ({
   id, name: p.name, color: '#9b7cf8', kind: 'plugin',
-  plugin: { format: 'vst3', path: p.path, cid: p.cid, name: p.name, vendor: p.vendor },
+  plugin: { format: p.format === 'vst2' ? 'vst2' : 'vst3', path: p.path, cid: p.cid, name: p.name, vendor: p.vendor },
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
 

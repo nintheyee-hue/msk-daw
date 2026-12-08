@@ -56,7 +56,7 @@ describe('plugin instruments in the mock', () => {
     await be.projectNew();
     const inst = (await be.pluginScan(false)).instruments![0];
     const lv2 = { ...channelOf(7003, inst), plugin: { ...channelOf(7003, inst).plugin, format: 'lv2' as const } };
-    await expect(be.applyOps([{ op: 'putChannel', channel: lv2 }])).rejects.toThrow(/VST3 only/);
+    await expect(be.applyOps([{ op: 'putChannel', channel: lv2 }])).rejects.toThrow(/VST3 and VST2 only/);
     const blank = { ...channelOf(7003, inst), plugin: { ...channelOf(7003, inst).plugin, cid: ' ' } };
     await expect(be.applyOps([{ op: 'putChannel', channel: blank }])).rejects.toThrow(/class id/);
   });

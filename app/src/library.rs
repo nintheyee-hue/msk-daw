@@ -101,7 +101,7 @@ fn installed(k: &Kit) -> bool {
 pub fn kits() -> Vec<KitInfo> {
     let standard = KitInfo {
         id: wave_engine::factory::KIT.into(),
-        name: "Standard library".into(),
+        name: "Library".into(),
         description: "Drums, percussion, orchestra, tonal one-shots and effects that ship with Synkopa".into(),
         bytes: wave_engine::factory::files().iter().map(|f| f.bytes.len() as u64).sum(),
         count: wave_engine::factory::listed_files().count(),

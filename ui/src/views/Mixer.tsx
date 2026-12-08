@@ -341,7 +341,8 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
             <DeviceIcon d={fxDevice(f)} size={14} dim={f.bypass} />
             <span class="ell">{A.fxName(f)}</span>
             <button class="sfxled" title={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')} aria-label={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')}
-              onPointerDown={stop} onClick={e => { e.stopPropagation(); A.toggleBypass(f.id); }} />
+              onPointerDown={stop} onClick={e => { e.stopPropagation(); A.toggleBypass(f.id); }}
+              onContextMenu={e => { e.preventDefault(); e.stopPropagation(); paramMenu(e.clientX, e.clientY, { kind: 'mix', fxId: f.id }, null, FXMETA[f.type].color); }} />
           </div>
         )}</For>
         <Show when={props.m.fx.length > fit()} fallback={
@@ -717,7 +718,8 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
           {e => <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--red)' }} title={unsafeReason(e()) ?? e()}>{tr(unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
         </Show>
       </div>
-      <Show when={f().type !== 'plugin'}>
+      {/* MSK: every effect has its Mix, outside plugins too (the engine blends dry and wet for any slot) */}
+      <Show when={true}>
         <div class="slotmix" title={'Mix ' + Math.round(mixV() * 100) + '%'}>
           <MiniKnob key={'smix' + f().id} title={tr('c.mix.slotMixTip', { v: Math.round(mixV() * 100) })} t={mixV} automated={() => isAutomated(mixT())} overridden={() => isOverridden(mixT())} locate={() => locateMatches(mixT())}
             onStart={() => { mg = autoTweak(mixT(), 'Mix', mixOp); }} onChange={t => { mg?.move(t); say(A.fxName(f()) + ' · Mix ' + Math.round(t * 100) + '%'); }}
@@ -726,7 +728,11 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
           <span class="mono">{Math.round(mixV() * 100)}</span>
         </div>
       </Show>
-      <button class="ledbtn" title={f().bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')} onPointerDown={e => { e.stopPropagation(); A.toggleBypass(f().id); }}>
+      {/* left click: on / off · right click: the effect's Mix menu (make an automation clip, link a
+          controller …), so the dot never switches the effect off by accident (MSK) */}
+      <button class="ledbtn" title={(f().bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')) + ' · ' + tr('c.mix.ledMenuTip')}
+        onPointerDown={e => { e.stopPropagation(); if (e.button === 0) A.toggleBypass(f().id); }}
+        onContextMenu={e => { e.preventDefault(); e.stopPropagation(); paramMenu(e.clientX, e.clientY, mixT(), () => commit(mixOp(1), 'Mix'), FXMETA[f().type].color); }}>
         <span class="led" style={{ background: f().bypass ? 'var(--line2)' : 'var(--green)' }} />
       </button>
       <button class="ledbtn xdel" title={tr('c.mix.removeFx')} onPointerDown={e => e.stopPropagation()} onClick={() => A.removeFx(f().id)}>×</button>
@@ -1225,23 +1231,46 @@ const MIXHD_H = 28;
  */
 function MixHead() {
   const n = () => selectedChannels().length;
+  // MSK minimal bar: the title, where the selected insert plays to, then small icon buttons and a ⋯ menu
+  const sel = () => S.project.inserts.find(x => x.id === U.mixSel);
+  const dest = () => {
+    const m = sel(); if (!m) return '';
+    if (m.id === 0) return tr('c.mv.out');
+    const to = sendsOf(m).map(v => S.project.inserts.find(x => x.id === v.to)).filter(Boolean).map(x => insName(x!));
+    return [...(toMaster(m) ? ['Master'] : []), ...to].join(', ') || tr('c.mv.nowhere');
+  };
+  const wires = () => { const on = !prefs().mixRouting; setPref('mixRouting', on); say(tr(on ? 'c.mv.cablesOn' : 'c.mv.cablesOff')); };
+  const more = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    openMenu(r.right - 260, r.bottom + 4, [
+      { t: 'title', label: tr('c.mv.more') },
+      ...(!U.mixView ? [{ t: 'item', label: tr('c.mv.showWires'), checked: prefs().mixRouting, act: wires } as MenuItem] : []),
+      { t: 'item', label: tr('c.mv.sendHere'), kbd: 'Ctrl L', disabled: !n(), title: n() ? tr('c.mv.selHint', { n: n() }) : tr('c.mv.sendHereNone'), act: () => routeSelectedChannels(U.mixSel, false) },
+      { t: 'sep' },
+      ...stripSizeItems(),
+    ], 300);
+  };
   return (
     <>
       <span class="tile" style={{ width: '20px', height: '20px', background: 'var(--line)', color: 'var(--fg2)' }}><Icon d={MIX_ICON} size={12} /></span>
       <span class="wintitle">{tr('c.mv.mixer')}</span>
-      {/* the cable lane docked and floating: the same "Cables in docked Mixer" switch as the Show menu, one click closer */}
-      <Show when={!U.mixView}>
-        <button class={['chip mvcables', { on: prefs().mixRouting }]} title={tr('c.mv.cablesTip')} aria-pressed={prefs().mixRouting ? 'true' : 'false'} aria-label={tr('c.mv.cablesTip')}
-          onPointerDown={e => e.stopPropagation()} onClick={() => { const on = !prefs().mixRouting; setPref('mixRouting', on); say(tr(on ? 'c.mv.cablesOn' : 'c.mv.cablesOff')); }}>
-          {tr('c.mv.cables')}
-        </button>
-      </Show>
-      {/* channels picked in the Channel rack can be sent to the selected insert from here (Ctrl+L); nothing picked, nothing shown */}
-      <Show when={n()}>
-        <button class="chip mvroute" title={tr('c.mv.selHint', { n: n() })} onPointerDown={e => e.stopPropagation()} onClick={e => routeSelectedChannels(U.mixSel, e.shiftKey)}>
-          {tr('c.mv.routeBtn', { n: n() })}<kbd>Ctrl L</kbd>
-        </button>
-      </Show>
+      <Show when={sel()}>{m => (
+        <span class="mvcrumb" title={tr('c.mv.crumbTip')}><b>{insName(m())}</b><span>→ {dest()}</span></span>
+      )}</Show>
+      <span class="mvtools" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
+        <Show when={!U.mixView}>
+          <button class={['mvib mvcables', { on: prefs().mixRouting }]} title={tr('c.mv.cablesTip')} aria-label={tr('c.mv.showWires')} aria-pressed={prefs().mixRouting ? 'true' : 'false'} onClick={wires}>
+            <Icon d="M4 6c6 0 6 12 16 12 M4 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4z M20 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4z" size={14} />
+          </button>
+        </Show>
+        {/* channels picked in the Channel rack go to the selected insert (Ctrl+L); the badge counts them */}
+        <Show when={n()}>
+          <button class="mvib send" title={tr('c.mv.selHint', { n: n() })} aria-label={tr('c.mv.sendHere')} onClick={e => routeSelectedChannels(U.mixSel, e.shiftKey)}>
+            <Icon d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" size={14} /><em>{n()}</em>
+          </button>
+        </Show>
+        <button class="mvib" title={tr('c.mv.more')} aria-label={tr('c.mv.more')} onClick={more}>⋯</button>
+      </span>
     </>
   );
 }

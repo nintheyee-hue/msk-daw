@@ -18,7 +18,9 @@ export const FIT_LEVELS = [
   'pattern',     // f9: the pattern name trimmed, its + button
   'key',         // f10: the song key (the Piano roll keeps it)
   'patname',     // f11: the pattern selector down to its number
-  'panels',      // f12: the panel buttons (F5–F9 and the View menu still open them)
+  'brand',       // f12: the wordmark next to the skull (MSK: the skull stays)
+  'toolnames',   // f13: the Snap / Edges names (their values stay)
+  'panels',      // f14: the panel buttons, last of all (F5–F9 and the View menu still open them)
 ] as const;
 export const FIT_MAX = FIT_LEVELS.length;
 

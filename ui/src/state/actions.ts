@@ -94,15 +94,8 @@ export function togglePlay() {
   const p = patMode() && (!S.transport.rec || patRecords()) ? modePattern() : undefined;
   if (p) return togglePreview(p.id);
   if (S.transport.rec && patMode()) setPatMode(false);
-  // SONG with an empty playlist would play silence: switch to PAT (the lit mode is always what
-  // plays) and offer to put the pattern in the song
-  const cur = modePattern();
-  if (!S.transport.rec && !S.project.clips.length && cur?.notes.length) {
-    setPatMode(true);
-    const id = cur.id;
-    notify(t('d.act.songEmpty', { name: cur.name }), [{ label: t('d.act.addToSong'), act: () => addPatternToSong(id) }]);
-    return togglePreview(id);
-  }
+  // MSK: SONG mode plays the song, even an empty one: no switching to PAT behind your back (a
+  // removed clip must not keep sounding as the pattern) and no "add to playlist" message
   return play();
 }
 /** Puts pattern `id` in the playlist at bar 1, on the first track with room for it (one undo step). */
@@ -980,7 +973,7 @@ export function openEditor(id: Id) {
 export function openSampleEditor(target: SampleTarget, position?: { x: number; y: number }) {
   if (U.previewing) void be().previewStop();
   // a sampler channel opens wider: FL's two columns of boxes (MSK)
-  const w = Math.min(U.editor?.w ?? (target.kind === 'channel' ? 720 : 620), window.innerWidth - 20);
+  const w = Math.min(U.editor?.w ?? (target.kind === 'channel' ? 860 : 620), window.innerWidth - 20);
   const x = U.editor?.x ?? position?.x ?? (window.innerWidth - w) / 2;
   const y = U.editor?.y ?? position?.y ?? 64;
   const z = U.zTop + 1;

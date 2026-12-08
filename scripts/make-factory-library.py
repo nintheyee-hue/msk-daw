@@ -1053,6 +1053,12 @@ def main():
         total += os.path.getsize(dst)
         rows.append((out, name, group, root, str(pitched).lower(), len(y) / SR, 1 if mono else 2))
         print(f"{out:28} {len(y) / SR:5.2f} s  {'mono' if mono else 'stereo':6} root {root:3} {os.path.getsize(dst) // 1024:4} K")
+    # MSK: the starter kit (scripts/msk-starter-kit.json, files msk-*.flac) is what the browser
+    # lists; it is added as it is, and every pick above stays embedded but unlisted
+    kit = json.load(open(os.path.join(ROOT, "scripts", "msk-starter-kit.json"), encoding="utf-8"))
+    picks_out = [r[0] for r in rows]
+    for k in kit:
+        rows.append((k["file"], k["name"], k["group"], k["root"], str(k["pitched"]).lower(), k["dur"], k["ch"]))
     for f in set(os.listdir(OUT)) - {r[0] for r in rows}:
         os.remove(os.path.join(OUT, f))
     if a.pin:
@@ -1063,12 +1069,11 @@ def main():
         f.write("use super::FactoryFile;\n\n")
         f.write("pub(super) const FILES: &[FactoryFile] = &[\n")
         for out, name, group, root, pitched, dur, ch in rows:
-            f.write(f'    FactoryFile {{ file: "{out}", name: "{name}", group: "{group}", root: {root}, pitched: {pitched}, dur: {dur:.4f}, ch: {ch}, bytes: include_bytes!("../library/{out}") }},\n')
+            f.write(f'    FactoryFile {{ file: "{out}", name: "{json.dumps(name, ensure_ascii=False)[1:-1]}", group: "{group}", root: {root}, pitched: {pitched}, dur: {dur:.4f}, ch: {ch}, bytes: include_bytes!("../library/{out}") }},\n')
         f.write("];\n")
         f.write("\npub(super) const UNLISTED: &[&str] = &[\n")
-        for out, _, group, _, _, _, *rest in PICKS:
-            if (rest and rest[0].get("unlisted")) or group in MSK_HIDDEN_GROUPS or out in MSK_HIDDEN_FILES:
-                f.write(f'    "{out}",\n')
+        for out in picks_out:
+            f.write(f'    "{out}",\n')
         f.write("];\n")
     print(f"{len(rows)} files ({kept} unchanged), {total / 1e6:.2f} MB")
 

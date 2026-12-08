@@ -45,7 +45,11 @@ test('Channel Rack menu: fill steps directly, then burn an active loop', async (
   const hat = project.channels!.find(c => c.name === 'Hat')!;
   const patternId = project.patterns[0].id;
   const menu = app.locator(contextMenu);
-  const open = () => rack.getByRole('button', { name: 'Drums Hat', exact: true }).click({ button: 'right' });
+  // MSK: the right-click opens the Skull Wheel; its middle opens the full list
+  const open = async () => {
+    await rack.getByRole('button', { name: 'Drums Hat', exact: true }).click({ button: 'right' });
+    await app.locator('.skwheel .skhub').click();
+  };
   const burn = menu.getByRole('menuitem', { name: 'Burn repeats into steps' });
 
   await open();

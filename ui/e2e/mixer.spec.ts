@@ -72,7 +72,7 @@ test.describe('Mixer', () => {
     // the Mix view has the room for the graph: it opens from its header (collapsed until then)
     await app.locator('.mixhd').dblclick({ position: { x: 700, y: 12 } });
     await expect(panel.locator('.eqgraph')).toHaveCount(0);
-    await panel.locator('.eqhd .eqt').click();
+    await panel.locator('.eqhd .chev').click();
     await expect(panel.locator('.eqgraph')).toBeVisible();
     // the graph's LO point dragged up and right: more low end, a higher corner, one undo step
     const low = panel.locator('.eqh[data-h="lo"]');

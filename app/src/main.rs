@@ -7,6 +7,10 @@ fn main() -> std::process::ExitCode {
     if wave_app::plugin_probe::run_if_requested() {
         return std::process::ExitCode::SUCCESS;
     }
+    // a VST2 scan worker (MSK: the app re-invokes itself to read an unknown VST2 DLL safely)
+    if wave_vst2::run_scan_worker_if_requested() {
+        return std::process::ExitCode::SUCCESS;
+    }
     // a VST3 scan worker (the app re-invokes itself to read unknown plugins safely)
     if wave_vst3::run_scan_worker_if_requested() {
         return std::process::ExitCode::SUCCESS;

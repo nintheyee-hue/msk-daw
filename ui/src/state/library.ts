@@ -24,7 +24,7 @@ export function loadStdLib(): Promise<void> {
 }
 
 const GROUPS: Record<string, TranslationKey> = {
-  Kicks: 'b.lib.kicks', Snares: 'b.lib.snares', Claps: 'b.lib.claps', Hats: 'b.lib.hats',
+  Kicks: 'b.lib.kicks', Snares: 'b.lib.snares', Claps: 'b.lib.claps', Hats: 'b.lib.hats', 'Open Hats': 'b.lib.openHats',
   Cymbals: 'b.lib.cymbals', Toms: 'b.lib.toms', Percussion: 'b.lib.percussion', Tonal: 'b.lib.tonal', Orchestra: 'b.lib.orchestra', FX: 'b.lib.fx',
   'Perc Loops': 'b.lib.percLoops', Loops: 'b.lib.loops',
 };

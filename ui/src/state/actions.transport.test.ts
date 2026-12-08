@@ -99,24 +99,22 @@ describe('togglePlay picks what plays', () => {
     expect(ui.U.readout).toBe('Stop');
   });
 
-  it('SONG mode with an empty playlist switches to PAT and offers to put the pattern in the song', async () => {
+  it('SONG mode with an empty playlist stays in SONG mode, plays the song and shows no notice (MSK)', async () => {
     await mock.projectNew();
     await sync();
     P.setPatMode(false);
     ui.setU('pat', 1);
-    // the empty project's pattern has no notes: give it one, or the guard would not fire
     const pt = store.S.project.patterns[0];
     await mock.applyOps([{ op: 'putPattern', pattern: { ...store.plain(pt), notes: [{ ch: store.S.project.channels![0].id, step: 0, len: 1, trig: false }] } }]);
     await sync();
-    const play = vi.spyOn(mock, 'patternPlay');
+    const pat = vi.spyOn(mock, 'patternPlay');
 
     A.togglePlay();
     await sync();
 
-    expect(P.patMode()).toBe(true); // the lit mode is what plays
-    expect(play.mock.calls[0]?.[0]).toBe(1);
-    expect(notice.notice()?.msg).toContain('playlist is empty');
-    expect(notice.notice()?.actions.map(a => a.label)).toContain('Add to playlist');
+    expect(P.patMode()).toBe(false);
+    expect(pat).not.toHaveBeenCalled();
+    expect(notice.notice()?.msg ?? '').not.toContain('playlist is empty');
   });
 
   it("the notice's button puts the pattern at bar 1 on the first free track", async () => {

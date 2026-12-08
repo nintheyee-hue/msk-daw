@@ -67,6 +67,10 @@ function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => 
     setU('ghost', null);
     if (ev.type !== 'pointerup') return;
     if (!drag) return onClick();
+    // MSK: the preview that the press started stops on a drop, so the sound is not heard twice
+    // (once from the browser, once from where it landed)
+    A.stopSamplePreview();
+    if (U.previewPath != null) setU('previewPath', null);
     onDrop(ev.clientX, ev.clientY, ev.altKey);
   }, 'grabbing');
 }
@@ -270,9 +274,9 @@ function AudioTab() {
     <div class="scroll">
       <div class="bhead">
         <span>{t('d.br.audioCount', { n: list().length })}</span>
-        <button class="linkbtn add" title={t('d.br.import.tip')} onClick={importBtn}>{t('d.br.import')}</button>
+        <button class="linkbtn add plusonly" title={t('d.br.import.tip')} aria-label={t('d.br.import.tip')} onClick={importBtn} />
       </div>
-      <Show when={list().length} fallback={<div class="bempty"><span>{t('d.br.audioEmpty')}</span><button class="smallbtn primary" title={t('d.br.import.tip')} onClick={importBtn}>{t('d.br.import')}</button></div>}>
+      <Show when={list().length} fallback={<div class="bempty bempty-plus"><button class="bigplus" title={t('d.br.import.tip')} aria-label={t('d.br.import.tip')} onClick={importBtn}>+</button></div>}>
         <div style={{ display: 'flex', 'flex-direction': 'column', padding: '4px 0' }}>
           <For each={list()}>
             {s => (
@@ -970,8 +974,23 @@ function LibraryTab() {
     const k = song().key;
     return t('d.br.f.fits.tip', { bpm: bpmText(song().bpm), key: k ? t('d.br.f.fits.key', { key: shortKey(k), rel: shortKey(relativeKey(k)) }) : t('d.br.f.fits.nokey') });
   };
+  /** The rail's short badge for a group (MSK side rail): 808, HH, OH, else its first two letters. */
+  const badge = (g: string) => (g === '808' ? '808' : g === 'Hats' ? 'HH' : g === 'Open Hats' ? 'OH' : libGroup(g).slice(0, 2));
   return (
     <>
+      <div class="blibrow">
+      {/* MSK side rail: the library's groups down the left; one opens that group alone and scrolls to it */}
+      <Show when={stdGroups().length}>
+        <div class="brail" role="group" aria-label={t('d.br.stdlib')}>
+          <For each={stdGroups()}>{g => (
+            <button type="button" class={['brailbtn', { on: lib.gopen[STD + '|' + g] === true }]} aria-pressed={lib.gopen[STD + '|' + g] === true ? 'true' : 'false'}
+              style={{ '--c': GROUP_COLOR.get(g) ?? 'var(--fg3)' }} title={libGroup(g)} onClick={() => { if (lib.q) setQuery(''); jumpGroup(g); }}>
+              <span class="rb">{badge(g)}</span><i>{libGroup(g)}</i>
+            </button>
+          )}</For>
+        </div>
+      </Show>
+      <div class="blibmain">
       <div class="bsearch" title={t('d.br.search.tip')}>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.6-3.6" /></svg>
         <input ref={searchEl} type="text" spellcheck="false" autocomplete="off" value={lib.q} placeholder={t('d.br.search')} aria-label={t('d.br.search')}
@@ -992,18 +1011,10 @@ function LibraryTab() {
           </For>
         </div>
         <button type="button" class={['bfits', { on: lib.fits }]} aria-pressed={lib.fits ? 'true' : 'false'} title={fitsTip()} onClick={() => setFilter(lib.kind, !lib.fits)}>
-          {t('d.br.f.fits')} <span class="mono">{bpmText(song().bpm)}<Show when={song().key}>{k => ' · ' + shortKey(k())}</Show></span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg>
+          <span class="mono">{bpmText(song().bpm)}<Show when={song().key}>{k => ' · ' + shortKey(k())}</Show></span>
         </button>
       </div>
-      {/* MSK sound deck: the standard library's groups as pills; one opens that group alone and scrolls to it */}
-      <Show when={!narrowed() && stdGroups().length}>
-        <div class="bpills" role="group" aria-label={t('d.br.stdlib')}>
-          <For each={stdGroups()}>{g => (
-            <button type="button" class={{ on: lib.gopen[STD + '|' + g] === true }} aria-pressed={lib.gopen[STD + '|' + g] === true ? 'true' : 'false'}
-              style={{ '--c': GROUP_COLOR.get(g) ?? 'var(--fg3)' }} onClick={() => jumpGroup(g)}>{libGroup(g)}</button>
-          )}</For>
-        </div>
-      </Show>
       <div class="scroll" ref={listEl} tabindex={0} onKeyDown={onListKey}>
         <Show when={filtering() && analysisPending() > 0}><div class="bnote banalyse">{t('d.br.f.analysing', { n: analysisPending() })}</div></Show>
         <Show when={lib.similar}>
@@ -1068,7 +1079,7 @@ function LibraryTab() {
           <div class="bhead top tog" role="button" aria-expanded={secOpen('folders') ? 'true' : 'false'} title={t('d.br.sec.tip')} onClick={() => toggleSec('folders')}>
             <Chev open={secOpen('folders')} />
             <span class="ell">{t('d.br.folders')}</span>
-            <button class="linkbtn add" onClick={e => { e.stopPropagation(); void addFolder(); }} title={t('d.br.addfolder.tip')}>{t('d.br.add')}</button>
+            <button class="linkbtn add plusonly" onClick={e => { e.stopPropagation(); void addFolder(); }} title={t('d.br.addfolder.tip')} aria-label={t('d.br.addfolder.tip')} />
           </div>
           <Show when={secOpen('folders')}>
           <For each={folders()} fallback={<div class="bnote">{t('d.br.addown')}</div>}>
@@ -1085,7 +1096,6 @@ function LibraryTab() {
           </For>
           </Show>
         </Show>
-        <div class="bnote">{t('d.br.libnote')}</div>
         {/* kits not downloaded yet: used once in a while, so they wait behind one row at the end of the list */}
         <Show when={!narrowed() && avail().length}>
           <button class="bmore" aria-expanded={moreOpen() ? 'true' : 'false'} aria-label={t('d.br.more')} title={t('d.br.more')} onClick={() => setMoreOpen(v => !v)}>
@@ -1095,6 +1105,8 @@ function LibraryTab() {
         </Show>
         {/* MSK: the instruments' own sample kits are not listed here (the instruments use them) */}
         </div>
+      </div>
+      </div>
       </div>
       <DeckPlayer />
     </>

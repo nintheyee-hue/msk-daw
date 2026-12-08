@@ -893,11 +893,14 @@ function MainVolume() {
   };
   return (
     <div class="mainvol ring" title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuetext={volText(programVolume())}
-      onPointerDown={e => knobDown(e, k)} onWheel={wheel} onContextMenu={e => e.preventDefault()}>
+      onPointerDown={e => { if (e.detail >= 2) return; knobDown(e, k); }} onDblClick={e => { e.preventDefault(); e.stopPropagation(); set(VOL_UNITY); }}
+      onWheel={wheel} onContextMenu={e => e.preventDefault()}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r={R} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
           stroke-dasharray={`${C * (1 - GAP / 360)} ${C * GAP / 360}`} transform={`rotate(${rot()} 12 12)`} />
       </svg>
+      {/* MSK: the level as a number beside the ring, live while it moves (double-click = back to 0 dB) */}
+      <span class="mvval mono" aria-hidden="true">{volText(programVolume())}</span>
     </div>
   );
 }

@@ -61,6 +61,6 @@ describe('strip EQ automation target', () => {
     expect(ops).toHaveLength(1);
     expect(ops[0]).toMatchObject({ op: 'putInsert', insert: { id, eq: { ...EQ_DEFAULT, lp: 800 } } });
     expect(targetKey(t)).toBe('ie:' + id + ':lp');
-    expect(targetLabel(p, null, t)).toContain('Low-pass');
+    expect(targetLabel(p, null, t)).toContain('High cut');
   });
 });

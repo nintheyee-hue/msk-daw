@@ -19,10 +19,11 @@ import { arrVersion, insName, S } from '../state/store';
 import { midiOutputs } from '../state/midi';
 import { openMenu, openRename, say, setU, U, type MenuItem, type PatWin } from '../state/ui';
 import { APP_GLYPH, synthCategoryGlyph } from '../ui/menuIcons';
-import { pluginDevice } from '../ui/deviceIcons';
+import { channelDevice, pluginDevice } from '../ui/deviceIcons';
 import { theme } from '../ui/theme';
 import { midiExport, midiImport } from '../state/actions';
 import { openSpacePicker } from './SpacePicker';
+import { openSkullWheel } from './SkullWheel';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -123,7 +124,31 @@ function midiOutItems(c: Channel, x: number, y: number): MenuItem[] {
   return items;
 }
 
+/**
+ * A channel's right-click menu (MSK): the Skull Wheel, eight actions around the channel's skull;
+ * the skull in the middle opens the full list (`chanListMenu`) at the same point.
+ */
 export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuItem[]) {
+  const pt = curPat(); if (!pt) return;
+  const sub = (items: MenuItem[]) => (mx: number, my: number) => openMenu(mx, my, items, 360, 'chmenu', c.color);
+  openSkullWheel({
+    x, y, name: c.name, kind: chanKindLabel(c), color: c.color, device: channelDevice(c),
+    more: (mx, my) => chanListMenu(c, mx, my, clipboardItems),
+    tiles: [
+      { label: t('b.cm.wPiano'), icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8', title: t('b.cm.wPiano') + ' (F7)', act: () => openRoll(c.id) },
+      { label: t('b.cm.wReplace'), icon: 'M4 8h14l-3-3 M20 16H6l3 3', title: t('b.cm.replaceTip'), act: () => openSpacePicker(c.id) },
+      { label: t('b.cm.wPreview'), icon: 'M8 5l11 7-11 7z', title: t('b.pe.preview') + ' (' + t('b.pe.ctrlClick') + ')', act: () => audition(c.id, undefined, 0.8, true) },
+      { label: t('b.cm.wClone'), icon: 'M8 8h11v11H8z M5 16V5h11', act: () => cloneChannel(c) },
+      { label: t('b.cm.wImport'), icon: 'M12 4v11 M7 10l5 5 5-5 M5 20h14', title: t('d.midi.mnImportChTip'), act: () => void midiImport({ into: { pattern: pt.id, ch: c.id } }) },
+      { label: t('b.cm.wOutput'), icon: 'M12 20V9 M7 14l5-5 5 5 M5 4h14', title: t('b.st.outMidi'), act: (mx, my) => sub(midiOutItems(c, mx, my))(mx, my) },
+      { label: t('b.cm.wLoop'), icon: 'M4 12a6 6 0 0 1 10-4.5L17 10 M20 12a6 6 0 0 1-10 4.5L7 14 M17 5v5h-5 M7 19v-5h5', title: t('b.rk.loop'), act: (mx, my) => sub(loopItems(pt, c))(mx, my) },
+      { label: t('b.cm.wGroup'), icon: 'M4 4h7v7H4z M13 4h7v4h-7z M13 10h7v10h-7z M4 13h7v7H4z', title: t('b.rk.groupMenu'), act: (mx, my) => sub(groupItems(c, mx, my))(mx, my) },
+    ],
+  });
+}
+
+/** The full list (the Skull Wheel's middle): every channel action, in four coloured sections. */
+export function chanListMenu(c: Channel, x: number, y: number, clipboardItems: MenuItem[]) {
   const pt = curPat(); if (!pt) return;
   // Fill and Shift work inside the channel's loop cell when it has one (anything past the
   // loop would be stored but never play); without a loop the span is the whole pattern

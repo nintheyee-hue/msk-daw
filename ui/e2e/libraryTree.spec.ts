@@ -4,7 +4,7 @@ test('a sample folder browses as a tree of its sub-folders', async ({ app }, tes
   const browser = app.locator('.browser');
   await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
   // the standard library out of the way, so the folder's rows are on screen
-  await browser.locator('.bhead.tog').filter({ hasText: 'Standard library' }).click();
+  await browser.locator('.bhead.tog').filter({ hasText: 'Library' }).click();
   const folder = browser.locator('.folder').first();
   await folder.click();
   await expect(folder).toHaveAttribute('aria-expanded', 'true');

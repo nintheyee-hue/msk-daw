@@ -23,6 +23,7 @@ import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementCh
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
+import { Icon } from '../ui/icons';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
 import { openStems } from '../state/stems';
@@ -2174,7 +2175,7 @@ export function Playlist() {
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
             <div class="lanesCol" style={{ width: U.headW + 'px' }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} /><TakeHeaders i={i()} /></div>}</For>
-              <button class="addTrack" onClick={A.addTrack}>{tl('a.pl.addTrack')}</button>
+              <button class="addTrack" title={tl('a.pl.addTrackTip')} aria-label={tl('a.pl.addTrackTip')} onClick={A.addTrack}>{tl('a.pl.addTrack')}</button>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>
             <div ref={gridEl} class="gridArea" style={{ width: gridW() + 'px', height: gridH() + 'px' }}>
@@ -2218,32 +2219,44 @@ function routeItems(i: number): MenuItem[] {
 
 function openLaneMenu(x: number, y: number, i: number, suggestedIcon: string | null) {
   const t = S.project.tracks[i];
+  // MSK track card: colour and icon up top, Mute / Solo / Record as three big buttons, then the
+  // track's sound, the arranging tools, and Remove at the bottom (the track's colour down the side)
+  const tile = (label: string, on: boolean, color: string, icon: string, act: () => void) => (
+    <button type="button" class={['tmtile', { on }]} style={{ '--c': color }} aria-pressed={on ? 'true' : 'false'} onClick={() => { closeMenu(); act(); }}>
+      <Icon d={icon} size={17} sw={1.8} /><span>{label}</span>
+    </button>
+  );
   openMenu(x, y, [
-    { t: 'title', label: t.name, rename: {
+    { t: 'title', label: t.name, detail: tl('a.pl.tmClips', { n: S.project.clips.filter(c => c.track === i).length }), rename: {
       label: tl('a.pl.renameTrack'), act: () => openRename(x, y, t.name, v => A.setTrack(i, { name: v }, tl('a.pl.trackName'))),
     } },
     { t: 'swatches', current: t.color, pick: col => A.setTrack(i, { color: col }, tl('a.pl.trackColor')) },
     { t: 'icons', current: t.icon, suggested: suggestedIcon, color: t.color, pick: id => A.setTrack(i, { icon: id }, tl('a.pl.trackIcon')) },
-    { t: 'sep' },
-    { t: 'item', label: t.muted ? tl('a.pl.unmute') : tl('a.pl.mute'), act: () => A.toggleTrackMute(i) },
-    { t: 'item', label: t.solo ? tl('a.pl.soloOff') : 'Solo', act: () => A.toggleTrackSolo(i) },
-    { t: 'item', label: t.arm ? tl('a.pl.disarm') : tl('a.pl.arm'), act: () => A.armTrack(i) },
+    { t: 'el', el: () => (
+      <div class="tmtiles" role="group" aria-label={t.name}>
+        {tile(t.muted ? tl('a.pl.unmute') : tl('a.pl.mute'), t.muted, '#cfcbe0', 'M4 9h4l5-4v14l-5-4H4z M16 9l5 6 M21 9l-5 6', () => A.toggleTrackMute(i))}
+        {tile('Solo', !!t.solo, '#fbbf24', 'M4 14v-2a8 8 0 0 1 16 0v2 M3 14h4v6H3z M17 14h4v6h-4z', () => A.toggleTrackSolo(i))}
+        {tile(t.arm ? tl('a.pl.tmRecOff') : tl('a.pl.tmRec'), !!t.arm, '#f43f5e', 'M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12z', () => A.armTrack(i))}
+      </div>
+    ) },
+    { t: 'sec', label: tl('a.pl.tmSound'), color: '#7dd3fc' },
     { t: 'sub', label: tl('a.pl.routeItem'), items: routeItems(i) },
     { t: 'item', label: tl('a.pl.selTrackClips'), act: () => setU('sel', S.project.clips.filter(c => c.track === i).map(c => c.id)) },
     ...(CA.activeComp(i) ? [
       { t: 'item', label: U.takesOpen[t.id] ? tl('a.pl.hideTakes') : tl('a.pl.showTakes'), kbd: CA.takesLabel(CA.activeComp(i)!.comp.takes.length), act: () => CA.toggleTakes(i) } as MenuItem,
       { t: 'item', label: tl('a.pl.flattenComp'), title: tl('a.pl.flattenTip'), act: () => CA.flatten(CA.activeComp(i)!.clip.id) } as MenuItem,
     ] : []),
+    { t: 'sec', label: tl('a.pl.tmArrange'), color: '#b9a6ff' },
+    { t: 'item', label: tl('a.pl.insertAbove'), act: () => A.insertTrack(i) },
+    { t: 'item', label: tl('a.pl.insertBelow'), act: () => A.insertTrack(i + 1) },
+    { t: 'item', label: tl('a.pl.moveUp'), disabled: i === 0, act: () => A.moveTrack(i, -1) },
+    { t: 'item', label: tl('a.pl.moveDown'), disabled: i >= S.project.tracks.length - 1, act: () => A.moveTrack(i, 1) },
     ...(t.h !== DEFAULT_TRACK_HEIGHT ? [{
       t: 'item', label: tl('a.pl.heightDefault'), act: () => A.setTrack(i, { h: DEFAULT_TRACK_HEIGHT }, tl('a.pl.height')),
     } as const] : []),
     { t: 'sep' },
-    { t: 'item', label: tl('a.pl.moveUp'), disabled: i === 0, act: () => A.moveTrack(i, -1) },
-    { t: 'item', label: tl('a.pl.moveDown'), disabled: i >= S.project.tracks.length - 1, act: () => A.moveTrack(i, 1) },
-    { t: 'item', label: tl('a.pl.insertAbove'), act: () => A.insertTrack(i) },
-    { t: 'item', label: tl('a.pl.insertBelow'), act: () => A.insertTrack(i + 1) },
     { t: 'item', label: tl('a.pl.deleteTrack'), danger: true, disabled: S.project.tracks.length < 2, act: () => A.removeTrack(t.id) },
-  ], 400);
+  ], 460, 'chmenu trackmenu', t.color);
 }
 
 /** Set by the Playlist: a press on a lane header that may become a drag to reorder (FL / every DAW). */

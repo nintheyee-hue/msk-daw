@@ -176,43 +176,8 @@ function EditorFrame(props: {
       // a clip's preview plays on its own: a second click stops it
       preview={{ act: () => (props.channelId == null && U.previewing ? void be().previewStop() : props.wave.preview()), stop: () => props.channelId == null && U.previewing, disabled: () => !props.wave.source() }}
       boundary={t('d.ui.pn.sample')} resize={{ start: resize, tip: t('d.smp.resize') }}>
-      {/* a sampler's pages; a Playlist clip has the one page, so no tab row */}
-      <Show when={props.envelope}>
-      <div class="smptabrow">
-        <div class="seg smptabs smpicons" role="tablist" aria-label={t('b.sm.tabs')}>
-          {/* MSK (FL's channel settings): icon pages — Sample, Envelope, Functions, Slice */}
-          <button role="tab" aria-selected={page() === 'sample' ? 'true' : 'false'} aria-label={t('b.sm.tabSample')} title={t('b.sm.tabSample')} class={{ on: page() === 'sample' }} onClick={() => setPage('sample')}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-14 3 16 2-8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-            <span class="tabname">{t('b.sm.tabSample')}</span>
-          </button>
-          <Show when={props.envelope}>{env => (
-            <button role="tab" aria-selected={page() === 'env' ? 'true' : 'false'} aria-label={t('b.sm.tabEnv')} class={{ on: page() === 'env' }} onClick={() => setPage('env')}
-              title={t('b.sm.tabEnv') + ' — ' + t(env().on() ? 'b.sm.tabEnvOn' : 'b.sm.tabEnvOff')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 8 5h5l3 9 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><circle cx="8" cy="5" r="1.8" fill="currentColor" /><circle cx="13" cy="5" r="1.8" fill="currentColor" /><circle cx="16" cy="14" r="1.8" fill="currentColor" /></svg>
-              <span class="tabname">{t('b.sm.tabEnv')}</span><i class={['envdot', { lit: env().on() }]} />
-            </button>
-          )}</Show>
-          <Show when={props.functions}>{fn => (
-            <button role="tab" aria-selected={page() === 'func' ? 'true' : 'false'} aria-label={t('b.fn.tab')} class={{ on: page() === 'func' }} onClick={() => setPage('func')}
-              title={t('b.fn.tab') + ' — ' + t(fn().on() ? 'b.fn.tabOn' : 'b.fn.tabOff')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4a4.5 4.5 0 0 0-4.3 5.9L3 17.1 6.9 21l7.2-7.2A4.5 4.5 0 0 0 20 9.5l-3 1-2.5-2.5 1-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-              <span class="tabname">{t('b.fn.tab')}</span><i class={['envdot', { lit: fn().on() }]} />
-            </button>
-          )}</Show>
-          <Show when={props.slices}>{sl => (
-            <button role="tab" aria-selected={page() === 'slice' ? 'true' : 'false'} aria-label={t('d.sl.tab')} class={{ on: page() === 'slice' }} onClick={() => setPage('slice')}
-              title={t('d.sl.tab') + ' — ' + t(sl().on() ? 'd.sl.tabOn' : 'd.sl.tabOff')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="6" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 7.5 20 18M8 16.5 20 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-              <span class="tabname">{t('d.sl.tab')}</span><i class={['envdot', { lit: sl().on() }]} />
-            </button>
-          )}</Show>
-        </div>
-      </div>
-      </Show>
-      <Show when={props.slices && page() === 'slice'}>{props.slices!.page()}</Show>
-      <Show when={props.functions && page() === 'func'}>{props.functions!.page()}</Show>
-      <Show when={!(props.slices && page() === 'slice') && !(props.functions && page() === 'func')}>
-      <Show when={props.envelope && page() === 'env'} fallback={<Show when={props.envelope} fallback={<>
+      {/* a Playlist clip: its one page. A sampler: the Studio Strip (MSK), every part on one page as bars that open and close */}
+      <Show when={props.envelope} fallback={<>
         <div class="shquick smpquick">
           <span class="shql">{t('b.q.title')}</span>
           <QuickBtn label="b.q.trim" tip="b.q.trimTip" act={props.rows.trim} />
@@ -267,44 +232,43 @@ function EditorFrame(props: {
         )}</Show>
         {props.details}
       </>}>
-        {/* MSK: a sampler's Sample page in FL's boxes (channel settings), the waveform big along the bottom */}
-        <div class="smpfl">
-          <div class="smpcol">
-            <section class="smpbox" data-box="file">
-              <h4>{t('b.cl.file')}</h4>
+        <div class="sstrip">
+          <div class="sscol">
+            <StripSection id="sample" title={t('b.sm.tabSample')} summary={() => props.fileInfo}>
+              <div class="smpwavebox ssw">
+                <SampleWave {...props.wave} />
+                <div class="wtools">
+                  <button class={['ib', { on: props.wave.reversed() }]} aria-pressed={props.wave.reversed() ? 'true' : 'false'} title={t('b.sm.reverseTitle')} aria-label={t('b.sm.reverse')}
+                    onClick={() => props.toggle('reverse')}>
+                    <svg width="15" height="13" viewBox="0 0 16 14" aria-hidden="true"><path d="M14 4H3M6 1 3 4l3 3M2 10h11M10 7l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+                  </button>
+                  {props.toggles}
+                </div>
+              </div>
               <div class="chsrc">
                 <span class="ell" title={props.wave.source()?.path ?? ''}>{baseName(props.wave.source()?.path ?? '') || t('b.cw.noFile')}</span>
+                <span class="mono">{props.fileInfo}</span>
                 {props.fileAction}
                 {props.tools}
               </div>
-              <span class="mono smpinfo">{props.fileInfo}</span>
-            </section>
-            <section class="smpbox" data-box="quick">
-              <h4>{t('b.q.title')}</h4>
-              <div class="smpqgrid">
+              <div class="sschips">
                 <QuickBtn label="b.q.trim" tip="b.q.trimTip" act={props.rows.trim} />
                 <QuickBtn label="b.q.noClicks" tip="b.q.noClicksTip" on={props.rows.fades.on} act={() => props.rows.fades.set(!props.rows.fades.on())} />
                 <QuickBtn label="b.q.loud" tip="b.q.loudTip" on={props.rows.loud.on} act={() => props.rows.loud.set(!props.rows.loud.on())} />
                 <QuickBtn label="b.q.bar" tip="b.q.barTip" text={() => t('b.q.fit', { len: fitLabel(props.rows.fit.len()) })} tipText={() => t('b.q.fitTip', { len: fitLabel(props.rows.fit.len()) })}
                   on={props.rows.fit.on} act={props.rows.fit.toggle} why={props.rows.fit.why} />
               </div>
-            </section>
-            <Show when={props.details}>
-              <section class="smpbox" data-box="play"><h4>{t('b.cl.playback')}</h4>{props.details}</section>
-            </Show>
-          </div>
-          <div class="smpcol">
-            <section class="smpbox" data-box="effects">
-              <h4><span class="smpstar">✦</span>{t('b.cl.effects')}</h4>
-              <div class="smpchecks">
+              <div class="smpchecks ssfx">
                 <Check on={props.wave.reversed} label="b.sm.reverse" tip="b.sm.reverseTitle" set={() => props.toggle('reverse')} />
                 <Check on={props.rows.loud.on} label="b.sm.norm" tip="b.sm.normTitle" set={props.rows.loud.set} />
                 {props.effects}
               </div>
               <div class="smpknobline"><div class="smpenvknobs" data-fades-row>{props.rows.fadeKnobs}</div>{props.rows.fine}</div>
-            </section>
-            <section class="smpbox" data-box="stretch">
-              <h4>{t('b.cl.stretch')}</h4>
+            </StripSection>
+            <Show when={props.details}>
+              <StripSection id="play" title={t('b.cl.playback')}>{props.details}</StripSection>
+            </Show>
+            <StripSection id="stretch" title={t('b.cl.stretch')} summary={() => props.rows.length.text()}>
               <div class="smprow smpfit">
                 <span class="tag9">{t('d.smp.len')}</span>
                 <button class="chip smplen" aria-haspopup="menu" title={t('b.sm.lenTip')} onClick={e => props.rows.length.menu(e)}>
@@ -316,30 +280,18 @@ function EditorFrame(props: {
                 </Show>
                 {props.rows.lengthExtra}
               </div>
-            </section>
-            <Show when={props.rows.envelope}>{env => (
-              <section class="smpbox" data-box="env">
-                <h4>
-                  <button class={['smptog', { on: env().on() }]} data-envelope-switch aria-pressed={env().on() ? 'true' : 'false'} title={t('b.sm.envTitle')} onClick={() => env().toggle()}>{t('b.sm.env')}</button>
-                  <span class="smpboxhint">{t(env().on() ? 'b.sm.envOn' : 'b.sm.envOff')}</span>
-                </h4>
-                <Show when={env().on()}><div class="smpenvknobs" data-envelope-row>{env().knobs}</div></Show>
-              </section>
+            </StripSection>
+            <Show when={props.slices}>{sl => (
+              <StripSection id="slice" title={t('d.sl.tab')} lit={sl().on} summary={() => t(sl().on() ? 'd.sl.tabOn' : 'd.sl.tabOff')}>{sl().page()}</StripSection>
+            )}</Show>
+          </div>
+          <div class="sscol">
+            <StripSection id="shape" title={t('b.sm.tabEnv')} lit={props.envelope!.on} summary={() => t(props.envelope!.on() ? 'b.sm.tabEnvOn' : 'b.sm.tabEnvOff')}>{props.envelope!.page()}</StripSection>
+            <Show when={props.functions}>{fn => (
+              <StripSection id="func" title={t('b.fn.tab')} lit={fn().on} summary={() => t(fn().on() ? 'b.fn.tabOn' : 'b.fn.tabOff')}>{fn().page()}</StripSection>
             )}</Show>
           </div>
         </div>
-        <div class="smpwavebox smpwavebig">
-          <SampleWave {...props.wave} />
-          <span class="smpmark" aria-hidden="true">MSK Sampler</span>
-          <div class="wtools">
-            <button class={['ib', { on: props.wave.reversed() }]} aria-pressed={props.wave.reversed() ? 'true' : 'false'} title={t('b.sm.reverseTitle')} aria-label={t('b.sm.reverse')}
-              onClick={() => props.toggle('reverse')}>
-              <svg width="15" height="13" viewBox="0 0 16 14" aria-hidden="true"><path d="M14 4H3M6 1 3 4l3 3M2 10h11M10 7l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-            </button>
-            {props.toggles}
-          </div>
-        </div>
-      </Show>}>{props.envelope!.page()}</Show>
       </Show>
       <div class="pkhead">
         <span>{t('b.pk.root')}</span>
@@ -602,8 +554,6 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
   // the clip's own insert (every clip of the sample shares it), else its track's
   const insert = () => { const own = c().insert; return own != null && S.project.inserts.some(m => m.id === own) ? own : trackInsert(); };
   const busy = () => c().id in S.stretching;
-  // a clip has the Sample page only (the others are about notes, which it does not have)
-  onMount(() => setPage('sample'));
   const [making, setMaking] = createSignal(false);
   /** This clip as a Channel Rack sampler, shown in this window's place on the tab that asked for it. */
   const toSampler = async () => {
@@ -1001,8 +951,33 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
   />;
 }
 
-/** Which page of a sampler's editor is open: the sample, its volume envelope (FL's SMP and INS pages) or its slices. */
-const [page, setPage] = createSignal<'sample' | 'env' | 'slice' | 'func'>('sample');
+/** Which Studio Strip bars are open (MSK): the sample, its playback and its shape to start with; remembered on this computer. */
+const STRIP_OPEN_KEY = 'msk.studioStrip';
+const stripDefault: Record<string, boolean> = { sample: true, play: true, shape: true, stretch: false, slice: false, func: false };
+const [stripOpen, setStripOpen] = createSignal<Record<string, boolean>>((() => {
+  try { return { ...stripDefault, ...JSON.parse(localStorage.getItem(STRIP_OPEN_KEY) ?? '{}') }; } catch { return { ...stripDefault }; }
+})());
+const toggleStrip = (id: string) => {
+  const next = { ...stripOpen(), [id]: !stripOpen()[id] };
+  setStripOpen(next);
+  try { localStorage.setItem(STRIP_OPEN_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+};
+/** One Studio Strip bar: a header that opens and closes it (with a lit dot when the part is in use, and a short summary while closed). */
+function StripSection(props: { id: string; title: string; lit?: () => boolean; summary?: () => string | JSX.Element; children: JSX.Element }) {
+  const open = () => !!stripOpen()[props.id];
+  return (
+    <section class={['sssec', { open: open() }]} data-strip={props.id}>
+      <button type="button" class="sshd" aria-expanded={open() ? 'true' : 'false'} onClick={() => toggleStrip(props.id)}>
+        <span class="sstri">{open() ? '▾' : '▸'}</span>
+        <b>{props.title}</b>
+        <Show when={props.lit}>{l => <i class={['envdot', { lit: l()() }]} />}</Show>
+        <span class="sp" />
+        <Show when={!open() && props.summary}>{sm => <span class="sssum ell">{sm()()}</span>}</Show>
+      </button>
+      <Show when={open()}><div class="ssbody">{props.children}</div></Show>
+    </section>
+  );
+}
 
 const STAGE_LABELS = {
   delay: ['b.sm.delay', 'b.sm.delayTitle'], attack: ['b.sm.attack', 'b.sm.attackTitle'], hold: ['b.sm.hold', 'b.sm.holdTitle'],

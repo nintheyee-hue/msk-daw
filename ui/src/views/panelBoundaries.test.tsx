@@ -191,7 +191,7 @@ async function journey(c: Case) {
 describe('panels in the main window', () => {
   it('Playlist', async () => journey({
     cause: bombed('a.pl.addTrack'), where: '.workrow', text: 'Playlist stopped because of an error', retry: true,
-    ok: () => { expect(document.querySelector('.plwrap .addTrack')!.textContent).toContain('Add track'); },
+    ok: () => { expect(document.querySelector('.plwrap .addTrack')!.getAttribute('aria-label')).toBe('Add a track'); },
   }));
 
   it('Browser: a tab fails alone, the tabs still switch', async () => {

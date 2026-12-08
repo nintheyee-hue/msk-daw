@@ -120,6 +120,7 @@ const COLORS: [(&str, &str); 13] = [
     ("Snares", "#d9678f"),
     ("Claps", "#d9678f"),
     ("Hats", "#e0a44a"),
+    ("Open Hats", "#22d3b6"),
     ("Cymbals", "#e0a44a"),
     ("Toms", "#5aa9e6"),
     ("Percussion", "#5fbf8a"),
@@ -159,8 +160,10 @@ mod tests {
     #[test]
     fn unlisted_samples_still_resolve_in_existing_projects() {
         let listed: std::collections::HashSet<_> = listed_files().map(|f| f.file).collect();
-        assert!(listed.contains("kick-808-short.flac"));
-        assert!(listed.contains("bass-808-short.flac"));
+        // MSK: the browser lists the starter kit; the older sounds stay embedded for saved projects
+        assert!(listed.contains("msk-kicks-trauma-kik-clean.flac"));
+        assert!(listed.contains("msk-808-808-kobe.flac"));
+        assert!(!listed.contains("kick-808-short.flac"));
         assert!(!files::UNLISTED.is_empty());
         for &name in files::UNLISTED {
             assert!(!listed.contains(name));
