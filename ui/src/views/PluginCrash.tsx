@@ -50,7 +50,7 @@ export function PluginCrash() {
       setErr(String(e));
     }
   };
-  const fileName = (p: string) => p.split(/[\\/]/).pop()?.replace(/\.(synkopa|wave)$/i, '') ?? p;
+  const fileName = (p: string) => p.split(/[\\/]/).pop()?.replace(/\.(msk|synkopa|wave)$/i, '') ?? p;
   return (
     <Show when={suspects().length > 0 || opening() != null}>
       <DialogBoundary name={title()} close={done}>

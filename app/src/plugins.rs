@@ -103,24 +103,7 @@ pub struct ScanResult {
     pub unavailable: HashMap<String, String>,
 }
 
-/// Tells the VST3 scan where the plugins that ship with Synkopa are (`plugins/` among the app's
-/// resources: Synkopa Demo Synth). `resource_dir`: the app's, when a Tauri app runs; otherwise
-/// (the CLI on a file) next to the executable, or the Linux packages' `/usr/lib/Synkopa`.
-pub fn register_bundled(resource_dir: Option<std::path::PathBuf>) {
-    let dirs: Vec<std::path::PathBuf> = match resource_dir {
-        Some(dir) => vec![dir],
-        None => std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
-            .map(|dir| vec![dir.clone(), dir.join("..").join("lib").join("Synkopa")])
-            .unwrap_or_default(),
-    };
-    for dir in dirs {
-        wave_vst3::add_bundled_dir(dir.join("plugins"));
-    }
-}
-
-/// The error of a plugin that has no window of its own (Synkopa Demo Synth): the UI matches its
+/// The error of a plugin that has no window of its own (a plugin with no editor): the UI matches its
 /// prefix (`wave_engine::errors::ERR_NO_EDITOR`, pinned by `src/ui_prefixes_tests.rs`).
 pub const NO_EDITOR: &str = "NO_EDITOR: this plugin has no window of its own; its parameters are listed below";
 
@@ -192,7 +175,7 @@ impl PluginFactory for Factory {
                     wave_vst3::instantiate(&path, &p.cid, state.as_deref(), sr, max_block).map_err(|e| format!("{}: {e}", p.name))?;
                 (proc, Handle::Vst3(h))
             }
-            other => return Err(format!("{}: Synkopa does not host `{other}` plugins", p.name)),
+            other => return Err(format!("{}: Project MSK does not host `{other}` plugins", p.name)),
         };
         if live {
             self.0.handles.lock().insert(fx_id, handle);
@@ -351,7 +334,7 @@ impl Plugins {
     /// Keep a plugin's module out of future scans (the user asked, after a crash).
     pub fn block(&self, format: &str, path: &str) -> Result<(), String> {
         let file =
-            wave_plugin_scan::data_file(&format!("{format}-blocklist.txt")).ok_or("Synkopa has no data folder for the block list")?;
+            wave_plugin_scan::data_file(&format!("{format}-blocklist.txt")).ok_or("Project MSK has no data folder for the block list")?;
         wave_plugin_scan::BlockList::with_file(file).block(std::path::Path::new(path));
         Ok(())
     }

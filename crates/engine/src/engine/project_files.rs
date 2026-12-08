@@ -164,12 +164,12 @@ impl Engine {
     /// between can take them. `None`: an ordinary open of `path` itself.
     fn open_inner(&self, path: &Path, if_revision: Option<u64>, recovered: Option<Option<&Path>>) -> Result<Vec<String>, EngineError> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let doc: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("not a Synkopa project: {e}"))?;
+        let doc: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("not an MSK project: {e}"))?;
         let pj = doc.get("project").cloned().unwrap_or(doc);
         // a file saved by a newer app may hold fields this build drops (serde ignores unknown
         // ones) — saving here would lose them, so say so instead of opening silently
         let file_version = pj.get("version").and_then(serde_json::Value::as_u64).unwrap_or(0);
-        let mut p = Project::from_json(pj).map_err(|e| format!("not a Synkopa project: {e}"))?;
+        let mut p = Project::from_json(pj).map_err(|e| format!("not an MSK project: {e}"))?;
         p.migrate();
         // the channel-loop bound is a write-path check; a hand-edited file skips it, and the
         // graph build trusts what it is given — so the loaded project re-validates, and a
@@ -177,7 +177,7 @@ impl Engine {
         // error the write path uses (the summed bound, not per entry)
         for i in 0..p.patterns.len() {
             p.patterns[i].fit_len();
-            crate::ops::check_channel_loops(&p, &p.patterns[i]).map_err(|e| format!("not a Synkopa project: {e}"))?;
+            crate::ops::check_channel_loops(&p, &p.patterns[i]).map_err(|e| format!("not an MSK project: {e}"))?;
         }
         // media paths are joined against the project's directory: that join must produce
         // absolute paths even when the caller passed a relative one (or a bare file name,
@@ -288,7 +288,7 @@ pub(crate) fn load_library_sources(p: &Project, store: &mut SourceStore) {
 /// It is an ordinary project file, so File > Open shows and opens it.
 pub fn backup_path(path: &Path) -> PathBuf {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let ext = path.extension().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "synkopa".into());
+    let ext = path.extension().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "msk".into());
     path.with_file_name(format!("{stem} (backup).{ext}"))
 }
 

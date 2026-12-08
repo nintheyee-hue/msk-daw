@@ -53,7 +53,6 @@ import { MidiImport } from './views/MidiImport';
 import { FxPickerHost, openFxPicker } from './views/FxPicker';
 import { FxChainsHost } from './views/FxChains';
 import { ChannelRack, rackKeys } from './views/ChannelRack';
-import { MskSplash } from './views/MskSplash';
 import { PianoRoll } from './views/PianoRoll';
 import { renameCurrent } from './views/patternShared';
 import { NotebookHost } from './views/Notebook';
@@ -441,7 +440,6 @@ export function App() {
       </div>
       <DockGuides />
       <NotebookHost />
-      <MskSplash />
       <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px rgba(0,0,0,.45)` }}>{g().name}</div>}</Show>
       <ContextMenu />
       <CcLearnBanner />

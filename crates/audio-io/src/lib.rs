@@ -1102,7 +1102,8 @@ fn build_input(
                     let ns = ts.capture.as_nanos();
                     for (k, capture) in captures.iter_mut().enumerate() {
                         capture.clock.lat.store(lat, Relaxed);
-                        let capture_ns = if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
+                        let capture_ns =
+                            if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
                         capture.push(capture_ns, data.chunks_exact(ch).map(|f| $conv(f[k])));
                     }
                 },

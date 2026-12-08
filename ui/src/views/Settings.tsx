@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { kept } from '../ui/keptValue';
 import { be } from '../api/backend';
-import { PLUGIN_FORMAT_LABEL, type AudioConfig, type AudioDevices, type AudioHost, type AudioStatus, type CliStatus, type MidiDevice, type PluginInfo, type PluginScan } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, type AudioConfig, type AudioDevices, type AudioHost, type AudioStatus, type MidiDevice, type PluginInfo, type PluginScan } from '../api/types';
 import * as A from '../state/actions';
 import { resetUnderruns, underruns } from '../state/underruns';
 import { applyAudioConfig, audioApplyError, audioBusy, audioStatus, audioTabRequested, refreshAudioStatus, switchToWasapi, takeAudioTabRequest } from '../state/audioWatch';
@@ -35,7 +35,6 @@ export function Settings() {
 function SettingsDialog() {
   const [hosts, setHosts] = createSignal<AudioHost[]>([]);
   const [devs, setDevs] = createSignal<AudioDevices>({ outputs: [], inputs: [] });
-  const [cli, setCli] = createSignal<CliStatus | null>(null);
   const [err, setErr] = createSignal<string | null>(null);
   // the request itself is taken by the effect below (no write while rendering)
   if (audioTabRequested()) lastTab = 'audio';
@@ -49,7 +48,6 @@ function SettingsDialog() {
   onMount(() => {
     void refreshAudioStatus();
     be().audioHosts().then(setHosts).catch(e => setErr(String(e)));
-    be().cliStatus().then(setCli).catch(() => {});
   });
   const settingsHost = createMemo(() => tab() === 'audio' ? st()?.host : undefined);
   const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -199,15 +197,6 @@ function SettingsDialog() {
                 <label>{t('d.set.dropouts')}</label>
                 <span class="note warn">{t('d.set.dropouts.note', { n: (s().inputUnderruns ?? 0) + (s().inputOverruns ?? 0) })}</span>
               </Show>
-            </div>
-            <SettingsHeading icon="cli" label={t('d.set.sec.cli')} />
-            <div class="form">
-              <label>{t('d.set.cli')}</label>
-              <span class="note">
-                <Show when={cli()} fallback="—">
-                  {c => <><span class="mono" style={{ color: 'var(--fg-hi)' }}>{c().command}</span> · {c().installed ? t('d.set.inpath', { path: c().path ? ' (' + c().path + ')' : '' }) : t('d.set.notinpath')}{c().note ? ' · ' + c().note : ''}</>}
-                </Show>
-              </span>
             </div>
             </>
           )}

@@ -17340,7 +17340,7 @@
     },
     {
       "base": "main",
-      "error": "Synkopa Instruments has no instrument `kazoo`",
+      "error": "MSK Instruments has no instrument `kazoo`",
       "name": "putChannel refuses an unknown keys instrument",
       "ops": [
         {

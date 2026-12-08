@@ -452,7 +452,7 @@ pub fn exercise(req: &Request) -> Result<(), String> {
                 let (p, h) = wave_vst3::instantiate(&req.path, &req.cid, state, SR, BLOCK).map_err(|e| e.to_string())?;
                 Ok((p, Box::new(move || h.get_state().map_err(|e| e.to_string()))))
             }
-            f => Err(format!("Synkopa does not host `{f}` plugins")),
+            f => Err(format!("Project MSK does not host `{f}` plugins")),
         }
     };
     let (mut a, state_a) = make(None)?;

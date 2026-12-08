@@ -2946,3 +2946,46 @@ button.chip { color: var(--fg); }
 :root[data-skin="nebula"] .fxchain .slot { margin: 3px 6px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg2); }
 :root[data-skin="nebula"] .fxchain .slot.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg2)); }
 :root[data-skin="nebula"] .fxchain .slot.emptyslot { border-style: dashed; background: transparent; }
+
+/* ---------- the MSK top bar ---------- */
+.toolbar .mskmark { display: inline-flex; align-items: center; gap: 7px; margin-left: 2px; padding-right: 10px; border-right: 1px solid var(--line); height: 24px; flex: none; }
+.toolbar .mskskull { width: 20px; height: 24px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--blue) 45%, transparent)); }
+.toolbar .mskword { font: 800 13px var(--sans); letter-spacing: .16em; color: var(--fg-hi); white-space: nowrap; }
+.toolbar .mskword > span { margin-left: 4px; font-weight: 500; font-size: 10px; letter-spacing: .2em; color: var(--blue-hi); }
+:root[data-skin="nebula"] .toolbar { background: linear-gradient(180deg, #111c26 0%, #0c141c 100%); border-bottom: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line)); box-shadow: 0 1px 0 color-mix(in srgb, var(--blue) 10%, transparent); }
+:root[data-skin="nebula"] .toolbar::after { display: none; }
+/* PAT / SONG and the transport: one glowing pill */
+:root[data-skin="nebula"] .toolbar .seg.patsong > button.pat.on { background: var(--pan); color: #fff; box-shadow: 0 0 10px color-mix(in srgb, var(--pan) 55%, transparent); }
+:root[data-skin="nebula"] .toolbar .seg.patsong > button.song.on { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); }
+:root[data-skin="nebula"] .toolbar .seg.tport { gap: 4px; padding: 2px 4px; border-radius: 13px; }
+:root[data-skin="nebula"] .toolbar .seg.tport > button { width: 30px; border-radius: 11px; color: var(--fg3); }
+:root[data-skin="nebula"] .toolbar .seg.tport > button.play { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--blue) 60%, transparent); }
+:root[data-skin="nebula"] .toolbar .seg.tport > button.rec { color: var(--red); }
+:root[data-skin="nebula"] .toolbar .seg.tport > button.rec.armed { background: var(--red); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--red) 60%, transparent); }
+/* tempo: a display, teal digits */
+:root[data-skin="nebula"] .toolbar .clockbox { background: #050a0f; border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line)); box-shadow: inset 0 1px 6px rgba(0,0,0,.6); }
+:root[data-skin="nebula"] .toolbar .clockbox .bpm { color: var(--blue-hi); text-shadow: 0 0 8px color-mix(in srgb, var(--blue) 60%, transparent); }
+:root[data-skin="nebula"] .toolbar .clockbox .tag9 { color: var(--fg5); }
+:root[data-skin="nebula"] .toolbar .tapbtn { border-radius: 7px; }
+/* output and panels */
+:root[data-skin="nebula"] .tbout { background: #050a0f; border: 1px solid var(--line); border-radius: 13px; }
+:root[data-skin="nebula"] .masterout .mobar { background: linear-gradient(90deg, #13917e, #22d3b6 70%, #f0c25a 82%, #ff6a85); }
+:root[data-skin="nebula"] .panelstrip { background: #050a0f; border: 1px solid var(--line); border-radius: 13px; }
+:root[data-skin="nebula"] .toolbar .panelstrip .panelbtn { border-radius: 10px; }
+:root[data-skin="nebula"] .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
+:root[data-skin="nebula"] .toolbar .tsw.on { color: var(--blue-hi); text-shadow: 0 0 6px color-mix(in srgb, var(--blue) 50%, transparent); }
+
+/* ---------- the MSK channel rack: skull mark, badge, watermark, capsule channel names ---------- */
+.rackwin .rackskull { width: 18px; height: 22px; flex: none; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 40%, transparent)); }
+.rackwin .wintitle .mskbadge { margin-right: 6px; padding: 1px 5px; border-radius: 4px; background: var(--blue); color: var(--on-accent); font: 800 9.5px var(--sans); letter-spacing: .12em; vertical-align: 1px; }
+.rackgrid .rackmark { position: absolute; right: 4%; top: 50%; height: min(78%, 220px); aspect-ratio: 200 / 240; transform: translateY(-50%); opacity: .07; pointer-events: none; filter: grayscale(.2); }
+/* channel rows: a dark capsule lit by the channel's colour, the name in caps */
+.crow .cstrip::before { width: 3px; border-radius: 2px; box-shadow: 0 0 6px currentColor; }
+.cname { height: 24px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--blue)) 26%, var(--bg2)) 0%, var(--bg2) 70%); font-weight: 650; letter-spacing: .04em; text-transform: uppercase; font-size: 10.5px; }
+.cname:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--blue)) 38%, var(--bg2)) 0%, var(--bg3) 75%); border-color: color-mix(in srgb, var(--cc, var(--blue)) 50%, var(--line)); }
+.cname.sel { color: var(--fg-hi); border-color: var(--blue); background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--blue)) 34%, var(--bg2)) 0%, color-mix(in srgb, var(--blue) 14%, var(--bg2)) 80%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--blue) 40%, transparent), 0 0 12px color-mix(in srgb, var(--blue) 25%, transparent); }
+.cins { height: 20px; border-radius: 6px; background: #050a0f; border-color: color-mix(in srgb, var(--blue) 30%, var(--line)); }
+.crow.sel { background: color-mix(in srgb, var(--blue) 7%, var(--bg3)); }
+/* the rack's counts and help sit in its title bar (no status line under the bar) */
+.rackwin .rackinfo { margin-left: 4px; font-size: 10px; color: var(--fg5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.rackwin .rackhelp { font: 700 11px var(--sans); color: var(--fg4); }

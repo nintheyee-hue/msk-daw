@@ -1,11 +1,10 @@
-// Update dialog, "What's new" dialog, the toolbar button and the Settings → Updates rows.
+// Update dialog, the toolbar button and the Settings → Updates rows (no "What's new" window in Project MSK).
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
-import { createSignal, onCleanup } from '../lib/reactive';
+import { effect } from '../lib/reactive';
 import { lang, t } from '../lib/i18n';
 import { parseNotes, type Block, type Inline } from '../lib/changelog';
-import type { Release } from '../lib/changelog';
 import { projectNew } from '../state/actions';
-import { checkUpdates, closeUpdateDialog, closeWelcome, closeWhatsNew, installUpdate, openReleasePage, openUpdateDialog, setAutoUpdate, showWhatsNew, startUpdate, upd } from '../state/updates';
+import { checkUpdates, closeUpdateDialog, closeWelcome, closeWhatsNew, installUpdate, openReleasePage, openUpdateDialog, setAutoUpdate, startUpdate, upd } from '../state/updates';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { SettingsHeading } from './SettingsHeading';
 import { modal } from '../ui/modal';
@@ -85,7 +84,7 @@ function ReleaseLink(p: { version: string | null }) {
 }
 
 export function Updates() {
-  return <><UpdateDialog /><WhatsNewDialog /><WelcomeDialog /></>;
+  return <><UpdateDialog /><DismissNews /><WelcomeDialog /></>;
 }
 
 function UpdateDialog() {
@@ -135,79 +134,12 @@ function UpdateDialog() {
 }
 
 /**
- * What's new: the notes of every version since the one the user had. One release reads as a letter;
- * several get a larger window with a list of versions to jump between (the one in view is marked).
+ * Project MSK shows no "What's new" window: notes waiting after an update are marked as seen at once
+ * (`closeWhatsNew`), so the window never opens and the same notes are not offered again.
  */
-function WhatsNewDialog() {
-  return <Show when={upd().news}>{news => <DialogBoundary name={t('d.news.title')} close={() => void closeWhatsNew()} z={250}><WhatsNew news={news()} from={upd().newsFrom} /></DialogBoundary>}</Show>;
-}
-
-function WhatsNew(p: { news: Release[]; from: string | null }) {
-  const multi = () => p.news.length > 1;
-  const [active, setActive] = createSignal(p.news[0]?.version ?? '');
-  let body!: HTMLDivElement;
-  const secs = new Map<string, HTMLElement>();
-  const spy = () => {
-    const top = body.getBoundingClientRect().top + 24;
-    let cur = p.news[0]?.version ?? '';
-    for (const r of p.news) { const el = secs.get(r.version); if (el && el.getBoundingClientRect().top <= top) cur = r.version; }
-    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) cur = p.news[p.news.length - 1].version;
-    setActive(cur);
-  };
-  const jump = (v: string) => {
-    const el = secs.get(v);
-    if (el) body.scrollTo({ top: el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 4, behavior: 'smooth' });
-    setActive(v);
-  };
-  onCleanup(() => secs.clear());
-  const sub = () => multi()
-    ? (p.from ? t('d.news.since', { n: p.news.length, v: p.from }) : t('d.news.count', { n: p.news.length }))
-    : [t('d.news.ver', { v: p.news[0].version }), fmtDate(p.news[0].date)].filter(Boolean).join(' · ');
-  return (
-    <div class="overlay" style={{ 'z-index': 250 }} onPointerDown={() => void closeWhatsNew()}>
-      <div class={['dialog newsdlg', { multi: multi() }]} aria-label={t('d.news.title')} ref={el => modal(el, { close: () => void closeWhatsNew() })} onPointerDown={e => e.stopPropagation()}>
-        <header class="newshd">
-          <div>
-            <h2>{t('d.news.title')}</h2>
-            <div class="newssub">{sub()}</div>
-          </div>
-          <button class="newsx" aria-label={t('d.upd.btn.close')} onClick={() => void closeWhatsNew()}>×</button>
-        </header>
-        <div class="newsmain">
-          <Show when={multi()}>
-            <nav class="newsrail" aria-label={t('d.news.versions')}>
-              <For each={p.news}>{(r, i) => (
-                <button class={{ on: active() === r.version }} aria-current={active() === r.version ? 'true' : undefined} onClick={() => jump(r.version)}>
-                  <b>{r.version}</b>
-                  <span>{i() === 0 ? t('d.news.latest') : fmtDate(r.date)}</span>
-                </button>
-              )}</For>
-            </nav>
-          </Show>
-          <div class="newsbody" ref={body} onScroll={spy}>
-            <For each={p.news}>{(r, i) => (
-              <section class="newsrel" ref={el => secs.set(r.version, el)}>
-                <Show when={multi()}>
-                  <div class="newsver">
-                    <b>{t('d.news.ver', { v: r.version })}</b>
-                    <Show when={i() === 0}><span class="newstag">{t('d.news.latest')}</span></Show>
-                    <span class="newsdate">{fmtDate(r.date)}</span>
-                  </div>
-                </Show>
-                <Notes md={r.notes} class="big" />
-              </section>
-            )}</For>
-          </div>
-        </div>
-        <footer class="newsfoot dlgfoot">
-          <ReleaseLink version={active() || (p.news[0]?.version ?? null)} />
-          <Show when={lang() === 'pl'}><span class="newsen">{t('d.news.enonly')}</span></Show>
-          <div style={{ flex: 1 }} />
-          <button class="smallbtn primary" data-autofocus onClick={() => void closeWhatsNew()}>{t('d.news.ok')}</button>
-        </footer>
-      </div>
-    </div>
-  );
+function DismissNews() {
+  effect(() => { if (upd().news) void closeWhatsNew(); });
+  return null;
 }
 
 /** Settings → General → Updates. `OnOff` is the Settings dialog's own switch. */
@@ -218,7 +150,7 @@ export function UpdatesSettings(p: { OnOff: (a: { label: string; on: () => boole
       <SettingsHeading icon="updates" label={t('d.upd.sec')} />
       <div class="form">
         <label>{t('d.upd.version')}</label>
-        <div class="updrow"><b>{s().current || '—'}</b><button class="smallbtn" onClick={() => showWhatsNew()}>{t('d.upd.whatsnew')}</button></div>
+        <div class="updrow"><b>{s().current || '—'}</b></div>
         <label>{t('d.upd.auto')}</label>
         <div class="ctl">{p.OnOff({ label: t('d.upd.auto'), on: () => s().autoUpdate, set: v => void setAutoUpdate(v), title: t('d.upd.auto.tip') }) as never}</div>
         <label />

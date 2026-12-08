@@ -1073,7 +1073,7 @@ pub fn safe_file_stem(name: &str) -> String {
 /// version is never overwritten; `taken` says whether a path exists.
 pub fn next_version_path(current: &Path, taken: impl Fn(&Path) -> bool) -> PathBuf {
     let stem = current.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Song".into());
-    let ext = current.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "synkopa".into());
+    let ext = current.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "msk".into());
     // a trailing `_<number>` is the version; anything else (also `Beat_final`) starts at 2
     let (base, from) = match stem.rsplit_once('_') {
         Some((b, n)) if !b.is_empty() && !n.is_empty() && n.len() <= 6 && n.bytes().all(|c| c.is_ascii_digit()) => {
@@ -1503,7 +1503,7 @@ fn keys_catalog() -> Value {
 fn keys_instrument(s: &str) -> R<&'static wave_engine::keys::InstrumentInfo> {
     wave_engine::keys::CATALOG.iter().find(|i| i.id.eq_ignore_ascii_case(s) || i.name.eq_ignore_ascii_case(s)).ok_or_else(|| {
         let ids: Vec<&str> = wave_engine::keys::CATALOG.iter().map(|i| i.id).collect();
-        format!("Synkopa Instruments has no instrument `{s}` ({})", ids.join(", "))
+        format!("MSK Instruments has no instrument `{s}` ({})", ids.join(", "))
     })
 }
 
@@ -1766,7 +1766,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 hybrid.synth.preset = None;
             }
         } else {
-            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not Synkopa Instruments", c.name)) };
+            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not MSK Instruments", c.name)) };
             if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
                 let info = keys_instrument(i)?;
                 if keys.instrument != info.id {
@@ -1883,7 +1883,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 "noise" => keys.noise = (value as f32).clamp(wave_engine::keys::NOISE.0, wave_engine::keys::NOISE.1),
                 _ => {
                     return Err(format!(
-                        "Synkopa Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
+                        "MSK Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
                     ))
                 }
             },

@@ -351,7 +351,7 @@ export async function midiImport(opts: { path?: string; beat?: number; track?: n
 export async function midiExport(pattern?: Id, channel?: Id) {
   const pat = pattern != null ? S.project.patterns.find(p => p.id === pattern) : undefined;
   const chan = channel != null ? S.project.channels?.find(c => c.id === channel) : undefined;
-  const base = ((pat && chan ? `${pat.name} - ${chan.name}` : pat?.name) ??(S.path?.split(/[\\/]/).pop()?.replace(/\.(synkopa|wave)$/i, '') || 'Synkopa')).replace(/[<>:"/\\|?*]+/g, '_');
+  const base = ((pat && chan ? `${pat.name} - ${chan.name}` : pat?.name) ??(S.path?.split(/[\\/]/).pop()?.replace(/\.(msk|synkopa|wave)$/i, '') || 'MSK')).replace(/[<>:"/\\|?*]+/g, '_');
   try {
     const out = await be().pickMidiSave(base + '.mid');
     if (!out) return;

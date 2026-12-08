@@ -176,25 +176,9 @@ const STUDIO_MIXER: [(Id, &str, &str, Id); 20] = [
     (20, "Mix Bus", "#e8ecf2", 0),
 ];
 
-/// The Pro Studio Hybrid playlist lanes: name, and the insert the lane plays into (0: none).
-const STUDIO_LANES: [(&str, Id); 16] = [
-    ("DRUMS - Kick", 1),
-    ("DRUMS - Snare", 2),
-    ("DRUMS - Hi-Hats", 3),
-    ("DRUMS - Percussion", 4),
-    ("BASS - 808", 5),
-    ("BASS - Bass", 6),
-    ("KEYS - Piano", 7),
-    ("KEYS - Electric Keys", 8),
-    ("INSTRUMENTS - Synths", 9),
-    ("INSTRUMENTS - Guitar", 10),
-    ("VOCALS - Lead", 11),
-    ("VOCALS - Doubles", 12),
-    ("VOCALS - Ad-libs", 13),
-    ("VOCALS - Harmonies", 14),
-    ("FX - Risers / Impacts", 0),
-    ("REFERENCE", 0),
-];
+/// The Pro Studio Hybrid playlist lanes: the insert each one plays into (0: none). The lanes are
+/// named "Track 1", "Track 2", … like every other lane; the mixer inserts carry the instrument names.
+const STUDIO_LANES: [Id; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 0];
 
 /// The Pro Studio Hybrid song sections, in beats: Intro, then 16-bar hooks and longer verses
 /// (bars 1, 9, 25, 57, 73 and 105 of the starter MIDI file).
@@ -202,7 +186,7 @@ const STUDIO_MARKERS: [(f64, &str); 6] =
     [(0.0, "INTRO"), (32.0, "HOOK"), (96.0, "VERSE 1"), (224.0, "HOOK 2"), (288.0, "VERSE 2"), (416.0, "OUTRO")];
 
 /// What File > New and the first start open with: the Pro Studio Hybrid template. 120 BPM in
-/// 4/4, sixteen named Playlist lanes (drums, bass, keys, instruments, vocals, FX, reference)
+/// 4/4, Playlist lanes named Track 1, Track 2, … (the first fourteen play into their inserts)
 /// with the section markers on the ruler, and a mixer of 20 named, coloured inserts: sources
 /// play into the Drum, Instrument and Vocal buses, those and the two sends into the Mix Bus,
 /// and the Mix Bus into the empty Master. Each lane plays into its insert, so a take recorded on
@@ -234,11 +218,11 @@ pub fn studio_project() -> Project {
     }
     // lanes: the named ones first, then plain ones up to the usual count
     p.tracks.clear();
-    for (i, &(name, insert)) in STUDIO_LANES.iter().enumerate() {
+    for (i, &insert) in STUDIO_LANES.iter().enumerate() {
         let color = STUDIO_MIXER.iter().find(|m| m.0 == insert).map_or("#8b93a1", |m| m.2);
         p.tracks.push(Track {
             id: i as Id + 1,
-            name: name.into(),
+            name: format!("Track {}", i + 1),
             color: color.into(),
             muted: false,
             solo: false,
@@ -435,7 +419,7 @@ mod studio_tests {
         assert_eq!(o.sends.iter().map(|v| v.len()).sum::<usize>(), 19);
         // lanes and markers
         assert_eq!(p.tracks.len(), EMPTY_TRACKS);
-        assert_eq!(p.tracks[10].name, "VOCALS - Lead");
+        assert_eq!(p.tracks[10].name, "Track 11");
         assert_eq!(p.tracks[10].insert, 11);
         assert_eq!(p.tracks[14].insert, 0);
         let marks: Vec<_> = p.markers.iter().map(|m| (m.at, m.name.as_str())).collect();

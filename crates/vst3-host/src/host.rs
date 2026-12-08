@@ -34,7 +34,7 @@ use crate::module::write_utf16;
 use crate::run_loop::RunLoop;
 
 /// Host identity handed to every plugin.
-pub(crate) const HOST_NAME: &str = "Synkopa";
+pub(crate) const HOST_NAME: &str = "Project MSK";
 
 /// Largest state blob accepted from, or handed to, a plugin. Guards against a
 /// plugin that streams without end.

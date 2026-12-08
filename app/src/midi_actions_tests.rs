@@ -316,7 +316,7 @@ fn importing_a_point_above_the_limit_discloses_the_clamp() {
     let r = call(&*doc, "midi_import", json!({ "path": path, "setTempo": true }));
     assert_eq!(r["tempoSet"], true);
     let warns: Vec<String> = r["warnings"].as_array().unwrap().iter().map(|w| w.as_str().unwrap().to_string()).collect();
-    assert!(warns.iter().any(|w| w.contains("outside Synkopa's 20–300")), "{warns:?}");
+    assert!(warns.iter().any(|w| w.contains("outside MSK's 20–300")), "{warns:?}");
     let ctx = call(&*doc, "context", json!({ "full": true }));
     let proj = ctx["project"].as_object().map(|p| p.to_owned()).unwrap_or_else(|| ctx.as_object().cloned().unwrap());
     assert_eq!(proj["tempoPoints"][0]["bpm"], 300.0, "clamped to the engine's limit");

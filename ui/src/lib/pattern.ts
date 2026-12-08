@@ -337,7 +337,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean, copy: (pt: P
         // the synth's parameters plus the sample layer's; the instrument is one of Synkopa Instruments'
         const e = synthError(hybridView(SYNTH_CATALOG, HYBRID_CATALOG), c.hybrid ?? { preset: null, params: {} }); if (e) fail(e);
         const inst = c.hybrid?.instrument ?? 'grand-piano';
-        if (!keysInstrument(inst)) fail(`Synkopa Instruments has no instrument \`${inst}\``);
+        if (!keysInstrument(inst)) fail(`MSK Instruments has no instrument \`${inst}\``);
       }
       if (c.kind === 'keys') {
         const r = c.keys?.release;
@@ -348,7 +348,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean, copy: (pt: P
           if (v != null && !(v >= r.min && v <= r.max)) fail(`keys ${name} must be ${r.min}..${r.max} ${unit}`.trimEnd());
         }
         const inst = keysInstrument(c.keys.instrument ?? KEYS_DEFAULT_INSTRUMENT);
-        if (!inst) fail(`Synkopa Instruments has no instrument \`${c.keys.instrument}\``);
+        if (!inst) fail(`MSK Instruments has no instrument \`${c.keys.instrument}\``);
         else if (c.keys.articulation != null && !inst.articulations.some(a => a.key === c.keys.articulation)) fail(`${inst.id} has no articulation on key ${c.keys.articulation}`);
       }
       if (c.kind === 'plugin') {

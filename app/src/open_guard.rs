@@ -44,7 +44,7 @@ impl OpenGuard {
         let crashed =
             file.as_deref().and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Marker>(&b).ok()).map(|m| m.path);
         if let Some(p) = &crashed {
-            log::warn!("Synkopa closed while opening {p}: it is not reopened at start");
+            log::warn!("Project MSK closed while opening {p}: it is not reopened at start");
         }
         if let Some(f) = &file {
             let _ = std::fs::remove_file(f);

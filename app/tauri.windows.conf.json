@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
     "fileAssociations": [
-      { "ext": ["synkopa", "wave"], "name": "WAVE.Project", "description": "Synkopa Project" }
+      { "ext": ["msk", "synkopa", "wave"], "name": "WAVE.Project", "description": "MSK Project" }
     ],
     "resources": {
       "icons/wave-project.ico": "wave-project.ico"

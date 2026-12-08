@@ -398,7 +398,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             .filter(|t| t.bpm > wave_engine::model::MAX_TEMPO_BPM || t.bpm < wave_engine::model::MIN_TEMPO_BPM)
             .map(|t| {
                 format!(
-                    "the file's tempo of {:.2} BPM, landing at beat {}, is outside Synkopa's 20–300: it imports clamped",
+                    "the file's tempo of {:.2} BPM, landing at beat {}, is outside MSK's 20–300: it imports clamped",
                     t.bpm,
                     r4(t.beat + beat)
                 )
@@ -592,7 +592,7 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
         .path
         .as_deref()
         .and_then(|s| Path::new(s).file_stem().map(|x| x.to_string_lossy().into_owned()))
-        .unwrap_or_else(|| "Synkopa".into());
+        .unwrap_or_else(|| "MSK".into());
     // the maps go with the notes: the tempo holds as one event per point (ramps stepped per
     // beat at each interval's effective BPM, the opener first — a constant project writes
     // the single event it always did), the meters one signature meta per point

@@ -1226,9 +1226,12 @@ async fn project_open(
     }
     let path = match path {
         Some(p) => Some(PathBuf::from(p)),
-        None => {
-            handle.dialog().file().add_filter("Synkopa project", &["synkopa", "wave"]).blocking_pick_file().and_then(|p| p.into_path().ok())
-        }
+        None => handle
+            .dialog()
+            .file()
+            .add_filter("MSK project", &["msk", "synkopa", "wave"])
+            .blocking_pick_file()
+            .and_then(|p| p.into_path().ok()),
     };
     let Some(path) = path else { return Ok(json!({ "cancelled": true })) };
     let a = app.inner().clone();
@@ -1297,9 +1300,10 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
         (Some(p), false) => Some(p),
         (cur, _) => {
             // start from the project's own name and folder, not a fixed "Song"
-            let mut dialog = handle.dialog().file().add_filter("Synkopa project", &["synkopa", "wave"]);
-            let name = cur.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
-            dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.synkopa".into()));
+            let mut dialog = handle.dialog().file().add_filter("MSK project", &["msk"]);
+            // an older `.synkopa` / `.wave` project is saved on as `.msk` (the old file stays as it was)
+            let name = cur.as_ref().and_then(|p| p.file_stem()).map(|n| format!("{}.msk", n.to_string_lossy()));
+            dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.msk".into()));
             if let Some(dir) = cur.as_ref().and_then(|p| p.parent()).filter(|d| d.is_dir()) {
                 dialog = dialog.set_directory(dir);
             }
@@ -1308,7 +1312,7 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
     };
     let Some(mut path) = path else { return Ok(json!({ "cancelled": true })) };
     if path.extension().is_none() {
-        path.set_extension("synkopa");
+        path.set_extension("msk");
     }
     let e = app.engine.clone();
     let p2 = path.clone();
@@ -2162,8 +2166,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     // text parsing must stay in the C locale (see ensure_c_numeric_locale)
     ensure_c_numeric_locale();
     let plugins = plugins::Plugins::new();
-    // the plugins the installer ships (Synkopa Demo Synth): listed without a rescan
-    plugins::register_bundled(tapp.path().resource_dir().ok());
+    // Project MSK ships no plugins of its own: only the VST3 / CLAP plugins installed on the computer are listed
     let settings = settings::Settings::load();
     net::init(settings.ignore_cert_errors);
     // reopened on a thread of its own once the window exists (decoding its audio is slow)
@@ -2262,7 +2265,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         status: Mutex::new(AudioStatus::default()),
         audio_apply: Mutex::new(()),
         settings: Mutex::new(settings),
-        cli: Mutex::new(cli_shim::install()),
+        cli: Mutex::new(cli_shim::uninstall()),
         export_cancel: AtomicBool::new(false),
         stems_cancel: AtomicBool::new(false),
         model_error: Mutex::new(None),
@@ -2396,7 +2399,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         let _ = h.emit("state", dto);
     });
     if let Some(w) = tapp.get_webview_window("main") {
-        let _ = w.set_title("Synkopa");
+        let _ = w.set_title("Project MSK");
     }
     app.boot.mark("tauri setup done");
     // the last project and the CLI session come in off the critical path: the UI's first

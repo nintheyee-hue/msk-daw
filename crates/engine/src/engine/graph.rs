@@ -421,12 +421,7 @@ pub(crate) fn monitor_of(c: &Core) -> Option<usize> {
 pub(crate) fn monitor_insert(p: &Project) -> Option<usize> {
     // FL Studio: an armed insert first, else the first insert with an Input picked: choosing an input
     // is what makes it audible (through the insert's chain and routing); arming only decides recording
-    p.inserts
-        .iter()
-        .skip(1)
-        .position(|m| m.arm)
-        .or_else(|| p.inserts.iter().skip(1).position(|m| m.input.is_some()))
-        .map(|i| i + 1)
+    p.inserts.iter().skip(1).position(|m| m.arm).or_else(|| p.inserts.iter().skip(1).position(|m| m.input.is_some())).map(|i| i + 1)
 }
 
 /// The input the monitored insert picked (`Insert::input`), as `InsertInput::code`; 0 when none.
@@ -454,7 +449,15 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
             m.sends.iter().map(move |s| (m.id, s.to, if s.gain.is_finite() { s.gain.clamp(0.0, crate::routing::SEND_MAX) } else { 1.0 }))
         })
         .collect();
-    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), monitor_insert: monitor_insert(p), monitor_input: monitor_input(p), chans: audible_channels(p) }
+    MixState {
+        inserts: audible_inserts(p),
+        sends,
+        tracks: audible_tracks(p),
+        monitor_track: monitor_track(p),
+        monitor_insert: monitor_insert(p),
+        monitor_input: monitor_input(p),
+        chans: audible_channels(p),
+    }
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:

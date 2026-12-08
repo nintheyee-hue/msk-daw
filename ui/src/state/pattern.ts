@@ -707,7 +707,7 @@ export function setKeysInstrument(id: Id, instrument: string) {
   if (c?.kind !== 'keys' || !inst) return;
   const was = c.keys.instrument ?? KEYS_DEFAULT_INSTRUMENT;
   if (was === instrument) return;
-  const named = c.name === 'Synkopa Keys' || c.name === keysInstrument(was)?.name;
+  const named = c.name === 'Synkopa Keys' || c.name === 'MSK Keys' || c.name === keysInstrument(was)?.name;
   // the sound-shaping knobs stay (browsing instruments keeps the channel's tone); the release and
   // the articulation were the old instrument's
   const keys = { ...c.keys, instrument };

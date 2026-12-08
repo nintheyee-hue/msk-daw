@@ -40,11 +40,11 @@ import { VOL_UNITY, type MetronomeSound } from '../api/types';
 import { volText } from '../lib/format';
 import { loadProgramVolume, programVolume, setProgramVolume } from '../state/programVolume';
 import { bpmAt, compiledTempo } from '../lib/tempoLane';
-import { masterClip, masterClipTip, resetMasterClip } from '../state/masterClip';
+import { resetMasterClip } from '../state/masterClip';
+import { mskSkull } from '../art/mskSkull';
 import { cpuBand, cpuText, resetUnderruns, underrunFlash, underruns } from '../state/underruns';
 import { audioStatus, openAudioSettings } from '../state/audioWatch';
 import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
-import { KeyBadge } from './KeyBadge';
 import { PosReadout, PreviewLine, SongPos } from './ToolbarParts';
 import { shownPreview } from '../state/previewWave';
 import { ChipBoundary, DialogBoundary } from '../ui/PanelBoundary';
@@ -275,10 +275,12 @@ export function Toolbar() {
       <div ref={gridEl} class="tbgrid" data-drag>
         <div class="tbc tbmenus" data-drag>
           <ChipBoundary name={t('d.ui.pn.menus')}>
+            {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
+            <span class="mskmark" data-drag aria-label="MSK DAW">
+              <span class="mskskull" data-drag innerHTML={mskSkull('tb-')} />
+              <span class="mskword" data-drag>MSK<span data-drag>DAW</span></span>
+            </span>
             <MenuBar />
-            <button class="cmdbtn" title={t('a.cmd.title') + ' (Ctrl+K)'} aria-label={t('a.cmd.title')} onClick={() => setPaletteOpen(true)}>
-              <Icon d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4" size={13} /><kbd>Ctrl K</kbd>
-            </button>
             {/* turned off, the button keeps its room (an empty slot of its width), so the status line under the menus stays as wide;
                 when the bar runs out of room it gives the room up with the button (f5) */}
             <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
@@ -349,7 +351,6 @@ export function Toolbar() {
               <span class="tag9">BPM</span>
               <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
             </div>
-            <KeyBadge />
           </ChipBoundary>
         </div>
         <div class="tbc tbtime" data-drag><PosReadout /></div>
@@ -529,7 +530,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.saveVersion'), glyph: G.saveAs, kbd: 'Ctrl+N', title: t('a.mn.saveVersionTip'), act: () => void A.projectSave(false, true) },
       { t: 'item', label: t('a.mn.saveTemplate'), glyph: G.saveAs, title: t('a.mn.saveTemplateTip'), act: () => {
         // the name prompt opens just below the menu bar (the menu itself is gone by now)
-        const suggested = S.path ? baseName(S.path).replace(/\.(synkopa|wave)$/i, '') : '';
+        const suggested = S.path ? baseName(S.path).replace(/\.(msk|synkopa|wave)$/i, '') : '';
         openRename(24, 40, suggested, v => void A.templateSave(v), t('a.mn.saveTemplate'));
       } },
       { t: 'sep' },
@@ -829,14 +830,12 @@ function MasterOut() {
   // a clip belongs to the mix it happened in
   watch(() => S.path, () => resetMasterClip(), { defer: true });
   return (
-    <button class={['masterout', { clip: !!masterClip() }]} title={masterClipTip()} aria-label={masterClipTip()}
-      onClick={() => { if (masterClip()) { resetMasterClip(); say(t('a.tb.clipReset')); } }}>
+    <div class="masterout" title={t('a.tb.masterOut')} aria-label={t('a.tb.masterOut')}>
       <span class="mobars" style={{ '--full': FULL_POS }}>
         <span class="mobar"><span ref={l} /></span>
         <span class="mobar"><span ref={r} /></span>
       </span>
-      <Show when={masterClip()}>{c => <span class="moclip"><span class="cliplbl">{t('a.tb.clip')} </span>+{c().overDb.toFixed(1)}</span>}</Show>
-    </button>
+    </div>
   );
 }
 

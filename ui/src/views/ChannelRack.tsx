@@ -24,6 +24,7 @@ import {
   rackChannels, rackFilter, setRackFilter, selectedChannels,
 } from '../state/pattern';
 import * as A from '../state/actions';
+import { mskSkull } from '../art/mskSkull';
 import { arrVersion, rawOf, S } from '../state/store';
 import { ensurePluginScan } from '../state/pluginScan';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
@@ -46,7 +47,6 @@ import { drawKeyGraph, drawLane, drawRack, drawRackHead, type RackGeo, laneColor
 import { addChannelMenu, chanMenu, chanInsertChoice, insertMenu, insLabel, insTitle, patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
 
 const GRAPH_H = 92;
-const RACK_ICON = 'M4 5h4v4H4z M10 5h4v4h-4z M16 5h4v4h-4z M4 15h4v4H4z M10 15h4v4h-4z M16 15h4v4h-4z';
 const GRAPH_ICON = 'M4 20V10 M9 20V4 M14 20v-7 M19 20V8';
 /** Key graph range around the channel's root (FL's note pitch graph: ± one octave). */
 const KEY_SPAN = 12;
@@ -532,8 +532,9 @@ function Rack(props: { z: number; docked?: boolean }) {
       snapW={w => rackSnapWidth(w, { left: RACK_LEFT, cw: stepW(), pad: RACK_FRAME_X, min: RACK_MIN_W, max: window.innerWidth - (U.rackWin?.x ?? 0) - 10 })} fixedH={() => prefs().rackAutoH} docked={props.docked} dockId="rack" front={rackFront} onKey={onKey} onHeadWheel={headWheel}
       controls={<WinControls dock={paneDock('rack')} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
-        <span class="tile" style={{ width: '20px', height: '20px', background: pt().color + '2e', color: pt().color }}><Icon d={RACK_ICON} size={12} /></span>
-        <span class="wintitle">Channel rack</span>
+        {/* the MSK mark: the skull and "MSK RACK" (the rack is the first window people see) */}
+        <span class="rackskull" aria-hidden="true" innerHTML={mskSkull('rkh-')} />
+        <span class="wintitle"><b class="mskbadge">MSK</b>Channel rack</span>
         <PatternChip pat={pt()} />
         <button class={['chip groupchip', { on: rackFilter() != null }]} title={t('b.rk.groupTip')} aria-haspopup="menu"
           onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); groupFilterMenu(r.left, r.bottom + 4); }}>
@@ -547,6 +548,9 @@ function Rack(props: { z: number; docked?: boolean }) {
           <button onClick={() => addBar(pt())} title={t('b.pm.addBarTitle')}>+</button>
         </div>
         <button class={['iconbtn', { on: !!graph() }]} title={t('b.rk.graphTitle')} onClick={toggleGraph}><Icon d={GRAPH_ICON} size={13} /></button>
+        {/* what the old status line said, up here: the counts, and the help (the hint is its tooltip) */}
+        <span class="rackinfo mono" title={t('b.rk.hintShort')}>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
+        <button class="iconbtn rackhelp" title={t('b.rk.hintShort') + ' · ' + t('a.mn.shortcuts')} aria-label={t('a.mn.shortcuts')} onClick={() => setU('help', true)}>?</button>
       </>}>
       <div class="rack">
         <div class="rackbody" onWheel={wheel}>
@@ -562,6 +566,8 @@ function Rack(props: { z: number; docked?: boolean }) {
             </div>
           </div>
           <div ref={gridWrap} class="rackgrid">
+            {/* a faint MSK skull behind the steps (the canvas draws only the pads, so it shows through) */}
+            <div class="rackmark" aria-hidden="true" innerHTML={mskSkull('rkw-')} />
             <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'pointer' }}
               onPointerDown={gridDown} onContextMenu={e => e.preventDefault()} />
             <canvas ref={head} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'pointer-events': 'none' }} />
@@ -617,11 +623,6 @@ function Rack(props: { z: number; docked?: boolean }) {
               style={{ '--v': swingNow() + '%' }} />
             <span class="mono rkswv">{swingNow()}%</span>
           </label>
-        </div>
-        <div class="pstatus mono">
-          <span>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
-          <span class="hintshort">{t('b.rk.hintShort')}</span>
-          <button class="hintlink" onClick={() => setU('help', true)}>{t('a.mn.shortcuts')}</button>
         </div>
       </div>
     </PanelFrame>
@@ -690,7 +691,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
       <button class={['cins', { auto: c().insert == null }]} title={insTitle(c())}
         onPointerDown={insertBoxDown(() => chanInsertChoice(live()))} onClick={insClick}
         onWheel={e => wheelInsert(chanInsertChoice(c()), e)}>{insLabel(c())}</button>
-      <button class={['cname', { sel: sel(), noicon: !prefs().rackIcons }]}
+      <button class={['cname', { sel: sel(), noicon: !prefs().rackIcons }]} style={{ '--cc': c().color }}
         title={t(c().kind === 'plugin' ? 'b.pe.cnameTitlePlugin' : 'b.pe.cnameTitle', { name: c().name, kind: chanKindLabel(c()) }) + (S.fxErrors[c().id] ? '\n' + t('c.fx.instNotLoaded', { e: S.fxErrors[c().id] }) : '')}
         onPointerDown={nameDown}>
         <Show when={prefs().rackIcons}><span class="cicon" style={{ color: c().color }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span></Show>

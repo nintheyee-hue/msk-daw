@@ -664,7 +664,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             if let ChannelSrc::Hybrid { hybrid } = &c.src {
                 if crate::keys::instrument(&hybrid.instrument).is_none() {
-                    return Err(OpError::Invalid(format!("Synkopa Instruments has no instrument `{}`", hybrid.instrument)));
+                    return Err(OpError::Invalid(format!("MSK Instruments has no instrument `{}`", hybrid.instrument)));
                 }
             }
             if let ChannelSrc::Keys { keys } = &c.src {
@@ -673,7 +673,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     return Err(OpError::Invalid(format!("keys release must be {}..{} ms", r.0, r.1)));
                 }
                 if crate::keys::instrument(&keys.instrument).is_none() {
-                    return Err(OpError::Invalid(format!("Synkopa Instruments has no instrument `{}`", keys.instrument)));
+                    return Err(OpError::Invalid(format!("MSK Instruments has no instrument `{}`", keys.instrument)));
                 }
                 if let Some(a) = keys.articulation {
                     if !crate::keys::articulations(&keys.instrument).iter().any(|x| x.key == a) {

@@ -53,7 +53,6 @@ pub struct Headless {
 impl Headless {
     pub(crate) fn new(project: Project) -> Self {
         let plugins = Plugins::headless();
-        crate::plugins::register_bundled(None);
         let engine = Engine::new(Project::empty(), plugins.factory());
         // a fresh engine has no recording take: this cannot fail
         let _ = engine.new_project(project);
@@ -392,7 +391,7 @@ mod tests {
         let p = d.join("x.wave");
         std::fs::write(&p, "not json").unwrap();
         let e = Files.open(&p).err().unwrap();
-        assert!(e.contains("not a Synkopa project"), "{e}");
+        assert!(e.contains("not an MSK project"), "{e}");
         assert!(Files.open(&d.join("missing.wave")).is_err());
         assert!(Files.create("nope").is_err());
         std::fs::remove_dir_all(&d).ok();
