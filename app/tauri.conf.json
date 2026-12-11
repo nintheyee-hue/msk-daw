@@ -33,7 +33,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg0RUM3OTRGNjU4MTU4RUMKUldUc1dJRmxUM25zaElEa1crQXhYaUl2Q21mMUlwd05MWmNFYVFCSG1QanM5VXVzZzlycS9PQjYK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBENTUwREVEOERGNjJEOUEKUldTYUxmYU43UTFWRFdoMEhYTTB1ZzFpSmJUOUxZT2V4Wm9SUGl3SEIrUkdLNXdsbjJwRDNsbEMK",
       "endpoints": [
         "https://github.com/nintheyee-hue/msk-daw/releases/latest/download/latest.json"
       ],
@@ -43,7 +43,7 @@
     }
   },
   "bundle": {
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "macOS": {
       "minimumSystemVersion": "13.4",
       "signingIdentity": "-",

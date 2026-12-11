@@ -1,5 +1,10 @@
 name: Build Infinite Audios (Windows .exe)
 on: [push, workflow_dispatch]
+
+# lets the build publish its GitHub Release (installer + latest.json for the in-app updater)
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -17,6 +22,12 @@ jobs:
         run: |
           cargo fetch
           python scripts/patch-cpal-asio.py
+      # every build gets a higher version (1.0.<build number>), so installed apps see it as an update
+      - name: Version from the build number
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: node -e "const fs=require('fs'),f='app/tauri.conf.json',j=JSON.parse(fs.readFileSync(f,'utf8'));j.version='1.0.'+process.env.RUN;fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');console.log('version',j.version)"
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
@@ -25,9 +36,21 @@ jobs:
       - run: node scripts/fetch-keys.mjs
       - run: python scripts/install-loop-sketchpad.py --bundle
       - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: app
           args: --bundles nsis --features asio
+          tagName: v__VERSION__
+          releaseName: Infinite Audios v__VERSION__
+          # the commit message (GitHub Desktop's summary + description) becomes the popup's "What's new"
+          releaseBody: ${{ github.event.head_commit.message || 'Improvements and fixes.' }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
       - uses: actions/upload-artifact@v4
         with:
           name: Infinite-Audios-windows-installer
