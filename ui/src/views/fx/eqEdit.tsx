@@ -16,7 +16,8 @@ import { openMenu, say, setU, U, type MenuItem } from '../../state/ui';
 import { dblCheck, fineMul, knobDblPress, lockDrag, track } from '../../ui/drag';
 import { NumField, parseNum } from '../../ui/Knob';
 import { bandColor } from './common';
-import { dbY, EQ_PAD, eqInnerW, eqRange, EqViz, handleX, PLACE_SHORT, yDb } from './eq';
+import { dbY, EQ_PAD, eqInnerW, eqMon, eqRange, EqViz, handleX, PLACE_SHORT, yDb } from './eq';
+import { createSignal } from '../../lib/reactive';
 
 export { BTYPE_LABEL, BTYPE_ORDER };
 const BTYPE_SHORT: Record<BandType, string> = { peak: 'Bell', lowshelf: 'Lo shelf', highshelf: 'Hi shelf', lowcut: 'Lo cut', highcut: 'Hi cut', notch: 'Notch', bandpass: 'BPass', tilt: 'Tilt' };
@@ -70,7 +71,7 @@ export function resetBand(fxId: Id, i: number) {
  * it removes (a high cut there), and the other way round; shelves through the matching cut. Dragging
  * left / right changes the band's width, kept when you let go. The project is back as it was, plus the width.
  */
-function soloBand(e: PointerEvent, cv: HTMLCanvasElement, fxId: Id, i: number) {
+export function soloBand(e: PointerEvent, cv: Element, fxId: Id, i: number) {
   const ff = findFx(fxId); if (!ff?.f.bands) return;
   const orig = (plain(ff.f) as Fx).bands!.map(b => ({ ...b }));
   const b0 = orig[i];
@@ -121,6 +122,24 @@ export function compareSwap(fxId: Id) {
 }
 export const hasSpare = (fxId: Id) => spare.has(fxId);
 
+/** Under the graph (board 11): the analyser switch and the mouse hints. */
+export function EqFooter() {
+  const [mode, setMode] = createSignal(eqMon.mode);
+  const pick = (m: 'off' | 'in' | 'out') => { eqMon.mode = m; setMode(m); };
+  return (
+    <div class="eqfoot">
+      <span class="eqfl">ANALYSER</span>
+      <span class="eqseg">
+        <button class={{ on: mode() === 'off' }} onClick={() => pick('off')}>Off</button>
+        <button class={{ on: mode() === 'in' }} title="The sound going into the EQ" onClick={() => pick('in')}>In</button>
+        <button class={{ on: mode() === 'out' }} title="The sound coming out of the EQ" onClick={() => pick('out')}>Out</button>
+      </span>
+      <span style={{ flex: 1 }} />
+      <span class="eqhint">Double-click: new band · Shift+click: solo · Alt+click: reset · Wheel: width · Right-click: type, slope, key</span>
+    </div>
+  );
+}
+
 const EQ_REGIONS: [string, number, number][] = [['SUB', 20, 60], ['BASS', 60, 250], ['LOW MID', 250, 500], ['MID', 500, 2000], ['HIGH MID', 2000, 4000], ['PRS', 4000, 6000], ['TREBLE', 6000, 20000]];
 /** The rulers over the graph (FL Parametric EQ 2): the C of every octave, and the named ranges (sub … treble). */
 export function EqRulers(props: { fxId: Id }) {
@@ -131,6 +150,7 @@ export function EqRulers(props: { fxId: Id }) {
       <div class="eqrow notes"><For each={cs}>{c => <span style={{ left: pos(c.f) }}>C{c.o}</span>}</For></div>
       <div class="eqrow regions"><For each={EQ_REGIONS}>{r => <span style={{ left: pos(r[1]), width: 'calc((100% - ' + 2 * EQ_PAD + 'px) * ' + (fx2x(r[2], 1) - fx2x(r[1], 1)).toFixed(4) + ' - 2px)' }}>{r[0]}</span>}</For></div>
       <div class="eqcompare">
+        <span class="eqhq" title="HQ+ filters: bells and shelves keep their true shape up to 20 kHz (always on)">HQ+</span>
         <button class="chip" title="Save this EQ to the compare slot (FL: Compare)" onClick={() => compareStore(props.fxId)}>Save B</button>
         <button class="chip" title="Switch between this EQ and the saved one (A⇄B)" onClick={() => compareSwap(props.fxId)}>A⇄B</button>
       </div>

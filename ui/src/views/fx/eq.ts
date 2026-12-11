@@ -11,7 +11,10 @@ import { BAND_F, bandColor, freqGrid, MONO10, MONO9, rgba, SpecSmoother, specCur
 
 /** MSK's Nebula skin (theme.ts `data-skin`): the "Nebula Spectrum" EQ look — a violet-to-teal analyser,
  *  a glowing teal → violet → pink curve and the bands as glowing numbered orbs. */
-const nebula = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'nebula';
+// Infinite EQ (board 11): the glowing look in every theme
+const nebula = () => true;
+/** Infinite EQ's analyser switch (Off / In / Out), for every EQ window. */
+export const eqMon = { mode: 'out' as 'off' | 'in' | 'out' };
 const NEB = ['#22d3b6', '#8f6bff', '#f4a0ab'];
 function nebulaLine(g: CanvasRenderingContext2D, W: number) {
   const grd = g.createLinearGradient(0, 0, W, 0);
@@ -123,18 +126,20 @@ export class EqViz implements Viz {
     g.drawImage(this.bg.get(W, H, 'bg' + range, (c, w, h) => drawBg(c, w, h, range)) as CanvasImageSource, 0, 0, W, H);
     // analyser
     const sy = (db: number) => specY(db, H);
-    specCurve(g, this.pre.cur, W, sy, H);
-    g.fillStyle = rgba(T.pre, 0.07); g.fill(); g.strokeStyle = rgba(T.pre, 0.35); g.lineWidth = 1; g.stroke();
-    specCurve(g, this.post.cur, W, sy, H);
-    const grad = g.createLinearGradient(0, H * 0.1, 0, H);
-    const neb = nebula();
-    if (neb) { grad.addColorStop(0, rgba(NEB[1], 0.5)); grad.addColorStop(1, rgba(NEB[0], 0.04)); }
-    else { grad.addColorStop(0, rgba(T.blue, 0.26 * T.tint)); grad.addColorStop(1, rgba(T.blue, 0.02)); }
-    g.fillStyle = grad; g.fill(); g.strokeStyle = neb ? rgba('#b9a6ff', 0.6) : rgba(T.post, 0.8); g.lineWidth = 1; g.stroke();
-    // peak hold: thin line only
-    g.beginPath();
-    for (let k = 0; k < 128; k++) { const x = k / 127 * W, y = sy(this.post.peak[k] + specTilt(k)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
-    g.strokeStyle = rgba(T.post, 0.28); g.stroke();
+    // Off / In (before the EQ) / Out (after it, the input a faint line behind)
+    const mon = eqMon.mode;
+    if (mon !== 'off') {
+      if (mon === 'out') { specCurve(g, this.pre.cur, W, sy, H); g.strokeStyle = rgba(T.pre, 0.2); g.lineWidth = 1; g.stroke(); }
+      const cur = mon === 'in' ? this.pre : this.post;
+      specCurve(g, cur.cur, W, sy, H);
+      const grad = g.createLinearGradient(0, H * 0.1, 0, H);
+      grad.addColorStop(0, rgba(NEB[1], 0.5)); grad.addColorStop(1, rgba(NEB[0], 0.04));
+      g.fillStyle = grad; g.fill(); g.strokeStyle = rgba('#b9a6ff', 0.6); g.lineWidth = 1; g.stroke();
+      // peak hold: thin line only
+      g.beginPath();
+      for (let k = 0; k < 128; k++) { const x = k / 127 * W, y = sy(cur.peak[k] + specTilt(k)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.strokeStyle = rgba(T.post, 0.28); g.stroke();
+    }
 
     const grid = this.ensureGrid(W);
     const hb = this.hover?.band ?? null;

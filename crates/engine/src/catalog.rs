@@ -476,7 +476,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
 
 pub fn type_name(kind: FxKind) -> &'static str {
     match kind {
-        FxKind::Eq => "Parametric EQ",
+        FxKind::Eq => "Infinite EQ",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",

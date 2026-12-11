@@ -814,3 +814,44 @@
 :root:root:root:root .eqrulers .eqrow.regions span { text-align: center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fg-mid, #9aa0b4) 12%, transparent); letter-spacing: .06em; }
 :root:root:root:root .eqrulers .eqcompare { position: absolute; right: 0; top: -1px; display: flex; gap: 4px; }
 :root:root:root:root .eqrulers .eqcompare .chip { height: 15px; padding: 0 7px; font-size: 9.5px; line-height: 15px; }
+
+/* ---- Infinite EQ (board 11): graph with rulers + analyser bar, a channel per band ---- */
+:root:root:root:root .eqmain { height: auto; gap: 14px; padding: 12px; background: #0d0f14; align-items: stretch; }
+:root:root:root:root .eqmain .eqgraph { display: flex; flex-direction: column; gap: 6px; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+:root:root:root:root .eqmain .eqgraph .vizcv, :root:root:root:root .eqmain .eqgraph canvas { border-radius: 12px; }
+:root:root:root:root .eqrulers .eqhq { height: 15px; padding: 0 8px; border-radius: 6px; font: 800 9.5px/15px Inter, var(--sans); color: #c8b8ff; background: rgba(143, 107, 255, .14); box-shadow: inset 0 0 0 1px #8f6bff; }
+:root:root:root:root .eqfoot { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
+:root:root:root:root .eqfoot .eqfl { font: 700 10px var(--sans); letter-spacing: .1em; color: var(--fg5, #6f7785); }
+:root:root:root:root .eqfoot .eqseg { display: flex; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px #2a2f38; }
+:root:root:root:root .eqfoot .eqseg button { height: 22px; padding: 0 11px; border: 0; background: transparent; color: #8b93a1; font: 700 11px var(--sans); cursor: pointer; }
+:root:root:root:root .eqfoot .eqseg button + button { box-shadow: inset 1px 0 0 #2a2f38; }
+:root:root:root:root .eqfoot .eqseg button.on { background: #1b2030; color: #eceef2; }
+:root:root:root:root .eqfoot .eqhint { font-size: 11px; color: #7c8492; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+:root:root:root:root .eqbank { max-width: none; border-left: 0; padding: 0; gap: 6px; align-items: stretch; }
+:root:root:root:root .eqbank .eqstriprow { gap: 4px; }
+:root:root:root:root .eqbank .eqstrip:not(.eqout) { width: 58px; gap: 6px; padding: 8px 0; border-radius: 12px; }
+:root:root:root:root .eqbank .eqstrip.picked:not(.eqout) { background: #151922; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+:root:root:root:root .eqbank .eqstrip.off:not(.eqout) > :not(.eqms):not(.eqnum) { opacity: .45; }
+:root:root:root:root .eqstrip .eqnum { width: 18px; height: 18px; border-radius: 6px; background: var(--c); color: #0b0d11; font: 800 10px/18px Inter, var(--sans); text-align: center; }
+:root:root:root:root .eqstrip .eqshape { width: 44px; height: 26px; border-radius: 7px; background: #0e1015; color: var(--c); box-shadow: inset 0 0 0 1px #2a2f38; }
+:root:root:root:root .eqstrip .eqshape svg { width: 18px; height: 13px; }
+:root:root:root:root .eqstrip.picked .eqshape { box-shadow: inset 0 0 0 1px var(--c); }
+:root:root:root:root .eqstrip .eqtype { height: 9px; font: 700 7.5px Inter, var(--sans); letter-spacing: .06em; color: #7c8492; white-space: nowrap; }
+:root:root:root:root .eqstrip .eqpips { display: flex; gap: 3px; height: 5px; }
+:root:root:root:root .eqstrip .eqpips i { width: 5px; height: 5px; border-radius: 50%; background: #2a2f38; }
+:root:root:root:root .eqstrip .eqpips i.on { background: var(--c); }
+:root:root:root:root .eqbank .eqstrip .eqfader { flex: 1; min-height: 150px; width: 26px; }
+:root:root:root:root .eqbank .eqstrip .eqfader .fslot { left: 11px; background: #1b1f27; }
+:root:root:root:root .eqbank .eqstrip .eqfader .fill { opacity: 1; }
+:root:root:root:root .eqbank .eqstrip .eqfader .fcap { left: 0; width: 26px; height: 14px; border-radius: 5px; background: #e9ecf2; box-shadow: 0 2px 6px rgba(0,0,0,.55); }
+:root:root:root:root .eqbank .eqstrip .eqfader .fcap::after { content: ""; position: absolute; left: 5px; right: 5px; top: 6px; height: 2px; background: var(--c); }
+:root:root:root:root .eqstrip .eqgain { font: 600 10px var(--mono, ui-monospace, monospace); color: var(--c); }
+:root:root:root:root .eqstrip .eqk { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+:root:root:root:root .eqstrip .eqk .kl { font: 700 8.5px Inter, var(--sans); letter-spacing: .08em; color: #6f7785; }
+:root:root:root:root .eqstrip .eqk .kv { font: 600 9.5px var(--mono, ui-monospace, monospace); color: #c9ced8; white-space: nowrap; }
+:root:root:root:root .eqstrip .eqms { display: flex; gap: 4px; }
+:root:root:root:root .eqstrip .eqms button { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: #0e1015; box-shadow: inset 0 0 0 1px #2a2f38; color: #8b93a1; font: 800 9px Inter, var(--sans); cursor: pointer; }
+:root:root:root:root .eqstrip .eqms button.on { color: #ff7a9a; box-shadow: inset 0 0 0 1px #ff7a9a; }
+:root:root:root:root .eqstrip .eqms button:last-child:active { color: #2fd6b5; background: rgba(47, 214, 181, .14); box-shadow: inset 0 0 0 1px #2fd6b5; }
+:root:root:root:root .eqbank .eqout { width: 34px; padding: 8px 0; }

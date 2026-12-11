@@ -18,7 +18,8 @@ import { bandColor } from './common';
 import { eqRange } from './eq';
 import * as A from '../../state/actions';
 import { findFx, plain } from '../../state/store';
-import { bandOp, openBandMenu } from './eqEdit';
+import { bandOp, openBandMenu, soloBand } from './eqEdit';
+import { isCut, slopeOf } from '../../lib/eq';
 
 /** Shape icons, 14×10 viewBox. */
 export const SHAPE_PATH: Record<BandType, string> = {
@@ -128,13 +129,19 @@ function BandStrip(props: { fx: Fx; i: number; band: () => EqBand }) {
     );
   };
 
+  const SHORT: Record<BandType, string> = { peak: 'BELL', lowshelf: 'LOW SHELF', highshelf: 'HI SHELF', lowcut: 'LOW CUT', highcut: 'HIGH CUT', notch: 'NOTCH', bandpass: 'BAND PASS', tilt: 'TILT' };
+  const pips = () => isCut(b().type) ? Math.round(slopeOf(b()) / 12) : 0;
+  const qText = () => b().type === 'tilt' ? '—' : b().q.toFixed(b().q < 10 ? 2 : 1);
   return (
     <div class={['eqstrip', { picked: sel(), off: !b().on }]} style={{ '--c': col() }} data-band={i()} onPointerDown={select}>
+      <span class="eqnum">{i() + 1}</span>
       <button class="eqshape" title={tr('c.eq.shapeTip', { n: i() + 1, type: shapeName() })} onPointerDown={shapeDown} onContextMenu={e => e.preventDefault()}>
         <svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d={b().on ? SHAPE_PATH[b().type] : 'M3 5 L11 5'} />
         </svg>
       </button>
+      <span class="eqtype">{b().on ? SHORT[b().type] : 'OFF'}</span>
+      <span class="eqpips" title={isCut(b().type) ? slopeOf(b()) + ' dB/oct' : ''}>{[0, 1, 2, 3].map(k => <i class={{ on: k < pips() }} />)}</span>
       <div class={['eqfader', { dis: !gainOk(), auto: isAutomated(target('g')), 'loc-pulse': locateMatches(target('g')) }]} onPointerDown={faderDown} onWheel={faderWheel} onContextMenu={e => e.preventDefault()}
         title={gainOk() ? name() + ' · ' + dbText(b().g) + ' — ' + tr('c.eq.gainTip') : tr('c.eq.noGain', { type: BTYPE_LABEL[b().type] })}>
         <div class="fslot" ref={slot}>
@@ -142,8 +149,13 @@ function BandStrip(props: { fx: Fx; i: number; band: () => EqBand }) {
         </div>
         <div class="fcap" style={{ top: `calc(${(gainOk() ? capY() : 0.5) * 100}% - 4px)` }} />
       </div>
-      {knob('f')}
-      {knob('q')}
+      <span class="eqgain">{gainOk() ? (b().g > 0 ? '+' : '') + b().g.toFixed(1) : '—'}</span>
+      <div class="eqk">{knob('f')}<span class="kl">FREQ</span><span class="kv">{hzText(b().f)}</span></div>
+      <div class="eqk">{knob('q')}<span class="kl">WIDTH</span><span class="kv">{qText()}</span></div>
+      <div class="eqms">
+        <button class={{ on: !b().on }} title="Mute this band (switch it off)" onClick={e => { e.stopPropagation(); const op = bandOp(fxId(), i(), { on: !b().on }); if (op) commit([op], b().on ? tr('c.eq.disableBand') : tr('c.eq.enableBand')); }}>M</button>
+        <button title="Solo: hold to hear only this band (drag left / right for width)" onPointerDown={e => { e.stopPropagation(); if (e.button === 0) { select(); soloBand(e, e.currentTarget as HTMLElement, fxId(), i()); } }}>S</button>
+      </div>
     </div>
   );
 }
@@ -210,7 +222,6 @@ export function EqStrips(props: { fx: Fx }) {
       <div class="eqstriprow" ref={row}>
         <For each={props.fx.bands ?? []} keyed={false}>{(bd, i) => <BandStrip fx={props.fx} i={i} band={bd} />}</For>
       </div>
-      <div class="eqrowlab"><span>FREQ</span><span>BW</span></div>
     </div>
   );
 }

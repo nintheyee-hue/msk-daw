@@ -33,7 +33,7 @@ import { DenoiseViz } from './fx/denoise';
 import { DynViz } from './fx/dyn';
 import { EqViz } from './fx/eq';
 import { EqStrips } from './fx/eqStrips';
-import { EqPanel, EqRulers, eqHover, eqLeave, eqPointerDown, eqWheel } from './fx/eqEdit';
+import { EqFooter, EqPanel, EqRulers, eqHover, eqLeave, eqPointerDown, eqWheel } from './fx/eqEdit';
 import { fetModes, FetViz } from './fx/fet';
 import { ReverbViz, verbDrag, verbHit, verbLayout, type VerbHandle } from './fx/reverb';
 import { SatViz } from './fx/satDelay';
@@ -91,7 +91,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -199,7 +199,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
-                      <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
+                      <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /><EqFooter /></div>
                       <EqStrips fx={fx()} />
                     </div>
                   </Show>
