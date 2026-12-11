@@ -10,6 +10,7 @@
     "windows": {
       "nsis": {
         "installerHooks": "windows/installer-hooks.nsh",
+        "installerIcon": "icons/icon.ico",
         "sidebarImage": "windows/installer-sidebar.bmp",
         "headerImage": "windows/installer-header.bmp"
       }

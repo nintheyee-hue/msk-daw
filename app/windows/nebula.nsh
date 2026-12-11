@@ -69,6 +69,7 @@ Function NebulaGuiInit
   SetCtlColors $HWNDPARENT ${NEBULA_TEXT} ${NEBULA_BG}
   GetDlgItem $0 $HWNDPARENT 1028
   SetCtlColors $0 /BRANDING ${NEBULA_DIM} ${NEBULA_BG}
+  ShowWindow $0 ${SW_HIDE} ; no "Nullsoft Install System" line over the bottom edge
 FunctionEnd
 
 ; Shows (SW_SHOW) or hides (SW_HIDE) the header strip, as Modern UI does for its welcome page
@@ -144,27 +145,29 @@ Function NebulaPageShow
 
   ; Logo and name. The image is centred in a full-width control, which fills the rest with the
   ; image's corner colour: the page colour.
-  ${NSD_CreateBitmap} 0 14u 100% 78u ""
+  ${NSD_CreateBitmap} 0 2u 100% 94u ""
   Pop $NebulaLogo
   ${NSD_AddStyle} $NebulaLogo ${NEBULA_SS_CENTERIMAGE}
+  SetCtlColors $NebulaLogo ${NEBULA_TEXT} ${NEBULA_BG} ; the sides of the control: page colour, not white
   ${NSD_SetImage} $NebulaLogo "$PLUGINSDIR\nebula-logo-$NebulaScale.bmp" $NebulaLogoImage
 
   ; INSTALL: clicking it is the same as the Install (Next) button below
-  ${NSD_CreateBitmap} 0 94u 100% 44u ""
+  ${NSD_CreateBitmap} 0 96u 100% 48u ""
   Pop $NebulaButton
   ${NSD_AddStyle} $NebulaButton 0x300 ; centre image, notify on click
+  SetCtlColors $NebulaButton ${NEBULA_TEXT} ${NEBULA_BG}
   ${NSD_SetImage} $NebulaButton "$PLUGINSDIR\nebula-button-$NebulaScale.bmp" $NebulaButtonImage
   ${NSD_OnClick} $NebulaButton NebulaInstallClick
 
   ; Install folder, and a link to change it
-  ${NSD_CreateLabel} 8u 140u -16u 10u "$INSTDIR"
+  ${NSD_CreateLabel} 8u 146u -16u 10u "$INSTDIR"
   Pop $NebulaPath
   ${NSD_AddStyle} $NebulaPath 0x8001 ; centred, "..." in the middle of a long path
   SetCtlColors $NebulaPath ${NEBULA_MUTED} ${NEBULA_BG}
   CreateFont $NebulaMonoFont "Consolas" 9 400
   SendMessage $NebulaPath ${WM_SETFONT} $NebulaMonoFont 1
 
-  ${NSD_CreateLabel} 0 152u 100% 11u "Change install folder"
+  ${NSD_CreateLabel} 0 157u 100% 11u "Change install folder"
   Pop $NebulaChange
   ${NSD_AddStyle} $NebulaChange 0x101 ; centred, notify on click
   SetCtlColors $NebulaChange ${NEBULA_TEAL} ${NEBULA_BG}
@@ -172,7 +175,7 @@ Function NebulaPageShow
   SendMessage $NebulaChange ${WM_SETFONT} $NebulaLinkFont 1
   ${NSD_OnClick} $NebulaChange NebulaChangeClick
 
-  ${NSD_CreateLabel} 0 -16u 100% 9u "B Y   M S K"
+  ${NSD_CreateLabel} 0 -12u 100% 9u "B Y   M S K"
   Pop $NebulaCredit
   ${NSD_AddStyle} $NebulaCredit ${NEBULA_SS_CENTER}
   SetCtlColors $NebulaCredit ${NEBULA_DIM} ${NEBULA_BG}
@@ -181,6 +184,9 @@ Function NebulaPageShow
 
   GetDlgItem $0 $HWNDPARENT 1
   SendMessage $0 ${WM_SETTEXT} 0 "STR:Install"
+  ShowWindow $0 ${SW_HIDE}
+  GetDlgItem $0 $HWNDPARENT 3
+  ShowWindow $0 ${SW_HIDE}
 
   nsDialogs::Show
 
@@ -220,6 +226,11 @@ FunctionEnd
 Function NebulaPageLeave
   Push ${SW_SHOW}
   Call NebulaSetHeader
+  ; the small buttons are back for the next pages (Finish)
+  GetDlgItem $0 $HWNDPARENT 1
+  ShowWindow $0 ${SW_SHOW}
+  GetDlgItem $0 $HWNDPARENT 3
+  ShowWindow $0 ${SW_SHOW}
   ; Straight to the install page (see NEBULA_PAGES_TO_INSTALL)
   SendMessage $HWNDPARENT ${NEBULA_WM_NOTIFY_OUTER_NEXT} ${NEBULA_PAGES_TO_INSTALL} 0
   Abort
