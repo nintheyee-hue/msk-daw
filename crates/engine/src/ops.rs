@@ -1482,7 +1482,7 @@ pub fn validate_comp(p: &Project, comp: &Comp) -> Result<Comp, OpError> {
 fn validate_key(p: &Project, insert_id: Id, fx: &Fx) -> Result<(), OpError> {
     let Some(k) = fx.key else { return Ok(()) };
     if !fx.kind.takes_key() {
-        return Err(OpError::Invalid("only a Compressor, Gate, Filter or EQ takes a sidechain (`key`)".into()));
+        return Err(OpError::Invalid("only a Compressor, Gate, Filter, EQ, Infinite Limiter or a plugin takes a sidechain (`key`)".into()));
     }
     if k == 0 {
         return Err(OpError::Invalid("the master cannot be a sidechain: it is processed last".into()));
@@ -1511,11 +1511,15 @@ fn validate_fx(fx: &Fx) -> Result<(), OpError> {
     if fx.kind == FxKind::Plugin && fx.plugin.is_none() {
         return Err(OpError::Invalid("a plugin slot needs `plugin`".into()));
     }
-    match (&fx.maps, fx.kind == FxKind::Warp) {
-        (None, true) => return Err(OpError::Invalid("a Warp needs `maps` (see fx_catalog().warp for the factory slots)".into())),
-        (Some(_), false) => return Err(OpError::Invalid("only a Warp has `maps`".into())),
+    // Infinite WaveShaper keeps its curve in `maps.vol[0]` (x and y 0..1); without one it is a
+    // straight line
+    match (&fx.maps, fx.kind == FxKind::Warp || fx.kind == FxKind::Iwshape) {
+        (None, true) if fx.kind == FxKind::Warp => {
+            return Err(OpError::Invalid("a Warp needs `maps` (see fx_catalog().warp for the factory slots)".into()))
+        }
+        (Some(_), false) => return Err(OpError::Invalid("only a Warp or an Infinite WaveShaper has `maps`".into())),
         (Some(m), true) => validate_maps(m)?,
-        (None, false) => {}
+        (None, _) => {}
     }
     if fx.listen.is_some() && fx.kind != FxKind::Master {
         return Err(OpError::Invalid("only a Master has `listen`".into()));

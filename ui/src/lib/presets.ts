@@ -1,5 +1,5 @@
 // Preset resolution and matching against the catalog from `fx_catalog`.
-import type { AnyBuiltinKind, Catalog, EqBand, Fx, FxKind, Id, ParamDef, Preset } from '../api/types';
+import type { AnyBuiltinKind, Catalog, EqBand, Fx, FxKind, Id, ParamDef, Preset, WarpMaps } from '../api/types';
 import { t, tName } from './i18n';
 import { beatsLabel, snapBeats } from './beatDiv';
 
@@ -70,12 +70,19 @@ export function defaultBands(): EqBand[] {
     b(true, 'peak', 3500, 1), b(true, 'highshelf', 9000, 0.71), b(false, 'highcut', 18000, 0.71)];
 }
 
+/** Infinite WaveShaper's starting curve (catalog.rs `waveshaper_map`): x = input level, y = output, 0..1. */
+export function waveshaperMap(): WarpMaps {
+  return { time: [], vol: [{ name: 'Curve', points: [{ t: 0, v: 0 }, { t: 0.5, v: 0.5, tension: -0.35 }, { t: 1, v: 1, tension: -0.35 }] }] };
+}
+
 /** A fresh built-in effect loaded with its first preset (catalog.rs `new_fx`). */
 export function newFx(cat: Catalog, id: Id, type: AnyBuiltinKind, bpm: number): Fx {
   let fx: Fx = { id, type, bypass: false, preset: null, params: defaultParams(cat, type) };
   if (type === 'eq') fx.bands = defaultBands();
   // a deep copy (the catalog may be a reactive store proxy, which structuredClone refuses)
   if (type === 'warp' && cat.warp) fx.maps = JSON.parse(JSON.stringify(cat.warp));
+  // Infinite WaveShaper's curve (catalog.rs `waveshaper_map`): a gentle saturation, unipolar
+  if (type === 'iwshape') fx.maps = waveshaperMap();
   if (presetList(cat, type).length) fx = loadPreset(cat, fx, 0, bpm);
   return fx;
 }

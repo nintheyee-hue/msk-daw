@@ -16,6 +16,11 @@ import { fineMul, track } from '../ui/drag';
 import { MiniKnob } from '../ui/Knob';
 import { prefs, setPref } from '../state/prefs';
 import { useSize } from './patternShared';
+import { onCleanup, onMount } from '../lib/reactive';
+import { tele } from '../state/telemetry';
+import { addFrameTask, fitCanvas } from '../ui/frameLoop';
+import { BAND_F, SpecSmoother, specTilt } from './fx/common';
+import { insertTapId, watchInsert } from '../state/insertWatch';
 
 const target = (id: Id, param: StripEqParam) => ({ kind: 'insertEq' as const, id, param });
 const label = (p: StripEqParam) => tr(('c.seq.p.' + p) as TranslationKey);
@@ -169,7 +174,41 @@ const GX = 16, GY = 10;
  */
 function EqGraph(props: { m: Insert; h: number }) {
   let el!: HTMLDivElement;
+  let spec!: HTMLCanvasElement;
   const size = useSize(() => el);
+  // the live spectrum behind the curve (what comes out of the strip EQ), like FL's EQ analyser
+  onMount(() => {
+    const id = props.m.id;
+    const release = watchInsert(id);
+    const sm = new SpecSmoother(128, 40, 0.8, 18);
+    let had = false;
+    const stop = addFrameTask(now => {
+      if (document.hidden) return;
+      const raw = tele.fx.get(insertTapId(id)) ?? null;
+      const a = raw && tele.frame.seq - raw.seq < 30 ? raw : null;
+      if (a) sm.feed(a.specOut); else sm.silence();
+      const live = sm.step(now);
+      if (!live && !had) return;
+      had = live;
+      const W = spec.clientWidth, H = props.h;
+      if (!W) return;
+      fitCanvas(spec, W, H);
+      const g = spec.getContext('2d')!;
+      const dpr = window.devicePixelRatio || 1;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      if (!live) return;
+      const sy = (db: number) => H * 0.06 + Math.min(1.1, Math.max(0, -db / 84)) * H * 0.94;
+      g.beginPath(); g.moveTo(xOf(BAND_F[0]), H);
+      for (let k = 0; k < 128; k++) g.lineTo(xOf(BAND_F[k]), sy(sm.cur[k] + specTilt(k)));
+      g.lineTo(xOf(BAND_F[127]), H); g.closePath();
+      const grd = g.createLinearGradient(0, 0, 0, H);
+      grd.addColorStop(0, 'rgba(143,107,255,.34)'); grd.addColorStop(1, 'rgba(34,211,182,.04)');
+      g.fillStyle = grd; g.fill();
+      g.strokeStyle = 'rgba(185,166,255,.55)'; g.lineWidth = 1; g.stroke();
+    });
+    onCleanup(() => { stop(); release(); });
+  });
   const w = () => size().w || 296;
   const [hot, setHot] = createSignal<string | null>(null);
   let dragging = false;
@@ -258,7 +297,8 @@ function EqGraph(props: { m: Insert; h: number }) {
   const hotH = () => HANDLES.find(h => h.id === hot());
   return (
     <div ref={el} class="eqgraph simple" style={{ height: props.h + 'px' }} onContextMenu={e => e.preventDefault()} onPointerDown={graphDown}>
-      {/* Simple look: a flat panel, faint grid, one plain curve with a light fill, small dots */}
+      {/* Simple look: a flat panel, faint grid, one plain curve with a light fill, small dots; the live spectrum behind */}
+      <canvas ref={spec} class="eqspec" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: props.h + 'px', 'pointer-events': 'none' }} aria-hidden="true" />
       <svg width={w()} height={props.h} aria-hidden="true">
         <For each={[100, 1000, 10000]}>{f => <>
           <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid" />

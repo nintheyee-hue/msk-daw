@@ -13,6 +13,36 @@ import { INST_ICONS, InstIcon } from './instIcons';
 import { isPointerEvent, pressKeepsMenu } from './menuPress';
 import { PopupBoundary } from './PanelBoundary';
 import { DeviceIcon, type DeviceRef } from './deviceIcons';
+import { DETACHED } from '../lib/detached';
+
+/**
+ * A detached window (Channel rack in its own window …) cannot draw a menu outside itself, so a
+ * menu taller or wider than the window grows the window to fit for as long as it is open, then
+ * puts it back.
+ */
+let grownFrom: { w: number; h: number } | null = null;
+async function growToFit(w: number, h: number) {
+  try {
+    const m = await import('@tauri-apps/api/window');
+    const d = await import('@tauri-apps/api/dpi');
+    const win = m.getCurrentWindow();
+    const scale = await win.scaleFactor();
+    const cur = (await win.innerSize()).toLogical(scale);
+    const nw = Math.max(cur.width, Math.ceil(w)), nh = Math.max(cur.height, Math.ceil(h));
+    if (nw === cur.width && nh === cur.height) return;
+    grownFrom ??= { w: cur.width, h: cur.height };
+    await win.setSize(new d.LogicalSize(nw, nh));
+  } catch { /* the browser build */ }
+}
+async function shrinkBack() {
+  const g = grownFrom; if (!g) return;
+  grownFrom = null;
+  try {
+    const m = await import('@tauri-apps/api/window');
+    const d = await import('@tauri-apps/api/dpi');
+    await m.getCurrentWindow().setSize(new d.LogicalSize(g.w, g.h));
+  } catch { /* the browser build */ }
+}
 
 /** An optional boolean as Solid 1 wrote it into an `aria-*` attribute: "true" / "false", absent when unset. */
 const ariaBool = (v: boolean | undefined): 'true' | 'false' | undefined => (v == null ? undefined : v ? 'true' : 'false');
@@ -104,6 +134,9 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
     const fit = () => {
       const { width, height } = el.getBoundingClientRect();
       const zoom = parseFloat(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
+      if (DETACHED && (height + 12 > window.innerHeight || width + 12 > window.innerWidth)) {
+        void growToFit(Math.max(window.innerWidth, width + 16), Math.max(window.innerHeight, height + 16));
+      }
       setPos({
         x: clamp(props.x, 4, Math.max(4, (window.innerWidth - width) / zoom - 4)),
         y: clamp(props.y, 4, Math.max(4, (window.innerHeight - height) / zoom - 4)),
@@ -112,7 +145,9 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
     fit();
     const resize = new ResizeObserver(fit);
     resize.observe(el);
-    onCleanup(() => resize.disconnect());
+    // the window grows too: fit again once it has
+    window.addEventListener('resize', fit);
+    onCleanup(() => { resize.disconnect(); window.removeEventListener('resize', fit); if (DETACHED && !props.sub) void shrinkBack(); });
   });
   const openSub = (i: number, b: HTMLElement) => {
     const r = b.getBoundingClientRect(), W = 230;

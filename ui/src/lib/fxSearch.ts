@@ -11,7 +11,7 @@ import { editDistance, fold, typoBudget } from './fuzzy';
  * FL Studio, Ableton Live, Logic, Bitwig, REAPER and the common third-party makers. Product names,
  * the same in every language (the translated describing words live in `c.picker.kw.*`).
  */
-const FX_ALIASES_BASE: Omit<Record<BuiltinKind, readonly string[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc'> = {
+const FX_ALIASES_BASE: Omit<Record<BuiltinKind, readonly string[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = {
   eq: ['Pro-Q', 'FabFilter Pro-Q', 'Parametric EQ 2', 'Fruity Parametric EQ', 'EQ Eight', 'EQ Three', 'Channel EQ', 'ReaEQ', 'Kirchhoff EQ', 'TDR Nova', 'SlickEQ', 'Pultec', 'EQP-1A', 'Neve 1073', '1073', 'API 550', 'SSL EQ', 'Maag EQ', 'Q10', 'Renaissance EQ', 'Ozone EQ', 'Linear Phase EQ', 'equalizer', 'equaliser'],
   filter: ['Auto Filter', 'AutoFilter', 'Fruity Filter', 'Volcano', 'FilterFreak', 'Love Philter', 'One Knob Filter', 'DJ Filter', 'Ladder Filter', 'Filter 8'],
   comp: ['Pro-C', 'FabFilter Pro-C', 'Glue Compressor', 'Fruity Compressor', 'Fruity Limiter', 'CLA-76', '1176', 'LA-2A', 'LA2A', 'SSL Bus Compressor', 'SSL G-Master', 'Renaissance Compressor', 'VC 76', 'Distressor', 'Kotelnikov', 'Molot', 'DC1A', 'ReaComp', 'Opto', 'VCA compressor'],
@@ -37,7 +37,7 @@ const FX_ALIASES_BASE: Omit<Record<BuiltinKind, readonly string[]>, 'ilimit' | '
   warp: ['Gross Beat', 'GrossBeat', 'Effectrix', 'Stutter Edit', 'Beat Repeat', 'BeatRepeat', 'dBlue Glitch', 'ShaperBox', 'VolumeShaper', 'LFOTool', 'Kickstart', 'Trance Gate', 'Tape Stop', 'Sidechain'],
   half: ['HalfTime', 'Cableguys HalfTime', 'Half Time', 'Time Stretch', 'Slowdown'],
 };
-export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = { ...FX_ALIASES_BASE, ilimit: FX_ALIASES_BASE.limit, ireverb: FX_ALIASES_BASE.reverb, imax: FX_ALIASES_BASE.multiband, iclip: FX_ALIASES_BASE.sat, iflang: FX_ALIASES_BASE.chorus, imb: FX_ALIASES_BASE.multiband, idly1: FX_ALIASES_BASE.delay, idly2: FX_ALIASES_BASE.delay, idly3: FX_ALIASES_BASE.delay, idbank: FX_ALIASES_BASE.delay, iflanger: FX_ALIASES_BASE.chorus, ichorus: FX_ALIASES_BASE.chorus, iphaser: FX_ALIASES_BASE.phaser, irevc: FX_ALIASES_BASE.reverb };
+export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = { ...FX_ALIASES_BASE, ilimit: FX_ALIASES_BASE.limit, ireverb: FX_ALIASES_BASE.reverb, imax: FX_ALIASES_BASE.multiband, iclip: FX_ALIASES_BASE.sat, iflang: FX_ALIASES_BASE.chorus, imb: FX_ALIASES_BASE.multiband, idly1: FX_ALIASES_BASE.delay, idly2: FX_ALIASES_BASE.delay, idly3: FX_ALIASES_BASE.delay, idbank: FX_ALIASES_BASE.delay, iflanger: FX_ALIASES_BASE.chorus, ichorus: FX_ALIASES_BASE.chorus, iphaser: FX_ALIASES_BASE.phaser, irevc: FX_ALIASES_BASE.reverb, iblood: FX_ALIASES_BASE.sat, ifdist: FX_ALIASES_BASE.sat, iwshape: FX_ALIASES_BASE.sat };
 
 /** What an entry is searched by. Every field is free text; `aliases` are names of other products. */
 export interface SearchDoc {

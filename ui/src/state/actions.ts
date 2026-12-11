@@ -12,6 +12,7 @@ import { compiledSig } from '../lib/signatures';
 import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
 import { applyFlSettings } from '../lib/flSettings';
+import { DETACHED, forwardToMain, postWin } from '../lib/detached';
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
@@ -853,6 +854,11 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^fruity phaser$/i, 'iphaser'],
   [/^fruity reeverb$/i, 'irevc'],
   [/^gross beat$/i, 'warp'],
+  // Fruity Compressor is MSK Comp (the built-in Compressor, Fruity Compressor's ranges and knees)
+  [/^fruity compressor$/i, 'comp'],
+  [/^fruity blood overdrive$/i, 'iblood'],
+  [/^fruity fast dist$/i, 'ifdist'],
+  [/^fruity waveshaper$/i, 'iwshape'],
 ];
 const plugKey = (s: string) => s.toLowerCase().replace(/\(x64\)|\(x86\)|vst3?|\.dll|\.vst3/g, '').replace(/[^a-z0-9]/g, '');
 
@@ -1025,7 +1031,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, plugin: 560 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, iblood: 820, ifdist: 760, iwshape: 640, plugin: 560 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */
@@ -1109,6 +1115,7 @@ export function openEditor(id: Id) {
   setU('sel', [id]);
 }
 export function openSampleEditor(target: SampleTarget, position?: { x: number; y: number }) {
+  if (forwardToMain('editor', { t: 'open', what: 'editor', target })) return;
   if (U.previewing) void be().previewStop();
   // a sampler channel opens wider: FL's two columns of boxes (MSK)
   const w = Math.min(U.editor?.w ?? (target.kind === 'channel' ? 860 : 620), window.innerWidth - 20);
@@ -1133,6 +1140,8 @@ export function closeEditor() { stopSamplePreview(); setU('editor', null); }
 export function stopSamplePreview() { if (U.previewing) void be().previewStop(); }
 /** The note-based pitch editor of an audio clip. */
 export function openPitchEditor(id: Id, melody?: { channel: Id; span?: [number, number] | null }) {
+  // only the main window has the pitch editor
+  if (DETACHED) { postWin({ t: 'open', what: 'pitch', clip: id, melody }); return; }
   const c = S.project.clips.find(x => x.id === id); if (!c || c.kind !== 'audio') return;
   // already open on this clip: keep its place, only pass the melody on
   const z = U.zTop + 1;

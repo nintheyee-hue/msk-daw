@@ -8,6 +8,12 @@ import { be } from '../api/backend';
 import { say, setU, U } from './ui';
 import { chanById, openRack, openRoll, patById, setCurPattern } from './pattern';
 import { showMixer } from './mixView';
+import * as A from './actions';
+
+/** Brings the main window to the front (what was asked for opens there). */
+async function focusMain() {
+  try { const m = await import('@tauri-apps/api/window'); const w = m.getCurrentWindow(); await w.unminimize(); await w.setFocus(); } catch { /* the browser build */ }
+}
 
 let started = false;
 export function startWindowSync() {
@@ -21,6 +27,12 @@ export function startWindowSync() {
       postWin({ t: 'sel', pat: U.pat, selCh: U.selCh });
     } else if (m.t === 'back' && !DETACHED) {
       putBack(m.kind);
+    } else if (m.t === 'open' && !DETACHED) {
+      // asked by a detached window that cannot show it itself
+      void focusMain();
+      if (m.what === 'roll') openRoll(m.ch != null && chanById(m.ch as Id) ? (m.ch as Id) : undefined);
+      else if (m.what === 'editor') A.openSampleEditor(m.target as Parameters<typeof A.openSampleEditor>[0]);
+      else if (m.what === 'pitch') A.openPitchEditor(m.clip as Id, m.melody as Parameters<typeof A.openPitchEditor>[1]);
     }
   });
   createDetachedRoot(() => {

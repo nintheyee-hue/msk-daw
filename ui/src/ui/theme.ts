@@ -270,6 +270,42 @@ export const THEMES: ThemeDef[] = [
   midLightTheme('sand', 'Piasek', 36, 16, ['#a4480c', '#8a3b08']),
 ];
 
+// ---- your own theme: a background colour, two accents, brightness, dark or light ----
+export interface CustomTheme { light: boolean; bg: string; accent: string; accent2: string; lift: number }
+export const CUSTOM_DEFAULT: CustomTheme = { light: false, bg: '#1a1f2b', accent: '#22d3b6', accent2: '#8f6bff', lift: 0 };
+const CUSTOM_KEY = 'msk.theme.custom';
+/** Hue (0..360) and saturation (0..100) of a #rrggbb colour. */
+function hueSat(hex: string): [number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return [220, 10];
+  const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  if (d === 0) return [0, 0];
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round((h * 60 + 360) % 360), Math.round(Math.min(1, sat) * 100)];
+}
+export function loadCustomTheme(): CustomTheme {
+  try { const v = localStorage.getItem(CUSTOM_KEY); if (v) return { ...CUSTOM_DEFAULT, ...JSON.parse(v) as Partial<CustomTheme> }; } catch { /* ignore */ }
+  return { ...CUSTOM_DEFAULT };
+}
+/** The theme built from the user's picks (the surfaces take the background colour's hue and tint). */
+export function customDef(c: CustomTheme): ThemeDef {
+  const [h, sat] = hueSat(c.bg);
+  const def = c.light
+    ? lightTheme('custom', 'Custom', h, Math.min(sat, 45), [c.accent, c.accent2])
+    : darkTheme('custom', 'Custom', h, Math.min(sat, 50), [c.accent, c.accent2], { lift: Math.max(-4, Math.min(8, c.lift)) });
+  def.css = { ...def.css, '--on-accent': c.light ? '#ffffff' : '#0a0d12' };
+  return def;
+}
+const [customVersion, setCustomVersion] = createSignal(0);
+export { customVersion };
+/** Save the custom theme; it shows at once when it is the theme in use. */
+export function setCustomTheme(c: CustomTheme) {
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(c)); } catch { /* private mode */ }
+  setCustomVersion(v => v + 1);
+  if (themeMode() === 'custom') apply(customDef(c));
+}
+
 const THEME_NAME_KEYS: Record<string, TranslationKey> = {
   nebula: 'd.theme.nebula', msk: 'd.theme.msk', dark: 'd.theme.dark', slate: 'd.theme.slate', midnight: 'd.theme.midnight', violet: 'd.theme.violet', forest: 'd.theme.forest', studio: 'd.theme.studio',
   rose: 'd.theme.rose', oled: 'd.theme.oled', light: 'd.theme.light', paper: 'd.theme.paper', sky: 'd.theme.sky',
@@ -292,6 +328,7 @@ let mq: MediaQueryList | null = null;
 let cssSet: string[] = [];
 
 function resolve(mode: ThemeMode): ThemeDef {
+  if (mode === 'custom') return customDef(loadCustomTheme());
   const id = mode === 'system' ? (mq?.matches ? 'light' : 'dark') : mode;
   return THEMES.find(t => t.id === id) ?? THEMES[0];
 }
@@ -329,7 +366,7 @@ export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
   let mode: ThemeMode = 'nebula';
-  try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
+  try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || v === 'custom' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
   mq?.addEventListener?.('change', () => { if (themeMode() === 'system') apply(resolve('system')); });

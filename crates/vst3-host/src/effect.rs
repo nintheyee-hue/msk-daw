@@ -488,7 +488,10 @@ impl Instance {
             {
                 for index in 0..count {
                     let main = index == 0 && (self.role == Role::Effect || direction == BusDirections_::kOutput as i32);
-                    let _ = component.activateBus(MediaTypes_::kAudio as i32, direction, index as i32, u8::from(main));
+                    // an effect's first side-chain input is on too: it carries the slot's sidechain
+                    // (the plugin still decides in its own window whether to listen to it)
+                    let side = index == 1 && self.role == Role::Effect && direction == BusDirections_::kInput as i32;
+                    let _ = component.activateBus(MediaTypes_::kAudio as i32, direction, index as i32, u8::from(main || side));
                 }
             }
             if self.role == Role::Instrument {
@@ -730,6 +733,9 @@ struct Io {
     /// What extra input buses read (re-zeroed each block: a plugin may write
     /// into its inputs).
     silence: Vec<f32>,
+    /// The sidechain (another insert's sound, mono) for the first extra input bus; zeros
+    /// when the slot has no sidechain.
+    key: Vec<f32>,
     /// Where extra output buses write; discarded.
     sink: Vec<f32>,
     in_channels: Vec<u32>,
@@ -752,6 +758,7 @@ impl Io {
             main_in: [vec![0.0; max_block], vec![0.0; max_block]],
             main_out: [vec![0.0; max_block], vec![0.0; max_block]],
             silence: vec![0.0; max_block],
+            key: vec![0.0; max_block],
             sink: vec![0.0; max_block],
             in_ptrs: vec![std::ptr::null_mut(); total(&layout.inputs)],
             out_ptrs: vec![std::ptr::null_mut(); total(&layout.outputs)],
@@ -771,6 +778,8 @@ impl Io {
             for channel in 0..*channels as usize {
                 self.in_ptrs[cursor] = match (index, channel) {
                     (0, 0 | 1) => self.main_in[channel].as_mut_ptr(),
+                    // the first side-chain bus hears the slot's sidechain on every channel
+                    (1, _) => self.key.as_mut_ptr(),
                     _ => self.silence.as_mut_ptr(),
                 };
                 cursor += 1;
@@ -844,7 +853,7 @@ pub struct Vst3Effect {
 unsafe impl Send for Vst3Effect {}
 
 impl Vst3Effect {
-    fn run_block(&mut self, l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx, offset: usize) {
+    fn run_block(&mut self, l: &mut [f32], r: &mut [f32], key: Option<&[f32]>, ctx: &ProcessCtx, offset: usize) {
         let frames = l.len();
         if self.io.in_channels.first().is_some_and(|channels| *channels == 1) {
             // a mono input hears both sides
@@ -857,6 +866,10 @@ impl Vst3Effect {
         }
         if self.io.has_extra_inputs() {
             self.io.silence[..frames].fill(0.0);
+            match key {
+                Some(k) if k.len() >= frames => self.io.key[..frames].copy_from_slice(&k[..frames]),
+                _ => self.io.key[..frames].fill(0.0),
+            }
         }
         self.io.wire();
         self.input_changes.fill(&self.shared.inbox, &mut self.unlisted);
@@ -978,7 +991,23 @@ impl Processor for Vst3Effect {
         while done < frames {
             let chunk = (frames - done).min(self.max_block);
             let (l_chunk, r_chunk) = (&mut l[done..done + chunk], &mut r[done..done + chunk]);
-            self.run_block(l_chunk, r_chunk, ctx, done);
+            self.run_block(l_chunk, r_chunk, None, ctx, done);
+            done += chunk;
+        }
+    }
+
+    /// The slot's sidechain goes to the plugin's first side-chain input bus.
+    fn process_keyed(&mut self, l: &mut [f32], r: &mut [f32], key: &[f32], ctx: &ProcessCtx) {
+        if self.failed || self.max_block == 0 {
+            return;
+        }
+        let frames = l.len().min(r.len());
+        let mut done = 0;
+        while done < frames {
+            let chunk = (frames - done).min(self.max_block);
+            let (l_chunk, r_chunk) = (&mut l[done..done + chunk], &mut r[done..done + chunk]);
+            let k = key.get(done..done + chunk);
+            self.run_block(l_chunk, r_chunk, k, ctx, done);
             done += chunk;
         }
     }
@@ -1632,7 +1661,8 @@ mod tests {
             let main_in = io.in_buses[0].__field0.channelBuffers32;
             assert_eq!(*main_in, io.main_in[0].as_mut_ptr());
             assert_eq!(*main_in.add(1), io.main_in[1].as_mut_ptr());
-            assert_eq!(*io.in_buses[1].__field0.channelBuffers32, io.silence.as_mut_ptr());
+            // the first side-chain bus reads the slot's sidechain
+            assert_eq!(*io.in_buses[1].__field0.channelBuffers32, io.key.as_mut_ptr());
             let main_out = io.out_buses[0].__field0.channelBuffers32;
             assert_eq!(*main_out.add(1), io.main_out[1].as_mut_ptr());
             let extra_out = io.out_buses[1].__field0.channelBuffers32;

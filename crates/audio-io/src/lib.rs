@@ -580,10 +580,14 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     // a server's period is the one size its callbacks come in: ask for exactly that
     let want_buffer = if server_fixed { Some(0) } else { cfg.buffer_size };
     let is_asio = host.id().name().eq_ignore_ascii_case("asio");
+    // ASIO: the driver's own panel (UA Console, Focusrite Control …) sets the buffer. Asking it for
+    // another size (64 while UA Console is at 32) made some drivers take the whole app down, so an
+    // ASIO output always runs at the panel's size and the setting here is only shown as a note.
+    if is_asio && cfg.buffer_size.is_some() && note.is_none() {
+        note = Some("The ASIO buffer size is set in the driver's own panel (UA Console for an Apollo).".into());
+    }
     let buffer = match (want_buffer, def.buffer_size()) {
-        // ASIO: a size below what the driver reports as its smallest is left to the driver, which
-        // then runs at its own panel's setting (UA Console at 32) instead of being pushed up to 64
-        (Some(b), cpal::SupportedBufferSize::Range { min, .. }) if is_asio && b < *min => cpal::BufferSize::Default,
+        (Some(_), _) if is_asio => cpal::BufferSize::Default,
         (Some(b), cpal::SupportedBufferSize::Range { min, max }) => cpal::BufferSize::Fixed(b.clamp(*min, *max)),
         (Some(_), _) if server_fixed => cpal::BufferSize::Default,
         (Some(b), _) => cpal::BufferSize::Fixed(b),

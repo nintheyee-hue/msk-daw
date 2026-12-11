@@ -40,7 +40,18 @@ export const DETACHED_TITLE: Record<DetachedKind, string> = {
 export type WinMsg =
   | { t: 'sel'; pat: number | string | null; selCh: number | string | null }
   | { t: 'back'; kind: DetachedKind }
-  | { t: 'hello' };
+  | { t: 'hello' }
+  /** A detached window asks the main one to open what it cannot show itself (Piano roll, sample / pitch editor). */
+  | { t: 'open'; what: 'roll'; ch?: number | string | null }
+  | { t: 'open'; what: 'editor'; target: unknown }
+  | { t: 'open'; what: 'pitch'; clip: number | string; melody?: unknown };
+
+/** In a detached window that does not show `kind` itself: pass the request on to the main window. */
+export function forwardToMain(kind: DetachedKind, m: WinMsg): boolean {
+  if (!DETACHED || DETACHED === kind || (kind === 'editor' && DETACHED === 'chan')) return false;
+  postWin(m);
+  return true;
+}
 
 let bus: BroadcastChannel | null = null;
 try { bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('infinite-windows') : null; } catch { bus = null; }

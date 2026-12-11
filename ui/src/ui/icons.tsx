@@ -15,7 +15,7 @@ export const ICONS = {
   vst: 'M4 6h16v12H4z M8 10v4 M12 9v6 M16 11v2',
 };
 
-const FXMETA_BASE: Omit<Record<FxKind, { icon: string; color: string; /** translation key: show with t() */ tag: TranslationKey }>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc'> = {
+const FXMETA_BASE: Omit<Record<FxKind, { icon: string; color: string; /** translation key: show with t() */ tag: TranslationKey }>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = {
   eq: { icon: 'M2 17h4c2.5 0 3.5-10 6-10s3.5 10 6 10h4', color: '#5aa9e6', tag: 'c.fxtag.tone' },
   comp: { icon: 'M4 12h16 M12 2v6 M9 5l3 3 3-3 M12 22v-6 M9 19l3-3 3 3', color: '#e0a44a', tag: 'c.fxtag.dynamics' },
   sat: { icon: 'M2 12c1.5-5 2.5-6 4.5-6h3c2 0 3 12 5 12h3c2 0 3-1 4.5-6', color: '#d9678f', tag: 'c.fxtag.warmth' },
@@ -42,8 +42,8 @@ const FXMETA_BASE: Omit<Record<FxKind, { icon: string; color: string; /** transl
   analyzer: { icon: 'M3 17c2-1 2.5-9 4.5-9s2 6 4 6 2.5-9 4.5-9 2.5 8 5 9 M3 20.5h18', color: '#9fb4d0', tag: 'c.fxtag.analyzer' },
   plugin: { icon: ICONS.vst, color: '#9a8cf0', tag: 'c.fxtag.plugin' },
 };
-export const FXMETA: Record<FxKind, { icon: string; color: string; /** translation key: show with t() */ tag: TranslationKey }> = { ...FXMETA_BASE, ilimit: FXMETA_BASE.limit, ireverb: FXMETA_BASE.reverb, imax: FXMETA_BASE.multiband, iclip: FXMETA_BASE.sat, iflang: FXMETA_BASE.chorus, imb: FXMETA_BASE.multiband, idly1: FXMETA_BASE.delay, idly2: FXMETA_BASE.delay, idly3: FXMETA_BASE.delay, idbank: FXMETA_BASE.delay, iflanger: FXMETA_BASE.chorus, ichorus: FXMETA_BASE.chorus, iphaser: FXMETA_BASE.phaser, irevc: FXMETA_BASE.reverb };
-export const FX_ORDER = ['denoise', 'tune', 'voice', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'sat', 'delay', 'half', 'warp', 'chorus', 'phaser', 'patina', 'bloom', 'stereo', 'multiband', 'reverb', 'ireverb', 'limit', 'ilimit', 'imax', 'iclip', 'iflang', 'imb', 'idly1', 'idly2', 'idly3', 'idbank', 'iflanger', 'ichorus', 'iphaser', 'irevc', 'master', 'analyzer'] as const;
+export const FXMETA: Record<FxKind, { icon: string; color: string; /** translation key: show with t() */ tag: TranslationKey }> = { ...FXMETA_BASE, ilimit: FXMETA_BASE.limit, ireverb: FXMETA_BASE.reverb, imax: FXMETA_BASE.multiband, iclip: FXMETA_BASE.sat, iflang: FXMETA_BASE.chorus, imb: FXMETA_BASE.multiband, idly1: FXMETA_BASE.delay, idly2: FXMETA_BASE.delay, idly3: FXMETA_BASE.delay, idbank: FXMETA_BASE.delay, iflanger: FXMETA_BASE.chorus, ichorus: FXMETA_BASE.chorus, iphaser: FXMETA_BASE.phaser, irevc: FXMETA_BASE.reverb, iblood: FXMETA_BASE.sat, ifdist: FXMETA_BASE.sat, iwshape: FXMETA_BASE.sat };
+export const FX_ORDER = ['denoise', 'tune', 'voice', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'sat', 'delay', 'half', 'warp', 'chorus', 'phaser', 'patina', 'bloom', 'stereo', 'multiband', 'reverb', 'ireverb', 'limit', 'ilimit', 'imax', 'iclip', 'iblood', 'ifdist', 'iwshape', 'iflang', 'imb', 'idly1', 'idly2', 'idly3', 'idbank', 'iflanger', 'ichorus', 'iphaser', 'irevc', 'master', 'analyzer'] as const;
 export const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
 
 export function Icon(props: { d: string; size?: number; sw?: number }) {

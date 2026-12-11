@@ -959,3 +959,42 @@
 :root:root:root:root:root .browser .fitem.sel { background-color: var(--sv-card2); box-shadow: inset 2px 0 0 var(--sv-acc); }
 :root:root:root:root:root .browser .folder, :root:root:root:root:root .browser .kit { margin: 1px 6px; border: 0 !important; border-radius: 8px; }
 :root:root:root:root:root .browser .folder:hover { background: var(--sv-card); }
+
+/* ---- Plugin windows always fit the screen and can always be closed ---- */
+:root:root:root:root .fxwin { max-height: calc(100vh / var(--ui-zoom, 1) - 16px); max-width: calc(100vw / var(--ui-zoom, 1) - 16px); }
+:root:root:root:root .fxwin > .winhd { min-width: 0; overflow: hidden; }
+:root:root:root:root .fxwin > .winhd > * { min-width: 0; }
+:root:root:root:root .fxwin > .winhd .title, :root:root:root:root .fxwin > .winhd .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root:root .fxwin > .winhd .pwr, :root:root:root:root .fxwin > .winhd .fxbrand { flex: none; }
+:root:root:root:root .fxwin > .winhd .presetbar { flex: 0 1 200px; min-width: 70px; }
+/* × never gets pushed out of a crowded title bar */
+:root:root:root:root .fxwin > .winhd .closebtn { flex: none; position: relative; z-index: 2; margin-left: 4px; }
+/* the body scrolls when the window is taller than the screen, and nothing draws over the title bar */
+:root:root:root:root .fxwin > :not(.winhd) { min-height: 0; overflow: auto; position: relative; z-index: 0; }
+:root:root:root:root .fxwin > .winhd { position: relative; z-index: 3; }
+:root:root:root:root .fxwin .fxsecs { flex-wrap: wrap; }
+:root:root:root:root .fxwin .fxsec { min-width: 0; }
+:root:root:root:root .fxwin .fxsec-b { flex-wrap: wrap; row-gap: 8px; }
+
+/* ---- LFO dialog: the slider pairs wrap instead of running off the edge ---- */
+:root:root:root:root .lfo-dlg { max-height: calc(100vh / var(--ui-zoom, 1) - 40px); overflow-y: auto; }
+:root:root:root:root .lfo-dlg .form { grid-template-columns: auto minmax(0, 1fr); }
+:root:root:root:root .lfo-dlg .form > div { flex-wrap: wrap; row-gap: 6px; min-width: 0; }
+:root:root:root:root .lfo-dlg .form select { max-width: 100%; min-width: 0; }
+/* a plugin window's sidechain picker in its title bar */
+:root:root:root:root .fxwin .winhd .vstsc { flex: 0 1 150px; display: flex; align-items: center; gap: 5px; min-width: 0; }
+:root:root:root:root .fxwin .winhd .vstsc > b { flex: none; font: 800 9px var(--sans); letter-spacing: .12em; color: var(--fg5); }
+:root:root:root:root .fxwin .winhd .vstsc .scpick { min-width: 0; flex: 1; }
+:root:root:root:root .fxwin .winhd .vstsc .sclab { display: none; }
+:root:root:root:root .fxwin .winhd .vstsc .smallbtn { max-width: 130px; height: 22px; }
+/* the strip EQ's spectrum canvas sits under the curve and the points */
+:root:root:root:root .eqgraph.simple > svg { position: relative; }
+
+/* ---- Settings › Custom theme editor ---- */
+:root:root:root:root .thchip.thcustom { display: grid; place-items: center; color: #fff; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+:root:root:root:root .cthed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+:root:root:root:root .cthcol { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--fg3); cursor: pointer; }
+:root:root:root:root .cthcol input[type="color"] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line3); border-radius: 6px; background: none; cursor: pointer; }
+:root:root:root:root .cthrange { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--fg3); }
+:root:root:root:root .cthrange input { width: 110px; }
+:root:root:root:root .cthmode button { min-width: 52px; }

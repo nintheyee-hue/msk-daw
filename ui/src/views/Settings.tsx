@@ -17,7 +17,7 @@ import { say, setU, U } from '../state/ui';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { setTheme, THEMES, themeMode, themeName } from '../ui/theme';
+import { CUSTOM_DEFAULT, customDef, customVersion, loadCustomTheme, setCustomTheme, setTheme, THEMES, themeMode, themeName, type CustomTheme } from '../ui/theme';
 import { t } from '../lib/i18n';
 import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -276,7 +276,35 @@ function ThemeChips() {
           style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 45%, ${th.swatch[1]} 45% 75%, ${th.swatch[2]} 75%)` }}
           onClick={() => pickTheme(th.id, themeName(th))} />
       )}</For>
-      <span class="thname">{cur() ? themeName(cur()!) : '—'}</span>
+      {/* your own theme: its chip shows its colours */}
+      <button class={['thchip', 'thcustom', { on: themeMode() === 'custom' }]} role="radio" aria-checked={themeMode() === 'custom' ? 'true' : 'false'} aria-label="Custom" title="Custom (your own colours)"
+        style={{ background: (() => { customVersion(); const d = customDef(loadCustomTheme()); return `linear-gradient(135deg, ${d.swatch[0]} 0 45%, ${d.swatch[1]} 45% 75%, ${d.swatch[2]} 75%)`; })() }}
+        onClick={() => pickTheme('custom', 'Custom')}>✎</button>
+      <span class="thname">{themeMode() === 'custom' ? 'Custom' : cur() ? themeName(cur()!) : '—'}</span>
+    </div>
+  );
+}
+
+/** The custom theme's editor: background, accents, brightness, dark or light. Changes show live. */
+function CustomThemeEditor() {
+  const [c, setC] = createSignal<CustomTheme>(loadCustomTheme());
+  const put = (patch: Partial<CustomTheme>) => { const n = { ...c(), ...patch }; setC(n); setCustomTheme(n); if (themeMode() !== 'custom') setTheme('custom'); };
+  const color = (label: string, key: 'bg' | 'accent' | 'accent2') => (
+    <label class="cthcol"><input type="color" value={c()[key]} onInput={e => put({ [key]: e.currentTarget.value })} /><span>{label}</span></label>
+  );
+  return (
+    <div class="cthed">
+      {color('Background', 'bg')}
+      {color('Accent', 'accent')}
+      {color('Second accent', 'accent2')}
+      <label class="cthrange"><span>Brightness</span>
+        <input type="range" min="-4" max="8" step="1" value={c().lift} disabled={c().light} onInput={e => put({ lift: +e.currentTarget.value })} />
+      </label>
+      <div class="seg2 cthmode">
+        <button class={{ on: !c().light }} onClick={() => put({ light: false })}>Dark</button>
+        <button class={{ on: c().light }} onClick={() => put({ light: true })}>Light</button>
+      </div>
+      <button class="smallbtn" onClick={() => put({ ...CUSTOM_DEFAULT })}>Reset</button>
     </div>
   );
 }
@@ -289,6 +317,9 @@ function LookTab() {
       <Group tab="look" title={t('d.set.sec.theme')}>
         <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'nebula'} reset={() => pickTheme('nebula', themeName(THEMES[0]))}>
           <ThemeChips />
+        </Row>
+        <Row label="Custom theme" desc="Make your own: pick the background and accent colours. It switches to it as you edit.">
+          <CustomThemeEditor />
         </Row>
       </Group>
       <Group tab="look" title={t('d.set.sec.screen')}>
@@ -412,7 +443,8 @@ function AudioTab() {
               <div class="audio-warning snote bufwarn" role="status">
                 <span><b>{underruns()} dropout{underruns() === 1 ? '' : 's'} at {s().actualBuffer} samples</b> — the heavy plugins in this song need a little more headroom at this size.
                   To keep {s().actualBuffer}, freeze the heaviest track (right-click it in the Channel rack › Freeze). Or step up one size.</span>
-                <Show when={!serverFixed(s().host)}>
+                {/* ASIO: the driver's panel sets the size (asking an Apollo for another one crashed it) */}
+                <Show when={!serverFixed(s().host) && s().host !== 'asio'} fallback={<Show when={s().host === 'asio'}><span>Change it in your interface's own panel (UA Console for an Apollo).</span></Show>}>
                   <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: Math.min(2048, s().actualBuffer * 2) })}>Try {Math.min(2048, s().actualBuffer * 2)}</button>
                 </Show>
               </div>
@@ -424,7 +456,7 @@ function AudioTab() {
               </select>
             </Row>
             <Row label={t('d.set.buffer')} desc={t('d.set.r.buffer.tip')}>
-              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
+              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || s().host === 'asio'} title={serverFixed(s().host) ? t('d.set.serverfixed') : s().host === 'asio' ? "ASIO: set the buffer in your interface's own panel (UA Console for an Apollo)" : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
                 <option value="">{t('d.set.auto')}</option>
                 <For each={BUFFERS}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
               </select>

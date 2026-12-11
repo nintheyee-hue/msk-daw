@@ -1,4 +1,5 @@
 import { SelectPopup } from './ui/SelectPopup';
+import { insertTapId, watchedInserts } from './state/insertWatch';
 import { t as tl } from './lib/i18n';
 import { closeNotebook, NB } from './state/notebook';
 import { ConfirmDialog } from './ui/Confirm';
@@ -401,7 +402,10 @@ export function App() {
   let lastWatch = '';
   effect(() => {
     // the 8 front-most windows (engine limit), in a stable order so focusing does not re-send
-    const ids = U.plugs.filter(p => !tucked(p.z)).sort((a, b) => b.z - a.z).map(p => p.fxId).filter(id => { const f = findFx(id)?.f; return f && f.type !== 'plugin'; }).slice(0, 8).sort((a, b) => a - b);
+    const fxIds = U.plugs.filter(p => !tucked(p.z)).sort((a, b) => b.z - a.z).map(p => p.fxId).filter(id => { const f = findFx(id)?.f; return f && f.type !== 'plugin'; });
+    // the strip EQs on screen (mixer, Channel rack) get their insert's spectrum: two slots at most
+    const insIds = [...new Set(watchedInserts())].slice(0, 2).map(insertTapId);
+    const ids = [...insIds, ...fxIds].slice(0, 8).sort((a, b) => a - b);
     const key = ids.join(',');
     if (key !== lastWatch) { lastWatch = key; be().watchFx(ids).catch(e => console.warn(e)); }
   });

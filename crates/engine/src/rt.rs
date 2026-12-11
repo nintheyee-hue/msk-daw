@@ -18,6 +18,10 @@ use crate::synth::{Dest, MetronomeSound, NoteEnd, VoiceKind, VoicePool};
 
 pub const MAX_INSERTS: usize = 128;
 pub const WATCH_SLOTS: usize = 8;
+/// A watch id with this bit set means "insert `id & !INSERT_TAP`": its sound before (input tap) and
+/// after (output tap) its strip EQ, for the mixer / Channel rack EQ's live spectrum. Bit 31: the
+/// telemetry frame carries ids as u32 and the UI as JS numbers; effect ids never get that high.
+pub const INSERT_TAP: Id = 1 << 31;
 pub const TAP_CAPACITY: usize = 16384;
 /// RMS meter ballistics: the one-pole time constant on the block mean-square.
 const RMS_TAU: f32 = 0.15;
@@ -3498,7 +3502,7 @@ impl Rt {
                     // the pool's threads take this level's chains one by one. A chain with a
                     // watched effect writes the analysis taps: this thread runs it.
                     let shared = &*self.shared;
-                    let watched = |ins: &InsertRt| !watch.is_empty() && ins.fx.iter().any(|s| watch.contains(&s.id));
+                    let watched = |ins: &InsertRt| !watch.is_empty() && (watch.contains(&(INSERT_TAP | ins.id)) || ins.fx.iter().any(|s| watch.contains(&s.id)));
                     pool.for_each_mut(&mut g.inserts[1..], &|j, ins| {
                         if ins.level == lv && !watched(ins) {
                             // allocation-free: run_chain pushes taps only for ids found in the
@@ -4066,9 +4070,18 @@ fn process_insert(
     ins.dirty = true;
     if gate == Gate::Run {
         run_chain(ins, n, ctx, watch, taps, shared, keys);
+        // the strip EQ's live spectrum: what goes in and what comes out (a chain run on a
+        // worker thread has no taps: `get_mut` finds none)
+        let tap = if watch.is_empty() { None } else { watch.iter().position(|&w| w == INSERT_TAP | ins.id) };
+        if let Some(p) = tap.and_then(|w| taps.input.get_mut(w)) {
+            push_tap(p, &ins.l[..n], &ins.r[..n]);
+        }
         // the strip EQ (FL's track EQ): after the effects, before width, pan and fader
         let InsertRt { eq, l, r, .. } = ins;
         eq.process(l, r, n, ctx.sample_rate);
+        if let Some(p) = tap.and_then(|w| taps.output.get_mut(w)) {
+            push_stereo(p, &ins.l[..n], &ins.r[..n]);
+        }
     }
     // stereo width: M/S side gain, ramped across the block; exactly 1 is a bit-exact bypass
     if gate == Gate::Run && (ins.width != 1.0 || ins.w_cur != 1.0) {

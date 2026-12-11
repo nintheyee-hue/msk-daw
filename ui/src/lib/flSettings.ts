@@ -7,6 +7,13 @@
 //   type: 1 low pass, 2 band pass, 3 high pass, 4 notch, 5 low shelf, 6 peaking, 7 high shelf
 // Soundgoodizer (version 3): [ver, mode 0..3 = A..D, amount ‰]
 // Fruity Limiter (version 7): gain / saturation / ceiling as linear ×1000 (1000 = 0 dB)
+// Fruity Compressor (version 3) → MSK Comp: [ver, thr 0.1 dB, ratio ×10, gain 0.1 dB, attack 0.1 ms,
+//   release ms, type (Hard, Medium, Vintage, Soft), TCR, …] — the same ranges as MSK Comp's knobs
+// Fruity Soft Clipper: [threshold 1..127 (127 = 0 dB), post 0..160 (128 = 0 dB)]   (PyFLP)
+// Fruity Fast Dist: [pre 64..192 (128 = 100 %), threshold 1..10, A/B, mix 0..128, post 0..128]   (PyFLP)
+// Fruity Blood Overdrive: [(marker), pre band, color, pre amp 0..10000, x100, post filter, post gain 0..10000]   (PyFLP)
+// Fruity Flangus: [order, depth, speed, delay, spread, cross, dry, wet] — order and the ±128 mix
+//   knobs (dry, wet, cross) are read; depth, speed, delay and spread keep their defaults for now
 import type { BandType, EqBand, Fx } from '../api/types';
 
 const db = (lin: number) => (lin > 0 ? 20 * Math.log10(lin) : -60);
@@ -54,6 +61,39 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
     if (r) { fx.bands = r.bands; fx.params = { ...fx.params, out: r.out }; fx.preset = null; }
   } else if (name === 'soundgoodizer' && fx.type === 'imax' && ints.length >= 3) {
     fx.params = { ...fx.params, mode: clamp(ints[1], 0, 3), amount: clamp(ints[2] / 10, 0, 100) };
+    fx.preset = null;
+  } else if (name === 'fruity compressor' && fx.type === 'comp' && ints.length >= 7 && ints[0] >= 3) {
+    fx.params = {
+      ...fx.params,
+      thr: clamp(ints[1] / 10, -60, 0),
+      ratio: clamp(ints[2] / 10, 0.4, 30),
+      gain: clamp(ints[3] / 10, -30, 30),
+      att: clamp(ints[4] / 10, 0.1, 400),
+      rel: clamp(ints[5], 1, 4000),
+      knee: clamp(Math.round(ints[6]), 0, 3),
+      ...(ints.length >= 8 ? { tcr: ints[7] ? 1 : 0 } : {}),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity soft clipper' && fx.type === 'iclip' && ints.length >= 2) {
+    fx.params = {
+      ...fx.params,
+      thres: Math.round(clamp(db(clamp(ints[0], 1, 127) / 127), -24, 0) * 10) / 10,
+      post: Math.round(clamp(db(clamp(ints[1], 0, 160) / 128), -24, 12) * 10) / 10,
+    };
+    fx.preset = null;
+  } else if (name === 'fruity fast dist' && fx.type === 'ifdist' && ints.length >= 5) {
+    // the A/B switch is the third word in PyFLP's layout; a file with it last is read that way too
+    const third = ints[2] === 0 || ints[2] === 1;
+    const [mix, post, kind] = third ? [ints[3], ints[4], ints[2]] : [ints[2], ints[3], ints[4]];
+    fx.params = { ...fx.params, pre: clamp(ints[0] / 128 * 100, 50, 150), thres: clamp(ints[1], 1, 10), kind: kind ? 1 : 0, mix: clamp(mix / 128 * 100, 0, 100), post: clamp(post / 128 * 100, 0, 100) };
+    fx.preset = null;
+  } else if (name === 'fruity blood overdrive' && fx.type === 'iblood' && ints.length >= 6) {
+    const o = ints.length >= 9 ? 1 : 0; // a 36-byte state starts with a marker word
+    const pct = (v: number) => clamp(v / 100, 0, 100);
+    fx.params = { ...fx.params, preband: pct(ints[o]), color: pct(ints[o + 1]), preamp: pct(ints[o + 2]), x100: ints[o + 3] ? 1 : 0, postfilter: pct(ints[o + 4]), postgain: pct(ints[o + 5]) };
+    fx.preset = null;
+  } else if (name === 'fruity flangus' && fx.type === 'iflang' && ints.length >= 8) {
+    fx.params = { ...fx.params, ord: clamp(ints[0], 1, 16), cross: clamp(ints[5] / 128 * 100, -100, 100), dry: clamp(ints[6] / 128 * 100, -100, 100), wet: clamp(ints[7] / 128 * 100, -100, 100) };
     fx.preset = null;
   } else if (name === 'fruity limiter' && fx.type === 'ilimit' && ints.length >= 4 && ints[0] >= 7) {
     fx.params = {

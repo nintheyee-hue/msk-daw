@@ -3,6 +3,7 @@ import { rememberSample } from './recentSamples';
 // windows, pattern and channel edits, auditions and the pattern loop preview.
 // Every edit is an op (putPattern / putChannel / removeChannel) and one undo step.
 import { createRoot } from 'solid-js';
+import { forwardToMain } from '../lib/detached';
 import { createSignal, watch } from '../lib/reactive';
 import { inFilter, liveFilter, type RackFilter } from '../lib/rackGroups';
 import { topFloating } from './winOrder';
@@ -218,6 +219,8 @@ export function patWinFloated(which: 'rack' | 'roll') {
 
 /** F7: open the Piano roll on `ch` (default: the selected channel), or bring it to the front. */
 export function openRoll(ch?: Id) {
+  // a detached Channel rack (or mixer …) cannot show the roll: the main window opens it
+  if (forwardToMain('roll', { t: 'open', what: 'roll', ch: ch ?? U.selCh })) return;
   leaveMixView();
   if (!S.project.patterns.length) { say(t('b.st.noPatterns')); return; }
   if (ch != null) selectChannel(ch);

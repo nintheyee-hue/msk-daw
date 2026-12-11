@@ -55,6 +55,7 @@ import { PatinaViz } from './fx/patina';
 import { bloomGeom, bloomHit, BloomViz, cloudBack, cloudSt } from './fx/bloom';
 import { BloomPanel } from './fx/BloomPanel';
 import { InfClipViz, InfFlangViz, InfLevelViz, InfLimitViz, InfMaxViz, InfMbViz, InfReverbViz } from './fx/infinite';
+import { InfBloodViz, InfFastDistViz, InfWsViz, wsDown, wsHover } from './fx/distort';
 import { HW } from './fxHardware';
 
 
@@ -90,6 +91,9 @@ function makeViz(f: Fx): Viz | null {
     case 'iflang': return new InfFlangViz();
     case 'imb': return new InfMbViz();
     case 'irevc': return new InfReverbViz();
+    case 'iblood': return new InfBloodViz();
+    case 'ifdist': return new InfFastDistViz();
+    case 'iwshape': return new InfWsViz();
     case 'idly1': case 'idly2': case 'idly3': case 'idbank': case 'iflanger': case 'ichorus': case 'iphaser': return new InfLevelViz();
     default: return null;
   }
@@ -100,7 +104,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 280, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 280, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -198,6 +202,8 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   <button class="arrow" title={t('c.fx.presetNext')} onClick={() => A.stepPreset(fx().id, 1)}>›</button>
                 </div>
               </Show>
+              {/* a plugin's side-chain input: which insert it hears (Pro-C, Kickstart … pick "external" in their own window) */}
+              <Show when={isVst()}><span class="vstsc" title={t('c.sc.title')}><b>SC</b><KeyPicker fx={fx()} /></span></Show>
               <button class="closebtn" title={t('c.fx.close')} onClick={() => A.closePlug(fx().id)}>×</button>
             </div>
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
@@ -634,6 +640,21 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'STAGES', items: [{ id: 'stages', size: 'lg' }, { id: 'fb' }] },
     { title: 'OUTPUT', items: [{ id: 'mix' }, { id: 'gain' }] },
   ],
+  // Fruity Blood Overdrive's panel: pre band + color | pre amp + x100 | post filter + post gain
+  iblood: [
+    { title: 'PRE', items: [{ id: 'preband' }, { id: 'color' }] },
+    { title: 'DRIVE', items: [{ id: 'preamp', size: 'lg' }, { stack: [{ id: 'x100', small: true, labels: ['x1', 'x100'] }] }] },
+    { title: 'POST', items: [{ id: 'postfilter' }, { id: 'postgain' }] },
+  ],
+  // Fruity Fast Dist's row: PRE, THRESH, A/B, MIX, POST
+  ifdist: [
+    { title: 'FAST DIST', items: [{ id: 'pre' }, { id: 'thres' }, { stack: [{ id: 'kind', small: true, labels: ['A', 'B'] }] }, { id: 'mix' }, { id: 'post' }] },
+  ],
+  // Fruity WaveShaper: the curve above; PRE, MIX, POST and the switches under it
+  iwshape: [
+    { title: 'LEVELS', items: [{ id: 'pre' }, { id: 'mix' }, { id: 'post' }] },
+    { title: 'OPTIONS', items: [{ stack: [{ id: 'bipolar', small: true, labels: ['UNIPOLAR', 'BIPOLAR'] }, { id: 'center', small: true, labels: ['CENTER OFF', 'CENTER'] }] }, { id: 'os', size: 'sm' }] },
+  ],
   irevc: [
     { title: 'INPUT', items: [{ id: 'lcut' }, { id: 'hcut' }, { id: 'pre' }] },
     { title: 'ROOM', items: [{ id: 'size', size: 'lg' }, { id: 'diff' }, { id: 'dec', size: 'lg' }, { id: 'hdamp' }, { stack: [{ id: 'color', small: true }] }] },
@@ -843,6 +864,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     else if (got.f.type === 'bloom') bloomDown(e, got.f);
     else if (got.f.type === 'ilimit' && e.button === 0) { const v = viz as InfLimitViz; v.paused = !v.paused; version++; }
     else if (got.f.type === 'iclip') clipDown(e);
+    else if (got.f.type === 'iwshape') wsDown(e, cv, props.fxId, () => version++);
     else if (got.f.type === 'fet' && e.button === 0) {
       const m = fetModes.get(props.fxId) === 'out' ? 'gr' : 'out';
       fetModes.set(props.fxId, m); version++; say(m === 'gr' ? t('c.fx.meterGr') : t('c.fx.meterOut'));
@@ -867,6 +889,8 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
       cv.style.cursor = on === 'gspray' ? 'ew-resize' : on === 'gpitch' ? 'ns-resize' : 'default';
     } else if (got.f.type === 'warp') {
       if (warpHover(e, cv, props.fxId, viz as WarpViz)) version++;
+    } else if (got.f.type === 'iwshape') {
+      if (wsHover(e, cv, props.fxId, viz as InfWsViz)) version++;
     } else if (got.f.type === 'half') {
       const v = viz as HalfViz, { x, y, W, H } = rel(e), on = halfHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
@@ -895,6 +919,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     if (got.f.type === 'voice') { (viz as VoiceViz).hover = false; version++; }
     if (got.f.type === 'half') { (viz as HalfViz).hover = null; version++; }
     if (got.f.type === 'bloom') { (viz as BloomViz).hover = null; version++; }
+    if (got.f.type === 'iwshape') { (viz as InfWsViz).hover = null; version++; }
     if (got.f.type === 'reverb') { (viz as ReverbViz).hover = null; version++; }
     if (got.f.type === 'analyzer') { (viz as AnalyzerViz).hover = null; version++; }
     if (got.f.type === 'multiband') { (viz as MultibandViz).hover = null; version++; }

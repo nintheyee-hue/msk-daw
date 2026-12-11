@@ -468,6 +468,12 @@ pub enum FxKind {
     Iphaser,
     /// Infinite Reverb Classic: Fruity Reeverb's controls (`dsp::infinite_fx`).
     Irevc,
+    /// Infinite Blood Overdrive: Fruity Blood Overdrive's controls (`dsp::infinite_dist`).
+    Iblood,
+    /// Infinite Fast Dist: Fruity Fast Dist's controls (`dsp::infinite_dist`).
+    Ifdist,
+    /// Infinite WaveShaper: Fruity WaveShaper's controls; its curve is `Fx::maps.vol[0]` (`dsp::infinite_dist`).
+    Iwshape,
     #[serde(alias = "vst3")]
     Plugin,
 }
@@ -475,9 +481,10 @@ pub enum FxKind {
 impl FxKind {
     /// Whether the effect can listen to another insert ([`Fx::key`]): the Compressor's and the
     /// Gate's detectors, the Filter's envelope follower, the EQ's dynamic bands (each through its
-    /// own band-pass: a band ducks while the key is loud *there*).
+    /// own band-pass: a band ducks while the key is loud *there*), Infinite Limiter's compressor,
+    /// and a hosted plugin (its first side-chain input bus: Pro-C, Kickstart …).
     pub fn takes_key(self) -> bool {
-        matches!(self, FxKind::Comp | FxKind::Gate | FxKind::Filter | FxKind::Eq | FxKind::Ilimit)
+        matches!(self, FxKind::Comp | FxKind::Gate | FxKind::Filter | FxKind::Eq | FxKind::Ilimit | FxKind::Plugin)
     }
 }
 

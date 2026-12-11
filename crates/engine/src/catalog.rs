@@ -492,6 +492,32 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         choice("mode", "Mode", 0.0, &["A", "B", "C", "D"]),
         choice("match", "Level match", 0.0, &["Off", "On"]),
     ];
+    // order = dsp::infinite_dist::blood_idx (Fruity Blood Overdrive's controls)
+    const IBLOOD: &[ParamDef] = &[
+        p("preband", "Pre band", 0.0, 100.0, 0.0, "%", false),
+        p("color", "Color", 0.0, 100.0, 50.0, "%", false),
+        p("preamp", "Pre amp", 0.0, 100.0, 0.0, "%", false),
+        choice("x100", "x100", 0.0, &["Off", "On"]),
+        p("postfilter", "Post filter", 0.0, 100.0, 0.0, "%", false),
+        p("postgain", "Post gain", 0.0, 100.0, 100.0, "%", false),
+    ];
+    // order = dsp::infinite_dist::fdist_idx (Fruity Fast Dist's controls)
+    const IFDIST: &[ParamDef] = &[
+        p("pre", "Pre", 50.0, 150.0, 100.0, "%", false),
+        p("thres", "Threshold", 1.0, 10.0, 10.0, "", false),
+        choice("kind", "Type", 0.0, &["A", "B"]),
+        p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
+        p("post", "Post", 0.0, 100.0, 100.0, "%", false),
+    ];
+    // order = dsp::infinite_dist::ws_idx (Fruity WaveShaper's controls; the curve is the effect's map)
+    const IWSHAPE: &[ParamDef] = &[
+        p("pre", "Pre", -24.0, 24.0, 0.0, "dB", false),
+        p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
+        p("post", "Post", -24.0, 24.0, 0.0, "dB", false),
+        choice("bipolar", "Mode", 0.0, &["Unipolar", "Bipolar"]),
+        choice("os", "Oversample", 2.0, &["Off", "2x", "4x", "8x", "16x"]),
+        choice("center", "Center", 1.0, &["Off", "On"]),
+    ];
     const ICLIP: &[ParamDef] = &[
         p("thres", "Threshold", -24.0, 0.0, -6.0, "dB", false),
         p("post", "Post gain", -24.0, 12.0, 0.0, "dB", false),
@@ -731,6 +757,9 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Ichorus => ICHORUS,
         FxKind::Iphaser => IPHASER,
         FxKind::Irevc => IREVC,
+        FxKind::Iblood => IBLOOD,
+        FxKind::Ifdist => IFDIST,
+        FxKind::Iwshape => IWSHAPE,
         FxKind::Iflang => IFLANG,
         FxKind::Imb => IMB,
         FxKind::Ilimit => ILIMIT,
@@ -782,6 +811,9 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Ichorus => "Infinite Chorus",
         FxKind::Iphaser => "Infinite Phaser",
         FxKind::Irevc => "Infinite Reverb Classic",
+        FxKind::Iblood => "Infinite Blood Overdrive",
+        FxKind::Ifdist => "Infinite Fast Dist",
+        FxKind::Iwshape => "Infinite WaveShaper",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",
@@ -809,7 +841,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 38] = [
+pub const BUILTIN: [FxKind; 41] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -824,6 +856,9 @@ pub const BUILTIN: [FxKind; 38] = [
     FxKind::Imb,
     FxKind::Sat,
     FxKind::Iclip,
+    FxKind::Iblood,
+    FxKind::Ifdist,
+    FxKind::Iwshape,
     FxKind::Delay,
     FxKind::Idly1,
     FxKind::Idly2,
@@ -868,6 +903,17 @@ pub fn default_params(kind: FxKind) -> BTreeMap<String, f64> {
     params(kind).iter().map(|d| (d.id.to_owned(), d.def)).collect()
 }
 
+/// Infinite WaveShaper's starting curve (unipolar: |x| in, |y| out): a gentle saturation from
+/// (0, 0) to (1, 1), quick at first and easing off near the top.
+pub fn waveshaper_map() -> crate::model::WarpMaps {
+    use crate::model::{AutoPoint, WarpMaps, WarpSlot};
+    let mut mid = AutoPoint::at(0.5, 0.5);
+    mid.tension = -0.35;
+    let mut end = AutoPoint::at(1.0, 1.0);
+    end.tension = -0.35;
+    WarpMaps { time: vec![], vol: vec![WarpSlot { name: "Curve".into(), points: vec![AutoPoint::at(0.0, 0.0), mid, end] }] }
+}
+
 /// A fresh built-in effect loaded with its first preset.
 pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
     let mut fx = Fx {
@@ -888,6 +934,9 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
     }
     if kind == FxKind::Warp {
         fx.maps = Some(crate::dsp::warp::factory_maps());
+    }
+    if kind == FxKind::Iwshape {
+        fx.maps = Some(waveshaper_map());
     }
     if !presets(kind).is_empty() {
         load_preset(&mut fx, 0, bpm);
@@ -2325,6 +2374,19 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr("Warm hall", &[("size", 75.0), ("dec", 3.5), ("color", 4.0), ("pre", 30.0)]),
             pr("Bright plate", &[("size", 45.0), ("dec", 1.6), ("color", 0.0), ("lcut", 200.0)]),
         ],
+        FxKind::Iblood => vec![
+            pr("Default", &[]),
+            pr("Boost", &[("preband", 30.0), ("color", 60.0), ("preamp", 35.0), ("postfilter", 20.0), ("postgain", 80.0)]),
+            pr("Crunch", &[("preband", 50.0), ("color", 55.0), ("preamp", 70.0), ("postfilter", 35.0), ("postgain", 60.0)]),
+            pr("Fuzz x100", &[("preband", 40.0), ("color", 45.0), ("preamp", 50.0), ("x100", 1.0), ("postfilter", 45.0), ("postgain", 35.0)]),
+        ],
+        FxKind::Ifdist => vec![
+            pr("Default", &[]),
+            pr("808 grit", &[("pre", 125.0), ("thres", 4.0), ("mix", 60.0), ("post", 80.0)]),
+            pr("Kick punch", &[("pre", 115.0), ("thres", 6.0), ("kind", 1.0), ("mix", 45.0)]),
+            pr("Vocal warmth", &[("pre", 105.0), ("thres", 8.0), ("mix", 25.0)]),
+        ],
+        FxKind::Iwshape => vec![pr("Default", &[]), pr("Bipolar", &[("bipolar", 1.0)]), pr("Hot input", &[("pre", 9.0), ("post", -6.0)])],
         FxKind::Plugin => vec![],
     }
 }

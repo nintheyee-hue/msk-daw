@@ -5,7 +5,7 @@ import type { FxKind } from '../api/types';
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" width="100%" height="100%">${body}</svg>`;
 
-const FX_ART_BASE: Omit<Record<FxKind, string>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc'> = {
+const FX_ART_BASE: Omit<Record<FxKind, string>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = {
   stereo: svg(`
   <rect x="10" y="18" width="80" height="64" rx="12" fill="#FCE7F3"/>
   <circle cx="40" cy="50" r="20" fill="#F9A8D4" opacity=".75"/>
@@ -198,4 +198,4 @@ const FX_ART_BASE: Omit<Record<FxKind, string>, 'ilimit' | 'ireverb' | 'imax' | 
   <rect x="49" y="58" width="11" height="6" rx="2" fill="#EDE9FE"/>
   <rect x="61" y="50" width="11" height="6" rx="2" fill="#EDE9FE"/>`),
 };
-export const FX_ART: Record<FxKind, string> = { ...FX_ART_BASE, ilimit: FX_ART_BASE.limit, ireverb: FX_ART_BASE.reverb, imax: FX_ART_BASE.multiband, iclip: FX_ART_BASE.sat, iflang: FX_ART_BASE.chorus, imb: FX_ART_BASE.multiband, idly1: FX_ART_BASE.delay, idly2: FX_ART_BASE.delay, idly3: FX_ART_BASE.delay, idbank: FX_ART_BASE.delay, iflanger: FX_ART_BASE.chorus, ichorus: FX_ART_BASE.chorus, iphaser: FX_ART_BASE.phaser, irevc: FX_ART_BASE.reverb };
+export const FX_ART: Record<FxKind, string> = { ...FX_ART_BASE, ilimit: FX_ART_BASE.limit, ireverb: FX_ART_BASE.reverb, imax: FX_ART_BASE.multiband, iclip: FX_ART_BASE.sat, iflang: FX_ART_BASE.chorus, imb: FX_ART_BASE.multiband, idly1: FX_ART_BASE.delay, idly2: FX_ART_BASE.delay, idly3: FX_ART_BASE.delay, idbank: FX_ART_BASE.delay, iflanger: FX_ART_BASE.chorus, ichorus: FX_ART_BASE.chorus, iphaser: FX_ART_BASE.phaser, irevc: FX_ART_BASE.reverb, iblood: FX_ART_BASE.sat, ifdist: FX_ART_BASE.sat, iwshape: FX_ART_BASE.sat };

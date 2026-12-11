@@ -9,6 +9,7 @@ pub mod filter;
 pub mod gate;
 pub mod halftime;
 pub mod infinite;
+pub mod infinite_dist;
 pub mod infinite_fx;
 pub mod limiter_v2;
 pub mod loudness;
@@ -106,6 +107,9 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Ichorus => Box::new(infinite_fx::InfChorus::default()),
         FxKind::Iphaser => Box::new(infinite_fx::InfPhaser::default()),
         FxKind::Irevc => Box::new(infinite_fx::InfReverbClassic::default()),
+        FxKind::Iblood => Box::new(infinite_dist::InfBlood::default()),
+        FxKind::Ifdist => Box::new(infinite_dist::InfFastDist::default()),
+        FxKind::Iwshape => Box::new(infinite_dist::InfWaveShaper::default()),
         FxKind::Plugin => return None,
     })
 }
