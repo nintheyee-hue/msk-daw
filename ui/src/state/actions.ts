@@ -11,6 +11,7 @@ import { clamp, fmtPos } from '../lib/format';
 import { compiledSig } from '../lib/signatures';
 import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
+import { applyFlSettings } from '../lib/flSettings';
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
@@ -870,15 +871,43 @@ export async function importFlPreset(path: string, insId: Id) {
   if (!S.catalog) return;
   const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [];
   let firstId: Id | null = null;
-  for (const p of list) {
+  // FL inserts → ours: the first FL insert goes on the insert it was dropped on, the next ones on the
+  // inserts after it (a mixer-track preset is one insert; a whole project can be several)
+  const mixerOnes = list.some(p => p.insert != null);
+  const flIns = [...new Set(list.map(p => (mixerOnes ? p.insert : 0)).filter((x): x is number => x != null))].sort((x: number, y: number) => x - y);
+  const order = S.project.inserts.map(m => m.id);
+  const start = Math.max(0, order.indexOf(insId));
+  const target = (fl: number | undefined) => { const k = flIns.indexOf(mixerOnes ? fl ?? -1 : 0); return k < 0 ? null : order[start + k] ?? null; };
+  const swapped = (g: string) => g.length === 32 ? g.slice(6, 8) + g.slice(4, 6) + g.slice(2, 4) + g.slice(0, 2) + g.slice(10, 12) + g.slice(8, 10) + g.slice(14, 16) + g.slice(12, 14) + g.slice(16) : g;
+  const faders = new Map<Id, { gain?: number; pan?: number }>();
+  const sorted = [...list].sort((x, y) => (x.insert ?? -1) - (y.insert ?? -1) || (x.slot ?? 0) - (y.slot ?? 0));
+  for (const p of sorted) {
     const shown = p.name || p.vstName || p.internal;
+    const to = target(p.insert);
+    if (to == null) {
+      // a channel's plugin (an instrument) in a project: not a mixer effect
+      if (/^fruity wrapper$/i.test(p.internal)) missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
+      continue;
+    }
+    if (mixerOnes && !faders.has(to)) faders.set(to, { gain: p.insGain, pan: p.insPan });
+    const wrap = (f: Fx): Fx => {
+      if (p.mix != null) f.mix = Math.round(p.mix * 1000) / 1000;
+      if (p.enabled === false) f.bypass = true;
+      return f;
+    };
     if (/^fruity wrapper$/i.test(p.internal)) {
       const want = plugKey(p.vstName || p.name || '');
-      const hit = scan.plugins.find(q => !q.unsupported && plugKey(q.name) === want)
-        ?? scan.plugins.find(q => !q.unsupported && want.length > 3 && (plugKey(q.name).includes(want) || want.includes(plugKey(q.name))));
+      const guid = p.vstGuid?.toUpperCase();
+      const live = scan.plugins.filter(q => !q.unsupported);
+      // the class id first (exact, and tells a Waves shell's plugins apart), then the name
+      const hit = (guid ? live.find(q => q.cid?.toUpperCase() === guid || q.cid?.toUpperCase() === swapped(guid)) : undefined)
+        ?? (/waveshell/i.test(p.vstName ?? '') && p.name ? live.find(q => plugKey(q.name) === plugKey(p.name!)) : undefined)
+        ?? live.find(q => plugKey(q.name) === want)
+        ?? live.find(q => want.length > 3 && (plugKey(q.name).includes(want) || want.includes(plugKey(q.name))));
       if (hit) {
-        const f: Fx = { id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: hit.format, path: hit.path, cid: hit.cid, name: hit.name, vendor: hit.vendor } };
-        ops.push({ op: 'putFx', insertId: insId, fx: f }); loaded.push(hit.name); firstId ??= f.id;
+        const state = hit.format === 'vst3' && p.vstState ? p.vstState : undefined;
+        const f: Fx = wrap({ id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: hit.format, path: hit.path, cid: hit.cid, name: hit.name, vendor: hit.vendor, ...(state ? { state } : {}) } });
+        ops.push({ op: 'putFx', insertId: to, fx: f }); loaded.push(hit.name + (state ? ' (with its settings)' : '')); firstId ??= f.id;
       } else if ((scan.instruments ?? []).some(q => plugKey(q.name) === want)) {
         missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
       } else {
@@ -888,12 +917,20 @@ export async function importFlPreset(path: string, insId: Id) {
     }
     const swap = FL_SWAP.find(([re]) => re.test(p.internal.trim()));
     if (swap) {
-      const f = newFx(S.catalog, allocId(), swap[1], S.project.bpm);
-      ops.push({ op: 'putFx', insertId: insId, fx: f }); firstId ??= f.id;
+      const f = wrap(newFx(S.catalog, allocId(), swap[1], S.project.bpm));
+      applyFlSettings(f, p.internal, p.ints);
+      ops.push({ op: 'putFx', insertId: to, fx: f }); firstId ??= f.id;
       loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + p.internal + ')');
     } else {
       missing.push({ name: shown, why: 'FL Studio only (' + p.internal + ') — no Infinite version yet' });
     }
+  }
+  // the FL insert's fader and pan (FL 0 dB = our unity; the fader is gain = t³ around VOL_UNITY)
+  for (const [id, v] of faders) {
+    const patch: Partial<Insert> = {};
+    if (v.gain != null && Math.abs(v.gain - 1) > 0.001) patch.vol = Math.min(1, Math.max(0, VOL_UNITY * Math.cbrt(v.gain)));
+    if (v.pan != null && Math.abs(v.pan) > 0.001) patch.pan = v.pan;
+    if (Object.keys(patch).length) { const op = insertOp(id, patch); if (op) ops.push(op); }
   }
   if (ops.length) {
     commit(ops, 'FL preset: ' + file);

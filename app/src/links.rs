@@ -28,7 +28,7 @@ pub const INSTAGRAM_URL: &str = "https://www.instagram.com/dealinwitathug/";
 pub const DISCORD_URL: &str = "https://discord.gg/zHMjE3fCY";
 /// The source repository (Help ▸ About Synkopa ▸ Source code; release pages live under it).
 /// `ui/src/lib/askLink.ts` has the same link.
-pub const REPO_URL: &str = "https://github.com/miskibin/synkopa";
+pub const REPO_URL: &str = "https://github.com/nintheyee-hue/msk-daw";
 
 /// Percent-encodes everything but RFC 3986 unreserved characters (UTF-8 bytes, upper-case hex).
 /// `ui/src/lib/askLink.ts` encodes the same way, so both sides agree on a link's length.
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn fixed_links_are_https_on_their_own_hosts() {
-        assert_eq!(REPO_URL, "https://github.com/miskibin/synkopa");
+        assert_eq!(REPO_URL, "https://github.com/nintheyee-hue/msk-daw");
         assert!(DOCS_URL.starts_with("https://nintheyee-hue.github.io/msk-daw/"));
         assert!(INSTAGRAM_URL.starts_with("https://www.instagram.com/"));
         assert!(DISCORD_URL.starts_with("https://discord.gg/"));

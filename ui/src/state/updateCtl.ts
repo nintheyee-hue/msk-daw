@@ -104,20 +104,24 @@ export class UpdateController {
   async check(manual: boolean): Promise<void> {
     const { phase } = this.state;
     if (phase === 'available' && manual) { this.set({ dialog: true, error: null }); return; }
-    // a background download that failed earlier: the next automatic check tries it again
-    if (phase === 'available' && this.state.autoUpdate) { await this.start(true); return; }
     if (phase !== 'idle') return;
     this.set({ phase: 'checking', error: manual ? null : this.state.error });
     try {
       const info = await this.api.updateCheck();
-      if (info) this.set({ phase: 'available', info, error: null, upToDateAt: null, dialog: manual || this.state.dialog });
+      // Infinite Audios: a found update always pops up ("Update available" → Update now)
+      if (info) this.set({ phase: 'available', info, error: null, upToDateAt: null, dialog: true });
       else { this.set({ phase: 'idle', info: null, error: null, upToDateAt: (this.hooks.now ?? Date.now)() }); return; }
     } catch (e) {
       // a silent check that fails (offline, GitHub down) says nothing; the next one tries again
       this.set({ phase: 'idle', error: manual ? msg(e) : this.state.error });
       return;
     }
-    if (this.state.autoUpdate) await this.start(!manual);
+  }
+
+  /** The popup's one button: download, install and restart (asks about unsaved changes first). */
+  async update(): Promise<void> {
+    if (this.state.phase === 'available') await this.start(false);
+    if (this.state.phase === 'ready' && !this.state.error) await this.install();
   }
 
   /**

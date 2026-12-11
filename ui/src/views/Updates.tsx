@@ -4,12 +4,11 @@ import { effect } from '../lib/reactive';
 import { lang, t } from '../lib/i18n';
 import { parseNotes, type Block, type Inline } from '../lib/changelog';
 import { projectNew } from '../state/actions';
-import { checkUpdates, closeUpdateDialog, closeWelcome, closeWhatsNew, installUpdate, openReleasePage, openUpdateDialog, setAutoUpdate, startUpdate, upd } from '../state/updates';
+import { checkUpdates, closeUpdateDialog, closeWelcome, closeWhatsNew, installUpdate, openUpdateDialog, setAutoUpdate, updateNow, upd } from '../state/updates';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { SettingsHeading } from './SettingsHeading';
 import { modal } from '../ui/modal';
 
-const mb = (n: number) => (n / 1e6).toFixed(n >= 1e8 ? 0 : 1);
 
 function Inl(p: { parts: Inline[] }) {
   return <For each={p.parts}>{x => x.t === 'b' ? <b>{x.s}</b> : x.t === 'code' ? <code>{x.s}</code> : x.s}</For>;
@@ -79,10 +78,6 @@ export function UpdateChip() {
   );
 }
 
-function ReleaseLink(p: { version: string | null }) {
-  return <button class="smallbtn" title={t('d.upd.btn.page.tip')} onClick={() => void openReleasePage(p.version)}>{t('d.upd.btn.page')}</button>;
-}
-
 export function Updates() {
   return <><UpdateDialog /><DismissNews /><WelcomeDialog /></>;
 }
@@ -90,41 +85,44 @@ export function Updates() {
 function UpdateDialog() {
   const s = () => upd();
   const open = () => s().dialog && (s().phase === 'available' || s().phase === 'downloading' || s().phase === 'ready' || s().phase === 'installing');
+  const busy = () => s().phase === 'downloading' || s().phase === 'installing';
+  const close = () => { if (s().phase !== 'installing') closeUpdateDialog(); };
   return (
     <Show when={open()}>
-      <DialogBoundary name={t('d.ui.pn.update')} close={() => closeUpdateDialog()} z={250}>
-      <div class="overlay" style={{ 'z-index': 250 }} onPointerDown={() => closeUpdateDialog()}>
-        <div class="dialog upddlg" aria-label={t('d.upd.title.available')} ref={el => modal(el, { close: () => closeUpdateDialog() })} onPointerDown={e => e.stopPropagation()}>
-          <div class="hd"><span>{s().phase === 'ready' || s().phase === 'installing' ? t('d.upd.title.ready') : t('d.upd.title.available')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => closeUpdateDialog()}>×</button></div>
-          <div class="updver">
-            <b>{t('d.upd.versions', { v: s().info?.version ?? '', cur: s().current })}</b>
-            <Show when={s().info?.date}><span>{s().info!.date}</span></Show>
+      <DialogBoundary name={t('d.ui.pn.update')} close={close} z={250}>
+      <div class="overlay upd2wrap" style={{ 'z-index': 250 }} onPointerDown={close}>
+        <div class="upd2" role="dialog" aria-label={t('d.upd.title.available')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
+          <Show when={!busy()}><button class="upd2x" aria-label={t('d.upd.btn.close')} onClick={close}>×</button></Show>
+          <div class="upd2top">
+            <div class={['upd2orb', { spin: busy() }]} aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5 M6 11l6-6 6 6" /></svg>
+            </div>
+            <div class="upd2tag">{t('d.upd.title.available')}</div>
+            <h2>{t('d.upd.headline')}</h2>
+            <div class="upd2ver"><b>v{s().info?.version ?? ''}</b><span>{t('d.upd.from', { cur: s().current })}</span></div>
           </div>
-          <Notes md={s().info?.notes ?? null} />
-          <Switch>
-            <Match when={s().phase === 'downloading'}>
-              <div class="updbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct() ?? undefined}><i style={{ width: (pct() ?? 0) + '%' }} /></div>
-              <div class="updmsg">{s().total > 0 ? t('d.upd.dl', { done: mb(s().done), total: mb(s().total) }) : t('d.upd.dl.unknown', { done: mb(s().done) })}</div>
-              <div class="updmsg muted">{t('d.upd.dl.keep')}</div>
-            </Match>
-            <Match when={s().phase === 'ready'}><div class="updmsg">{t('d.upd.ready.body')}</div></Match>
-            <Match when={s().phase === 'installing'}><div class="updmsg">{t('d.upd.installing')}</div></Match>
-          </Switch>
-          <Show when={s().error}><div class="updmsg err" role="alert">{t('d.upd.fail', { err: s().error! })}</div></Show>
-          <div class="updfoot dlgfoot">
-            <ReleaseLink version={s().info?.version ?? null} />
-            <div style={{ flex: 1 }} />
-            <Show when={s().phase !== 'installing'}>
-              <button class="smallbtn" onClick={() => closeUpdateDialog()}>{s().phase === 'downloading' ? t('d.upd.btn.close') : t('d.upd.btn.later')}</button>
-            </Show>
+          <div class="upd2notes">
+            <div class="upd2h">{t('d.upd.whatsnew')}<Show when={s().info?.date}><span>{fmtDate(s().info!.date)}</span></Show></div>
+            <Notes md={s().info?.notes ?? null} />
+          </div>
+          <Show when={s().error}><div class="upd2err" role="alert">{t('d.upd.fail', { err: s().error! })}</div></Show>
+          <div class="upd2foot">
             <Switch>
-              <Match when={s().phase === 'available'}>
-                <button class="smallbtn primary" data-autofocus onClick={() => void startUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.download')}</button>
+              <Match when={s().phase === 'downloading'}>
+                <div class="upd2bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct() ?? undefined}>
+                  <i style={{ width: (pct() ?? 4) + '%' }} />
+                  <span>{pct() == null ? t('d.upd.chip.downloading0') : t('d.upd.pct', { pct: pct()! })}</span>
+                </div>
               </Match>
-              <Match when={s().phase === 'ready'}>
-                <button class="smallbtn primary" data-autofocus onClick={() => void installUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.restart')}</button>
+              <Match when={s().phase === 'installing'}>
+                <div class="upd2bar full"><i style={{ width: '100%' }} /><span>{t('d.upd.installing')}</span></div>
+              </Match>
+              <Match when={true}>
+                <button class="upd2go" data-autofocus onClick={() => void updateNow()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.update')}</button>
+                <button class="upd2later" onClick={close}>{t('d.upd.btn.later')}</button>
               </Match>
             </Switch>
+            <div class="upd2blurb">{s().phase === 'downloading' ? t('d.upd.dl.keep') : t('d.upd.blurb')}</div>
           </div>
         </div>
       </div>

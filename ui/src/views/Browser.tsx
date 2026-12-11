@@ -256,7 +256,6 @@ function PatternsTab() {
   return (
     <div class="scroll">
       <div class="bhead">
-        <span>{t('d.br.patCount', { n: S.project.patterns.length })}</span>
         <button class="linkbtn add plusonly" title={t('d.br.newpat.tip')} aria-label={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }} />
       </div>
       <div class="plist">
@@ -297,7 +296,6 @@ function AudioTab() {
   return (
     <div class="scroll">
       <div class="bhead">
-        <span>{t('d.br.audioCount', { n: list().length })}</span>
         <button class="linkbtn add plusonly" title={t('d.br.import.tip')} aria-label={t('d.br.import.tip')} onClick={importBtn} />
       </div>
       <Show when={list().length} fallback={<div class="bempty bempty-plus"><button class="bigplus" title={t('d.br.import.tip')} aria-label={t('d.br.import.tip')} onClick={importBtn}>+</button></div>}>
@@ -321,7 +319,6 @@ function AudioTab() {
             )}
           </For>
         </div>
-        <div class="bnote">{t('d.br.dragnote')}</div>
       </Show>
     </div>
   );

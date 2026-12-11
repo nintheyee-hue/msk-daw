@@ -873,3 +873,89 @@
 :root:root:root:root .eqbody .eqslope { border-radius: 6px; background: transparent; border: 1px solid rgba(255, 255, 255, .08); }
 :root:root:root:root .eqbody .eqslope > button.on { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; }
 :root:root:root:root .eqpanel { background: #0c0e12; border-top: 1px solid rgba(255, 255, 255, .06); }
+
+/* ---- Update popup (redesign) ---- */
+.upd2wrap { display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 10, .62); backdrop-filter: blur(6px); }
+.upd2 { position: relative; width: min(420px, 92vw); border-radius: 18px; overflow: hidden; color: #e9ebf1; font-family: var(--sans);
+  background: #0f1218; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(143, 107, 255, .12); animation: upd2in .22s ease-out; }
+@keyframes upd2in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.upd2x { position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #7c8492; font-size: 18px; cursor: pointer; z-index: 1; }
+.upd2x:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.upd2top { padding: 30px 28px 20px; text-align: center; background: radial-gradient(120% 90% at 50% 0%, rgba(143, 107, 255, .22), rgba(34, 211, 182, .06) 55%, transparent 80%); }
+.upd2orb { width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(140deg, #22d3b6, #8f6bff 70%); box-shadow: 0 0 0 6px rgba(143, 107, 255, .14), 0 10px 30px rgba(143, 107, 255, .45); }
+.upd2orb.spin svg { animation: upd2bob 1s ease-in-out infinite; }
+@keyframes upd2bob { 50% { transform: translateY(-3px); } }
+.upd2tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #b9a6ff; background: rgba(143, 107, 255, .14); }
+.upd2top h2 { margin: 10px 0 6px; font: 700 20px/1.2 var(--sans); color: #fff; }
+.upd2ver { display: flex; gap: 10px; justify-content: center; align-items: baseline; font-size: 12px; color: #8b93a1; }
+.upd2ver b { font: 700 13px var(--mono); color: #22d3b6; }
+.upd2notes { margin: 0 20px; padding: 12px 14px; border-radius: 12px; background: #0b0e13; border: 1px solid rgba(255, 255, 255, .06); }
+.upd2h { display: flex; justify-content: space-between; margin-bottom: 6px; font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #6f7785; }
+.upd2h span { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.upd2notes .notes { max-height: 150px; overflow: auto; font: 400 12px/1.5 var(--sans); color: #b7bcc7; user-select: text; }
+.upd2notes .notes ul { margin: 2px 0; padding-left: 16px; }
+.upd2notes .notes h4 { margin: 6px 0 2px; font-size: 11px; color: #e9ebf1; }
+.upd2notes .notes p { margin: 2px 0; }
+.upd2err { margin: 10px 20px 0; padding: 8px 10px; border-radius: 8px; font-size: 12px; color: #ffb4b4; background: rgba(255, 80, 80, .1); }
+.upd2foot { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 8px; }
+.upd2go { height: 42px; border: 0; border-radius: 11px; cursor: pointer; font: 700 14px var(--sans); color: #fff;
+  background: linear-gradient(100deg, #22d3b6, #8f6bff); box-shadow: 0 8px 24px rgba(143, 107, 255, .35); transition: transform .1s, filter .1s; }
+.upd2go:hover { filter: brightness(1.08); }
+.upd2go:active { transform: scale(.985); }
+.upd2later { height: 32px; border: 0; border-radius: 9px; background: transparent; color: #8b93a1; font: 600 12.5px var(--sans); cursor: pointer; }
+.upd2later:hover { color: #fff; background: rgba(255, 255, 255, .05); }
+.upd2bar { position: relative; height: 42px; border-radius: 11px; overflow: hidden; background: #0b0e13; border: 1px solid rgba(255, 255, 255, .07); }
+.upd2bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(100deg, #22d3b6, #8f6bff); transition: width .25s; }
+.upd2bar.full i { animation: upd2pulse 1.2s ease-in-out infinite; }
+@keyframes upd2pulse { 50% { opacity: .65; } }
+.upd2bar span { position: relative; display: block; text-align: center; line-height: 40px; font: 700 13px var(--sans); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.upd2blurb { text-align: center; font-size: 11px; line-height: 1.4; color: #6f7785; }
+
+/* ---- Sound Vault redesign (clean cards, pill tabs) ---- */
+:root:root:root:root:root .browser { --sv-bg: #0f1116; --sv-card: #161a21; --sv-card2: #1c212a; --sv-line: rgba(255, 255, 255, .06); --sv-fg: #e9ebf1; --sv-dim: #7c8492; --sv-acc: #22d3b6; --sv-vio: #8f6bff;
+  background: var(--sv-bg); border-right: 1px solid var(--sv-line); }
+:root:root:root:root:root .browser .bbrand { height: 46px; padding: 0 14px; gap: 8px; border-bottom: 0 !important; background: none; }
+:root:root:root:root:root .browser .bbrand b { font: 800 13px var(--sans); letter-spacing: .12em; color: #fff; }
+:root:root:root:root:root .browser .bbrand > span:last-child { font: 700 9px var(--sans); letter-spacing: .2em; color: var(--sv-acc); }
+:root:root:root:root:root .browser .btabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 10px 8px; padding: 3px; height: auto; border: 0 !important; border-radius: 10px; background: #0a0c10; box-shadow: inset 0 0 0 1px var(--sv-line); }
+:root:root:root:root:root .browser .btabs > button { height: 28px; min-width: 0; padding: 0 4px; gap: 5px; border: 0; border-radius: 8px; background: transparent; color: var(--sv-dim); font: 600 11px var(--sans); letter-spacing: .02em; text-transform: none; box-shadow: none; overflow: hidden; }
+:root:root:root:root:root .browser .btabs > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+:root:root:root:root:root .browser .btabs > button:hover { color: var(--sv-fg); }
+:root:root:root:root:root .browser .btabs > button.on { background: var(--sv-card2); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 2px 8px rgba(0, 0, 0, .35); }
+:root:root:root:root:root .browser .btabs > button.on svg { color: var(--sv-acc); }
+:root:root:root:root:root .browser .btabs > button::after { display: none; }
+/* the row that held "N patterns" / "N files": now just the + on the right */
+:root:root:root:root:root .browser .bhead { height: 26px; margin: 0; padding: 0 10px; justify-content: flex-end; box-shadow: none; }
+:root:root:root:root:root .browser .bhead .linkbtn.add { width: 24px; height: 24px; border-radius: 7px; background: rgba(34, 211, 182, .1); color: var(--sv-acc); display: grid; place-items: center; }
+:root:root:root:root:root .browser .bhead .linkbtn.add:hover { background: rgba(34, 211, 182, .2); }
+:root:root:root:root:root .browser .bhead.tog { justify-content: space-between; }
+/* patterns + audio: cards */
+:root:root:root:root:root .browser .plist { padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+:root:root:root:root:root .browser .pitem, :root:root:root:root:root .browser .sitem { margin: 0 !important; padding: 8px 10px; border: 0 !important; border-radius: 10px; background: var(--sv-card); box-shadow: inset 0 0 0 1px var(--sv-line); color: var(--sv-fg); transition: background .12s, box-shadow .12s; }
+:root:root:root:root:root .browser .sitem { margin: 0 8px 6px !important; }
+:root:root:root:root:root .browser .pitem:hover, :root:root:root:root:root .browser .sitem:hover { background: var(--sv-card2); }
+:root:root:root:root:root .browser .pitem.on, :root:root:root:root:root .browser .sitem.on { background: var(--sv-card2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--sv-acc)) 55%, transparent), 0 4px 14px rgba(0, 0, 0, .3); }
+:root:root:root:root:root .browser .sitem.on { --c: var(--sv-acc); }
+:root:root:root:root:root .browser .sitem.playing { box-shadow: inset 0 0 0 1px var(--sv-acc); }
+:root:root:root:root:root .browser .pitem .nm, :root:root:root:root:root .browser .sitem .ell { font: 600 12px var(--sans); color: var(--sv-fg); }
+:root:root:root:root:root .browser .pitem .meta { padding: 1px 7px; border-radius: 99px; background: rgba(255, 255, 255, .05); font: 600 10px var(--mono); color: var(--sv-dim); }
+:root:root:root:root:root .browser .pitem canvas, :root:root:root:root:root .browser .sitem canvas { margin-top: 6px; border-radius: 6px; }
+:root:root:root:root:root .browser .picon { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); }
+/* library: rail tiles, search pill, chips, rows */
+:root:root:root:root:root .browser .brail { padding: 6px 6px; gap: 6px; border-right: 1px solid var(--sv-line); background: #0b0d11; }
+:root:root:root:root:root .browser .brailbtn { border-radius: 10px; }
+:root:root:root:root:root .browser .bsearch { height: 34px; margin: 8px 8px 6px; padding: 0 8px 0 10px; border: 0; border-radius: 10px; background: #0a0c10; box-shadow: inset 0 0 0 1px var(--sv-line); }
+:root:root:root:root:root .browser .bsearch:focus-within { box-shadow: inset 0 0 0 1px var(--sv-acc); }
+:root:root:root:root:root .browser .bfilter.inf-bfilter { padding: 0 8px 10px; border-bottom: 1px solid var(--sv-line) !important; }
+:root:root:root:root:root .browser .inf-kseg { grid-template-columns: repeat(2, minmax(0, 1fr)); background: #0a0c10; border: 0; box-shadow: inset 0 0 0 1px var(--sv-line); }
+:root:root:root:root:root .browser .inf-kseg > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding: 0 4px; }
+:root:root:root:root:root .browser .inf-kseg .inf-kn { margin-left: 3px; font-size: 10px; opacity: .8; }
+:root:root:root:root:root .browser .inf-fchip { border-radius: 99px; }
+:root:root:root:root:root .browser .grow { height: 30px; margin: 1px 6px; padding: 0 8px; border: 0 !important; border-radius: 8px; color: var(--sv-fg); }
+:root:root:root:root:root .browser .grow:hover, :root:root:root:root:root .browser .grow[aria-expanded="true"] { background: var(--sv-card); }
+:root:root:root:root:root .browser .fitem { margin: 0 6px; padding: 0 8px 0 24px; border: 0 !important; border-radius: 7px; color: #b7bcc7; }
+:root:root:root:root:root .browser .fitem:hover { background-color: var(--sv-card); color: #fff; }
+:root:root:root:root:root .browser .fitem.sel { background-color: var(--sv-card2); box-shadow: inset 2px 0 0 var(--sv-acc); }
+:root:root:root:root:root .browser .folder, :root:root:root:root:root .browser .kit { margin: 1px 6px; border: 0 !important; border-radius: 8px; }
+:root:root:root:root:root .browser .folder:hover { background: var(--sv-card); }

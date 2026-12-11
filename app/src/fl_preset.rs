@@ -7,7 +7,14 @@
 //! and 192, or a variable-length size and that many bytes. Only the plugin events are read:
 //! 201 the plugin's internal name ("Fruity Limiter", "Fruity Wrapper" for a VST), 203 the name
 //! the user gave it, and 213 its data, which for a VST holds sub-events with its name (54),
-//! path (55) and vendor (56). Settings inside FL's own plugins are not documented and are not read.
+//! path (55), vendor (56), class id (52) and state (53).
+//!
+//! Settings come along too: a stock plugin's data (213) is handed over as its 32-bit words for the
+//! UI to translate into the Infinite effect's parameters; a VST3's state (FL keeps the component
+//! and controller streams as records 3 and 4) is repacked in Infinite Audios' own envelope; and
+//! the mixer's parameter list (225: 12-byte records) gives each slot's mix knob and on/off and each
+//! insert's fader and pan. Plugins are tagged with the insert (the count of 236 events) and the
+//! slot (the plugin header 212) they sit in.
 
 use serde::Serialize;
 
@@ -26,6 +33,80 @@ pub struct FlPlugin {
     pub vst_vendor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vst_path: Option<String>,
+    /// A VST3's class id (52), 32 hex digits as FL stores the 16 bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vst_guid: Option<String>,
+    /// A VST3's settings in Infinite Audios' state envelope, base64 (`PluginRef::state`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vst_state: Option<String>,
+    /// A stock plugin's data as little-endian 32-bit words (its settings, in FL's own units).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ints: Option<Vec<i32>>,
+    /// The mixer insert (0 = the first one in the file) and slot (0..9); `None` for a channel's plugin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insert: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slot: Option<u32>,
+    /// The slot's mix knob, 0..1 (FL 0..12800), and whether the slot is on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mix: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// The insert's fader as a linear gain (1 = 0 dB) and pan -1..1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ins_gain: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ins_pan: Option<f32>,
+}
+
+const MAGIC: &[u8; 16] = b"WAVE-VST3-STATE1";
+const EV_HEADER: u8 = 212;
+const EV_INSERT: u8 = 236;
+const EV_MIXER: u8 = 225;
+const MAX_INTS: usize = 4096;
+
+fn b64(b: &[u8]) -> String {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD.encode(b)
+}
+
+/// FL's VST3 state: u32 version, u32, u32 header size, u32, the header, then (u32 id, u64 size,
+/// bytes) records: 3 the component's stream, 4 the controller's.
+fn vst3_state(st: &[u8]) -> Option<Vec<u8>> {
+    if st.len() < 16 || st[0..4] != [1, 0, 0, 0] {
+        return None;
+    }
+    let h = u32::from_le_bytes([st[8], st[9], st[10], st[11]]) as usize;
+    let mut i = 16usize.checked_add(h)?;
+    let (mut comp, mut ctrl): (Option<&[u8]>, &[u8]) = (None, &[]);
+    while i + 12 <= st.len() {
+        let id = u32::from_le_bytes([st[i], st[i + 1], st[i + 2], st[i + 3]]);
+        let mut sz = [0u8; 8];
+        sz.copy_from_slice(&st[i + 4..i + 12]);
+        let size = u64::from_le_bytes(sz) as usize;
+        i += 12;
+        if size > st.len() - i {
+            return None;
+        }
+        match id {
+            3 => comp = Some(&st[i..i + size]),
+            4 => ctrl = &st[i..i + size],
+            _ => {}
+        }
+        i += size;
+    }
+    let comp = comp?;
+    let mut out = Vec::with_capacity(24 + comp.len() + ctrl.len());
+    out.extend_from_slice(MAGIC);
+    out.extend_from_slice(&(comp.len() as u32).to_le_bytes());
+    out.extend_from_slice(&(ctrl.len() as u32).to_le_bytes());
+    out.extend_from_slice(comp);
+    out.extend_from_slice(ctrl);
+    Some(out)
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02X}")).collect()
 }
 
 const EV_INTERNAL: u8 = 201;
@@ -64,6 +145,8 @@ fn vst_info(d: &[u8], p: &mut FlPlugin) {
             54 => p.vst_name = Some(text(v)).filter(|s| !s.is_empty()),
             55 => p.vst_path = Some(text(v)).filter(|s| !s.is_empty()),
             56 => p.vst_vendor = Some(text(v)).filter(|s| !s.is_empty()),
+            52 if v.len() == 16 => p.vst_guid = Some(hex(v)),
+            53 => p.vst_state = vst3_state(v).map(|b| b64(&b)),
             _ => {}
         }
         i += size;
@@ -82,6 +165,8 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
     }
     i += 8;
     let mut out: Vec<FlPlugin> = Vec::new();
+    let mut inserts: Option<u32> = None; // count of insert events seen so far
+    let mut mixer: Vec<u8> = Vec::new();
     while i < bytes.len() {
         let id = bytes[i];
         i += 1;
@@ -110,7 +195,17 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
         let v = &bytes[i..i + n];
         i += n;
         match id {
-            EV_INTERNAL => out.push(FlPlugin { internal: text(v), ..Default::default() }),
+            EV_INSERT => inserts = Some(inserts.map_or(0, |n| n + 1)),
+            EV_MIXER => mixer = v.to_vec(),
+            EV_INTERNAL => out.push(FlPlugin { internal: text(v), insert: inserts, ..Default::default() }),
+            EV_HEADER => {
+                // the plugin header after the name: u32 kind, u32 slot (mixer plugins)
+                if let (Some(p), true) = (out.last_mut(), v.len() >= 8) {
+                    if p.insert.is_some() {
+                        p.slot = Some(u32::from_le_bytes([v[4], v[5], v[6], v[7]]));
+                    }
+                }
+            }
             EV_NAME => {
                 if let Some(p) = out.last_mut() {
                     p.name = Some(text(v)).filter(|s| !s.is_empty());
@@ -120,6 +215,8 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
                 if let Some(p) = out.last_mut() {
                     if p.internal.eq_ignore_ascii_case("fruity wrapper") {
                         vst_info(v, p);
+                    } else if p.ints.is_none() {
+                        p.ints = Some(v.chunks_exact(4).take(MAX_INTS).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
                     }
                 }
             }
@@ -128,7 +225,38 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
     }
     // empty slots (FL writes an empty internal name for them)
     out.retain(|p| !p.internal.is_empty());
+    apply_mixer(&mixer, &mut out);
     Ok(out)
+}
+
+/// The mixer parameter records (u32, u8 id, u8, u16 where, i32 value): `where` is a per-file base
+/// plus insert × 64 plus slot. 0 slot on, 1 slot mix (12800 = 100%), 192 fader (12800 = 0 dB),
+/// 193 pan (±6400).
+fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
+    let recs: Vec<(u8, u16, i32)> = m
+        .chunks_exact(12)
+        .map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]])))
+        .collect();
+    let Some(base) = recs.iter().filter(|r| r.0 == 192).map(|r| r.1 & !63).min() else { return };
+    let at = |pid: u8, ins: u32, slot: u32| {
+        recs.iter().find(|r| r.0 == pid && r.1 >= base && ((r.1 - base) >> 6) as u32 == ins && ((r.1 - base) & 63) as u32 == slot).map(|r| r.2)
+    };
+    for p in out.iter_mut() {
+        let Some(ins) = p.insert else { continue };
+        if let Some(slot) = p.slot {
+            p.mix = at(1, ins, slot).map(|v| (v as f32 / 12800.0).clamp(0.0, 1.0));
+            p.enabled = at(0, ins, slot).map(|v| v != 0);
+        }
+        p.ins_gain = at(192, ins, 0).map(fl_fader_gain);
+        p.ins_pan = at(193, ins, 0).map(|v| (v as f32 / 6400.0).clamp(-1.0, 1.0));
+    }
+}
+
+/// FL's fader: 12800 = 0 dB, 16000 = +5.6 dB, 0 = silence; fitted to FL's readouts
+/// (0.8 → 0 dB, 0.598 → -6 dB, 1.0 → +5.6 dB of the 0..16000 range).
+pub fn fl_fader_gain(v: i32) -> f32 {
+    let p = (v.max(0) as f32) / 12800.0;
+    ((2.4 * p).exp() - 1.0) / (2.4f32.exp() - 1.0)
 }
 
 #[cfg(test)]

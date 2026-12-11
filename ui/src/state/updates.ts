@@ -33,6 +33,7 @@ export async function initUpdates(): Promise<void> {
 export const checkUpdates = (manual = true) => ctl?.check(manual);
 export const startUpdate = () => ctl?.start();
 export const installUpdate = () => ctl?.install();
+export const updateNow = () => ctl?.update();
 export const openUpdateDialog = () => ctl?.openDialog();
 export const closeUpdateDialog = () => ctl?.closeDialog();
 export const setAutoUpdate = (on: boolean) => ctl?.setAuto(on);

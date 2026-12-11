@@ -13,7 +13,17 @@ import type { MidiMap,
 
 /** A key pressed (`down`) or released in a focused plugin window that Synkopa answers (`KeyboardEvent.code` / `.key`). */
 /** One plugin of an FL Studio preset (`fl_preset.rs`). */
-export interface FlPlugin { internal: string; name?: string; vstName?: string; vstVendor?: string; vstPath?: string }
+export interface FlPlugin {
+  internal: string; name?: string; vstName?: string; vstVendor?: string; vstPath?: string;
+  /** VST3 class id (32 hex) and its settings in our state envelope (base64). */
+  vstGuid?: string; vstState?: string;
+  /** A stock plugin's data words (lib/flSettings.ts). */
+  ints?: number[];
+  /** FL mixer insert (0 = first in the file) and slot; absent = a channel's plugin. */
+  insert?: number; slot?: number;
+  /** Slot mix knob 0..1 and on/off; the insert's fader (linear gain) and pan -1..1. */
+  mix?: number; enabled?: boolean; insGain?: number; insPan?: number;
+}
 export interface PluginKey { id: Id; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
 
 export interface OsDropEvent { type: 'over' | 'drop' | 'leave'; paths: string[]; x: number; y: number }
