@@ -1575,6 +1575,9 @@ pub enum Cmd {
         vel: f32,
         on: bool,
         ins: Option<usize>,
+        /// A preview (the piano roll, the typing keyboard): at key-up a sample stops at once,
+        /// as in FL Studio, instead of ringing out to its end.
+        cut: bool,
     },
     /// Live MIDI sustain pedal.
     MidiSustain(bool),
@@ -2456,7 +2459,7 @@ impl Rt {
                         );
                     }
                 }
-                Cmd::MidiNote { chan, key, vel, on, ins } => {
+                Cmd::MidiNote { chan, key, vel, on, ins, cut } => {
                     let tl = &*self.timeline;
                     if on {
                         if let Some(i) = tl.chans.iter().position(|c| c.id == chan) {
@@ -2508,6 +2511,9 @@ impl Rt {
                                 mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, crate::midi::MidiOutEv::note_off(och, key));
                                 return;
                             }
+                        }
+                        if cut {
+                            self.voices.cut_held(chan, key);
                         }
                         if self.live.owns(chan) {
                             let mut o = crate::chanfunc::Out {

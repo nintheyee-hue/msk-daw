@@ -341,10 +341,18 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
         .title(title)
         .inner_size(w, h)
         .min_inner_size(300.0, 240.0)
+        // the same WebView2 switches as the main window (tauri.conf.json): GPU drawing, no
+        // throttling. Every window must use the same set, or WebView2 refuses to open it.
+        .additional_browser_args(BROWSER_ARGS)
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
 }
+
+/// WebView2 switches for every window (must equal tauri.conf.json's `additionalBrowserArgs`):
+/// Tauri's defaults plus GPU rasterization and no background throttling, so meters, the playhead
+/// and knobs stay smooth like FL even when another window has focus.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist";
 
 /// The plugins inside an FL Studio preset (`.fst`) or project (`.flp`) dropped on the window.
 #[tauri::command]

@@ -1,4 +1,5 @@
 import '@fontsource-variable/geist';
+import { installNativeFeel } from './lib/nativeFeel';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
 import './infinite.css';
@@ -42,6 +43,7 @@ import { installSelectPopups } from './ui/SelectPopup';
 import { install as installModals } from './ui/modal';
 
 initTheme();
+installNativeFeel();
 installSelectPopups();
 installModals();
 initPrefs();

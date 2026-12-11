@@ -182,7 +182,7 @@ impl Engine {
         };
         let vel = if on { vel.clamp(0.0, 1.0) } else { 0.0 };
         let key = key.min(127);
-        self.midi_fast.send(Cmd::MidiNote { chan, key, vel, on, ins: if on { ins } else { None } });
+        self.midi_fast.send(Cmd::MidiNote { chan, key, vel, on, ins: if on { ins } else { None }, cut: true });
         // while a take records notes, the computer keyboard plays into it like a MIDI keyboard
         // one snapshot, the loop generation first (as in `midi_event`): a pattern take armed
         // before the audio thread runs its loop must not timestamp keys on the previous loop
@@ -238,7 +238,7 @@ impl Engine {
         match m {
             MidiMsg::NoteOn { key, vel, .. } => {
                 let Some(chan) = chan else { return };
-                mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins });
+                mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, cut: false });
                 let mut t = self.midi_take.lock();
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
@@ -251,7 +251,7 @@ impl Engine {
             }
             MidiMsg::NoteOff { key, .. } => {
                 let Some(chan) = chan else { return };
-                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None });
+                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, cut: false });
                 let mut t = self.midi_take.lock();
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);

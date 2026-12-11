@@ -418,6 +418,23 @@ impl VoicePool {
         }
     }
 
+    /// A previewed key came up (the piano roll, the typing keyboard): its held sampler and
+    /// piano voices stop now with a short declick, as FL Studio's piano roll does, instead of
+    /// ringing out (an 808 with the envelope off, a one-shot region). Call before the key-up
+    /// itself; the pedal still holds them. Synths and plugins keep their own release.
+    pub fn cut_held(&mut self, chan_id: Id, key: u8) {
+        if self.pedal {
+            return;
+        }
+        for v in self.voices.iter_mut().filter(|v| v.alive && v.held && v.chan_id == chan_id && v.key == key && !v.rel) {
+            match v.kind {
+                VoiceKind::MusicBox => v.len = v.len.min(v.t),
+                VoiceKind::Sample | VoiceKind::Keys if v.cut_at == u32::MAX => v.cut_at = v.t,
+                _ => {}
+            }
+        }
+    }
+
     pub fn sustain(&mut self, chans: &[ChanRt], down: bool) {
         self.pedal = down;
         if down {

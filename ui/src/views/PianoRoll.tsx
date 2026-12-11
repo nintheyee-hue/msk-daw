@@ -954,7 +954,9 @@ function Roll(props: { z: number; docked?: boolean }) {
       const d = (e.key === 'ArrowUp' ? 1 : -1) * (m ? 12 : 1);
       const notes = transpose(notesRaw(), w, d, ch());
       commitNotes(notes, t(m ? 'b.pe.octave' : 'b.pe.transpose'));
-      const lead = notes[w[w.length - 1]]; audition(ch().id, keyOf(lead, ch()), lead.v ?? 1);
+      const lead = notes[w[w.length - 1]], k = keyOf(lead, ch());
+      // a short blip that stops by itself (FL), not a one-shot ringing to its end
+      holdNote(k, lead.v ?? 1); setTimeout(() => { if (held?.key === k) holdNote(null); }, 180);
       return;
     }
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.shiftKey && !m && !e.altKey) {

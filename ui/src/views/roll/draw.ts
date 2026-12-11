@@ -80,11 +80,14 @@ export function paintDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, startNotes: 
     lastCell = cell;
     const s = cell * u;
     if (notes.some(n => n.ch === ctx.ch().id && Math.abs(n.step - s) < 1e-3)) return;
-    notes = [...notes, { ch: ctx.ch().id, step: s, ...shape, p: ctx.toScale ? ctx.toScale(q.key) : q.key, ...velProp(ctx) }];
+    const key = ctx.toScale ? ctx.toScale(q.key) : q.key;
+    notes = [...notes, { ch: ctx.ch().id, step: s, ...shape, p: key, ...velProp(ctx) }];
     g.update([ctx.notesOp(notes)]);
+    // each painted note is heard until the next one (FL): the last one stops with the button
+    ctx.hold(key, ctx.lastVel());
   };
   const es = ctx.autoScroll(run);
-  ctx.beginDrag({ cursor: 'copy' }, m => { run(m); if (moved) es.move(m); }, () => { es.stop(); g.end(); });
+  ctx.beginDrag({ cursor: 'copy' }, m => { run(m); if (moved) es.move(m); }, () => { es.stop(); ctx.hold(null); g.end(); });
 }
 
 /** A note under the pointer: the selection with it last. */
@@ -127,8 +130,9 @@ const noteToolDown = (ctx: RollCtx, e: RollPtr, i: number, paint: boolean, lenDr
   g.update([ctx.notesOp(notes)]);
   grewSay(ctx, lenBefore);
   ctx.setSel(new Set([notes.length - 1]), true);
-  // heard at the velocity it is written with, for as long as the button is held
-  if (paint) ctx.audition(e.p.key, ctx.lastVel()); else ctx.hold(e.p.key, ctx.lastVel());
+  // heard at the velocity it is written with, for as long as the button is held (paint too:
+  // a one-shot preview of an 808 would ring on long after the click)
+  ctx.hold(e.p.key, ctx.lastVel());
   if (lenDraw) return lenFollowDrag(ctx, e, g, notes.length - 1, notes);
   if (paint) return paintDrag(ctx, e, g, notes);
   moveDrag(ctx, e, [notes.length - 1], 'move', g);

@@ -998,3 +998,15 @@
 :root:root:root:root .cthrange { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--fg3); }
 :root:root:root:root .cthrange input { width: 110px; }
 :root:root:root:root .cthmode button { min-width: 52px; }
+
+/* ---- FL feel: instant, desktop-style responses (see lib/nativeFeel.ts) ---- */
+/* buttons answer the moment the mouse is on them: no fades */
+:root.native-feel button, :root.native-feel .ibtn, :root.native-feel .tbtn, :root.native-feel .smallbtn, :root.native-feel .seg > button,
+:root.native-feel .menu .mi, :root.native-feel .sitem, :root.native-feel .pitem, :root.native-feel .knob, :root.native-feel .fader { transition: none !important; }
+/* an arrow, like FL, not the web's pointing hand */
+:root.native-feel button, :root.native-feel [role="button"], :root.native-feel .smallbtn, :root.native-feel .ibtn { cursor: default; }
+:root.native-feel * { -webkit-tap-highlight-color: transparent; }
+:root.native-feel img, :root.native-feel svg, :root.native-feel canvas { -webkit-user-drag: none; user-select: none; }
+:root.native-feel, :root.native-feel body { overscroll-behavior: none; }
+/* focus rings only from the keyboard, never after a mouse click */
+:root.native-feel :focus:not(:focus-visible) { outline: none; }
