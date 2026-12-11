@@ -15,6 +15,8 @@ import './state/patternFollow';
 import { say, setU } from './state/ui';
 import { watchAudio } from './state/audioWatch';
 import { App } from './App';
+import { DetachedApp } from './views/Detached';
+import { DETACHED, type DetachedKind } from './lib/detached';
 import { AppBoundary } from './ui/PanelBoundary';
 import { initTheme } from './ui/theme';
 import { initPrefs, prefs } from './state/prefs';
@@ -96,7 +98,30 @@ async function boot() {
   void Promise.all([updatesReady, projectOpens]).then(() => offerWelcome(!S.path && !S.dirty));
 }
 
-boot().catch(e => {
+/**
+ * A detached window (FL's *Detached*: the Mixer in its own OS window). It loads the project and
+ * follows the engine's events like the main window, but runs none of the main window's start-up
+ * (recovery, project opening, updates, welcome) and shows only its panel.
+ */
+async function bootDetached(kind: DetachedKind) {
+  const be = await getBackend();
+  if (be.win?.setCursor) setPointerWarp((x, y) => void be.win!.setCursor!(x, y));
+  const [catalog, state] = await Promise.all([be.fxCatalog(), be.getState()]);
+  setS('catalog', catalog);
+  install(state);
+  await be.on('state', onStateEvent);
+  await startTelemetry();
+  const voc = S.project.inserts[1] ?? S.project.inserts[0];
+  if (voc) setU({ mixSel: voc.id, fxSel: voc.fx[0]?.id ?? null, mixView: true });
+  setU('playing', S.transport.playing);
+  document.title = 'Infinite Audios — Mixer';
+  const root = document.getElementById('root')!;
+  root.replaceChildren();
+  render(() => <AppBoundary><DetachedApp kind={kind} /></AppBoundary>, root);
+  splash?.ready();
+}
+
+(DETACHED ? bootDetached(DETACHED) : boot()).catch(e => {
   console.error(e);
   splash?.fail();
   const pre = document.createElement('pre');

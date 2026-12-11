@@ -12,7 +12,9 @@ import {
 import { track } from '../ui/drag';
 import type { MenuItem } from './ui';
 import { docked, openMenu, say, setU, U } from './ui';
-import { leaveMixView, mixFloated, mixFront, showMixer } from './mixView';
+import { hideMixer, leaveMixView, mixFloated, mixFront, showMixer } from './mixView';
+import { be } from '../api/backend';
+import { DETACHED } from '../lib/detached';
 import { curPat, openRack, openRoll, patWinFloated, RACK_LEFT, RACK_MIN_W, RACK_FRAME_X, rollMoved, stepW } from './pattern';
 import { rackDockFitWidth } from '../lib/rack';
 import { prefs, setPref } from './prefs';
@@ -74,6 +76,10 @@ export function dockMenu(id: PaneId): MenuItem[] {
     item('right', 'b.dk.toRight', 'b.dk.panelRight'),
     item('bottom', 'b.dk.toBottom', 'b.dk.panelBottom'),
     { t: 'item', label: t('b.dk.toFloat'), paletteLabel: t('b.dk.panelFloat', { name }), checked: !docked(id), act: () => (docked(id) ? floatPane(id) : showPane(id)) },
+    ...(id === 'mix' && !DETACHED ? [{
+      t: 'item', label: 'Detach (own window)', title: 'Open the Mixer in its own window: drag it onto another monitor (FL Studio: Detached)',
+      act: () => { void be().openDetached('mixer').then(() => hideMixer(), e => say(String(e))); },
+    } as MenuItem] : []),
     ...(id === 'rack' ? [{ t: 'sep' } as MenuItem, {
       t: 'item', label: t('b.dk.autoH'), title: t('b.dk.autoHTip'), checked: prefs().rackAutoH,
       act: () => { const on = !prefs().rackAutoH; setPref('rackAutoH', on); say(t(on ? 'b.dk.autoHOn' : 'b.dk.autoHOff')); },

@@ -780,3 +780,6 @@
 :root:root:root:root .win.fxwin > .winhd { position: sticky; top: 0; z-index: 5; }
 /* Channel rack: each channel's volume as a number beside its knob */
 :root:root:root:root .rackwin .crow .cvol { flex: none; min-width: 42px; font: 600 9.5px var(--inf-mono); color: var(--inf-dim); text-align: left; white-space: nowrap; }
+/* Detached windows (FL's Detached): the panel fills its own OS window */
+:root:root:root:root .detached-root { position: fixed; inset: 0; overflow: hidden; background: var(--inf-page); }
+:root:root:root:root .detached-root > .mixview { position: absolute; inset: 0; border-radius: 0; border: 0; box-shadow: none; }

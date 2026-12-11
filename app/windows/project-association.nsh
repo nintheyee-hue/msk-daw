@@ -48,6 +48,8 @@ Var WaveOldDesktop
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro NEBULA_STYLE_INSTALL_PAGE
+
   ; Remove the WAVE install first (its uninstaller keeps settings, the library and projects:
   ; silent mode never ticks "delete application data"), and remember which shortcuts it had.
   StrCpy $WaveOldStartMenu 0

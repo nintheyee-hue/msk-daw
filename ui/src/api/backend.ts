@@ -190,6 +190,8 @@ export interface Backend {
   exportInPlace(clipIds: Id[], range?: [number, number]): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** Freeze: the channel rendered to audio on a new track, its plugin asleep (one undo step). */
   freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
+  /** FL's Detached: open a panel (the Mixer) in its own OS window (focuses it if it is open). */
+  openDetached(kind: 'mixer'): Promise<void>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */
@@ -603,6 +605,7 @@ export function tauriBackend(): Backend {
     clipSample: clipId => invoke('clip_sample', { clipId }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     freezeChannel: chan => invoke('freeze_channel', { chan }),
+    openDetached: kind => invoke('open_detached', { kind }),
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),

@@ -279,11 +279,54 @@ async fn transport_set(
     Ok(t)
 }
 
+/// Every window that shows meters (the main one and detached ones) gets the engine's frames:
+/// one channel per window label (a reloaded window replaces its old channel).
+static TELE_SINKS: std::sync::Mutex<Vec<(String, Channel<InvokeResponseBody>)>> = std::sync::Mutex::new(Vec::new());
+
 #[tauri::command]
-async fn telemetry_subscribe(app: St<'_>, channel: Channel<InvokeResponseBody>) -> R<()> {
+async fn telemetry_subscribe(app: St<'_>, window: tauri::Window, channel: Channel<InvokeResponseBody>) -> R<()> {
+    {
+        let mut v = TELE_SINKS.lock().unwrap_or_else(|e| e.into_inner());
+        let label = window.label().to_string();
+        v.retain(|(l, _)| *l != label);
+        v.push((label, channel));
+    }
     app.engine.set_frame_sink(Some(Box::new(move |bytes| {
-        let _ = channel.send(InvokeResponseBody::Raw(bytes));
+        let mut v = TELE_SINKS.lock().unwrap_or_else(|e| e.into_inner());
+        match v.len() {
+            0 => {}
+            1 => {
+                if v[0].1.send(InvokeResponseBody::Raw(bytes)).is_err() {
+                    v.clear();
+                }
+            }
+            _ => v.retain(|(_, c)| c.send(InvokeResponseBody::Raw(bytes.clone())).is_ok()),
+        }
     })));
+    Ok(())
+}
+
+/// FL's *Detached*: a panel (the Mixer) in its own OS window, which can go on another monitor.
+/// It runs the same UI with `?detached=<kind>` and follows the project through the engine's events.
+#[tauri::command]
+async fn open_detached(app: tauri::AppHandle, kind: String) -> R<()> {
+    let (title, w, h) = match kind.as_str() {
+        "mixer" => ("Infinite Audios — Mixer", 1200.0, 560.0),
+        _ => return Err(format!("this window cannot be detached yet: {kind}")),
+    };
+    let label = format!("detached-{kind}");
+    if let Some(win) = app.get_webview_window(&label) {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(format!("index.html?detached={kind}").into()))
+        .title(title)
+        .inner_size(w, h)
+        .min_inner_size(480.0, 260.0)
+        .build()
+        .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -2075,6 +2118,7 @@ pub fn run(project_arg: Option<&str>) {
             flatten_comp,
             export_in_place,
             freeze_channel,
+            open_detached,
             comp_audition,
             preview_clip,
             preview_clip_key,
