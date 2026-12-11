@@ -12,7 +12,7 @@ import { autoDisplay, autoTweak, autoWheel, captureArmed, isAutomated, isOverrid
 import { commit } from '../state/edit';
 import { S } from '../state/store';
 import { openMenu, say } from '../state/ui';
-import { lockDrag } from '../ui/drag';
+import { fineMul, track } from '../ui/drag';
 import { MiniKnob } from '../ui/Knob';
 import { prefs, setPref } from '../state/prefs';
 import { useSize } from './patternShared';
@@ -138,8 +138,6 @@ const HANDLES: Handle[] = [
   { id: 'hp', f: 'hp', color: COLOR.hp }, { id: 'lo', f: 'loF', g: 'lo', color: COLOR.lo }, { id: 'mid', f: 'midF', g: 'mid', color: COLOR.mid },
   { id: 'hi', f: 'hiF', g: 'hi', color: COLOR.hi }, { id: 'lp', f: 'lp', color: COLOR.lp },
 ];
-/** MSK: the bands are numbered orbs (1 low, 2 mid, 3 high), as on the band cards under the graph. */
-const BAND_NUM: Record<string, string> = { lo: '1', mid: '2', hi: '3' };
 /** MSK (EQ "knobs under it"): a knob per band and per cut, its value under it; turning one moves its point on the graph. */
 function EqKnobs(props: { m: Insert }) {
   return (
@@ -226,19 +224,27 @@ function EqGraph(props: { m: Insert; h: number }) {
     const tf = autoTweak(target(props.m.id, h.f), undoName(h), () => { const op = set(patch); return op ? [op] : null; });
     const gp = h.g;
     const tg = gp ? (armed ? autoTweak(target(props.m.id, gp), undoName(h), () => null) : (noteManualTweak(target(props.m.id, gp)), null)) : null;
-    let dx = 0, dy = 0;
+    // A plain drag (no pointer lock): the point follows the mouse 1:1, Shift / Ctrl = fine.
+    // The locked drag the knobs use never moved these points in the mixer on some machines.
+    let dx = 0, dy = 0, lx = e.clientX, ly = e.clientY;
     dragging = true; setHot(h.id);
-    // the pointer is hidden and held for the drag (a fine drag would leave the point behind), then put back on the point
-    lockDrag(e, e.currentTarget as Element, (mx, my) => {
-      dx += mx; dy += my;
+    track(ev => {
+      const k = fineMul(ev);
+      dx += (ev.clientX - lx) * k; dy += (ev.clientY - ly) * k;
+      lx = ev.clientX; ly = ev.clientY;
       patch = moved(h, f0, g0, dx, dy);
       tf.move(eqNorm(h.f, patch[h.f]!));
       if (tg && gp) tg.move(eqNorm(gp, patch[gp]!));
       say(props.m.name + ' · EQ ' + text(h));
-    }, () => { tf.end(); tg?.end(); dragging = false; setHot(null); }, {
-      cursor: 'grabbing',
-      land: () => { const r = el.getBoundingClientRect(), q = pos(h); return { x: r.left + q.x, y: r.top + q.y }; },
-    });
+    }, () => { tf.end(); tg?.end(); dragging = false; setHot(null); }, 'grabbing');
+  };
+  /** A press on the graph itself grabs the nearest point (a small graph leaves little to aim at). */
+  const graphDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.eqh')) return;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best: Handle | null = null, bd = Infinity;
+    for (const h of HANDLES) { const q = pos(h), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = h; } }
+    if (best && bd <= 40) down(e, best);
   };
   const key = (e: KeyboardEvent, h: Handle) => {
     const step = e.shiftKey ? 1 : 6;
@@ -251,31 +257,16 @@ function EqGraph(props: { m: Insert; h: number }) {
   const pos = (h: Handle) => ({ x: xOf(val(h.f)), y: h.g ? yOf(val(h.g)) : props.h / 2 });
   const hotH = () => HANDLES.find(h => h.id === hot());
   return (
-    <div ref={el} class="eqgraph" style={{ height: props.h + 'px' }} onContextMenu={e => e.preventDefault()}>
+    <div ref={el} class="eqgraph simple" style={{ height: props.h + 'px' }} onContextMenu={e => e.preventDefault()} onPointerDown={graphDown}>
+      {/* Simple look: a flat panel, faint grid, one plain curve with a light fill, small dots */}
       <svg width={w()} height={props.h} aria-hidden="true">
-        {/* MSK skin: the curve's fill fades from the accent into the dark, a finer grid behind the main lines */}
-        <defs>
-          <linearGradient id={'eqfill' + props.m.id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#8f6bff" stop-opacity=".5" />
-            <stop offset=".5" stop-color="#8f6bff" stop-opacity=".16" />
-            <stop offset="1" stop-color="#22d3b6" stop-opacity=".03" />
-          </linearGradient>
-          {/* Nebula Spectrum: the curve runs teal → violet → pink across the spectrum, with a glow */}
-          <linearGradient id={'eqline' + props.m.id} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#22d3b6" /><stop offset=".6" stop-color="#8f6bff" /><stop offset="1" stop-color="#f4a0ab" />
-          </linearGradient>
-          <filter id={'eqglow' + props.m.id} x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="3.5" /></filter>
-        </defs>
-        <For each={[50, 200, 500, 2000, 5000]}>{f => <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid2" />}</For>
-        <For each={[0.25, 0.75]}>{k => <line x1="0" x2={w()} y1={props.h * k} y2={props.h * k} class="grid2" />}</For>
         <For each={[100, 1000, 10000]}>{f => <>
           <line x1={xOf(f)} x2={xOf(f)} y1="0" y2={props.h} class="grid" />
-          <text x={xOf(f) + 3} y={props.h - 4} class="tick">{f >= 1000 ? f / 1000 + 'k' : f}</text>
+          <text x={xOf(f) + 4} y={props.h - 5} class="tick">{f >= 1000 ? f / 1000 + 'k' : f}</text>
         </>}</For>
         <line x1="0" x2={w()} y1={props.h / 2} y2={props.h / 2} class="zero" />
-        <path d={path() + `L${GX + span()} ${props.h / 2}L${GX} ${props.h / 2}Z`} class="area" style={{ fill: `url(#eqfill${props.m.id})` }} />
-        <path d={path()} class="glow" style={{ stroke: `url(#eqline${props.m.id})`, filter: `url(#eqglow${props.m.id})` }} />
-        <path d={path()} class="line" style={{ stroke: `url(#eqline${props.m.id})` }} />
+        <path d={path() + `L${GX + span()} ${props.h / 2}L${GX} ${props.h / 2}Z`} class="area" />
+        <path d={path()} class="line" />
       </svg>
       <For each={HANDLES}>{h => {
         const flat = () => (h.g ? val(h.g) === 0 : h.f === 'hp' ? val('hp') <= HP_OFF : val('lp') >= LP_OFF);
@@ -285,7 +276,7 @@ function EqGraph(props: { m: Insert; h: number }) {
             style={{ left: pos(h).x + 'px', top: pos(h).y + 'px', '--hc': h.color }} role="slider"
             aria-label={label(h.g ?? h.f)} aria-valuetext={text(h)} title={tr(h.g ? 'c.seq.bandTip' : 'c.seq.filterTip')}
             onPointerDown={e => down(e, h)} onPointerEnter={() => { if (!dragging) setHot(h.id); }} onPointerLeave={() => { if (!dragging) setHot(null); }}
-            onKeyDown={e => key(e, h)}>{h.g ? BAND_NUM[h.id] : <CutGlyph low={h.id === 'hp'} />}</button>
+            onKeyDown={e => key(e, h)} />
         );
       }}</For>
       <Show when={hotH()}>{h => <span class="eqreadout">{text(h())}</span>}</Show>
@@ -361,11 +352,3 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   );
 }
 
-/** MSK: the cut handles show the cut's shape instead of "HP" / "LP": the low cut rises from the left, the high cut falls to the right. */
-function CutGlyph(props: { low: boolean }) {
-  return (
-    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-      <path d={props.low ? 'M1 11Q4 2 13 2' : 'M1 2Q10 2 13 11'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-    </svg>
-  );
-}

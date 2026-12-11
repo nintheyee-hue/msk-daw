@@ -855,3 +855,21 @@
 :root:root:root:root .eqstrip .eqms button.on { color: #ff7a9a; box-shadow: inset 0 0 0 1px #ff7a9a; }
 :root:root:root:root .eqstrip .eqms button:last-child:active { color: #2fd6b5; background: rgba(47, 214, 181, .14); box-shadow: inset 0 0 0 1px #2fd6b5; }
 :root:root:root:root .eqbank .eqout { width: 34px; padding: 8px 0; }
+
+/* ---- Track EQ (mixer + channel rack): simple look ---- */
+:root:root:root:root .eqgraph.simple { border-radius: 8px; border: 1px solid rgba(255, 255, 255, .07); background: #101318; box-shadow: none; cursor: crosshair; }
+:root:root:root:root .eqgraph.simple .grid { stroke: rgba(255, 255, 255, .06); stroke-dasharray: none; }
+:root:root:root:root .eqgraph.simple .zero { stroke: rgba(255, 255, 255, .12); stroke-dasharray: none; }
+:root:root:root:root .eqgraph.simple .tick { fill: rgba(255, 255, 255, .35); font: 500 9.5px var(--sans); }
+:root:root:root:root .eqgraph.simple .line { fill: none; stroke: #e8eaef; stroke-width: 1.6; filter: none; }
+:root:root:root:root .eqgraph.simple .area { fill: rgba(255, 255, 255, .05); opacity: 1; }
+:root:root:root:root .eqgraph.simple .eqh { width: 12px; min-width: 0; height: 12px; margin: -6px 0 0 -6px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--hc); box-shadow: 0 0 0 2px #101318; opacity: 1; cursor: grab; font-size: 0; }
+:root:root:root:root .eqgraph.simple .eqh.flat { background: var(--hc); opacity: .75; box-shadow: 0 0 0 2px #101318; }
+:root:root:root:root .eqgraph.simple .eqh.filt { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #101318; box-shadow: inset 0 0 0 2px var(--hc); }
+:root:root:root:root .eqgraph.simple .eqh.hot, :root:root:root:root .eqgraph.simple .eqh:hover, :root:root:root:root .eqgraph.simple .eqh:focus-visible { transform: scale(1.35); box-shadow: 0 0 0 2px #101318, 0 0 0 4px color-mix(in srgb, var(--hc) 45%, transparent); opacity: 1; outline: none; }
+:root:root:root:root .eqgraph.simple .eqh.auto::after { right: -4px; top: -4px; width: 5px; height: 5px; }
+:root:root:root:root .eqgraph.simple + .eqfoot, :root:root:root:root .eqbody .eqfoot { padding-top: 6px; }
+:root:root:root:root .eqbody .eqslope { border-radius: 6px; background: transparent; border: 1px solid rgba(255, 255, 255, .08); }
+:root:root:root:root .eqbody .eqslope > button.on { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; }
+:root:root:root:root .eqpanel { background: #0c0e12; border-top: 1px solid rgba(255, 255, 255, .06); }

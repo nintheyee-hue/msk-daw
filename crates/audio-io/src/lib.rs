@@ -194,7 +194,45 @@ fn focusrite_unavailable(cfg: &AudioConfig) -> AudioStatus {
     }
 }
 
+/// The Windows build patches cpal (scripts/patch-cpal-asio.py) so its ASIO iterator starts only
+/// the driver named in INFINITE_ASIO_ONLY instead of every driver listed before it.
+const CPAL_PICKS_ONE: bool = option_env!("INFINITE_CPAL_PATCHED").is_some();
+
+/// With the patched cpal, the one ASIO driver an open starts: the wanted one, or for "Default"
+/// the first driver that is not the Focusrite one (unless that is all there is).
+fn asio_pick(wanted: Option<&str>, drivers: &[String]) -> Option<String> {
+    match wanted {
+        Some(name) => drivers.iter().find(|d| d.eq_ignore_ascii_case(name)).cloned(),
+        None => drivers.iter().find(|d| !is_focusrite_usb(d)).or(drivers.first()).cloned(),
+    }
+}
+
 fn check_asio_output(cfg: &AudioConfig, drivers: &[String], present: impl FnOnce() -> Option<bool>) -> Option<AudioStatus> {
+    check_asio_output_with(cfg, drivers, CPAL_PICKS_ONE, present)
+}
+
+fn check_asio_output_with(
+    cfg: &AudioConfig,
+    drivers: &[String],
+    picks_one: bool,
+    present: impl FnOnce() -> Option<bool>,
+) -> Option<AudioStatus> {
+    if picks_one {
+        let wanted = cfg.output.as_deref().filter(|name| !name.is_empty());
+        // only the picked driver is started, so a Focusrite elsewhere in the list is never touched
+        let Some(pick) = asio_pick(wanted, drivers) else {
+            return Some(AudioStatus {
+                config: cfg.clone(),
+                asio_compiled: asio_compiled(),
+                unavailable_output: Some(wanted.unwrap_or("ASIO").into()),
+                ..Default::default()
+            });
+        };
+        if is_focusrite_usb(&pick) && present() != Some(true) {
+            return Some(focusrite_unavailable(cfg));
+        }
+        return None;
+    }
     let wanted = cfg.output.as_deref().filter(|name| !name.is_empty());
     // CPAL's iterator initializes drivers one by one, in the registry's order, until it reaches the
     // wanted one (or the first, for "Default"). A Focusrite driver is only dangerous when that walk
@@ -499,6 +537,12 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     // The ASIO iterator keeps the last driver alive. Keep it until both
     // streams have acquired that driver, so opening duplex only initializes once.
     let (out_dev, _asio_driver) = if is_asio {
+        if CPAL_PICKS_ONE {
+            // tell the patched cpal to start this driver alone (the input, on the same driver, follows)
+            if let Some(pick) = asio_pick(wanted, &asio::driver_names()) {
+                std::env::set_var("INFINITE_ASIO_ONLY", pick);
+            }
+        }
         let mut drivers = host.output_devices().map_err(|e| e.to_string())?;
         let device = match wanted {
             Some(name) => drivers.find(|d| dev_name(d).is_some_and(|n| n.eq_ignore_ascii_case(name))),
@@ -1772,6 +1816,28 @@ mod tests {
         assert!(check_asio_output(&other, &after, || Some(false)).is_some());
         assert!(check_asio_output(&default, &after, || Some(false)).is_some());
         assert!(check_asio_output(&other, &["Other ASIO".into()], || unreachable!()).is_none());
+    }
+
+    #[test]
+    fn patched_cpal_opens_a_driver_listed_after_an_absent_focusrite() {
+        // registry order: "Focusrite USB ASIO" sorts before "Universal Audio Thunderbolt"
+        let drivers = vec![asio::FOCUSRITE_USB.to_string(), "Universal Audio Thunderbolt".into()];
+        let ua = AudioConfig { host: "asio".into(), output: Some("Universal Audio Thunderbolt".into()), ..Default::default() };
+        assert!(check_asio_output_with(&ua, &drivers, true, || unreachable!()).is_none());
+        // "Default" picks the first driver that is not the Focusrite one
+        let default = AudioConfig { output: None, ..ua.clone() };
+        assert!(check_asio_output_with(&default, &drivers, true, || unreachable!()).is_none());
+        assert_eq!(asio_pick(None, &drivers).as_deref(), Some("Universal Audio Thunderbolt"));
+        // the Focusrite itself still needs its hardware
+        let foc = AudioConfig { output: Some(asio::FOCUSRITE_USB.into()), ..ua.clone() };
+        assert!(check_asio_output_with(&foc, &drivers, true, || Some(false)).is_some());
+        assert!(check_asio_output_with(&foc, &drivers, true, || Some(true)).is_none());
+        let only = vec![asio::FOCUSRITE_USB.to_string()];
+        assert!(check_asio_output_with(&default, &only, true, || None).is_some());
+        // a removed driver is reported by name
+        let gone = AudioConfig { output: Some("Removed ASIO".into()), ..ua.clone() };
+        let st = check_asio_output_with(&gone, &drivers, true, || unreachable!()).unwrap();
+        assert_eq!(st.unavailable_output.as_deref(), Some("Removed ASIO"));
     }
 
     #[test]
