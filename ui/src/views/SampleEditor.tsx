@@ -30,6 +30,7 @@ import { requestInfo, sampleInfo } from '../state/sampleInfo';
 import { rgba, T, theme } from '../ui/theme';
 import { chanHeardInsert, ChannelHeadStrip } from './ChannelWindow';
 import { ChannelFrame } from './ChannelFrame';
+import { detachWindow } from '../state/windowSync';
 import { outerZ } from '../state/winOrder';
 import { SlicePanel } from './SlicePanel';
 import { FunctionsPage, funcActive, funcOf, funcRange } from './ChannelFunc';
@@ -174,6 +175,7 @@ function EditorFrame(props: {
 
   return (
     <ChannelFrame class="smpwin" editor geom={editor} front={() => A.editorFront()} move={move} close={A.closeEditor} closeTip={t('d.smp.close')} channelId={props.channelId}
+      detach={() => { const ed = editor(); detachWindow('editor', ed.kind + '-' + ed.id, A.closeEditor); }}
       icon={props.icon} color={props.color} name={props.name} description={props.description} showInsert={() => showInsert(props.insert())}
       strip={props.head}
       // a clip's preview plays on its own: a second click stops it

@@ -13,8 +13,8 @@ import { track } from '../ui/drag';
 import type { MenuItem } from './ui';
 import { docked, openMenu, say, setU, U } from './ui';
 import { hideMixer, leaveMixView, mixFloated, mixFront, showMixer } from './mixView';
-import { be } from '../api/backend';
-import { DETACHED, closeThisWindow, postWin, type DetachedKind } from '../lib/detached';
+import { DETACHED, type DetachedKind } from '../lib/detached';
+import { detachWindow, putBackHere } from './windowSync';
 import { closeRack, closeRoll, curPat, openRack, openRoll, patWinFloated, RACK_LEFT, RACK_MIN_W, RACK_FRAME_X, rollMoved, stepW } from './pattern';
 import { rackDockFitWidth } from '../lib/rack';
 import { prefs, setPref } from './prefs';
@@ -68,14 +68,10 @@ export function resetLayout() {
 const KIND: Record<PaneId, DetachedKind> = { mix: 'mixer', roll: 'roll', rack: 'rack' };
 /** FL's Detached: the panel in its own OS window (another monitor); the main window hides its copy. */
 export function detachPane(id: PaneId) {
-  const hide = id === 'mix' ? hideMixer : id === 'roll' ? closeRoll : closeRack;
-  void be().openDetached(KIND[id]).then(() => hide(), e => say(String(e)));
+  detachWindow(KIND[id], undefined, id === 'mix' ? hideMixer : id === 'roll' ? closeRoll : closeRack);
 }
 /** In a detached window: back into the main window, and this window closes. */
-export function putBackPane(id: PaneId) {
-  postWin({ t: 'back', kind: KIND[id] });
-  void closeThisWindow();
-}
+export function putBackPane(id: PaneId) { putBackHere(KIND[id]); }
 
 export function dockMenu(id: PaneId): MenuItem[] {
   const name = paneName(id);

@@ -9,6 +9,7 @@ import { fmtPos } from '../lib/format';
 import { commit, enqueue, resync } from './edit';
 import { arrVersion, plain, rawOf, S } from './store';
 import { say, setU, U } from './ui';
+import { createDetachedRoot, watch } from '../lib/reactive';
 
 /** Height of one take lane, px. */
 export const LANE_H = 30;
@@ -146,3 +147,19 @@ export function swapTake(dir: -1 | 1): boolean {
   say(fmtPos(toTimeline(clip, from)) + '–' + fmtPos(toTimeline(clip, to)) + ' → ' + res.take.name);
   return true;
 }
+
+// Infinite: a new take recorded over a vocal opens that track's take lanes, so the takes are seen
+// (and can be comped) without knowing about the little takes button in the track header
+const takeCounts = new Map<Id, number>();
+let takesSeen = false;
+createDetachedRoot(() => watch(() => (S.project.comps ?? []).map(c => [c.id, c.takes.length] as const), list => {
+  const seen = takesSeen; takesSeen = true;
+  for (const [id, n] of list) {
+    const before = takeCounts.get(id);
+    takeCounts.set(id, n);
+    if (!seen || n < 2 || (before ?? n) >= n) continue;
+    const clip = S.project.clips.find(c => c.kind === 'comp' && c.ref === id);
+    const tr = clip ? S.project.tracks[clip.track] : undefined;
+    if (clip && tr && !U.takesOpen[tr.id]) { toggleTakes(clip.track, true); say(tr.name + ': ' + n + ' takes — the take lanes are open, drag over a take to use that part'); }
+  }
+}));

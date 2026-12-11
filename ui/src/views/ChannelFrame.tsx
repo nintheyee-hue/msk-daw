@@ -11,6 +11,7 @@ import { t } from '../lib/i18n';
 import { outerZ } from '../state/winOrder';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { moveWindow } from './FxWindow';
+import { DETACHED } from '../lib/detached';
 
 export function ChannelFrame(props: {
   /** Extra classes on the window, for a kind's own styles (`smpwin`). */
@@ -44,6 +45,8 @@ export function ChannelFrame(props: {
   boundary: string;
   /** The body scrolls under a title bar that stays put, on a screen too short for the window. */
   scroll?: boolean;
+  /** FL's Detached: the window into its own OS window (another monitor). */
+  detach?: () => void;
   /** A grip in the corner that changes the window's width. */
   resize?: { start: (e: PointerEvent) => void; tip: string };
   children: JSX.Element;
@@ -65,6 +68,12 @@ export function ChannelFrame(props: {
         <button class="iconbtn" aria-label={t('b.cw.previewTitle')} title={t('b.cw.previewTitle')} disabled={props.preview.disabled?.()}
           onClick={() => props.preview.act()}>{props.preview.stop?.() ? '■' : '▶'}</button>
         {props.after}
+        <Show when={props.detach && !DETACHED}>
+          <button class="iconbtn detachbtn" aria-label="Detach (own window)" title="Detach: open this window on its own, to drag onto another monitor (FL Studio: Detached)"
+            onClick={() => props.detach?.()}>
+            <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+          </button>
+        </Show>
         <button class="closebtn" aria-label={props.closeTip} title={props.closeTip} onClick={() => props.close()}>×</button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}

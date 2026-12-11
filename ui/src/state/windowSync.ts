@@ -3,8 +3,9 @@
 // between them here, so a detached Piano roll follows the pattern picked in the main window and back.
 import type { Id } from '../api/types';
 import { createDetachedRoot, watch } from '../lib/reactive';
-import { DETACHED, onWin, postWin, type DetachedKind } from '../lib/detached';
-import { setU, U } from './ui';
+import { DETACHED, closeThisWindow, onWin, postWin, type DetachedKind } from '../lib/detached';
+import { be } from '../api/backend';
+import { say, setU, U } from './ui';
 import { chanById, openRack, openRoll, patById, setCurPattern } from './pattern';
 import { showMixer } from './mixView';
 
@@ -33,5 +34,19 @@ export function startWindowSync() {
 function putBack(kind: DetachedKind) {
   if (kind === 'mixer') showMixer();
   else if (kind === 'roll') openRoll();
-  else openRack();
+  else if (kind === 'rack') openRack();
+  else if (kind === 'playlist') setU('plHidden', false);
+  else if (kind === 'vault') setU('pickOpen', true);
+  // a channel's or a clip's window simply closes: it opens again from the rack or the clip
+}
+
+/** FL's Detached from the main window: open `kind` in its own OS window, then `hide` the main window's copy. */
+export function detachWindow(kind: DetachedKind, arg?: string, hide?: () => void) {
+  void be().openDetached(kind, arg).then(() => hide?.(), e => say(String(e)));
+}
+
+/** In a detached window: back into the main window, and this window closes. */
+export function putBackHere(kind: DetachedKind) {
+  postWin({ t: 'back', kind });
+  void closeThisWindow();
 }

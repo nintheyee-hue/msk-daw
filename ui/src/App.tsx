@@ -124,6 +124,17 @@ function typingTarget() {
   return cs[0]?.id ?? null;
 }
 
+/** FL's F12: every window closes — effect windows, the sample and channel editors, the pitch editor and the floating Channel Rack / Piano roll (docked panels stay). */
+function closeAllWindows() {
+  if (U.plugs.length) setU('plugs', []);
+  if (U.editor) A.closeEditor();
+  if (chanWin()) closeChannelWindow();
+  if (U.pitchEd) setU('pitchEd', null);
+  if (rackFloating()) closeRack();
+  if (rollFloating()) closeRoll();
+  say('Closed all windows (F12)');
+}
+
 /** The keyboard is in a pattern window (Channel Rack, Piano roll): its own keys win over the playlist's. */
 const patWinFocused = () => !!(document.activeElement as HTMLElement | null)?.closest?.('.patwin');
 
@@ -238,7 +249,11 @@ function onKey(e: KeyboardEvent) {
   if (m && k === 'n') { e.preventDefault(); return void (e.shiftKey ? A.projectNew() : A.projectSave(false, true)); }
   if (m && k === 'o') { e.preventDefault(); return void A.projectOpen(); }
   if (m && k === 's') { e.preventDefault(); return void A.projectSave(e.shiftKey); }
-  if (m && e.shiftKey && k === 'r') { e.preventDefault(); return setU('exportOpen', true); }
+  // FL: Ctrl+R exports the song (also keeps Ctrl+R from reloading the app window)
+  if (m && !e.altKey && k === 'r') { e.preventDefault(); return setU('exportOpen', true); }
+  // FL: F10 the settings, F12 closes every window (effects, editors, the floating pattern windows)
+  if (e.key === 'F10') { e.preventDefault(); return setU('settings', true); }
+  if (e.key === 'F12') { e.preventDefault(); return closeAllWindows(); }
   // FL: Ctrl+M is the metronome, wherever the keyboard is
   if (m && !e.altKey && !e.shiftKey && k === 'm') { e.preventDefault(); return void A.setTransportFlag('metro', !S.transport.metro); }
   // the clip keys edit the Playlist only while you work there: not in the Mix view (which hides it), nor

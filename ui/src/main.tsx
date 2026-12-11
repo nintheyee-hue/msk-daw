@@ -16,7 +16,11 @@ import { say, setU } from './state/ui';
 import { watchAudio } from './state/audioWatch';
 import { App } from './App';
 import { DetachedApp } from './views/Detached';
-import { DETACHED, DETACHED_TITLE, closeThisWindow, type DetachedKind } from './lib/detached';
+import { DETACHED, DETACHED_ARG, DETACHED_TITLE, closeThisWindow, type DetachedKind } from './lib/detached';
+import { win as chanWinOpen } from './state/winOrder';
+import { toggleChannelWindow } from './views/ChannelWindow';
+import { TOOLS } from './views/Toolbar';
+import { t as tl } from './lib/i18n';
 import { startWindowSync } from './state/windowSync';
 import { closeRack, closeRoll, openRoll } from './state/pattern';
 import { watch, createDetachedRoot } from './lib/reactive';
@@ -135,9 +139,25 @@ async function bootDetached(kind: DetachedKind) {
   render(() => <AppBoundary><DetachedApp kind={kind} /></AppBoundary>, root);
   if (kind === 'rack') openRack();
   if (kind === 'roll') openRoll();
+  if (kind === 'chan' && DETACHED_ARG) toggleChannelWindow(+DETACHED_ARG, true);
+  if (kind === 'editor' && DETACHED_ARG) {
+    const [k, id] = DETACHED_ARG.split('-');
+    if ((k === 'clip' || k === 'channel') && id) A.openSampleEditor({ kind: k, id: +id });
+  }
   // the panel's own close button closes its OS window (FL: closing a detached window)
-  if (kind !== 'mixer') {
-    createDetachedRoot(() => watch(() => (kind === 'rack' ? !!U.rackWin : !!U.rollWin), open => { if (!open) void closeThisWindow(); }, { defer: true }));
+  const shown = kind === 'rack' ? () => !!U.rackWin : kind === 'roll' ? () => !!U.rollWin
+    : kind === 'chan' || kind === 'editor' ? () => !!chanWinOpen() || !!U.editor : null;
+  if (shown) {
+    if (!shown()) { void closeThisWindow(); return; } // the channel or clip is gone
+    createDetachedRoot(() => watch(shown, open => { if (!open) void closeThisWindow(); }, { defer: true }));
+  }
+  if (kind === 'chan' || kind === 'editor') {
+    createDetachedRoot(() => watch(() => {
+      const ed = U.editor, w = chanWinOpen();
+      const id = ed?.kind === 'channel' ? ed.id : w?.id;
+      const name = id != null ? S.project.channels?.find(c => c.id === id)?.name : ed ? S.project.clips.find(c => c.id === ed.id)?.name : undefined;
+      return name ? name + ' — Infinite Audios' : DETACHED_TITLE[kind];
+    }, title => { document.title = title; be.setTitle(title); }));
   }
   splash?.ready();
 }
@@ -160,6 +180,24 @@ function detachedKey(e: KeyboardEvent) {
   if (m && !e.altKey && k === 's') { e.preventDefault(); void A.projectSave(e.shiftKey); return; }
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyH') { e.preventDefault(); void (U.playing || U.patPlaying ? A.stop().then(() => A.silence()) : A.silence()); return; }
   if (m && !e.shiftKey && !e.altKey && k === 'm') { e.preventDefault(); void A.setTransportFlag('metro', !S.transport.metro); return; }
+  if (DETACHED === 'playlist') {
+    // the Playlist's own keys (the main window's, while you work in this one)
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); void (U.autoSel?.idx.length ? A.deleteAutoPoints() : A.delIds([...U.sel])); return; }
+    if (m && !e.altKey && !e.shiftKey) {
+      if (k === 'a') { e.preventDefault(); A.selectAll(); return; }
+      if (k === 'b') { e.preventDefault(); void A.duplicate(); return; }
+      if (k === 'c') { e.preventDefault(); void A.copy(); return; }
+      if (k === 'x') { e.preventDefault(); void A.cut(); return; }
+      if (k === 'v') { e.preventDefault(); void A.paste(); return; }
+      if (k === 'd') { e.preventDefault(); setU('sel', []); return; }
+    }
+    if (e.altKey && !m && e.code === 'KeyM') { e.preventDefault(); void A.toggleMuteSel(); return; }
+    if (e.key === 'Escape') { setU('sel', []); return; }
+    if (!m && !e.altKey && !e.shiftKey) {
+      const tool = TOOLS.find(x => x[1].toLowerCase() === k);
+      if (tool) { setU('tool', tool[0]); say(tl('a.app.tool', { name: tl(tool[2]) })); return; }
+    }
+  }
   if (e.key === 'F7' && DETACHED === 'roll') { e.preventDefault(); closeRoll(); return; }
   if (e.key === 'F6' && DETACHED === 'rack') { e.preventDefault(); closeRack(); return; }
 }

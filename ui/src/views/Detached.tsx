@@ -10,6 +10,11 @@ import { MixView } from './Mixer';
 import { ChannelRack } from './ChannelRack';
 import { PianoRoll } from './PianoRoll';
 import { curPat, selChan } from '../state/pattern';
+import { Playlist } from './Playlist';
+import { Browser } from './Browser';
+import { ChannelWindow } from './ChannelWindow';
+import { SampleEditor } from './SampleEditor';
+import { PanelBoundary } from '../ui/PanelBoundary';
 import { closeThisWindow, postWin, type DetachedKind } from '../lib/detached';
 import * as A from '../state/actions';
 import { t as tl } from '../lib/i18n';
@@ -34,6 +39,18 @@ export function DetachedApp(props: { kind: DetachedKind }) {
         <Show when={curPat() && selChan()} fallback={<DetachedEmpty kind="roll" msg={!curPat() ? 'No pattern yet. Make one in the main window.' : 'No channel yet. Add one in the Channel rack.'} />}>
           <PianoRoll z={0} docked />
         </Show>
+      </Show>
+      <Show when={props.kind === 'playlist'}>
+        <div class="workcol"><div class="workrow">
+          <PanelBoundary name={tl('d.ui.pn.playlist')}><Playlist /></PanelBoundary>
+        </div></div>
+      </Show>
+      <Show when={props.kind === 'vault'}>
+        <Browser />
+      </Show>
+      <Show when={props.kind === 'chan' || props.kind === 'editor'}>
+        <ChannelWindow />
+        <SampleEditor />
       </Show>
       <For each={U.plugs}>{pw => (
         <Show when={findFx(pw.fxId)}>

@@ -32,6 +32,7 @@ import { WindowBoundary } from '../ui/PanelBoundary';
 import { createSignal } from '../lib/reactive';
 import { FunctionsPage, funcActive, funcRange } from './ChannelFunc';
 import { ChannelFrame } from './ChannelFrame';
+import { detachWindow } from '../state/windowSync';
 import { ICONS } from '../ui/icons';
 import { prefs, setPref } from '../state/prefs';
 
@@ -138,6 +139,7 @@ function Body(props: { w: Win; c: Channel }) {
   const plugin = () => { const x = c(); return x.kind === 'plugin' ? x.plugin : undefined; };
   return (
     <ChannelFrame geom={() => props.w} front={chanFront} move={setPos} close={closeChannelWindow} closeTip={t('b.cw.close')} channelId={c().id}
+      detach={() => detachWindow('chan', String(c().id), closeChannelWindow)}
       icon={<ChannelIcon c={c()} size={14} deviceSize={18} />} color={c().color} name={c().name}
       description={t(c().kind === 'synth' ? 'b.cw.kSynth' : c().kind === 'hybrid' ? 'b.cw.kHybrid' : c().kind === 'plugin' ? 'b.cw.kPlugin' : c().kind === 'musicbox' ? 'b.cw.kMusicBox' : 'b.cw.kKeys')}
       showInsert={() => showInsert(chanHeardInsert(c()) ?? 0)}

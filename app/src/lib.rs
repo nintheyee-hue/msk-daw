@@ -309,24 +309,37 @@ async fn telemetry_subscribe(app: St<'_>, window: tauri::Window, channel: Channe
 /// FL's *Detached*: a panel (the Mixer) in its own OS window, which can go on another monitor.
 /// It runs the same UI with `?detached=<kind>` and follows the project through the engine's events.
 #[tauri::command]
-async fn open_detached(app: tauri::AppHandle, kind: String) -> R<()> {
+async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>) -> R<()> {
     let (title, w, h) = match kind.as_str() {
         "mixer" => ("Infinite Audios — Mixer", 1200.0, 560.0),
         "roll" => ("Infinite Audios — Piano roll", 1300.0, 760.0),
         "rack" => ("Infinite Audios — Channel rack", 900.0, 560.0),
+        "playlist" => ("Infinite Audios — Playlist", 1400.0, 700.0),
+        "vault" => ("Infinite Audios — Sound Vault", 380.0, 760.0),
+        "chan" => ("Infinite Audios — Channel", 960.0, 640.0),
+        "editor" => ("Infinite Audios — Sample editor", 900.0, 600.0),
         _ => return Err(format!("this window cannot be detached yet: {kind}")),
     };
-    let label = format!("detached-{kind}");
+    // a channel's or a clip's window: one per thing ("clip-12"), letters, digits and dashes only
+    let arg = arg.filter(|a| !a.is_empty() && a.len() <= 40 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+    let label = match &arg {
+        Some(a) => format!("detached-{kind}-{a}"),
+        None => format!("detached-{kind}"),
+    };
     if let Some(win) = app.get_webview_window(&label) {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
         return Ok(());
     }
-    tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(format!("index.html?detached={kind}").into()))
+    let url = match &arg {
+        Some(a) => format!("index.html?detached={kind}&arg={a}"),
+        None => format!("index.html?detached={kind}"),
+    };
+    tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
         .title(title)
         .inner_size(w, h)
-        .min_inner_size(480.0, 260.0)
+        .min_inner_size(300.0, 240.0)
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())

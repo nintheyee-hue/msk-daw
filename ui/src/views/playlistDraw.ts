@@ -410,7 +410,7 @@ export function drawFades(g: CanvasRenderingContext2D, v: View, p: Project) {
       // up for louder. Lit (and the dB beside it) when the clip has gain, so a changed clip shows at a glance
       if (cw >= 60) {
         const mx = cx + cw / 2, yb = cy + ch, set = Math.abs(c.gain) > 0.05;
-        g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.8 : 0.45);
+        g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.9 : 0.7); // Infinite: easy to spot on every clip
         g.beginPath(); g.moveTo(mx - 11, yb); g.bezierCurveTo(mx - 5, yb, mx - 5, yb - 8, mx, yb - 8); g.bezierCurveTo(mx + 5, yb - 8, mx + 5, yb, mx + 11, yb); g.closePath(); g.fill();
         if (set && !on) { // a selected clip already shows its gain in its corner
           g.fillStyle = rgba(T.ink, 0.9); g.font = MONO9; g.textAlign = 'left'; g.textBaseline = 'middle';

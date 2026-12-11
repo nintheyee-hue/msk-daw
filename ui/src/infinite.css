@@ -787,3 +787,19 @@
 /* ---- detached Piano roll / Channel rack (FL: Detached): the panel fills its own OS window ---- */
 :root:root:root:root .detached-root .win.docked { position: absolute; inset: 0; border-radius: 0; border: 0; box-shadow: none; }
 :root:root:root:root .detached-empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; color: var(--fg-mid, #9aa0b4); font-size: 13px; }
+
+/* ---- detached Playlist / Sound Vault / channel and sample windows (FL: Detached) ---- */
+:root:root:root:root .detached-root > .workcol { position: absolute; inset: 0; display: flex; flex-direction: column; }
+:root:root:root:root .detached-root > .workcol > .workrow { flex: 1; min-height: 0; display: flex; }
+:root:root:root:root .detached-root[data-detached="vault"] .browser { position: absolute; inset: 0; width: auto !important; max-width: none; }
+:root:root:root:root .detached-root[data-detached="vault"] .vsplit { display: none; }
+:root:root:root:root .detached-root .win.chanwin { left: 0 !important; top: 0 !important; width: 100% !important; height: 100%; max-height: none !important; border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; }
+:root:root:root:root .detached-root .win.chanwin > .chbody, :root:root:root:root .detached-root .win.chanwin > .chfill { flex: 1; min-height: 0; overflow: auto; }
+:root:root:root:root .detached-root .win.chanwin > .winhd { cursor: default; }
+
+/* ---- Hum to MIDI, in the transport (Infinite) ---- */
+:root:root:root:root .seg.tport .humbtn { display: inline-flex; align-items: center; gap: 5px; width: auto !important; padding: 0 9px; color: var(--inf-accent, var(--blue)); }
+:root:root:root:root .seg.tport .humbtn .humlbl { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+:root:root:root:root .seg.tport .humbtn:hover { background: color-mix(in srgb, var(--inf-accent, var(--blue)) 18%, transparent); }
+/* the takes button in a track header: lit so a track with takes stands out */
+:root:root:root:root .mini.tk { color: var(--inf-accent, var(--blue)); font-weight: 700; }

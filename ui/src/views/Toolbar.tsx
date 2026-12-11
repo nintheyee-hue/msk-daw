@@ -26,7 +26,9 @@ import { curBeat, tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
-import { dockMenu, resetLayout } from '../state/docking';
+import { detachPane, dockMenu, resetLayout } from '../state/docking';
+import { detachWindow } from '../state/windowSync';
+import { openAudioMidi } from '../state/audioMidi';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -67,6 +69,22 @@ const clampBpm = (v: number) => clamp(Math.round(v * 100) / 100, 20, 999);
 const METRONOME_SOUNDS: [MetronomeSound, TranslationKey][] = [
   ['classic', 'a.tb.metroClassic'], ['wood', 'a.tb.metroWood'], ['softPulse', 'a.tb.metroSoftPulse'],
 ];
+
+/** FL's Detached from the panel buttons: right-click one for "Detach (own window)". */
+function detachMenu(e: MouseEvent, name: string, act: () => void) {
+  e.preventDefault(); e.stopPropagation();
+  openMenu(e.clientX, e.clientY, [{ t: 'title', label: name }, { t: 'item', label: 'Detach (own window)', title: 'Open the ' + name + ' in its own window: drag it onto another monitor (FL Studio: Detached)', act }], 90);
+}
+const detachPlaylist = () => detachWindow('playlist', undefined, () => setU('plHidden', true));
+/** Infinite: Hum to MIDI — hum or sing a melody (record it), then this turns the selected audio clip, or
+ *  the newest recording, into notes in a pattern (the Convert to MIDI dialog, which shows the notes first). */
+function humToMidi() {
+  const audio = S.project.clips.filter(c => c.kind === 'audio' && !(c.ref in S.missing));
+  const pick = audio.find(c => U.sel.includes(c.id)) ?? audio.reduce<typeof audio[number] | undefined>((a, c) => (!a || c.id > a.id ? c : a), undefined);
+  if (!pick) { say('Hum to MIDI: press record, hum or sing your melody, stop — then press this again'); return; }
+  openAudioMidi(pick.id);
+}
+const detachVault = () => detachWindow('vault', undefined, () => setU('pickOpen', false));
 
 export function Toolbar() {
   let inEl!: HTMLDivElement, barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
@@ -378,6 +396,10 @@ export function Toolbar() {
               <button title={t('a.tb.recTip', { what: A.recFilterName() })} class={['rec', { armed: T().rec }]} onClick={A.toggleRec} onContextMenu={recMenu}>
                 <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
               </button>
+              <button class="humbtn" title="Hum to MIDI: record yourself humming or singing a melody, then click here to turn it into notes (uses the selected audio clip, or your newest recording)" onClick={humToMidi}>
+                <svg width="14" height="12" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v0M6 6v8M10 3v14M14 7v6" /><path d="M17 13V4l5-1v9" /><circle cx="15.5" cy="13.5" r="2" fill="currentColor" /><circle cx="20.5" cy="12" r="2" fill="currentColor" /></svg>
+                <span class="humlbl">Hum→MIDI</span>
+              </button>
             </div>
             </ChipBoundary>
           </div>
@@ -443,23 +465,23 @@ export function Toolbar() {
             {/* FL's window buttons: what is open is lit; a click brings a closed (or buried) window back. The Piano
                 roll button opens the selected channel's notes (the last one played or picked), like F7 */}
             <div class="panelstrip">
-              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
+              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} onContextMenu={e => detachMenu(e, t('a.mn.playlist'), detachPlaylist)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
                 <Icon d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14" size={14} />
                 <span class="lbl">{t('a.mn.playlist')}</span>
               </button>
-              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
+              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} onContextMenu={e => detachMenu(e, 'Sound Vault', detachVault)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
                 <Icon d="M3 5h18v14H3z M9 5v14 M5 9h2 M5 12h2 M5 15h2" size={14} />
                 <span class="lbl">{t('a.mn.browser')}</span>
               </button>
-              <button class={['tbtn icon panelbtn rollbtn', { on: !!U.rollWin }]} onClick={toggleRollShown} title={t('a.tb.rollTip')} aria-label={t('a.mn.roll')} aria-pressed={U.rollWin ? 'true' : 'false'}>
+              <button class={['tbtn icon panelbtn rollbtn', { on: !!U.rollWin }]} onClick={toggleRollShown} onContextMenu={e => detachMenu(e, t('a.mn.roll'), () => detachPane('roll'))} title={t('a.tb.rollTip')} aria-label={t('a.mn.roll')} aria-pressed={U.rollWin ? 'true' : 'false'}>
                 <Icon d="M3 4h18v16H3z M3 9h4 M3 14h4 M7 4v16 M10 7h5 M12 12h6 M10 17h4" size={14} />
                 <span class="lbl">{t('a.mn.roll')}</span>
               </button>
-              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
+              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} onContextMenu={e => detachMenu(e, t('a.mn.rack'), () => detachPane('rack'))} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
                 <Icon d="M3 5h4v4H3z M10 5h4v4h-4z M17 5h4v4h-4z M3 15h4v4H3z M10 15h4v4h-4z M17 15h4v4h-4z" size={14} />
                 <span class="lbl">{t('a.mn.rack')}</span>
               </button>
-              <button class={['tbtn icon panelbtn', { on: !U.mixMin }]} onClick={toggleMixer} title={t('a.tb.mixerTip')} aria-label={t('a.mn.mixer')} aria-pressed={!U.mixMin ? 'true' : 'false'}>
+              <button class={['tbtn icon panelbtn', { on: !U.mixMin }]} onClick={toggleMixer} onContextMenu={e => detachMenu(e, t('a.mn.mixer'), () => detachPane('mix'))} title={t('a.tb.mixerTip')} aria-label={t('a.mn.mixer')} aria-pressed={!U.mixMin ? 'true' : 'false'}>
                 <Icon d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6" size={14} />
                 <span class="lbl">{t('a.mn.mixer')}</span>
               </button>
@@ -622,6 +644,13 @@ function MenuBar() {
         { t: 'sep' },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
+      { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [
+        { t: 'item', label: t('a.mn.playlist'), act: detachPlaylist },
+        { t: 'item', label: 'Sound Vault', act: detachVault },
+        { t: 'item', label: t('a.mn.rack'), act: () => detachPane('rack') },
+        { t: 'item', label: t('a.mn.roll'), act: () => detachPane('roll') },
+        { t: 'item', label: t('a.mn.mixer'), act: () => detachPane('mix') },
+      ] },
       { t: 'sec', label: t('a.mb.recording') },
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
       { t: 'item', label: t('a.mb.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
@@ -739,14 +768,16 @@ const shortcutGroups = (): [string, [string, string][]][] => [
     ['Browser', 'Alt+F8'],
     [t('d.br.search'), 'Ctrl+F'],
     [t('a.sc.12'), 'F8'],
+    ['Settings', 'F10'],
     [t('a.mn.fullscreen'), 'F11'],
+    ['Close all windows', 'F12'],
     [t('a.mn.shortcuts'), 'F1'],
   ]],
   [t('a.scg.project'), [
     [t('a.sc.56'), 'Ctrl+Shift+N · Ctrl+O'],
     [t('a.sc.57'), 'Ctrl+S · Ctrl+Shift+S'],
     [t('a.mn.saveVersion'), 'Ctrl+N'],
-    [t('a.sc.58'), 'Ctrl+Shift+R'],
+    [t('a.sc.58'), 'Ctrl+R · Ctrl+Shift+R'],
   ]],
   [t('a.scg.edit'), [
     [t('a.sc.36'), 'Ctrl+Z · Ctrl+Shift+Z'],
