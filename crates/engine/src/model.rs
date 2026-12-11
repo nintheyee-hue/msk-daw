@@ -448,6 +448,26 @@ pub enum FxKind {
     Imax,
     /// Infinite Soft Clipper: threshold and post gain (`dsp::infinite`).
     Iclip,
+    /// Infinite Flangus: stacked flangers, Fruity Flangus's controls (`dsp::infinite`).
+    Iflang,
+    /// Infinite Multiband: three-band compressor with limiter, Fruity Multiband Compressor's controls (`dsp::infinite`).
+    Imb,
+    /// Infinite Delay: Fruity Delay's controls (`dsp::infinite_fx`).
+    Idly1,
+    /// Infinite Delay 2: Fruity Delay 2's controls (`dsp::infinite_fx`).
+    Idly2,
+    /// Infinite Delay 3: Fruity Delay 3's controls (`dsp::infinite_fx`).
+    Idly3,
+    /// Infinite Delay Bank: Fruity Delay Bank's controls (`dsp::infinite_fx`).
+    Idbank,
+    /// Infinite Flanger: Fruity Flanger's controls (`dsp::infinite_fx`).
+    Iflanger,
+    /// Infinite Chorus: Fruity Chorus's controls (`dsp::infinite_fx`).
+    Ichorus,
+    /// Infinite Phaser: Fruity Phaser's controls (`dsp::infinite_fx`).
+    Iphaser,
+    /// Infinite Reverb Classic: Fruity Reeverb's controls (`dsp::infinite_fx`).
+    Irevc,
     #[serde(alias = "vst3")]
     Plugin,
 }

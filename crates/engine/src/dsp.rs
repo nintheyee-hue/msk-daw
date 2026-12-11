@@ -9,6 +9,7 @@ pub mod filter;
 pub mod gate;
 pub mod halftime;
 pub mod infinite;
+pub mod infinite_fx;
 pub mod limiter_v2;
 pub mod loudness;
 pub mod master;
@@ -95,6 +96,16 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Ireverb => Box::new(infinite::InfReverb::default()),
         FxKind::Imax => Box::new(infinite::InfMaximizer::default()),
         FxKind::Iclip => Box::new(infinite::InfClipper::default()),
+        FxKind::Iflang => Box::new(infinite::InfFlangus::default()),
+        FxKind::Imb => Box::new(infinite::InfMultiband::default()),
+        FxKind::Idly1 => Box::new(infinite_fx::InfDelay1::default()),
+        FxKind::Idly2 => Box::new(infinite_fx::InfDelay2::default()),
+        FxKind::Idly3 => Box::new(infinite_fx::InfDelay3::default()),
+        FxKind::Idbank => Box::new(infinite_fx::InfDelayBank::default()),
+        FxKind::Iflanger => Box::new(infinite_fx::InfFlanger::default()),
+        FxKind::Ichorus => Box::new(infinite_fx::InfChorus::default()),
+        FxKind::Iphaser => Box::new(infinite_fx::InfPhaser::default()),
+        FxKind::Irevc => Box::new(infinite_fx::InfReverbClassic::default()),
         FxKind::Plugin => return None,
     })
 }

@@ -198,3 +198,92 @@ export class InfClipViz implements Viz {
     g.font = SANS10; g.fillStyle = T.fg4; g.fillText('INPUT →', x + 8, y + s - 8);
   }
 }
+
+// ------------------------------------------------------------------ Infinite Flangus
+/** The stacked flangers as moving lines: one per voice, its delay swept by its own speed (as the engine spreads them). */
+export class InfFlangViz implements Viz {
+  cursor = 'default';
+  private t0 = 0;
+  update(): boolean { return true; }
+  draw(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, _a: FxFrame | null, ex: { now: number }) {
+    bg(g, W, H);
+    if (!this.t0) this.t0 = ex.now;
+    const p = fx.params, n = Math.max(1, Math.min(16, Math.round(p.ord ?? 4))), spr = (p.sprd ?? 60) / 100;
+    const depth = (p.depth ?? 40) / 100, rate = p.spd ?? 0.5, t = (ex.now - this.t0) / 1000;
+    const grd = g.createLinearGradient(0, 0, W, 0); grd.addColorStop(0, TEAL); grd.addColorStop(0.6, VIOLET); grd.addColorStop(1, PINK);
+    for (let k = 0; k < n; k++) {
+      const u = n > 1 ? k / (n - 1) * 2 - 1 : 0, y = H * (0.15 + 0.7 * (n > 1 ? k / (n - 1) : 0.5));
+      const ph = 2 * Math.PI * rate * (1 + spr * u * 0.5) * t + k * 0.618 * 2 * Math.PI;
+      const x = W * (0.12 + 0.5 * (1 + spr * u * 0.8) * 0.5 + depth * 0.3 * (1 + Math.sin(ph)) * 0.5);
+      g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(12, y); g.lineTo(W - 12, y); g.stroke();
+      g.fillStyle = grd; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
+    }
+    g.font = SANS10; g.fillStyle = '#8b93a1';
+    g.fillText(n + ' FLANGERS · ' + (p.del ?? 5).toFixed(1) + ' ms · ' + rate.toFixed(2) + ' Hz', 12, H - 8);
+  }
+}
+
+// ------------------------------------------------------------------ Infinite Multiband
+/** The three bands as filter shapes (FL's cutoff graph) with each band's live gain reduction under it. */
+export class InfMbViz implements Viz {
+  cursor = 'default';
+  private gate = new TeleGate();
+  private gr = [0, 0, 0, 0];
+  update(_fx: Fx, a: FxFrame | null): boolean {
+    if (!this.gate.fresh(a, 30)) return false;
+    for (let k = 0; k < 4; k++) this.gr[k] += ((a!.meters[k] ?? 0) - this.gr[k]) * 0.4;
+    return true;
+  }
+  draw(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx) {
+    bg(g, W, H);
+    const p = fx.params, fx2 = (f: number) => 12 + Math.log(Math.max(20, f) / 20) / Math.log(1000) * (W - 24);
+    const top = 14, bot = H - 40;
+    g.strokeStyle = '#15181e'; g.lineWidth = 1;
+    for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { const x = Math.round(fx2(f)) + 0.5; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
+    const edges: [number, number, string, number][] = [[20, p.xlh ?? 200, PINK, 0], [p.xml ?? 200, p.xmh ?? 3000, VIOLET, 1], [p.xhl ?? 3000, 20000, BLUE, 2]];
+    const names = ['LOW', 'MID', 'HIGH'];
+    for (const [a, b, col, k] of edges) {
+      const st = Math.round(p[['l', 'm', 'h'][k] + 'state'] ?? 0), x0 = fx2(a), x1 = fx2(b), s = 18;
+      g.beginPath(); g.moveTo(k === 0 ? x0 : x0 - s, bot); g.lineTo(x0, top + 8); g.lineTo(x1, top + 8); g.lineTo(k === 2 ? x1 : x1 + s, bot);
+      g.strokeStyle = st === 1 ? '#3a404b' : col; g.lineWidth = 2; g.stroke();
+      g.fillStyle = rgba(col, st === 1 ? 0.02 : 0.08); g.fill();
+      const v = clamp(-this.gr[k] / 12, 0, 1), cx = (x0 + x1) / 2, w = Math.max(30, Math.min(90, x1 - x0 - 10));
+      g.fillStyle = '#1b1f27'; g.fillRect(cx - w / 2, H - 20, w, 6); g.fillStyle = col; g.fillRect(cx - w / 2, H - 20, w * v, 6);
+      g.font = SANS10; g.textAlign = 'center'; g.fillStyle = '#8b93a1';
+      g.fillText(names[k] + (st === 1 ? ' · MUTED' : st === 2 ? ' · BYPASS' : ' ' + this.gr[k].toFixed(1)), cx, H - 26);
+    }
+    g.textAlign = 'left';
+    if ((p.limit ?? 1) >= 0.5) { g.font = MONO10; g.fillStyle = AMBER; g.fillText('LIMITER ' + this.gr[3].toFixed(1), W - 96, top + 2); }
+  }
+}
+
+// ------------------------------------------------------------------ the delays and modulation effects
+/** A level history for the delays, flanger, chorus and phaser: input violet, output teal, scrolling. */
+export class InfLevelViz implements Viz {
+  cursor = 'default';
+  private gate = new TeleGate();
+  private hin = new Float32Array(LN).fill(-90);
+  private hout = new Float32Array(LN).fill(-90);
+  private head = 0; private n = 0;
+  update(_fx: Fx, a: FxFrame | null): boolean {
+    if (!this.gate.fresh(a, LN)) return false;
+    this.hin[this.head] = db(a!.inPeak);
+    this.hout[this.head] = db(a!.outPeak);
+    this.head = (this.head + 1) % LN; this.n = Math.min(LN, this.n + 1);
+    return true;
+  }
+  draw(g: CanvasRenderingContext2D, W: number, H: number) {
+    bg(g, W, H);
+    const y = (d: number) => H - clamp((d + 54) / 60, 0, 1) * H * 0.9, L = this.n;
+    const at = (i: number) => (this.head - L + i + LN) % LN, x = (i: number) => (i + LN - L) / (LN - 1) * W;
+    const area = (h: Float32Array, col: string) => {
+      if (L < 2) return;
+      g.beginPath(); g.moveTo(x(0), H);
+      for (let i = 0; i < L; i++) g.lineTo(x(i), y(h[at(i)]));
+      g.lineTo(x(L - 1), H); g.closePath(); g.fillStyle = col; g.fill();
+    };
+    area(this.hin, rgba(VIOLET, 0.45));
+    area(this.hout, rgba(TEAL, 0.45));
+    g.font = SANS10; g.fillStyle = '#8b93a1'; g.fillText('IN', 10, 14); g.fillStyle = TEAL; g.fillText('OUT', 30, 14);
+  }
+}

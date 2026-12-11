@@ -29,7 +29,8 @@ import { midiStatus } from './midi';
 import { typingOn } from './typingKeys';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { curBeat, markPlayCmd } from './telemetry';
-import { confirmRecover, confirmUnsaved } from '../ui/Confirm';
+import { confirmRecover, confirmUnsaved, showMissingPlugins, type MissingPlugin } from '../ui/Confirm';
+import { requestPluginScan } from './pluginScan';
 import { closeEditor as closePluginWindow, editorOpen as pluginWindowOpen, showPlugin } from './pluginWindows';
 
 /** The signature map the song positions read: bar numbers follow the meters. */
@@ -833,6 +834,75 @@ export function addFx(insId: Id, type: AnyBuiltinKind, preset?: number) {
   // a Master starts by listening to the song it sits on (its controls are neutral until then)
   if (type === 'master' && S.project.clips.length) void masterListen(f.id);
 }
+/** FL Studio's stock effects that have an Infinite version: dropped FL presets load ours instead. */
+const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
+  [/^fruity limiter$/i, 'ilimit'],
+  [/^fruity reeverb 2$/i, 'ireverb'],
+  [/^soundgoodizer$/i, 'imax'],
+  [/^fruity soft clipper$/i, 'iclip'],
+  [/^fruity parametric eq 2$/i, 'eq'],
+  [/^fruity flangus$/i, 'iflang'],
+  [/^fruity multiband compressor$/i, 'imb'],
+  [/^fruity delay$/i, 'idly1'],
+  [/^fruity delay 2$/i, 'idly2'],
+  [/^fruity delay 3$/i, 'idly3'],
+  [/^fruity delay bank$/i, 'idbank'],
+  [/^fruity flanger$/i, 'iflanger'],
+  [/^fruity chorus$/i, 'ichorus'],
+  [/^fruity phaser$/i, 'iphaser'],
+  [/^fruity reeverb$/i, 'irevc'],
+  [/^gross beat$/i, 'warp'],
+];
+const plugKey = (s: string) => s.toLowerCase().replace(/\(x64\)|\(x86\)|vst3?|\.dll|\.vst3/g, '').replace(/[^a-z0-9]/g, '');
+
+/**
+ * An FL Studio preset (.fst) or project (.flp) dropped on an insert: FL's own effects become their
+ * Infinite versions (Fruity Limiter → Infinite Limiter …), every VST loads the real plugin when it is
+ * installed here. One undo step. Anything that cannot load is listed in a popup with the reason.
+ */
+export async function importFlPreset(path: string, insId: Id) {
+  const file = path.split(/[\\/]/).pop() ?? path;
+  let list;
+  try { list = await be().flPresetRead(path); } catch (e) { say(String(e)); return; }
+  if (!list.length) { say(file + ': no plugins in this FL preset'); return; }
+  let scan;
+  try { scan = await requestPluginScan(false); } catch { scan = { plugins: [], instruments: [], unavailable: {} }; }
+  if (!S.catalog) return;
+  const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [];
+  let firstId: Id | null = null;
+  for (const p of list) {
+    const shown = p.name || p.vstName || p.internal;
+    if (/^fruity wrapper$/i.test(p.internal)) {
+      const want = plugKey(p.vstName || p.name || '');
+      const hit = scan.plugins.find(q => !q.unsupported && plugKey(q.name) === want)
+        ?? scan.plugins.find(q => !q.unsupported && want.length > 3 && (plugKey(q.name).includes(want) || want.includes(plugKey(q.name))));
+      if (hit) {
+        const f: Fx = { id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: hit.format, path: hit.path, cid: hit.cid, name: hit.name, vendor: hit.vendor } };
+        ops.push({ op: 'putFx', insertId: insId, fx: f }); loaded.push(hit.name); firstId ??= f.id;
+      } else if ((scan.instruments ?? []).some(q => plugKey(q.name) === want)) {
+        missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
+      } else {
+        missing.push({ name: p.vstName || shown, why: 'VST not installed on this computer' + (p.vstVendor ? ' (' + p.vstVendor + ')' : '') + ' — install it, then Rescan in the plugin list' });
+      }
+      continue;
+    }
+    const swap = FL_SWAP.find(([re]) => re.test(p.internal.trim()));
+    if (swap) {
+      const f = newFx(S.catalog, allocId(), swap[1], S.project.bpm);
+      ops.push({ op: 'putFx', insertId: insId, fx: f }); firstId ??= f.id;
+      loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + p.internal + ')');
+    } else {
+      missing.push({ name: shown, why: 'FL Studio only (' + p.internal + ') — no Infinite version yet' });
+    }
+  }
+  if (ops.length) {
+    commit(ops, 'FL preset: ' + file);
+    setU({ mixSel: insId, fxSel: firstId });
+    say('FL preset ' + file + ': ' + loaded.length + ' loaded' + (missing.length ? ', ' + missing.length + ' missing' : ''));
+  }
+  if (missing.length) showMissingPlugins(file, loaded, missing);
+}
+
 /** Put a scanned plugin on an insert. One that cannot run here (`unsupported`) is refused with its reason. */
 export function addPlugin(insId: Id, info: PluginInfo): boolean {
   if (info.unsupported) { say(t('d.act.pluginUnsupported', { name: info.name, why: info.unsupported })); return false; }
@@ -918,7 +988,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, plugin: 560 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, plugin: 560 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */

@@ -1,6 +1,6 @@
 // "Unsaved changes" question before New / Open / closing the window, and the offer to
 // recover an unsaved project after a crash.
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { lang, t } from '../lib/i18n';
 import { S } from '../state/store';
@@ -30,11 +30,48 @@ export function confirmRecover(savedMs: number, openPath: string | null = null, 
   return new Promise(res => setAskRec({ savedMs, openPath, project, done: a => { setAskRec(null); res(a); } }));
 }
 
+/** One plugin of a dropped FL preset that could not be loaded, and why. */
+export interface MissingPlugin { name: string; why: string }
+const [missing, setMissing] = createSignal<{ preset: string; loaded: string[]; list: MissingPlugin[] } | null>(null);
+/** After an FL preset was dropped: what loaded, and every plugin that is missing (FL-only, or a VST not installed here). */
+export function showMissingPlugins(preset: string, loaded: string[], list: MissingPlugin[]) { setMissing({ preset, loaded, list }); }
+
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 const when = (ms: number) => new Date(ms).toLocaleString(lang() === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function ConfirmDialog() {
   return (<>
+    <Show when={missing()}>
+      {q => (
+        <DialogBoundary name="Missing plugins" close={() => setMissing(null)} z={300}>
+        <div class="overlay" style={{ 'z-index': 300 }} onPointerDown={() => setMissing(null)}>
+          <div class="dialog dlgsm infpop warn" role="alertdialog" aria-labelledby="miss-hd" ref={el => modal(el, { close: () => setMissing(null) })} onPointerDown={e => e.stopPropagation()}>
+            <div class="hd">
+              <i class="ipic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z M12 10v4 M12 17v.5" /></svg></i>
+              <span id="miss-hd">{q().list.length === 1 ? '1 plugin is missing' : q().list.length + ' plugins are missing'}</span>
+              <button aria-label={t('d.upd.btn.close')} onClick={() => setMissing(null)}>×</button>
+            </div>
+            <p class="dlgtext">
+              From the FL preset <b>{q().preset}</b>{q().loaded.length ? ', these loaded: ' + q().loaded.join(', ') + '.' : ', nothing could be loaded.'} These did not:
+            </p>
+            <div class="ipcard" style={{ display: 'flex', 'flex-direction': 'column', gap: '6px', 'align-items': 'stretch' }}>
+              <span class="iplab">MISSING</span>
+              <For each={q().list}>{m => (
+                <div style={{ display: 'flex', 'flex-direction': 'column', gap: '1px' }}>
+                  <b>{m.name}</b>
+                  <span class="ipmeta">{m.why}</span>
+                </div>
+              )}</For>
+            </div>
+            <div class="dlgfoot">
+              <span class="ipgrow" />
+              <button class="smallbtn primary" data-autofocus onClick={() => setMissing(null)}>OK</button>
+            </div>
+          </div>
+        </div>
+        </DialogBoundary>
+      )}
+    </Show>
     <Show when={askRec()}>
       {q => (
         <DialogBoundary name={t('d.ui.recover')} close={() => q().done('later')} z={300}>

@@ -635,6 +635,15 @@ function midiOver(x: number, y: number): string | null {
   return into ? t('d.br.dropMidiInto', { name: into.ch.name }) : null;
 }
 let osPaths: string[] = [];
+/** An FL Studio preset or project (its plugins are loaded, Fruity effects as their Infinite versions). */
+const isFlFile = (p: string) => /\.(fst|flp)$/i.test(p);
+/** The insert an FL preset dropped at x, y goes on: the mixer strip under the pointer, else the selected insert, else Insert 1. */
+function flTargetInsert(x: number, y: number) {
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-ins]');
+  const id = el ? Number(el.dataset.ins) : NaN;
+  if (Number.isFinite(id) && S.project.inserts.some(m => m.id === id)) return id;
+  return U.mixSel ?? S.project.inserts[1]?.id ?? S.project.inserts[0].id;
+}
 /**
  * Files dragged in from the system (Explorer, a web browser): while they hover, the rack row (or
  * for a MIDI file, the Piano roll's channel) they would land in is marked and a label says what the
@@ -643,6 +652,12 @@ let osPaths: string[] = [];
 export function osDragOver(x: number, y: number, paths: string[] = []): boolean {
   // the files are named when the drag enters the window, not on every move
   if (paths.length) osPaths = paths;
+  // an FL Studio preset: its plugins go on the insert under the pointer (or the selected one)
+  if (osPaths.some(isFlFile)) {
+    const ins = flTargetInsert(x, y), m = S.project.inserts.find(q => q.id === ins);
+    setU('ghost', { x: x + 12, y: y + 8, name: 'FL preset → ' + (m ? m.name : 'Insert'), color: '#8f6bff' });
+    return true;
+  }
   const label = osPaths.some(isMidi) ? midiOver(x, y) : sampleOver(x, y);
   setU('ghost', label ? { x: x + 12, y: y + 8, name: label, color: '#47b8a8' } : null);
   return label != null;
@@ -650,6 +665,13 @@ export function osDragOver(x: number, y: number, paths: string[] = []): boolean 
 export function osDragEnd() { osPaths = []; markRow(); setU('ghost', null); }
 export function osDrop(paths: string[], x: number, y: number, alt: boolean) {
   osDragEnd();
+  const fl = paths.filter(isFlFile);
+  if (fl.length) {
+    const ins = flTargetInsert(x, y);
+    void fl.reduce((p, f) => p.then(() => A.importFlPreset(f, ins)), Promise.resolve());
+    paths = paths.filter(f => !isFlFile(f));
+    if (!paths.length) return;
+  }
   dropFiles(paths.map(path => ({ path })), x, y, alt);
 }
 

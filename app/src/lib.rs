@@ -12,6 +12,7 @@ mod chords_actions;
 mod chords_actions_tests;
 mod cli_shim;
 mod drafts;
+mod fl_preset;
 mod fx_chains;
 mod global_maps;
 mod headless;
@@ -343,6 +344,13 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// The plugins inside an FL Studio preset (`.fst`) or project (`.flp`) dropped on the window.
+#[tauri::command]
+async fn fl_preset_read(path: String) -> R<Vec<fl_preset::FlPlugin>> {
+    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
+    fl_preset::read(&bytes)
 }
 
 #[tauri::command]
@@ -2144,6 +2152,7 @@ pub fn run(project_arg: Option<&str>) {
             export_in_place,
             freeze_channel,
             open_detached,
+            fl_preset_read,
             comp_audition,
             preview_clip,
             preview_clip_key,

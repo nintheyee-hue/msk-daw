@@ -966,6 +966,331 @@ impl Processor for InfClipper {
     }
 }
 
+// ===================================================================== Infinite Flangus
+
+pub mod flang_idx {
+    pub const ORD: usize = 0;
+    pub const DEPTH: usize = 1;
+    pub const SPD: usize = 2;
+    pub const DEL: usize = 3;
+    pub const SPRD: usize = 4;
+    pub const CROSS: usize = 5;
+    pub const DRY: usize = 6;
+    pub const WET: usize = 7;
+}
+
+const FL_VOICES: usize = 16;
+/// Longest delay a voice reaches, ms (DEL + spread + depth).
+const FL_MAX_MS: f32 = 80.0;
+
+/// Fruity Flangus: ORD stacked flangers (delayed copies whose delay is swept by a sine); SPRD
+/// spreads their delay, speed and depth around DEL / SPD / DEPTH; CROSS mixes the sides into
+/// each other (negative = inverted); DRY and WET -100..100 (negative = inverted).
+pub struct InfFlangus {
+    sr: f32,
+    p: [f32; 8],
+    buf: [Vec<f32>; 2],
+    pos: usize,
+    phase: [[f32; 2]; FL_VOICES],
+}
+
+impl Default for InfFlangus {
+    fn default() -> Self {
+        let mut phase = [[0.0; 2]; FL_VOICES];
+        for (k, ph) in phase.iter_mut().enumerate() {
+            let a = k as f32 * 0.618_034 % 1.0;
+            *ph = [a * 2.0 * PI, (a + 0.25) % 1.0 * 2.0 * PI];
+        }
+        Self { sr: 0.0, p: [4.0, 40.0, 0.5, 5.0, 60.0, 0.0, 70.0, 70.0], buf: [Vec::new(), Vec::new()], pos: 0, phase }
+    }
+}
+
+impl Processor for InfFlangus {
+    fn prepare(&mut self, sr: f32, _max: usize) {
+        self.sr = sr;
+        let n = (FL_MAX_MS * 0.001 * sr) as usize + 8;
+        self.buf = [vec![0.0; n], vec![0.0; n]];
+        self.pos = 0;
+    }
+    fn set_params(&mut self, p: &ParamBlock) {
+        self.p.copy_from_slice(&p.values[..8]);
+    }
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
+        use flang_idx::*;
+        let sr = self.sr;
+        if sr <= 0.0 || self.buf[0].is_empty() {
+            return;
+        }
+        let p = self.p;
+        let n = (p[ORD].round() as usize).clamp(1, FL_VOICES);
+        let spr = (p[SPRD] / 100.0).clamp(0.0, 1.0);
+        let base = p[DEL].clamp(0.1, 40.0) * 0.001 * sr;
+        let depth = (p[DEPTH] / 100.0).clamp(0.0, 1.0) * 0.004 * sr; // up to ±4 ms of sweep
+        let rate = p[SPD].clamp(0.01, 20.0);
+        let cross = (p[CROSS] / 100.0).clamp(-1.0, 1.0);
+        let (dry, wet) = (p[DRY] / 100.0, p[WET] / 100.0);
+        let norm = 1.0 / (n as f32).sqrt();
+        let cap = self.buf[0].len();
+        let maxd = cap as f32 - 3.0;
+        // per voice: delay, depth and speed spread evenly around the centre values
+        let mut vd = [0.0f32; FL_VOICES];
+        let mut vdep = [0.0f32; FL_VOICES];
+        let mut vinc = [0.0f32; FL_VOICES];
+        for k in 0..n {
+            let u = if n > 1 { k as f32 / (n - 1) as f32 * 2.0 - 1.0 } else { 0.0 };
+            vd[k] = base * (1.0 + spr * u * 0.8);
+            vdep[k] = depth * (1.0 - spr * u * 0.3);
+            vinc[k] = 2.0 * PI * rate * (1.0 + spr * u * 0.5) / sr;
+        }
+        for i in 0..l.len() {
+            let x = [l[i], r[i]];
+            let w = self.pos;
+            self.buf[0][w] = x[0];
+            self.buf[1][w] = x[1];
+            let mut out = [0.0f32; 2];
+            for k in 0..n {
+                for c in 0..2 {
+                    let ph = &mut self.phase[k][c];
+                    *ph += vinc[k];
+                    if *ph > 2.0 * PI {
+                        *ph -= 2.0 * PI;
+                    }
+                    let d = (vd[k] + vdep[k] * (1.0 + ph.sin()) * 0.5).clamp(1.0, maxd);
+                    let di = d.floor();
+                    let fr = d - di;
+                    let a = self.buf[c][(w + cap - di as usize) % cap];
+                    let b = self.buf[c][(w + cap - di as usize - 1) % cap];
+                    out[c] += a + (b - a) * fr;
+                }
+            }
+            self.pos = (w + 1) % cap;
+            let (wl, wr) = (out[0] * norm, out[1] * norm);
+            let (wl, wr) = (wl + cross * wr, wr + cross * wl);
+            l[i] = x[0] * dry + wl * wet;
+            r[i] = x[1] * dry + wr * wet;
+        }
+    }
+    fn reset(&mut self) {
+        for b in &mut self.buf {
+            b.iter_mut().for_each(|x| *x = 0.0);
+        }
+    }
+    fn tail_samples(&self) -> Option<usize> {
+        Some((FL_MAX_MS * 0.001 * self.sr) as usize + 8)
+    }
+}
+
+// ===================================================================== Infinite Multiband
+
+pub mod mb_idx {
+    pub const GAIN: usize = 0;
+    pub const LIMIT: usize = 1;
+    pub const XLH: usize = 2;
+    pub const XML: usize = 3;
+    pub const XMH: usize = 4;
+    pub const XHL: usize = 5;
+    /// First of a band's seven: state (Active / Muted / Bypass), threshold, ratio, knee, attack, release, gain.
+    pub const BAND: usize = 6;
+    pub const PER_BAND: usize = 7;
+}
+pub const MB_PARAMS: usize = mb_idx::BAND + 3 * mb_idx::PER_BAND;
+
+/// Fruity Multiband Compressor: input gain, a three-way split by four cutoffs (24 dB/oct; when a
+/// band's edges meet they cross flat), per band a compressor (threshold, ratio 1:1 … ∞, knee soft
+/// … hard, attack, release, make-up) that can be Active, Muted or Bypassed, and an output limiter
+/// that keeps the sum at 0 dB.
+pub struct InfMultiband {
+    sr: f32,
+    p: [f32; MB_PARAMS],
+    lo: [Lr4; 2],
+    mid_hp: [Lr4; 2],
+    mid_lp: [Lr4; 2],
+    hi: [Lr4; 2],
+    lo_ap: [Ap2; 2],
+    env: [f32; 3],
+    lim: f32,
+    gr: [f32; 4],
+    pk_in: f32,
+    pk_out: f32,
+    designed: [f32; 4],
+}
+
+impl Default for InfMultiband {
+    fn default() -> Self {
+        let mut p = [0.0; MB_PARAMS];
+        p[mb_idx::LIMIT] = 1.0;
+        p[mb_idx::XLH] = 200.0;
+        p[mb_idx::XML] = 200.0;
+        p[mb_idx::XMH] = 3000.0;
+        p[mb_idx::XHL] = 3000.0;
+        for k in 0..3 {
+            let b = mb_idx::BAND + k * mb_idx::PER_BAND;
+            p[b + 2] = 2.0;
+            p[b + 3] = 50.0;
+            p[b + 4] = 10.0;
+            p[b + 5] = 100.0;
+        }
+        Self {
+            sr: 0.0,
+            p,
+            lo: [Lr4::default(); 2],
+            mid_hp: [Lr4::default(); 2],
+            mid_lp: [Lr4::default(); 2],
+            hi: [Lr4::default(); 2],
+            lo_ap: [Ap2::default(); 2],
+            env: [0.0; 3],
+            lim: 1.0,
+            gr: [0.0; 4],
+            pk_in: 0.0,
+            pk_out: 0.0,
+            designed: [0.0; 4],
+        }
+    }
+}
+
+impl InfMultiband {
+    fn design(&mut self) {
+        use mb_idx::*;
+        let sr = self.sr as f64;
+        if sr <= 0.0 {
+            return;
+        }
+        let f = [self.p[XLH], self.p[XML], self.p[XMH], self.p[XHL]].map(|v| v.clamp(20.0, 20_000.0));
+        if f == self.designed {
+            return;
+        }
+        self.designed = f;
+        for c in 0..2 {
+            self.lo[c].set(f[0] as f64, sr);
+            self.mid_hp[c].set(f[1] as f64, sr);
+            self.mid_lp[c].set(f[2] as f64, sr);
+            self.hi[c].set(f[3] as f64, sr);
+            self.lo_ap[c].set(f[2] as f64, sr);
+        }
+    }
+    fn curve(&self, k: usize, lvl: f32) -> f32 {
+        let b = mb_idx::BAND + k * mb_idx::PER_BAND;
+        let (thr, ratio, knee) = (self.p[b + 1], self.p[b + 2].max(1.0), self.p[b + 3].clamp(0.0, 100.0));
+        if ratio <= 1.0001 {
+            return 0.0;
+        }
+        let slope = if ratio >= 99.0 { -1.0 } else { 1.0 / ratio - 1.0 };
+        let w = (1.0 - knee / 100.0) * 24.0;
+        let over = lvl - thr;
+        if w > 0.01 && over.abs() <= w * 0.5 {
+            slope * (over + w * 0.5).powi(2) / (2.0 * w)
+        } else if over > 0.0 {
+            slope * over
+        } else {
+            0.0
+        }
+    }
+}
+
+impl Processor for InfMultiband {
+    fn prepare(&mut self, sr: f32, _max: usize) {
+        self.sr = sr;
+        self.designed = [0.0; 4];
+        self.design();
+        self.reset();
+    }
+    fn set_params(&mut self, p: &ParamBlock) {
+        self.p.copy_from_slice(&p.values[..MB_PARAMS]);
+        self.design();
+    }
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
+        use mb_idx::*;
+        let sr = self.sr;
+        if sr <= 0.0 {
+            return;
+        }
+        let ing = db_to_gain(self.p[GAIN]);
+        let limit = self.p[LIMIT] >= 0.5;
+        let mut st = [0usize; 3];
+        let mut att = [0.0f32; 3];
+        let mut rel = [0.0f32; 3];
+        let mut mk = [0.0f32; 3];
+        for k in 0..3 {
+            let b = BAND + k * PER_BAND;
+            st[k] = (self.p[b].round() as usize).min(2);
+            att[k] = coef(self.p[b + 4].clamp(0.1, 100.0), sr);
+            rel[k] = coef(self.p[b + 5].clamp(10.0, 1000.0), sr);
+            mk[k] = self.p[b + 6].clamp(-60.0, 17.0);
+        }
+        let lim_rel = coef(50.0, sr);
+        let (mut gr, mut pin, mut pout) = ([0.0f32; 4], 0.0f32, 0.0f32);
+        for i in 0..l.len() {
+            let x = [l[i] * ing, r[i] * ing];
+            pin = pin.max(x[0].abs()).max(x[1].abs());
+            let mut band = [[0.0f32; 2]; 3];
+            for c in 0..2 {
+                let v = x[c] as f64;
+                let lo = self.lo_ap[c].run(self.lo[c].split(v).0);
+                let hp = self.mid_hp[c].split(v).1;
+                let mid = self.mid_lp[c].split(hp).0;
+                let hi = self.hi[c].split(hp).1;
+                band[0][c] = lo as f32;
+                band[1][c] = mid as f32;
+                band[2][c] = hi as f32;
+            }
+            let mut out = [0.0f32; 2];
+            for k in 0..3 {
+                let (bl, br) = (band[k][0], band[k][1]);
+                let g = match st[k] {
+                    1 => 0.0, // muted
+                    2 => db_to_gain(mk[k]), // bypass: gain still applies (FL)
+                    _ => {
+                        let lvl = gain_to_db(bl.abs().max(br.abs()).max(1e-6));
+                        let target = self.curve(k, lvl);
+                        let kk = if target < self.env[k] { att[k] } else { rel[k] };
+                        self.env[k] = target + (self.env[k] - target) * kk;
+                        gr[k] = gr[k].min(self.env[k]);
+                        db_to_gain(self.env[k] + mk[k])
+                    }
+                };
+                out[0] += bl * g;
+                out[1] += br * g;
+            }
+            if limit {
+                let pk = out[0].abs().max(out[1].abs());
+                let need = if pk > 1.0 { 1.0 / pk } else { 1.0 };
+                self.lim = if need < self.lim { need } else { need + (self.lim - need) * lim_rel };
+                gr[3] = gr[3].min(gain_to_db(self.lim.max(1e-6)));
+                out[0] = (out[0] * self.lim).clamp(-1.0, 1.0);
+                out[1] = (out[1] * self.lim).clamp(-1.0, 1.0);
+            }
+            pout = pout.max(out[0].abs()).max(out[1].abs());
+            l[i] = out[0];
+            r[i] = out[1];
+        }
+        self.gr = gr;
+        self.pk_in = pin;
+        self.pk_out = pout;
+    }
+    fn reset(&mut self) {
+        for c in 0..2 {
+            self.lo[c].clear();
+            self.mid_hp[c].clear();
+            self.mid_lp[c].clear();
+            self.hi[c].clear();
+            self.lo_ap[c].clear();
+        }
+        self.env = [0.0; 3];
+        self.lim = 1.0;
+    }
+    fn tail_samples(&self) -> Option<usize> {
+        Some(self.sr as usize)
+    }
+    fn gain_reduction_db(&self) -> f32 {
+        self.gr.iter().copied().fold(0.0, f32::min)
+    }
+    fn meters(&self, out: &mut [f32; crate::processor::METERS]) {
+        out[..4].copy_from_slice(&self.gr);
+        out[4] = gain_to_db(self.pk_in.max(1e-6));
+        out[5] = gain_to_db(self.pk_out.max(1e-6));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1080,5 +1405,52 @@ mod tests {
         assert!(clip_curve(4.0, -6.0, false) < 1.0);
         assert!(clip_curve(0.9, -6.0, false) > db_to_gain(-6.0));
         assert!((clip_curve(0.9, -6.0, true) - db_to_gain(-6.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn flangus_dry_only_passes_and_wet_is_finite() {
+        let mut f = InfFlangus::default();
+        f.prepare(SR, 512);
+        f.set_params(&block(&[4.0, 40.0, 0.5, 5.0, 60.0, 0.0, 100.0, 0.0]));
+        let src = sine(4800, 440.0, 0.5, SR);
+        let (mut a, mut b) = (src.clone(), src.clone());
+        f.process(&mut a, &mut b, &ctx());
+        assert!(a.iter().zip(&src).all(|(x, y)| (x - y).abs() < 1e-6));
+        f.set_params(&block(&[8.0, 100.0, 2.0, 10.0, 100.0, -100.0, 70.0, 70.0]));
+        let (mut a, mut b) = (src.clone(), src.clone());
+        f.process(&mut a, &mut b, &ctx());
+        assert!(a.iter().chain(b.iter()).all(|x| x.is_finite() && x.abs() < 4.0));
+    }
+
+    #[test]
+    fn multiband_neutral_is_flat_and_compresses() {
+        let mut m = InfMultiband::default();
+        m.prepare(SR, 512);
+        let mut v = [0.0f32; MB_PARAMS];
+        v[..6].copy_from_slice(&[0.0, 0.0, 200.0, 200.0, 3000.0, 3000.0]);
+        for k in 0..3 {
+            let b = 6 + k * 7;
+            v[b..b + 7].copy_from_slice(&[0.0, 0.0, 1.0, 50.0, 10.0, 100.0, 0.0]);
+        }
+        m.set_params(&block(&v));
+        for hz in [60.0, 800.0, 8000.0] {
+            m.reset();
+            let mut a = sine(24_000, hz, 0.5, SR);
+            let mut b = a.clone();
+            m.process(&mut a, &mut b, &ctx());
+            let rms = (a[12_000..].iter().map(|x| x * x).sum::<f32>() / 12_000.0).sqrt();
+            assert!((gain_to_db(rms) - gain_to_db(0.5 / 2f32.sqrt())).abs() < 0.3, "{hz} {rms}");
+        }
+        for k in 0..3 {
+            let b = 6 + k * 7;
+            v[b + 1] = -24.0;
+            v[b + 2] = 8.0;
+        }
+        m.set_params(&block(&v));
+        m.reset();
+        let mut a = sine(24_000, 800.0, 0.9, SR);
+        let mut b = a.clone();
+        m.process(&mut a, &mut b, &ctx());
+        assert!(peak(&a[12_000..]) < 0.5);
     }
 }

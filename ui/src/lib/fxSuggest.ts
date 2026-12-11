@@ -115,12 +115,12 @@ export function parseUsage(raw: unknown): Usage {
 // ---------------------------------------------------------------- ranking
 
 /** Where an effect usually sits in a chain (clean-up first, then tone, dynamics, colour, space, final loudness). */
-const STAGE_BASE: Omit<Record<BuiltinKind, number>, 'ilimit' | 'ireverb' | 'imax' | 'iclip'> = {
+const STAGE_BASE: Omit<Record<BuiltinKind, number>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc'> = {
   denoise: 0, gate: 1, tune: 1, voice: 2, eq: 2, filter: 2, deess: 3, comp: 3, fet: 3, rider: 3,
   multiband: 4, sat: 4, patina: 4, chorus: 5, phaser: 5, warp: 5, half: 5,
   stereo: 6, delay: 6, reverb: 6, bloom: 6, master: 7, limit: 8, analyzer: 9,
 };
-export const STAGE: Record<BuiltinKind, number> = { ...STAGE_BASE, ilimit: STAGE_BASE.limit, ireverb: STAGE_BASE.reverb, imax: STAGE_BASE.multiband, iclip: STAGE_BASE.sat };
+export const STAGE: Record<BuiltinKind, number> = { ...STAGE_BASE, ilimit: STAGE_BASE.limit, ireverb: STAGE_BASE.reverb, imax: STAGE_BASE.multiband, iclip: STAGE_BASE.sat, iflang: STAGE_BASE.chorus, imb: STAGE_BASE.multiband, idly1: STAGE_BASE.delay, idly2: STAGE_BASE.delay, idly3: STAGE_BASE.delay, idbank: STAGE_BASE.delay, iflanger: STAGE_BASE.chorus, ichorus: STAGE_BASE.chorus, iphaser: STAGE_BASE.phaser, irevc: STAGE_BASE.reverb };
 
 /** What engineers commonly reach for first on each kind of sound, most common first (a starting point until the user's own habits take over). */
 export const COMMON: Record<Sound, readonly BuiltinKind[]> = {

@@ -12,6 +12,8 @@ import type { MidiMap,
 } from './types';
 
 /** A key pressed (`down`) or released in a focused plugin window that Synkopa answers (`KeyboardEvent.code` / `.key`). */
+/** One plugin of an FL Studio preset (`fl_preset.rs`). */
+export interface FlPlugin { internal: string; name?: string; vstName?: string; vstVendor?: string; vstPath?: string }
 export interface PluginKey { id: Id; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
 
 export interface OsDropEvent { type: 'over' | 'drop' | 'leave'; paths: string[]; x: number; y: number }
@@ -192,6 +194,8 @@ export interface Backend {
   freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** FL's Detached: open a panel (the Mixer) in its own OS window (focuses it if it is open). */
   openDetached(kind: string, arg?: string): Promise<void>;
+  /** The plugins in an FL Studio preset (.fst) or project (.flp). */
+  flPresetRead(path: string): Promise<FlPlugin[]>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */
@@ -606,6 +610,7 @@ export function tauriBackend(): Backend {
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     freezeChannel: chan => invoke('freeze_channel', { chan }),
     openDetached: (kind, arg) => invoke('open_detached', { kind, arg: arg ?? null }),
+    flPresetRead: path => invoke('fl_preset_read', { path }),
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),

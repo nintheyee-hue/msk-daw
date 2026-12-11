@@ -151,8 +151,8 @@ pub trait Instrument: Send {
     fn set_plugin_param(&mut self, _param_id: u32, _normalized: f32) {}
 }
 
-/// Most parameters a built-in effect can have (Bloom has the most).
-pub const MAX_PARAMS: usize = 48;
+/// Most parameters a built-in effect can have (Infinite Delay Bank has the most: 84).
+pub const MAX_PARAMS: usize = 96;
 
 /// Parameters of a built-in effect, already resolved to numbers on the
 /// non-audio side. Fixed size so it travels through a ring buffer by value.

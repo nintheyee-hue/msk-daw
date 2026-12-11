@@ -54,7 +54,7 @@ import { MasterHeader } from './fx/MasterHeader';
 import { PatinaViz } from './fx/patina';
 import { bloomGeom, bloomHit, BloomViz, cloudBack, cloudSt } from './fx/bloom';
 import { BloomPanel } from './fx/BloomPanel';
-import { InfClipViz, InfLimitViz, InfMaxViz, InfReverbViz } from './fx/infinite';
+import { InfClipViz, InfFlangViz, InfLevelViz, InfLimitViz, InfMaxViz, InfMbViz, InfReverbViz } from './fx/infinite';
 import { HW } from './fxHardware';
 
 
@@ -87,6 +87,10 @@ function makeViz(f: Fx): Viz | null {
     case 'ireverb': return new InfReverbViz();
     case 'imax': return new InfMaxViz();
     case 'iclip': return new InfClipViz();
+    case 'iflang': return new InfFlangViz();
+    case 'imb': return new InfMbViz();
+    case 'irevc': return new InfReverbViz();
+    case 'idly1': case 'idly2': case 'idly3': case 'idbank': case 'iflanger': case 'ichorus': case 'iphaser': return new InfLevelViz();
     default: return null;
   }
 }
@@ -96,7 +100,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 280, iclip: 300 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 280, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -572,6 +576,68 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
   iclip: [
     { title: 'CLIPPER', items: [{ id: 'thres', size: 'lg' }, { id: 'post', size: 'lg' }] },
     { title: 'KNEE', items: [{ stack: [{ id: 'hard', small: true, labels: ['SOFT', 'HARD'] }] }] },
+  ],
+  iflang: [
+    { title: 'FLANGUS', items: [{ id: 'ord', size: 'lg' }, { id: 'depth' }, { id: 'spd' }, { id: 'del' }, { id: 'sprd' }, { id: 'cross' }, { id: 'dry' }, { id: 'wet' }] },
+  ],
+  imb: [
+    { title: 'INPUT', items: [{ id: 'gain' }, { stack: [{ id: 'limit', small: true, labels: ['Limiter off', 'Limiter'] }] }] },
+    { title: 'CUTOFFS', items: [{ id: 'xlh', size: 'sm' }, { id: 'xml', size: 'sm' }, { id: 'xmh', size: 'sm' }, { id: 'xhl', size: 'sm' }] },
+    { title: 'LOW BAND', items: [{ stack: [{ id: 'lstate', small: true, labels: ['A', 'M', 'B'] }] }, { id: 'lthr' }, { id: 'lratio' }, { id: 'lknee', size: 'sm' }, { id: 'latt', size: 'sm' }, { id: 'lrel', size: 'sm' }, { id: 'lgain' }] },
+    { title: 'MID BAND', items: [{ stack: [{ id: 'mstate', small: true, labels: ['A', 'M', 'B'] }] }, { id: 'mthr' }, { id: 'mratio' }, { id: 'mknee', size: 'sm' }, { id: 'matt', size: 'sm' }, { id: 'mrel', size: 'sm' }, { id: 'mgain' }] },
+    { title: 'HIGH BAND', items: [{ stack: [{ id: 'hstate', small: true, labels: ['A', 'M', 'B'] }] }, { id: 'hthr' }, { id: 'hratio' }, { id: 'hknee', size: 'sm' }, { id: 'hatt', size: 'sm' }, { id: 'hrel', size: 'sm' }, { id: 'hgain' }] },
+  ],
+  idly1: [
+    { title: 'INPUT', items: [{ id: 'input' }] },
+    { title: 'FEEDBACK', items: [{ id: 'fb', size: 'lg' }, { id: 'cut' }] },
+    { title: 'TIME', items: [{ id: 'steps', size: 'lg' }, { id: 'tempo', size: 'sm' }] },
+    { title: 'MODE', items: [{ stack: [{ id: 'mode', small: true }] }] },
+  ],
+  idly2: [
+    { title: 'INPUT', items: [{ id: 'inpan' }, { id: 'invol' }] },
+    { title: 'FEEDBACK', items: [{ stack: [{ id: 'fbmode', small: true }] }, { id: 'fbvol', size: 'lg' }, { id: 'fbcut' }] },
+    { title: 'TIME', items: [{ id: 'time', size: 'lg' }, { id: 'ofs' }] },
+    { title: 'DRY', items: [{ id: 'dry' }] },
+  ],
+  idly3: [
+    { title: 'INPUT', items: [{ id: 'inwet' }] },
+    { title: 'DELAY TIME', items: [{ stack: [{ id: 'sync', small: true, labels: ['ms', 'Tempo'] }, { id: 'keep', small: true, labels: ['Tape', 'Keep pitch'] }] }, { id: 'tsteps', size: 'lg', when: fx => (fx.params.sync ?? 1) >= 0.5 }, { id: 'tms', size: 'lg', when: fx => (fx.params.sync ?? 1) < 0.5 }, { id: 'smooth', size: 'sm' }, { id: 'offset' }] },
+    { title: 'MODEL', items: [{ stack: [{ id: 'model', small: true }] }, { id: 'stereo', size: 'sm' }] },
+    { title: 'FEEDBACK', items: [{ id: 'fb', size: 'lg', danger: 100 }, { id: 'cut' }, { id: 'res', size: 'sm' }, { stack: [{ id: 'ftype', small: true }] }, { id: 'srate', size: 'sm' }, { id: 'bits', size: 'sm' }] },
+    { title: 'MODULATION', items: [{ id: 'mrate' }, { id: 'mtime', size: 'sm' }, { id: 'mcut', size: 'sm' }] },
+    { title: 'DIFFUSION', items: [{ id: 'dlevel' }, { id: 'dspread', size: 'sm' }] },
+    { title: 'FEEDBACK DISTORTION', items: [{ stack: [{ id: 'dtype', small: true }] }, { id: 'xlevel' }, { id: 'knee', size: 'sm' }, { id: 'sym', size: 'sm' }] },
+    { title: 'OUTPUT', items: [{ id: 'wet', size: 'lg' }, { id: 'tone' }, { id: 'dry' }] },
+  ],
+  idbank: [
+    { title: 'MASTER', items: [{ id: 'in' }, { id: 'fb' }, { id: 'dry' }, { id: 'wet' }] },
+    { title: 'BANK 1', items: [{ stack: [{ id: 'b1on', small: true, labels: ['Off', 'On'] }, { id: 'b1mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b1time' }, { id: 'b1fb' }, { id: 'b1cut', size: 'sm' }, { id: 'b1in', size: 'sm' }, { id: 'b1pan', size: 'sm' }, { id: 'b1next', size: 'sm' }, { id: 'b1out', size: 'sm' }, { id: 'b1opan', size: 'sm' }] },
+    { title: 'BANK 2', items: [{ stack: [{ id: 'b2on', small: true, labels: ['Off', 'On'] }, { id: 'b2mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b2time' }, { id: 'b2fb' }, { id: 'b2cut', size: 'sm' }, { id: 'b2in', size: 'sm' }, { id: 'b2pan', size: 'sm' }, { id: 'b2next', size: 'sm' }, { id: 'b2out', size: 'sm' }, { id: 'b2opan', size: 'sm' }] },
+    { title: 'BANK 3', items: [{ stack: [{ id: 'b3on', small: true, labels: ['Off', 'On'] }, { id: 'b3mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b3time' }, { id: 'b3fb' }, { id: 'b3cut', size: 'sm' }, { id: 'b3in', size: 'sm' }, { id: 'b3pan', size: 'sm' }, { id: 'b3next', size: 'sm' }, { id: 'b3out', size: 'sm' }, { id: 'b3opan', size: 'sm' }] },
+    { title: 'BANK 4', adv: true, items: [{ stack: [{ id: 'b4on', small: true, labels: ['Off', 'On'] }, { id: 'b4mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b4time' }, { id: 'b4fb' }, { id: 'b4cut', size: 'sm' }, { id: 'b4in', size: 'sm' }, { id: 'b4pan', size: 'sm' }, { id: 'b4next', size: 'sm' }, { id: 'b4out', size: 'sm' }, { id: 'b4opan', size: 'sm' }] },
+    { title: 'BANK 5', adv: true, items: [{ stack: [{ id: 'b5on', small: true, labels: ['Off', 'On'] }, { id: 'b5mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b5time' }, { id: 'b5fb' }, { id: 'b5cut', size: 'sm' }, { id: 'b5in', size: 'sm' }, { id: 'b5pan', size: 'sm' }, { id: 'b5next', size: 'sm' }, { id: 'b5out', size: 'sm' }, { id: 'b5opan', size: 'sm' }] },
+    { title: 'BANK 6', adv: true, items: [{ stack: [{ id: 'b6on', small: true, labels: ['Off', 'On'] }, { id: 'b6mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b6time' }, { id: 'b6fb' }, { id: 'b6cut', size: 'sm' }, { id: 'b6in', size: 'sm' }, { id: 'b6pan', size: 'sm' }, { id: 'b6next', size: 'sm' }, { id: 'b6out', size: 'sm' }, { id: 'b6opan', size: 'sm' }] },
+    { title: 'BANK 7', adv: true, items: [{ stack: [{ id: 'b7on', small: true, labels: ['Off', 'On'] }, { id: 'b7mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b7time' }, { id: 'b7fb' }, { id: 'b7cut', size: 'sm' }, { id: 'b7in', size: 'sm' }, { id: 'b7pan', size: 'sm' }, { id: 'b7next', size: 'sm' }, { id: 'b7out', size: 'sm' }, { id: 'b7opan', size: 'sm' }] },
+    { title: 'BANK 8', adv: true, items: [{ stack: [{ id: 'b8on', small: true, labels: ['Off', 'On'] }, { id: 'b8mode', small: true, labels: ['Off', 'Inv', 'Norm', 'P.pong'] }] }, { id: 'b8time' }, { id: 'b8fb' }, { id: 'b8cut', size: 'sm' }, { id: 'b8in', size: 'sm' }, { id: 'b8pan', size: 'sm' }, { id: 'b8next', size: 'sm' }, { id: 'b8out', size: 'sm' }, { id: 'b8opan', size: 'sm' }] },
+  ],
+  iflanger: [
+    { title: 'FLANGER', items: [{ id: 'delay' }, { id: 'depth' }, { id: 'rate' }, { id: 'phase' }, { id: 'damp', size: 'sm' }, { id: 'shape', size: 'sm' }, { id: 'feed', size: 'lg' }, { stack: [{ id: 'invfb', small: true, labels: ['Feedback', 'Inv feedback'] }, { id: 'invwet', small: true, labels: ['Wet', 'Inv wet'] }] }] },
+    { title: 'MIX', items: [{ id: 'dry' }, { id: 'wet' }, { id: 'cross' }] },
+  ],
+  ichorus: [
+    { title: 'VOICES', items: [{ id: 'delay', size: 'lg' }, { id: 'depth' }, { id: 'stereo' }] },
+    { title: 'LFO 1 · 2 · 3', items: [{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }, { stack: [{ id: 'w1', small: true }, { id: 'w2', small: true }, { id: 'w3', small: true }] }] },
+    { title: 'CROSS', items: [{ stack: [{ id: 'ctype', small: true }] }, { id: 'ccut' }, { stack: [{ id: 'wetonly', small: true, labels: ['Dry + wet', 'Wet only'] }] }] },
+  ],
+  iphaser: [
+    { title: 'SWEEP', items: [{ id: 'sweep', size: 'lg' }, { id: 'dmin' }, { id: 'dmax' }, { stack: [{ id: 'range', small: true, labels: ['0–2 Hz', '0–10 Hz'] }] }, { id: 'stereo' }] },
+    { title: 'STAGES', items: [{ id: 'stages', size: 'lg' }, { id: 'fb' }] },
+    { title: 'OUTPUT', items: [{ id: 'mix' }, { id: 'gain' }] },
+  ],
+  irevc: [
+    { title: 'INPUT', items: [{ id: 'lcut' }, { id: 'hcut' }, { id: 'pre' }] },
+    { title: 'ROOM', items: [{ id: 'size', size: 'lg' }, { id: 'diff' }, { id: 'dec', size: 'lg' }, { id: 'hdamp' }, { stack: [{ id: 'color', small: true }] }] },
+    { title: 'MIX', items: [{ id: 'dry' }, { id: 'rev' }] },
   ],
   half: [
     { title: 'c.fx.sec.slowdown', items: [{ stack: [{ id: 'speed', labels: ['c.fx.lab.halfFifth', 'c.fx.lab.halfOctave', 'c.fx.lab.halfTwoOct'], small: true }, { id: 'loop', small: true }] }] },
