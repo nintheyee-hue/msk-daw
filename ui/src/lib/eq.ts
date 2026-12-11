@@ -56,6 +56,37 @@ export function rbj(t: Kind, f: number, q: number, gainDb: number, sr = SR): [nu
   return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
 }
 
+/** The engine's "decramped" design (`Biquad::set_matched`, FL's HQ+): analog poles mapped exactly, zeros
+ *  matching the analog magnitude at DC, at the band's frequency and at Nyquist. */
+export function matched(t: Kind, f: number, q: number, gainDb: number, sr = SR): [number, number, number, number, number] {
+  f = clampN(f, 5, sr * 0.49); q = Math.max(0.05, q);
+  const a = Math.pow(10, gainDb / 40), sa = Math.sqrt(a), w0 = 2 * Math.PI * f / sr;
+  let n: number[], d: number[];
+  switch (t) {
+    case 'lp': n = [0, 0, 1]; d = [1, 1 / q, 1]; break;
+    case 'hp': n = [1, 0, 0]; d = [1, 1 / q, 1]; break;
+    case 'bp': n = [0, 1 / q, 0]; d = [1, 1 / q, 1]; break;
+    case 'notch': n = [1, 0, 1]; d = [1, 1 / q, 1]; break;
+    case 'peak': n = [1, a / q, 1]; d = [1, 1 / (a * q), 1]; break;
+    case 'ls': n = [a, a * sa / q, a * a]; d = [a, sa / q, 1]; break;
+    default: n = [a * a, a * sa / q, a]; d = [1, sa / q, a]; break; // hs
+  }
+  const mag2 = (x: number) => { const nr = n[2] - n[0] * x * x, ni = n[1] * x, dr = d[2] - d[0] * x * x, di = d[1] * x; return (nr * nr + ni * ni) / Math.max(1e-300, dr * dr + di * di); };
+  const wn = Math.sqrt(d[2] / d[0]), z = (d[1] / d[0]) / (2 * wn), wp = w0 * wn;
+  const a1 = z <= 1 ? -2 * Math.exp(-z * wp) * Math.cos(Math.sqrt(1 - z * z) * wp) : -2 * Math.exp(-z * wp) * Math.cosh(Math.sqrt(z * z - 1) * wp);
+  const a2 = Math.exp(-2 * z * wp);
+  const A0 = (1 + a1 + a2) ** 2, A1 = (1 - a1 + a2) ** 2, A2 = -4 * a2;
+  const wc = Math.min(w0, 0.9 * Math.PI), p0 = Math.cos(wc / 2) ** 2, p1 = Math.sin(wc / 2) ** 2, p2 = 4 * p0 * p1;
+  const B0 = A0 * mag2(0), B1 = A1 * mag2(Math.PI / w0);
+  const B2 = (mag2(wc / w0) * (A0 * p0 + A1 * p1 + A2 * p2) - B0 * p0 - B1 * p1) / Math.max(1e-12, p2);
+  const s0 = Math.sqrt(Math.max(0, B0)), s1 = Math.sqrt(Math.max(0, B1)), W = (s0 + s1) / 2;
+  const b0 = (W + Math.sqrt(Math.max(0, W * W + B2))) / 2, b1 = (s0 - s1) / 2, b2 = b0 > 1e-30 ? -B2 / (4 * b0) : 0;
+  const out: [number, number, number, number, number] = [b0, b1, b2, a1, a2];
+  return out.every(Number.isFinite) ? out : rbj(t, f, q, gainDb, sr);
+}
+/** Q of stage `k` of an `n`-stage cut (`Eq::design`): Butterworth, the band's Q scaling the most resonant stage. */
+export const stageQ = (k: number, n: number, q: number) => n <= 1 ? q : (k === n - 1 ? q / Math.SQRT1_2 : 1) / (2 * Math.cos((2 * k + 1) * Math.PI / (4 * n)));
+
 /** A band as the engine designs it: biquad stages and a flat output offset (tilt). */
 export interface Design { stages: [number, number, number, number, number][]; offsetDb: number }
 
@@ -63,16 +94,16 @@ export interface Design { stages: [number, number, number, number, number][]; of
 export function design(b: EqBand, extraDb = 0, sr = SR): Design {
   const f = clampN(b.f, 10, 22000), q = clampN(b.q, 0.025, 40), g = clampN(b.g, -30, 30) + extraDb;
   const n = stagesOf(b);
-  const cascade = (k: Kind) => Array.from({ length: n }, (_, i) => rbj(k, f, i === 0 ? q : 0.707, 0, sr));
+  const cascade = (k: Kind) => Array.from({ length: n }, (_, i) => matched(k, f, stageQ(i, n, q), 0, sr));
   switch (b.type) {
     case 'lowcut': return { stages: cascade('hp'), offsetDb: 0 };
     case 'highcut': return { stages: cascade('lp'), offsetDb: 0 };
-    case 'lowshelf': return { stages: [rbj('ls', f, q, g, sr)], offsetDb: 0 };
-    case 'highshelf': return { stages: [rbj('hs', f, q, g, sr)], offsetDb: 0 };
-    case 'notch': return { stages: [rbj('notch', f, q, 0, sr)], offsetDb: 0 };
-    case 'bandpass': return { stages: [rbj('bp', f, q, 0, sr)], offsetDb: 0 };
-    case 'tilt': return { stages: [rbj('hs', f, 0.5, g, sr)], offsetDb: -g / 2 };
-    default: return { stages: [rbj('peak', f, q, g, sr)], offsetDb: 0 };
+    case 'lowshelf': return { stages: [matched('ls', f, q, g, sr)], offsetDb: 0 };
+    case 'highshelf': return { stages: [matched('hs', f, q, g, sr)], offsetDb: 0 };
+    case 'notch': return { stages: [matched('notch', f, q, 0, sr)], offsetDb: 0 };
+    case 'bandpass': return { stages: [matched('bp', f, q, 0, sr)], offsetDb: 0 };
+    case 'tilt': return { stages: [matched('hs', f, 0.5, g, sr)], offsetDb: -g / 2 };
+    default: return { stages: [matched('peak', f, q, g, sr)], offsetDb: 0 };
   }
 }
 

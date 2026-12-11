@@ -168,6 +168,63 @@ impl Biquad {
         self.a1 = a1 / a0;
         self.a2 = a2 / a0;
     }
+    /// The "decramped" design (FL Parametric EQ 2's HQ+, Vicanek's matched second-order filters): the
+    /// poles of the analog filter mapped exactly (impulse invariance), the zeros chosen so the magnitude
+    /// equals the analog filter's at DC, at the band's frequency and at Nyquist. A bell or shelf high up
+    /// keeps its analog width and shape instead of getting squeezed toward Nyquist, at no extra CPU.
+    pub fn set_matched(&mut self, t: FilterType, sr: f32, f: f32, q: f32, gain_db: f32) {
+        let sr = sr as f64;
+        let f = (f as f64).clamp(5.0, sr * 0.49);
+        let q = (q as f64).max(0.05);
+        let a = 10f64.powf(gain_db as f64 / 40.0);
+        let w0 = 2.0 * std::f64::consts::PI * f / sr;
+        let sa = a.sqrt();
+        // analog prototype, s normalised by w0: (n2 s² + n1 s + n0) / (d2 s² + d1 s + d0)
+        let (n, d): ([f64; 3], [f64; 3]) = match t {
+            FilterType::Lowpass => ([0.0, 0.0, 1.0], [1.0, 1.0 / q, 1.0]),
+            FilterType::Highpass => ([1.0, 0.0, 0.0], [1.0, 1.0 / q, 1.0]),
+            FilterType::Bandpass => ([0.0, 1.0 / q, 0.0], [1.0, 1.0 / q, 1.0]),
+            FilterType::Notch => ([1.0, 0.0, 1.0], [1.0, 1.0 / q, 1.0]),
+            FilterType::Peak => ([1.0, a / q, 1.0], [1.0, 1.0 / (a * q), 1.0]),
+            FilterType::LowShelf => ([a, a * sa / q, a * a], [a, sa / q, 1.0]),
+            FilterType::HighShelf => ([a * a, a * sa / q, a], [1.0, sa / q, a]),
+        };
+        let mag2 = |x: f64| {
+            let (nr, ni) = (n[2] - n[0] * x * x, n[1] * x);
+            let (dr, di) = (d[2] - d[0] * x * x, d[1] * x);
+            (nr * nr + ni * ni) / (dr * dr + di * di).max(1e-300)
+        };
+        let wn = (d[2] / d[0]).sqrt();
+        let z = (d[1] / d[0]) / (2.0 * wn);
+        let wp = w0 * wn;
+        let a1 = if z <= 1.0 {
+            -2.0 * (-z * wp).exp() * ((1.0 - z * z).sqrt() * wp).cos()
+        } else {
+            -2.0 * (-z * wp).exp() * ((z * z - 1.0).sqrt() * wp).cosh()
+        };
+        let a2 = (-2.0 * z * wp).exp();
+        let (aa0, aa1, aa2) = ((1.0 + a1 + a2).powi(2), (1.0 - a1 + a2).powi(2), -4.0 * a2);
+        let wc = w0.min(0.9 * std::f64::consts::PI);
+        let (p0, p1) = ((wc / 2.0).cos().powi(2), (wc / 2.0).sin().powi(2));
+        let p2 = 4.0 * p0 * p1;
+        let bb0 = aa0 * mag2(0.0);
+        let bb1 = aa1 * mag2(std::f64::consts::PI / w0);
+        let bb2 = (mag2(wc / w0) * (aa0 * p0 + aa1 * p1 + aa2 * p2) - bb0 * p0 - bb1 * p1) / p2.max(1e-12);
+        let (s0, s1) = (bb0.max(0.0).sqrt(), bb1.max(0.0).sqrt());
+        let w = 0.5 * (s0 + s1);
+        let b0 = 0.5 * (w + (w * w + bb2).max(0.0).sqrt());
+        let b1 = 0.5 * (s0 - s1);
+        let b2 = if b0 > 1e-30 { -bb2 / (4.0 * b0) } else { 0.0 };
+        if !(b0.is_finite() && b1.is_finite() && b2.is_finite() && a1.is_finite() && a2.is_finite()) {
+            self.set(t, sr as f32, f as f32, q as f32, gain_db);
+            return;
+        }
+        self.b0 = b0 as f32;
+        self.b1 = b1 as f32;
+        self.b2 = b2 as f32;
+        self.a1 = a1 as f32;
+        self.a2 = a2 as f32;
+    }
     pub fn bypass(&mut self) {
         self.b0 = 1.0;
         self.b1 = 0.0;
@@ -366,16 +423,24 @@ impl Eq {
         let sr = self.sr;
         let st = &mut self.bands[i];
         let g = b.g + extra_db;
+        // Steeper cuts are Butterworth cascades (FL's "Steep": about -3 dB at the cutoff); the band's Q
+        // scales the most resonant stage, so the default 0.71 is a plain Butterworth
+        let stage_q = |k: usize, n: usize, q: f32| -> f32 {
+            if n <= 1 {
+                return q;
+            }
+            let bw = 1.0 / (2.0 * ((2 * k + 1) as f32 * PI / (4 * n) as f32).cos());
+            if k == n - 1 { bw * q / std::f32::consts::FRAC_1_SQRT_2 } else { bw }
+        };
         let set_all = |f: &mut [Biquad; EQ_STAGES], t: FilterType, q: f32, gain: f32, n: usize| {
             for (k, x) in f.iter_mut().enumerate() {
                 if k < n {
-                    x.set(t, sr, b.f, q, gain);
+                    x.set_matched(t, sr, b.f, stage_q(k, n, q), gain);
                 } else {
                     x.bypass();
                 }
             }
         };
-        // Butterworth-ish cascades for steeper cuts: user Q on the first stage, 0.707 on the rest
         let (t, q, gain, n) = match b.kind {
             0 => (FilterType::Highpass, b.q, 0.0, b.stages as usize),
             1 => (FilterType::LowShelf, b.q, g, 1),
@@ -388,10 +453,6 @@ impl Eq {
         };
         set_all(&mut st.l, t, q, gain, n);
         set_all(&mut st.r, t, q, gain, n);
-        for k in 1..n {
-            st.l[k].set(t, sr, b.f, 0.707, 0.0);
-            st.r[k].set(t, sr, b.f, 0.707, 0.0);
-        }
         st.tilt_out = if b.kind == 7 { db_to_gain(-g / 2.0) } else { 1.0 };
     }
 }

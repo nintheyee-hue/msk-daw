@@ -3,7 +3,9 @@
 // selected band (shape, freq, gain, Q, slope, placement, dynamic). The per-band strips live in eqStrips.tsx.
 import { Show } from 'solid-js';
 import { MAX_BANDS, type BandType, type EqBand, type Fx, type Id, type Op, type Placement } from '../../api/types';
-import { BTYPE_LABEL, BTYPE_ORDER, canBeDynamic, handleShown, shapePatch, handleDb, hasGain, isCut, newBand, placeOf, slopeOf, x2f } from '../../lib/eq';
+import { BTYPE_LABEL, BTYPE_ORDER, canBeDynamic, defaultFreq, defaultQ, fx2x, handleShown, shapePatch, handleDb, hasGain, isCut, newBand, placeOf, slopeOf, x2f } from '../../lib/eq';
+import { defaultBands } from '../../lib/presets';
+import { For } from 'solid-js';
 import { clamp, dbText, hzText } from '../../lib/format';
 import { t as tr } from '../../lib/i18n';
 import { hzToMidi, noteName } from '../../lib/pitch';
@@ -52,6 +54,90 @@ export function setShape(fxId: Id, i: number, type: BandType) {
   updBand(fxId, i, shapePatch(b, type), tr('c.eq.bandShape'));
 }
 
+const NOTE_NAMES12 = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+/** FL's Alt+click: the band back to its place in the default seven (a band past them: a flat bell). */
+export function resetBand(fxId: Id, i: number) {
+  const d = defaultBands()[i];
+  const b = d ? { ...d, on: true } : newBand('peak', defaultFreq(i), 0);
+  updBand(fxId, i, { ...b, q: d ? d.q : defaultQ(b.type) }, 'Reset band');
+  say('Band ' + (i + 1) + ' reset');
+}
+
+/**
+ * FL's band solo (hold Shift and press a band): while the mouse is held you hear only what that band
+ * works on — a bell, notch or band pass through a band pass at its frequency; a low cut lets through what
+ * it removes (a high cut there), and the other way round; shelves through the matching cut. Dragging
+ * left / right changes the band's width, kept when you let go. The project is back as it was, plus the width.
+ */
+function soloBand(e: PointerEvent, cv: HTMLCanvasElement, fxId: Id, i: number) {
+  const ff = findFx(fxId); if (!ff?.f.bands) return;
+  const orig = (plain(ff.f) as Fx).bands!.map(b => ({ ...b }));
+  const b0 = orig[i];
+  const g = new Gesture('Band solo');
+  let q = b0.q;
+  const listen = (): EqBand => {
+    const t = b0.type;
+    if (t === 'lowcut') return { ...b0, type: 'highcut', on: true, slope: 48 };
+    if (t === 'highcut') return { ...b0, type: 'lowcut', on: true, slope: 48 };
+    if (t === 'lowshelf') return { ...b0, type: 'highcut', g: 0, q: 0.71, on: true, slope: 24 };
+    if (t === 'highshelf') return { ...b0, type: 'lowcut', g: 0, q: 0.71, on: true, slope: 24 };
+    return { ...b0, type: 'bandpass', g: 0, q: clamp(q, 0.5, 18), on: true, place: b0.place };
+  };
+  const apply = () => { const op = withBands(fxId, bs => { bs.forEach((x, k) => { bs[k] = k === i ? listen() : { ...x, on: false }; }); }); if (op) g.update([op]); };
+  apply();
+  say('Band ' + (i + 1) + ' solo · ' + hzText(b0.f) + ' · drag left / right for width');
+  let dx = 0;
+  lockDrag(e, cv, mx => {
+    dx += mx; if (!mx) return;
+    q = clamp(b0.q * Math.pow(2, -dx / 60), 0.1, 18);
+    apply();
+    say('Band ' + (i + 1) + ' solo · width Q ' + q.toFixed(2));
+  }, () => {
+    const op = withBands(fxId, bs => { bs.splice(0, bs.length, ...orig.map((x, k) => (k === i ? { ...x, q } : x))); });
+    if (op) g.update([op]);
+    g.end();
+  }, { key: 'eqsolo' + fxId + i, cursor: 'ew-resize' });
+}
+
+// ---- FL's A / B compare: the spare bank (kept while the app runs)
+const spare = new Map<Id, { bands: EqBand[]; out: number }>();
+export function compareStore(fxId: Id) {
+  const ff = findFx(fxId); if (!ff?.f.bands) return;
+  spare.set(fxId, { bands: (plain(ff.f) as Fx).bands!.map(b => ({ ...b })), out: ff.f.params.out ?? 0 });
+  say('EQ saved to the compare slot (B) — click A⇄B to switch');
+}
+export function compareSwap(fxId: Id) {
+  const ff = findFx(fxId); const sp = spare.get(fxId);
+  if (!ff?.f.bands) return;
+  if (!sp) { compareStore(fxId); return; }
+  const cur = { bands: (plain(ff.f) as Fx).bands!.map(b => ({ ...b })), out: ff.f.params.out ?? 0 };
+  const fx = plain(ff.f) as Fx;
+  fx.bands = sp.bands.map(b => ({ ...b }));
+  fx.params = { ...fx.params, out: sp.out };
+  commit([A.fxOp(fx, ff.m.id)], 'EQ compare');
+  spare.set(fxId, cur);
+  say('EQ: switched to the other setting (A⇄B)');
+}
+export const hasSpare = (fxId: Id) => spare.has(fxId);
+
+const EQ_REGIONS: [string, number, number][] = [['SUB', 20, 60], ['BASS', 60, 250], ['LOW MID', 250, 500], ['MID', 500, 2000], ['HIGH MID', 2000, 4000], ['PRS', 4000, 6000], ['TREBLE', 6000, 20000]];
+/** The rulers over the graph (FL Parametric EQ 2): the C of every octave, and the named ranges (sub … treble). */
+export function EqRulers(props: { fxId: Id }) {
+  const pos = (f: number) => 'calc(' + EQ_PAD + 'px + (100% - ' + 2 * EQ_PAD + 'px) * ' + (fx2x(f, 1)).toFixed(4) + ')';
+  const cs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(o => ({ o, f: 440 * Math.pow(2, ((o + 1) * 12 - 69) / 12) })).filter(c => c.f >= 20 && c.f <= 20000);
+  return (
+    <div class="eqrulers">
+      <div class="eqrow notes"><For each={cs}>{c => <span style={{ left: pos(c.f) }}>C{c.o}</span>}</For></div>
+      <div class="eqrow regions"><For each={EQ_REGIONS}>{r => <span style={{ left: pos(r[1]), width: 'calc((100% - ' + 2 * EQ_PAD + 'px) * ' + (fx2x(r[2], 1) - fx2x(r[1], 1)).toFixed(4) + ' - 2px)' }}>{r[0]}</span>}</For></div>
+      <div class="eqcompare">
+        <button class="chip" title="Save this EQ to the compare slot (FL: Compare)" onClick={() => compareStore(props.fxId)}>Save B</button>
+        <button class="chip" title="Switch between this EQ and the saved one (A⇄B)" onClick={() => compareSwap(props.fxId)}>A⇄B</button>
+      </div>
+    </div>
+  );
+}
+
 export function openBandMenu(x: number, y: number, fxId: Id, i: number) {
   const b = findFx(fxId)?.f.bands?.[i]; if (!b) return;
   const items: MenuItem[] = [
@@ -63,6 +149,11 @@ export function openBandMenu(x: number, y: number, fxId: Id, i: number) {
     { t: 'sep' },
     { t: 'item', label: b.dynamic ? tr('c.eq.dynOff') : tr('c.eq.dynOn'), disabled: !canBeDynamic(b.type), title: canBeDynamic(b.type) ? '' : tr('c.eq.dynOnly'),
       act: () => updBand(fxId, i, { dynamic: b.dynamic ? null : { range: b.g > 0 ? -b.g : -6, thr: -30 } }, tr('c.eq.dynBand')) },
+    { t: 'sub', label: 'Key', items: [1, 2, 3, 4, 5, 6, 7, 8].map(oct => ({ t: 'sub' as const, label: 'Octave ' + oct, items: NOTE_NAMES12.map((nm, k) => {
+      const midi = (oct + 1) * 12 + k, f = 440 * Math.pow(2, (midi - 69) / 12);
+      return { t: 'item' as const, label: nm + oct + '  ·  ' + hzText(f), checked: Math.abs(hzToMidi(b.f) - midi) < 0.05, act: () => updBand(fxId, i, { f, on: true }, 'Band key') };
+    }) })) },
+    { t: 'item', label: 'Reset band', kbd: 'Alt+click', act: () => resetBand(fxId, i) },
     { t: 'item', label: b.on ? tr('c.eq.disableBand') : tr('c.eq.enableBand'), kbd: tr('c.eq.dblClick'), act: () => updBand(fxId, i, { on: !b.on }) },
     { t: 'item', label: tr('c.eq.deleteBand'), kbd: '', danger: true, act: () => deleteBand(fxId, i) },
   ];
@@ -99,14 +190,17 @@ export function eqPointerDown(e: PointerEvent, cv: HTMLCanvasElement, fxId: Id, 
   e.preventDefault();
   if (hit >= 0) {
     setU('eqSel', fxId, hit);
+    if (e.altKey) { resetBand(fxId, hit); return; }
+    if (e.shiftKey) { soloBand(e, cv, fxId, hit); return; }
     if (knobDblPress('band' + fxId + hit)) { updBand(fxId, hit, { on: !bands[hit].on }); return; }
+    const fine = e.ctrlKey || e.metaKey ? 0.2 : 1; // FL: Ctrl for fine moves
     // from where the handle is drawn (a band below 20 Hz sits at the margin), never past the margins
     const b0 = { ...bands[hit] }, x0 = handleX(b0.f, W), y0 = dbY(handleDb(b0), H, range);
     const gain = hasGain(b0.type), mul = b0.type === 'tilt' ? 2 : 1;
     let g: Gesture | null = null, dx = 0, dy = 0, nf = b0.f, ng = b0.g;
     // the pointer is hidden and held for the drag, then put back on the band's point
     lockDrag(e, cv, (mx, my) => {
-      dx += mx; dy += my;
+      dx += mx * fine; dy += my * fine;
       if (!g) { if (Math.hypot(dx, dy) < 2) return; g = new Gesture('Band EQ'); }
       nf = dx === 0 ? b0.f : clamp(x2f(clamp(x0 + dx, -EQ_PAD, W + EQ_PAD), W), 10, 22000);
       ng = gain ? clamp(yDb(y0 + dy, H, range) * mul, -30, 30) : b0.g;

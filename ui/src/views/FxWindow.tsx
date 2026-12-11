@@ -33,7 +33,7 @@ import { DenoiseViz } from './fx/denoise';
 import { DynViz } from './fx/dyn';
 import { EqViz } from './fx/eq';
 import { EqStrips } from './fx/eqStrips';
-import { EqPanel, eqHover, eqLeave, eqPointerDown, eqWheel } from './fx/eqEdit';
+import { EqPanel, EqRulers, eqHover, eqLeave, eqPointerDown, eqWheel } from './fx/eqEdit';
 import { fetModes, FetViz } from './fx/fet';
 import { ReverbViz, verbDrag, verbHit, verbLayout, type VerbHandle } from './fx/reverb';
 import { SatViz } from './fx/satDelay';
@@ -199,7 +199,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
-                      <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
+                      <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
                       <EqStrips fx={fx()} />
                     </div>
                   </Show>

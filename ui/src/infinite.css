@@ -803,3 +803,14 @@
 :root:root:root:root .seg.tport .humbtn:hover { background: color-mix(in srgb, var(--inf-accent, var(--blue)) 18%, transparent); }
 /* the takes button in a track header: lit so a track with takes stands out */
 :root:root:root:root .mini.tk { color: var(--inf-accent, var(--blue)); font-weight: 700; }
+
+/* ---- Parametric EQ: FL Parametric EQ 2 rulers (C of each octave, named ranges) and A/B compare ---- */
+:root:root:root:root .eqrulers { position: relative; height: 34px; margin-bottom: 2px; user-select: none; }
+:root:root:root:root .eqrulers .eqrow { position: absolute; left: 0; right: 0; height: 14px; }
+:root:root:root:root .eqrulers .eqrow.notes { top: 0; }
+:root:root:root:root .eqrulers .eqrow.regions { top: 16px; }
+:root:root:root:root .eqrulers .eqrow span { position: absolute; top: 0; height: 14px; line-height: 14px; font: 600 9px/14px var(--mono, ui-monospace, monospace); color: var(--fg-mid, #9aa0b4); white-space: nowrap; }
+:root:root:root:root .eqrulers .eqrow.notes span { padding-left: 4px; border-left: 1px solid color-mix(in srgb, var(--fg-mid, #9aa0b4) 45%, transparent); }
+:root:root:root:root .eqrulers .eqrow.regions span { text-align: center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fg-mid, #9aa0b4) 12%, transparent); letter-spacing: .06em; }
+:root:root:root:root .eqrulers .eqcompare { position: absolute; right: 0; top: -1px; display: flex; gap: 4px; }
+:root:root:root:root .eqrulers .eqcompare .chip { height: 15px; padding: 0 7px; font-size: 9.5px; line-height: 15px; }
