@@ -22,7 +22,7 @@ export function skullSvg(look: SkullLook, name = ''): string {
 }
 
 /** The look of each effect: its eyes and what it wears say what it does, its colour is the effect's own. */
-export const FX_SKULL: Record<FxKind, SkullLook> = {
+const FX_SKULL_BASE: Omit<Record<FxKind, SkullLook>, 'ilimit' | 'ireverb' | 'imax' | 'iclip'> = {
   eq: { eyes: 'round', wear: 'headphones', color: '#5aa9e6' },
   comp: { eyes: 'angry', wear: 'bandana', color: '#e0a44a' },
   sat: { eyes: 'angry', wear: 'flames', color: '#ff6a3d' },
@@ -49,6 +49,7 @@ export const FX_SKULL: Record<FxKind, SkullLook> = {
   analyzer: { eyes: 'bars', wear: 'monocle', color: '#9fb4d0' },
   plugin: { eyes: 'round', wear: 'none', color: '#9a8cf0' },
 };
+export const FX_SKULL: Record<FxKind, SkullLook> = { ...FX_SKULL_BASE, ilimit: FX_SKULL_BASE.limit, ireverb: FX_SKULL_BASE.reverb, imax: FX_SKULL_BASE.multiband, iclip: FX_SKULL_BASE.sat };
 
 /** The look of each built-in instrument (drawn on a round plate: a round plate means "instrument"). */
 export const INST_SKULL: Record<BuiltinInstrument, SkullLook> = {
