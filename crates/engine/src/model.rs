@@ -439,6 +439,15 @@ pub enum FxKind {
     Master,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
+    /// Infinite Limiter: compressor → gain → look-ahead limiter + noise gate → saturation, Fruity
+    /// Limiter's controls (`dsp::infinite`).
+    Ilimit,
+    /// Infinite Reverb: Fruity Reeverb 2's controls over a feedback delay network (`dsp::infinite`).
+    Ireverb,
+    /// Infinite Maximizer: one amount knob into a multiband maximizer, modes A–D (`dsp::infinite`).
+    Imax,
+    /// Infinite Soft Clipper: threshold and post gain (`dsp::infinite`).
+    Iclip,
     #[serde(alias = "vst3")]
     Plugin,
 }
@@ -448,7 +457,7 @@ impl FxKind {
     /// Gate's detectors, the Filter's envelope follower, the EQ's dynamic bands (each through its
     /// own band-pass: a band ducks while the key is loud *there*).
     pub fn takes_key(self) -> bool {
-        matches!(self, FxKind::Comp | FxKind::Gate | FxKind::Filter | FxKind::Eq)
+        matches!(self, FxKind::Comp | FxKind::Gate | FxKind::Filter | FxKind::Eq | FxKind::Ilimit)
     }
 }
 

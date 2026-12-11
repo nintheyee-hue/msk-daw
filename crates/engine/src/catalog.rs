@@ -445,7 +445,63 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("gh", "High level", -12.0, 12.0, 0.0, "dB", false),
         p("gt", "Glue time", 25.0, 400.0, 100.0, "%", true),
     ];
+    // order = dsp::infinite::limit_idx (Fruity Limiter's controls)
+    const ILIMIT: &[ParamDef] = &[
+        p("gain", "Gain", -12.0, 24.0, 0.0, "dB", false),
+        p("sat", "Saturation", -12.0, 0.0, 0.0, "dB", false),
+        p("ceil", "Ceiling", -24.0, 12.0, 0.0, "dB", false),
+        p("latt", "Attack", 0.0, 10.0, 1.0, "ms", false),
+        p("lrel", "Release", 1.0, 1000.0, 80.0, "ms", true),
+        p("lsus", "Sustain", 0.0, 1000.0, 0.0, "ms", false),
+        p("lacurve", "Attack curve", 1.0, 8.0, 3.0, "", false),
+        p("lrcurve", "Release curve", 1.0, 8.0, 3.0, "", false),
+        p("thr", "Threshold", -60.0, 0.0, 0.0, "dB", false),
+        p("knee", "Knee", 0.0, 100.0, 0.0, "%", false),
+        p("ratio", "Ratio", 1.0, 30.0, 1.0, ":1", true),
+        p("catt", "Comp attack", 0.1, 200.0, 10.0, "ms", true),
+        p("crel", "Comp release", 5.0, 2000.0, 100.0, "ms", true),
+        p("csus", "Comp sustain", 0.0, 1000.0, 0.0, "ms", false),
+        p("ccurve", "Comp curve", 1.0, 8.0, 3.0, "", false),
+        p("ggain", "Gate gain", 0.0, 100.0, 100.0, "%", false),
+        p("gthr", "Gate threshold", -80.0, 0.0, -80.0, "dB", false),
+        p("grel", "Gate release", 1.0, 2000.0, 50.0, "ms", true),
+        choice("tab", "Page", 0.0, &["Limit", "Comp"]),
+    ];
+    // order = dsp::infinite::rev_idx (Fruity Reeverb 2's controls)
+    const IREVERB: &[ParamDef] = &[
+        choice("side", "Mid / side", 0.0, &["Mid", "Side"]),
+        p("hcut", "High cut", 1000.0, 20000.0, 20000.0, "Hz", true),
+        p("lcut", "Low cut", 20.0, 2000.0, 20.0, "Hz", true),
+        p("delay", "Pre-delay", 0.0, 300.0, 20.0, "ms", false),
+        choice("tempo", "Tempo", 0.0, &["Off", "On"]),
+        p("size", "Size", 0.0, 100.0, 50.0, "", false),
+        p("diff", "Diffusion", 0.0, 100.0, 100.0, "%", false),
+        p("mod", "Modulation", 0.0, 100.0, 20.0, "%", false),
+        p("speed", "Mod speed", 0.05, 5.0, 0.6, "Hz", true),
+        p("bass", "Bass", 0.2, 3.0, 1.0, "×", false),
+        p("cross", "Crossover", 50.0, 1000.0, 200.0, "Hz", true),
+        p("dec", "Decay", 0.1, 20.0, 2.5, "s", true),
+        p("damp", "Damping", 1000.0, 20000.0, 8000.0, "Hz", true),
+        p("dry", "Dry", 0.0, 100.0, 100.0, "%", false),
+        p("er", "Early", 0.0, 100.0, 30.0, "%", false),
+        p("wet", "Wet", 0.0, 100.0, 25.0, "%", false),
+        p("sep", "Separation", 0.0, 100.0, 100.0, "%", false),
+    ];
+    const IMAX: &[ParamDef] = &[
+        p("amount", "Amount", 0.0, 100.0, 50.0, "%", false),
+        choice("mode", "Mode", 0.0, &["A", "B", "C", "D"]),
+        choice("match", "Level match", 0.0, &["Off", "On"]),
+    ];
+    const ICLIP: &[ParamDef] = &[
+        p("thres", "Threshold", -24.0, 0.0, -6.0, "dB", false),
+        p("post", "Post gain", -24.0, 12.0, 0.0, "dB", false),
+        choice("hard", "Knee", 0.0, &["Soft", "Hard"]),
+    ];
     match kind {
+        FxKind::Ilimit => ILIMIT,
+        FxKind::Ireverb => IREVERB,
+        FxKind::Imax => IMAX,
+        FxKind::Iclip => ICLIP,
         FxKind::Master => MASTER,
         FxKind::Stereo => STEREO,
         FxKind::Analyzer => ANALYZER,
@@ -477,6 +533,10 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
 pub fn type_name(kind: FxKind) -> &'static str {
     match kind {
         FxKind::Eq => "Infinite EQ",
+        FxKind::Ilimit => "Infinite Limiter",
+        FxKind::Ireverb => "Infinite Reverb",
+        FxKind::Imax => "Infinite Maximizer",
+        FxKind::Iclip => "Infinite Soft Clipper",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",
@@ -504,7 +564,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 24] = [
+pub const BUILTIN: [FxKind; 28] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -517,6 +577,7 @@ pub const BUILTIN: [FxKind; 24] = [
     FxKind::Fet,
     FxKind::Multiband,
     FxKind::Sat,
+    FxKind::Iclip,
     FxKind::Delay,
     FxKind::Half,
     FxKind::Warp,
@@ -526,7 +587,10 @@ pub const BUILTIN: [FxKind; 24] = [
     FxKind::Bloom,
     FxKind::Stereo,
     FxKind::Reverb,
+    FxKind::Ireverb,
     FxKind::Limit,
+    FxKind::Ilimit,
+    FxKind::Imax,
     FxKind::Master,
     FxKind::Analyzer,
 ];
@@ -1912,6 +1976,37 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             ),
         ],
         FxKind::Master => vec![],
+        FxKind::Ilimit => vec![
+            pr("Default", &[]),
+            pr("Master: loud and safe", &[("gain", 4.0), ("ceil", -0.3), ("latt", 2.0), ("lrel", 120.0), ("sat", -1.5)]),
+            pr("Vocal: comp 4:1", &[("tab", 1.0), ("thr", -18.0), ("ratio", 4.0), ("knee", 40.0), ("catt", 5.0), ("crel", 120.0), ("gain", 3.0), ("ceil", -0.5)]),
+            pr("Drums: punch", &[("tab", 1.0), ("thr", -14.0), ("ratio", 3.0), ("catt", 20.0), ("crel", 80.0), ("gain", 2.0), ("sat", -3.0)]),
+            pr("808: glue + saturate", &[("gain", 3.0), ("sat", -4.0), ("ceil", -0.5), ("latt", 1.0), ("lrel", 60.0)]),
+            pr("Gated snare", &[("ggain", 0.0), ("gthr", -30.0), ("grel", 250.0)]),
+        ],
+        FxKind::Ireverb => vec![
+            pr("Default", &[]),
+            pr("Small room", &[("size", 20.0), ("dec", 0.6), ("delay", 5.0), ("er", 45.0), ("wet", 20.0), ("damp", 7000.0)]),
+            pr("Vocal plate", &[("size", 45.0), ("dec", 1.8), ("delay", 30.0), ("diff", 100.0), ("lcut", 250.0), ("hcut", 9000.0), ("er", 15.0), ("wet", 22.0)]),
+            pr("Medium hall", &[("size", 62.0), ("dec", 2.4), ("delay", 24.0), ("lcut", 180.0), ("hcut", 8200.0), ("er", 35.0), ("wet", 22.0), ("bass", 1.2), ("cross", 220.0), ("damp", 6500.0)]),
+            pr("Large hall", &[("size", 85.0), ("dec", 4.5), ("delay", 40.0), ("lcut", 150.0), ("er", 30.0), ("wet", 25.0), ("damp", 6000.0)]),
+            pr("Cathedral", &[("size", 100.0), ("dec", 9.0), ("delay", 60.0), ("bass", 1.4), ("damp", 5000.0), ("wet", 28.0)]),
+            pr("Drum room", &[("size", 30.0), ("dec", 0.9), ("delay", 2.0), ("er", 60.0), ("wet", 18.0), ("diff", 80.0)]),
+            pr("Send: wet only", &[("dry", 0.0), ("wet", 100.0), ("er", 40.0)]),
+        ],
+        FxKind::Imax => vec![
+            pr("A · 808s, sub, kicks", &[("mode", 0.0), ("amount", 40.0)]),
+            pr("B · synths, warmth", &[("mode", 1.0), ("amount", 40.0)]),
+            pr("C · keys, strings, guitar", &[("mode", 2.0), ("amount", 40.0)]),
+            pr("D · just control", &[("mode", 3.0), ("amount", 40.0)]),
+        ],
+        FxKind::Iclip => vec![
+            pr("Default", &[]),
+            pr("Gentle", &[("thres", -3.0)]),
+            pr("Drums: shave peaks", &[("thres", -6.0), ("post", 2.0)]),
+            pr("Before the limiter", &[("thres", -2.0)]),
+            pr("Hard clip", &[("thres", -4.0), ("hard", 1.0), ("post", 1.0)]),
+        ],
         FxKind::Plugin => vec![],
     }
 }
@@ -1922,6 +2017,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
 pub fn sets_latency(kind: FxKind, id: &str) -> bool {
     match kind {
         FxKind::Gate | FxKind::Limit | FxKind::Deess => id == "look",
+        FxKind::Ilimit => id == "latt",
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         _ => false,
@@ -1945,6 +2041,7 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         // look-ahead delays the audio so the gain is already down when the "s" arrives
         FxKind::Limit => crate::dsp::limiter_v2::latency_samples(fx.params.get("look").copied().unwrap_or(3.0) as f32, sample_rate),
         FxKind::Warp => crate::dsp::warp::LATENCY,
+        FxKind::Ilimit => crate::dsp::infinite::limit_latency(fx.params.get("latt").copied().unwrap_or(1.0) as f32, sample_rate),
         FxKind::Patina => crate::dsp::patina::latency_samples(),
         FxKind::Master => crate::dsp::master::latency_samples(sample_rate),
         // look-ahead delays the sound so the gate is open when a hit arrives

@@ -32,6 +32,7 @@ const DESC: Record<BuiltinKind, TranslationKey> = {
   half: 'c.picker.desc.half', warp: 'c.picker.desc.warp', chorus: 'c.picker.desc.chorus', phaser: 'c.picker.desc.phaser',
   stereo: 'c.picker.desc.stereo', multiband: 'c.picker.desc.multiband', patina: 'c.picker.desc.patina', bloom: 'c.picker.desc.bloom',
   master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit',
+  ilimit: 'c.picker.desc.limit', ireverb: 'c.picker.desc.reverb', imax: 'c.picker.desc.multiband', iclip: 'c.picker.desc.sat',
 };
 
 /** Describing words people search by, translated (the plugin names they stand in for are `FX_ALIASES`). */
@@ -42,13 +43,14 @@ const KW: Record<BuiltinKind, TranslationKey> = {
   chorus: 'c.picker.kw.chorus', phaser: 'c.picker.kw.phaser',
   stereo: 'c.picker.kw.stereo', multiband: 'c.picker.kw.multiband', patina: 'c.picker.kw.patina', bloom: 'c.picker.kw.bloom', master: 'c.picker.kw.master', analyzer: 'c.picker.kw.analyzer',
   reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit',
+  ilimit: 'c.picker.kw.limit', ireverb: 'c.picker.kw.reverb', imax: 'c.picker.kw.multiband', iclip: 'c.picker.kw.sat',
 };
 
 /** "All effects": each built-in once, in category columns (the FET compressor lives inside Compressor). */
 const GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
-  { label: 'c.picker.cat.dyn', types: ['comp', 'gate', 'multiband', 'limit', 'master'] },
+  { label: 'c.picker.cat.dyn', types: ['comp', 'gate', 'multiband', 'limit', 'ilimit', 'imax', 'iclip', 'master'] },
   { label: 'c.picker.cat.tone', types: ['eq', 'filter', 'sat', 'patina'] },
-  { label: 'c.picker.cat.space', types: ['reverb', 'delay', 'half', 'warp', 'bloom'] },
+  { label: 'c.picker.cat.space', types: ['reverb', 'ireverb', 'delay', 'half', 'warp', 'bloom'] },
   { label: 'c.picker.cat.mod', types: ['chorus', 'phaser'] },
   { label: 'c.picker.cat.vocal', types: ['tune', 'voice', 'deess', 'rider'] },
   { label: 'c.picker.cat.repair', types: ['denoise'] },

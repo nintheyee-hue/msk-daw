@@ -8,6 +8,7 @@ pub mod ducker;
 pub mod filter;
 pub mod gate;
 pub mod halftime;
+pub mod infinite;
 pub mod limiter_v2;
 pub mod loudness;
 pub mod master;
@@ -90,6 +91,10 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Denoise => Box::new(crate::denoise::Denoise::default()),
         FxKind::Voice => Box::new(crate::vocal::Voice::default()),
         FxKind::Rider => Box::new(crate::rider::Rider::default()),
+        FxKind::Ilimit => Box::new(infinite::InfLimiter::default()),
+        FxKind::Ireverb => Box::new(infinite::InfReverb::default()),
+        FxKind::Imax => Box::new(infinite::InfMaximizer::default()),
+        FxKind::Iclip => Box::new(infinite::InfClipper::default()),
         FxKind::Plugin => return None,
     })
 }
