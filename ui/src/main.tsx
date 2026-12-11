@@ -155,7 +155,7 @@ async function bootDetached(kind: DetachedKind) {
     createDetachedRoot(() => watch(() => {
       const ed = U.editor, w = chanWinOpen();
       const id = ed?.kind === 'channel' ? ed.id : w?.id;
-      const name = id != null ? S.project.channels?.find(c => c.id === id)?.name : ed ? S.project.clips.find(c => c.id === ed.id)?.name : undefined;
+      const name = id != null ? S.project.channels?.find(c => c.id === id)?.name : undefined;
       return name ? name + ' — Infinite Audios' : DETACHED_TITLE[kind];
     }, title => { document.title = title; be.setTitle(title); }));
   }
