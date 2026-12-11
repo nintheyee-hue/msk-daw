@@ -2014,7 +2014,7 @@ export class MockBackend implements Backend {
     return { sourceId: src.id, sampler, root: c.root ?? SAMPLE_ROOT, name, color: src.color, rendered: false, vol, pan };
   }
   /** The browser has one window: detaching needs the desktop app. */
-  async openDetached(_kind: 'mixer'): Promise<void> { throw new Error('Detached windows work in the desktop app'); }
+  async openDetached(_kind: 'mixer' | 'roll' | 'rack'): Promise<void> { throw new Error('Detached windows work in the desktop app'); }
   /** engine `freeze_channel`: the browser mock has no plugins to render. */
   async freezeChannel(_chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number }> {
     await delay(10);

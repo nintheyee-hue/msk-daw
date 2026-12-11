@@ -312,6 +312,8 @@ async fn telemetry_subscribe(app: St<'_>, window: tauri::Window, channel: Channe
 async fn open_detached(app: tauri::AppHandle, kind: String) -> R<()> {
     let (title, w, h) = match kind.as_str() {
         "mixer" => ("Infinite Audios — Mixer", 1200.0, 560.0),
+        "roll" => ("Infinite Audios — Piano roll", 1300.0, 760.0),
+        "rack" => ("Infinite Audios — Channel rack", 900.0, 560.0),
         _ => return Err(format!("this window cannot be detached yet: {kind}")),
     };
     let label = format!("detached-{kind}");
@@ -2043,6 +2045,16 @@ pub fn run(project_arg: Option<&str>) {
     let tapp = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // FL's detached windows close with the main window (else the app keeps running behind them)
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                for (label, w) in window.app_handle().webview_windows() {
+                    if label.starts_with("detached-") {
+                        let _ = w.destroy();
+                    }
+                }
+            }
+        })
         .setup(move |tapp| {
             #[cfg(target_os = "linux")]
             if let Some(window) = tapp.get_webview_window("main").filter(|_| sync_webkit_overflow) {

@@ -16,7 +16,14 @@ import { say, setU } from './state/ui';
 import { watchAudio } from './state/audioWatch';
 import { App } from './App';
 import { DetachedApp } from './views/Detached';
-import { DETACHED, type DetachedKind } from './lib/detached';
+import { DETACHED, DETACHED_TITLE, closeThisWindow, type DetachedKind } from './lib/detached';
+import { startWindowSync } from './state/windowSync';
+import { closeRack, closeRoll, openRoll } from './state/pattern';
+import { watch, createDetachedRoot } from './lib/reactive';
+import { typingIn } from './lib/keys';
+import { modalOwnsKey, modalOpen } from './ui/modal';
+import { closeMenu, U } from './state/ui';
+import * as A from './state/actions';
 import { AppBoundary } from './ui/PanelBoundary';
 import { initTheme } from './ui/theme';
 import { initPrefs, prefs } from './state/prefs';
@@ -56,6 +63,7 @@ async function boot() {
   setS('catalog', catalog);
   install(state); // also arms the CC bindings the project boots with
   await be.on('state', onStateEvent);
+  startWindowSync();
   await restoreRecFilter();
   await startTelemetry();
   void watchAudio(() => be.audioGetConfig(), cb => be.on('audio-status', cb), say)
@@ -111,14 +119,49 @@ async function bootDetached(kind: DetachedKind) {
   install(state);
   await be.on('state', onStateEvent);
   await startTelemetry();
-  const voc = S.project.inserts[1] ?? S.project.inserts[0];
-  if (voc) setU({ mixSel: voc.id, fxSel: voc.fx[0]?.id ?? null, mixView: true });
   setU('playing', S.transport.playing);
-  document.title = 'Infinite Audios — Mixer';
+  const p = S.project.patterns[0];
+  if (p) setU({ pat: p.id, cur: { kind: 'pat', ref: p.id, clipId: null } });
+  if (kind === 'mixer') {
+    const voc = S.project.inserts[1] ?? S.project.inserts[0];
+    if (voc) setU({ mixSel: voc.id, fxSel: voc.fx[0]?.id ?? null, mixView: true });
+  }
+  startWindowSync(); // the main window answers with its current pattern and channel
+  document.title = DETACHED_TITLE[kind];
+  window.addEventListener('keydown', detachedKey);
+  window.addEventListener('keyup', e => { if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName === 'BUTTON' && !modalOpen()) e.preventDefault(); });
   const root = document.getElementById('root')!;
   root.replaceChildren();
   render(() => <AppBoundary><DetachedApp kind={kind} /></AppBoundary>, root);
+  if (kind === 'rack') openRack();
+  if (kind === 'roll') openRoll();
+  // the panel's own close button closes its OS window (FL: closing a detached window)
+  if (kind !== 'mixer') {
+    createDetachedRoot(() => watch(() => (kind === 'rack' ? !!U.rackWin : !!U.rollWin), open => { if (!open) void closeThisWindow(); }, { defer: true }));
+  }
   splash?.ready();
+}
+
+/** The keys a detached window answers itself (the main window has the rest): play / stop, undo, save, metronome, panic. */
+function detachedKey(e: KeyboardEvent) {
+  if (e.defaultPrevented || modalOwnsKey(e)) return;
+  if (typingIn(e.target as HTMLElement)) return;
+  const k = e.key.toLowerCase(), m = e.ctrlKey || e.metaKey;
+  if (e.code === 'Space' && !m && !e.altKey) {
+    e.preventDefault();
+    const ae = document.activeElement as HTMLElement | null;
+    if (ae && /^(BUTTON|SELECT|INPUT)$/.test(ae.tagName)) { const w = ae.closest<HTMLElement>('.win'); if (w) w.focus({ preventScroll: true }); else ae.blur(); }
+    if (!e.repeat) void A.togglePlay();
+    return;
+  }
+  if (e.key === 'Escape' && U.menu) { closeMenu(); return; }
+  if (m && !e.altKey && k === 'z') { e.preventDefault(); void (e.shiftKey ? A.redo() : A.undo()); return; }
+  if (m && !e.altKey && k === 'y') { e.preventDefault(); void A.redo(); return; }
+  if (m && !e.altKey && k === 's') { e.preventDefault(); void A.projectSave(e.shiftKey); return; }
+  if (m && !e.shiftKey && !e.altKey && e.code === 'KeyH') { e.preventDefault(); void (U.playing || U.patPlaying ? A.stop().then(() => A.silence()) : A.silence()); return; }
+  if (m && !e.shiftKey && !e.altKey && k === 'm') { e.preventDefault(); void A.setTransportFlag('metro', !S.transport.metro); return; }
+  if (e.key === 'F7' && DETACHED === 'roll') { e.preventDefault(); closeRoll(); return; }
+  if (e.key === 'F6' && DETACHED === 'rack') { e.preventDefault(); closeRack(); return; }
 }
 
 (DETACHED ? bootDetached(DETACHED) : boot()).catch(e => {

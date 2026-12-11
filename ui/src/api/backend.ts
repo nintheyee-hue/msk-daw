@@ -191,7 +191,7 @@ export interface Backend {
   /** Freeze: the channel rendered to audio on a new track, its plugin asleep (one undo step). */
   freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** FL's Detached: open a panel (the Mixer) in its own OS window (focuses it if it is open). */
-  openDetached(kind: 'mixer'): Promise<void>;
+  openDetached(kind: 'mixer' | 'roll' | 'rack'): Promise<void>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */

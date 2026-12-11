@@ -7,7 +7,10 @@ import { SelectPopup } from '../ui/SelectPopup';
 import { WindowBoundary } from '../ui/PanelBoundary';
 import { FxWindow } from './FxWindow';
 import { MixView } from './Mixer';
-import type { DetachedKind } from '../lib/detached';
+import { ChannelRack } from './ChannelRack';
+import { PianoRoll } from './PianoRoll';
+import { curPat, selChan } from '../state/pattern';
+import { closeThisWindow, postWin, type DetachedKind } from '../lib/detached';
 import * as A from '../state/actions';
 import { t as tl } from '../lib/i18n';
 
@@ -22,6 +25,16 @@ export function DetachedApp(props: { kind: DetachedKind }) {
       <Show when={props.kind === 'mixer'}>
         <MixView />
       </Show>
+      <Show when={props.kind === 'rack'}>
+        <Show when={curPat()} fallback={<DetachedEmpty kind="rack" msg="No pattern yet. Make one in the main window." />}>
+          <ChannelRack z={0} docked />
+        </Show>
+      </Show>
+      <Show when={props.kind === 'roll'}>
+        <Show when={curPat() && selChan()} fallback={<DetachedEmpty kind="roll" msg={!curPat() ? 'No pattern yet. Make one in the main window.' : 'No channel yet. Add one in the Channel rack.'} />}>
+          <PianoRoll z={0} docked />
+        </Show>
+      </Show>
       <For each={U.plugs}>{pw => (
         <Show when={findFx(pw.fxId)}>
           <WindowBoundary name={tl('d.ui.pn.fx')} class="fxwin" geom={() => pw} z={100 + pw.z} front={() => A.plugFront(pw.fxId)} close={() => A.closePlug(pw.fxId)}
@@ -33,6 +46,15 @@ export function DetachedApp(props: { kind: DetachedKind }) {
       <ContextMenu />
       <SelectPopup />
       <ConfirmDialog />
+    </div>
+  );
+}
+
+function DetachedEmpty(props: { kind: DetachedKind; msg: string }) {
+  return (
+    <div class="detached-empty">
+      <div>{props.msg}</div>
+      <button class="quiet" onClick={() => { postWin({ t: 'back', kind: props.kind }); void closeThisWindow(); }}>Put back in main window</button>
     </div>
   );
 }

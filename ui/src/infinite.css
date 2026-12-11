@@ -783,3 +783,7 @@
 /* Detached windows (FL's Detached): the panel fills its own OS window */
 :root:root:root:root .detached-root { position: fixed; inset: 0; overflow: hidden; background: var(--inf-page); }
 :root:root:root:root .detached-root > .mixview { position: absolute; inset: 0; border-radius: 0; border: 0; box-shadow: none; }
+
+/* ---- detached Piano roll / Channel rack (FL: Detached): the panel fills its own OS window ---- */
+:root:root:root:root .detached-root .win.docked { position: absolute; inset: 0; border-radius: 0; border: 0; box-shadow: none; }
+:root:root:root:root .detached-empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; color: var(--fg-mid, #9aa0b4); font-size: 13px; }
