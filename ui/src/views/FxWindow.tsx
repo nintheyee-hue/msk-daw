@@ -1114,6 +1114,22 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     }, () => { g.end(); v.drag = null; version++; }, VERB_CURSOR[which]);
   };
   /** Infinite Soft Clipper: drag on the graph moves the threshold (FL); double-click = default. */
+  // board 14: drag the ring up / down for the amount (double-click resets), click A–D, Level match
+  const maxDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    const r = cv.getBoundingClientRect(), on = InfMaxViz.hit(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    const f = ff()?.f; if (!f || !on) return;
+    e.preventDefault();
+    if (on.k === 'mode') { const op = setParam(props.fxId, 'mode', on.m); if (op) commit([op], 'Mode ' + 'ABCD'[on.m]); return; }
+    if (on.k === 'match') { const op = setParam(props.fxId, 'match', (f.params.match ?? 0) >= 0.5 ? 0 : 1); if (op) commit([op], 'Level match'); return; }
+    if (e.altKey || dblCheck('imax' + props.fxId)) { const op = setParam(props.fxId, 'amount', 50); if (op) commit([op], 'Amount'); return; }
+    const g = new Gesture('Amount'), y0 = e.clientY, a0 = f.params.amount ?? 50;
+    track(ev => {
+      const v = Math.round(clamp(a0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), 0, 100));
+      const op = setParam(props.fxId, 'amount', v); if (op) g.update([op]);
+      say('Amount ' + v + ' %');
+    }, () => g.end(), 'ns-resize');
+  };
   // board 15: drag a knob up / down (double-click resets), click HARD / SOFT, drag on the graph for the threshold
   const clipDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
