@@ -27,6 +27,8 @@ export interface InsertChoice {
   master?: boolean;
   /** What a free insert of its own is named and coloured after (FL's route to a free mixer track): see `pickFreeInsert`. */
   free?: { name: string; color: string };
+  /** More rows at the end of the box's menu (the clip window's "stack another insert after it"). */
+  extra?: () => MenuItem[];
 }
 
 const choiceIds = (p: InsertChoice): (Id | null)[] => [...(p.nullLabel != null ? [null] : []), ...S.project.inserts.filter(m => p.master || m.id !== 0).map(m => m.id)];
@@ -121,6 +123,8 @@ export function insertChoiceMenu(p: InsertChoice, title: string, x: number, y: n
   if (p.free) items.push({ t: 'item', label: t('d.smp.freeOpt'), kbd: t('d.smp.dblClick'), act: () => pickFreeInsert(p) });
   items.push({ t: 'sep' });
   S.project.inserts.forEach((m, i) => { if (i > 0 || p.master) items.push({ t: 'item', label: i === 0 ? 'Master' : i + ' · ' + m.name, kbd: p.value === m.id ? '✓' : '', act: () => pickInsert(p, m.id) }); });
+  const more = p.extra?.() ?? [];
+  if (more.length) items.push({ t: 'sep' }, ...more);
   openMenu(x, y, items, Math.min(window.innerHeight - 20, 60 + items.length * 26));
 }
 

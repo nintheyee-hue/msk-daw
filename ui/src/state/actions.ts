@@ -895,6 +895,14 @@ export async function importFlPreset(path: string, insId: Id) {
   const swapped = (g: string) => g.length === 32 ? g.slice(6, 8) + g.slice(4, 6) + g.slice(2, 4) + g.slice(0, 2) + g.slice(10, 12) + g.slice(8, 10) + g.slice(14, 16) + g.slice(12, 14) + g.slice(16) : g;
   const faders = new Map<Id, { gain?: number; pan?: number; eq?: number[] }>();
   const sorted = [...list].sort((x, y) => (x.insert ?? -1) - (y.insert ?? -1) || (x.slot ?? 0) - (y.slot ?? 0));
+  // like FL: a mixer preset replaces what is on the insert (dropping it again doesn't stack a second copy)
+  const cleared = new Set<Id>();
+  for (const p of sorted) {
+    const to = target(p.insert);
+    if (to == null || cleared.has(to)) continue;
+    cleared.add(to);
+    for (const f of S.project.inserts.find(m => m.id === to)?.fx ?? []) ops.push({ op: 'removeFx', fxId: f.id });
+  }
   for (const p of sorted) {
     const shown = p.name || p.vstName || p.internal;
     const to = target(p.insert);

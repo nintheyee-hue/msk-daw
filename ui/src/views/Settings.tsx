@@ -328,9 +328,11 @@ function LookTab() {
         </Row>
       </Group>
       <Group tab="look" title={t('d.set.sec.screen')}>
-        <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')} changed={prefs().uiScale !== PREF_DEFAULTS.uiScale} reset={() => setPref('uiScale', PREF_DEFAULTS.uiScale)}>
+        <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')} changed={!prefs().uiAuto} reset={() => setPref('uiAuto', true)}>
           <select class="sel setchoice" ref={scale} aria-label={t('d.set.scale')}
-            value={kept(scale, String(prefs().uiScale))} onChange={e => setPref('uiScale', Number(e.currentTarget.value))}>
+            value={kept(scale, prefs().uiAuto ? 'auto' : String(prefs().uiScale))}
+            onChange={e => { const v = e.currentTarget.value; if (v === 'auto') setPref('uiAuto', true); else { setPref('uiAuto', false); setPref('uiScale', Number(v)); } }}>
+            <option value="auto">{t('a.mb.uiScaleFit')}</option>
             <For each={UI_SCALES}>{z => <option value={String(z)}>{Math.round(z * 100)}%</option>}</For>
           </select>
         </Row>

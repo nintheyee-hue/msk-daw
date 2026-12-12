@@ -275,6 +275,20 @@ fn generic_asio(name: &str) -> bool {
 /// in instead), the other ASIO interfaces are tried in turn, then Windows audio, so the app picks up
 /// whatever is connected by itself. The saved choice is kept: the next open tries it first again.
 fn open_checked(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, restarts: u32) -> (Option<Running>, AudioStatus) {
+    // no driver picked yet (a new install): an audio interface with its own ASIO driver is found
+    // and used by itself, like a DAW set up for it; nothing found, or it won't start → Windows audio
+    if cfg.host.is_empty() && asio_compiled() && CPAL_PICKS_ONE {
+        let iface = asio::driver_names()
+            .into_iter()
+            .find(|d| !generic_asio(d) && !(is_focusrite_usb(d) && asio::focusrite_usb_present() != Some(true)));
+        if let Some(d) = iface {
+            let c = AudioConfig { host: "asio".into(), output: Some(d), input: None, ..cfg.clone() };
+            let r = open_checked_one(engine, &c, want_input, restarts);
+            if r.0.is_some() {
+                return r;
+            }
+        }
+    }
     let first = open_checked_one(engine, cfg, want_input, restarts);
     if first.0.is_some() || cfg.host != "asio" || !asio_compiled() {
         return first;

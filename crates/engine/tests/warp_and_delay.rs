@@ -103,6 +103,7 @@ fn a_project_with_the_first_delay_loads_as_the_same_echo() {
         plugin: None,
         maps: None,
         listen: None,
+        rack: None,
         key: None,
     };
     p.inserts.iter_mut().find(|m| m.id == ins).unwrap().fx = vec![old];

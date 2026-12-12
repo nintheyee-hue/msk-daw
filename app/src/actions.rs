@@ -732,6 +732,7 @@ pub fn plugin_add(app: &dyn Host, insert_id: u64, format: &str, path: &str, cid:
         maps: None,
         listen: None,
         key: None,
+        rack: None,
     };
     let rev = app.engine().apply(&[Op::PutFx { insert_id, fx, index }], false, None).map_err(|e| e.to_string())?;
     if let Some(err) = app.engine().state().fx_errors.get(&id) {

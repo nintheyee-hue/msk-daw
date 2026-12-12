@@ -18,7 +18,7 @@ import { audition, chanById, chanOp, chanSource, replaceWithFile, samplerFromCli
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
 import { insName, plain, S } from '../state/store';
 import { tele } from '../state/telemetry';
-import { openMenu, say, setU, U, type SampleTarget } from '../state/ui';
+import { openMenu, say, setU, U, type MenuItem, type SampleTarget } from '../state/ui';
 import { showInsert } from '../state/mixView';
 import { track } from '../ui/drag';
 import { addFrameTask, fitCanvas, Layer } from '../ui/frameLoop';
@@ -586,16 +586,32 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
    * with effects keeps the clip on A and routes A into B only, one undo step. A clip with no
    * effects on its insert simply moves.
    */
-  const chainOps = (to: Id | null): Op[] => {
+  /**
+   * The insert box moves the sound to the insert picked, like FL's FX-track box: no cables are
+   * drawn for you. To keep this insert's effects (the autotune it was recorded with) and add
+   * another insert's after them, "Stack another insert after this one" routes this insert into
+   * that one (its own send, off the master) — FL's way of chaining two mixer tracks, by choice.
+   */
+  const stackAfter = (to: Id) => {
     const from = insert();
     const a = S.project.inserts.find(m => m.id === from);
-    if (to == null || to === 0 || !a || from === 0 || to === from || !a.fx.length || !canSend(S.project, from, to)) return [put({ insert: to })];
+    if (!a || from === 0 || to === from) return;
+    if (!canSend(S.project, from, to)) { say(t('d.smp.cantStack')); return; }
     const sends = withSend({ ...a, sends: sendsOf(a).map(x => ({ to: x.to, gain: x.gain })) }, to, 1).sends;
     const route = A.insertOp(from, { sends, master: false });
-    if (!route) return [put({ insert: to })];
+    if (!route) return;
     const nm = (id: Id) => insName(S.project.inserts.find(m => m.id === id) ?? S.project.inserts[0]);
-    queueMicrotask(() => say(t('d.smp.chained', { a: nm(from), b: nm(to) })));
-    return [...(c().insert === from ? [] : [put({ insert: from })]), route];
+    void commit([...(c().insert === from ? [] : [put({ insert: from })]), route], t('d.smp.routing'));
+    say(t('d.smp.chained', { a: nm(from), b: nm(to) }));
+  };
+  const stackItems = (): MenuItem[] => {
+    const from = insert();
+    if (from === 0 || !S.project.inserts.some(m => m.id === from)) return [];
+    const items = S.project.inserts
+      .map((m, i) => ({ m, i }))
+      .filter(({ m, i }) => i > 0 && m.id !== from && canSend(S.project, from, m.id))
+      .map(({ m, i }): MenuItem => ({ t: 'item', label: i + ' · ' + m.name, act: () => stackAfter(m.id) }));
+    return items.length ? [{ t: 'sub', label: t('d.smp.stackAfter'), items }] : [];
   };
   const [making, setMaking] = createSignal(false);
   /** This clip as a Channel Rack sampler, shown in this window's place on the tab that asked for it. */
@@ -713,7 +729,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
         }} menuTip="d.smp.noAutoPitch" />
       <InsertPicker value={c().insert != null && S.project.inserts.some(m => m.id === c().insert) ? c().insert! : null} master
         nullLabel={t('d.smp.likeTrack', { name: insName(S.project.inserts.find(m => m.id === trackInsert()) ?? S.project.inserts[0]) })}
-        ops={insert => chainOps(insert)} free={{ name: src().name, color: src().color }}
+        ops={insert => [put({ insert })]} extra={stackItems} free={{ name: src().name, color: src().color }}
         label={t('d.smp.routing')} wheelKey={id + 'route'} title={t('d.smp.mixer.tip', { track: S.project.tracks[c().track]?.name ?? '' })} />
     </>}
     tools={<>

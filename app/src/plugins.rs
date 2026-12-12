@@ -792,6 +792,7 @@ mod tests {
                 state: None,
             }),
             ..fx
+            rack: None,
         };
         e.apply(&[Op::PutFx { insert_id: ins, fx, index: None }], false, None).unwrap();
         let _rt = e.create_rt(48_000.0, 256);
@@ -829,6 +830,7 @@ mod tests {
                     state: None,
                 }),
                 ..wave_engine::catalog::new_fx(7001, wave_engine::FxKind::Plugin, 120.0)
+                rack: None,
             };
             e.apply(&[Op::PutFx { insert_id: ins1, fx, index: None }], false, None).unwrap();
             let lat = Factory(plugins.clone()).latency(7001).unwrap();

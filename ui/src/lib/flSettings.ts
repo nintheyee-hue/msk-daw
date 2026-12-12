@@ -134,6 +134,10 @@ export function fpeakParams(w: number[]): Record<string, number> | null {
     lsync: 1,
     lbeats: Math.round(clamp(Math.pow(2, (w[7] - 10272) / 5669.5), 0.25, 32) * 100) / 100,
     shape: clamp(Math.round(w[8]), 0, 4),
+    // the last word holds the Ramp / Mute switches: 0 (both off, FL's default) must let the audio
+    // through, or a vocal chain with a Peak Controller in it goes silent
+    ramp: w.length > 9 && w[9] & 1 ? 1 : 0,
+    mute: w.length > 9 && w[9] & 2 ? 1 : 0,
   };
 }
 

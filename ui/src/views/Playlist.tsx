@@ -1,5 +1,4 @@
 import { editMark } from '../ui/editMotion';
-import { openClipPanel } from './clipPanel';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
 import { prefs, setPref } from '../state/prefs';
 import { segmentHitsBox } from '../lib/segment';
@@ -634,13 +633,21 @@ export function Playlist() {
       wheelEdit('heights', tl('a.pl.trackHeights'), S.project.tracks.map(t => ({ op: 'putTrack', track: { ...plain(t), h: clamp(t.h + d, LANE_H_MIN, LANE_H_MAX) } }) as Op));
       return;
     }
-    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { holdFollow(); return; }
+    // scrolled here, not left to the browser: the plain wheel moves the tracks up and down on
+    // every setup (a skin that hides the scrollbar, a touchpad, a wheel in lines or pages)
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scrollEl.clientHeight : 1;
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault(); holdFollow();
+      scrollEl.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
+      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+      return;
+    }
     if (!e.deltaY) return;
     const r = scrollEl.getBoundingClientRect();
     if (!(e.ctrlKey || e.metaKey) || e.clientX - r.left < U.headW) {
-      // the browser scrolls the view itself; only a zoom needs handling here
-      if (e.ctrlKey || e.metaKey) e.preventDefault();
-      if (e.ctrlKey || e.metaKey) { scrollEl.scrollTop += e.deltaY; setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop }); }
+      e.preventDefault();
+      scrollEl.scrollTop += e.deltaY * unit;
+      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
       return;
     }
     e.preventDefault(); holdFollow();
@@ -1405,8 +1412,8 @@ export function Playlist() {
         say(tl('a.pl.warpPins', { n: (c.warp?.length ?? 1) - 1 }));
         return;
       }
-      // template 22 · 3A: the clip's panel (the full sample editor is a button on it)
-      openClipPanel(h.c.id, e.clientX, e.clientY);
+      // FL: a double-click opens the sound's window straight away (the clip window), one step
+      A.openEditor(h.c.id);
     }
     if (h.c.kind === 'pat') openPattern(h.c.ref, true);
   };

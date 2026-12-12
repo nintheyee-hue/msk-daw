@@ -13,6 +13,9 @@ export interface Prefs {
   lang: Lang;
   /** interface zoom, 0.8–1.5 */
   uiScale: number;
+  /** the zoom follows the window: worked out from the screen size and Windows scale (`autoScale`),
+   *  so the studio fits laptops and 4K alike; picking a size turns it off */
+  uiAuto: boolean;
   /** instrument icons on playlist clips */
   clipIcons: boolean;
   /** the Piano roll shows the song's key (when one is known): rows out of it dimmed, its own lifted,
@@ -89,7 +92,7 @@ export const MIX_STRIPS: MixStrip[] = ['compact', 'normal', 'wide'];
 export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 const KEY = 'wave.prefs';
-const DEFAULTS: Prefs = { lang: 'en', uiScale: 0.9, clipIcons: true, rollKeyHl: true, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, rackEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false };
+const DEFAULTS: Prefs = { lang: 'en', uiScale: 0.9, uiAuto: true, clipIcons: true, rollKeyHl: true, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, rackEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false };
 
 /** The defaults (Settings marks what differs from them and puts a row back). */
 export const PREF_DEFAULTS: Readonly<Prefs> = DEFAULTS;
@@ -99,6 +102,9 @@ function load(): Prefs {
     // Infinite: the studio opens zoomed out (90%) once after this update, even if 100% was saved;
     // a size picked after that is kept
     if (!localStorage.getItem('msk.zoom90')) { if (v.uiScale == null || v.uiScale === 1) v.uiScale = 0.9; localStorage.setItem('msk.zoom90', '1'); }
+    // the fitting zoom: on for a new install and for the 90% everyone was given; a size the user
+    // picked themselves stays theirs
+    if (typeof v.uiAuto !== 'boolean') v.uiAuto = v.uiScale == null || v.uiScale === 0.9;
     return { ...DEFAULTS, ...v, lang: v.lang === 'pl' ? 'pl' : 'en', uiScale: (UI_SCALES as readonly number[]).includes(v.uiScale) ? v.uiScale : DEFAULTS.uiScale, rackSpacing: ['roomy', 'wide'].includes(v.rackSpacing) ? v.rackSpacing : 'normal', pluginIcons: 'glyph', mixStrip: MIX_STRIPS.includes(v.mixStrip) ? v.mixStrip : 'normal' }; } catch { return { ...DEFAULTS }; }
 }
 
@@ -125,7 +131,7 @@ function applyPref(k: keyof Prefs, p: Prefs) {
   // off: no hint line under the menus, and no status / hint line at the bottom of the Channel
   // rack and the Piano roll either (styles.css `.nohints`)
   if (k === 'hints' && typeof document !== 'undefined') document.documentElement.classList.toggle('nohints', !p.hints);
-  if (k === 'uiScale') void applyScale(p.uiScale);
+  if (k === 'uiScale' || k === 'uiAuto') void applyScale(p.uiAuto ? autoScale() : p.uiScale);
   // switching it on (or off) in Settings shows what it does now, not only at the next start
   if (k === 'startFullscreen') void setFullscreen(p.startFullscreen);
   if (k === 'mixAssistant') void setAssistant(p.mixAssistant);
@@ -141,12 +147,37 @@ function applyPref(k: keyof Prefs, p: Prefs) {
   }
 }
 
+/** The zoom in effect and how it was applied: a webview zoom changes the window's CSS size, a CSS zoom doesn't. */
+let applied = { z: 1, webview: false };
+/** The window's size at 100% zoom, in CSS pixels (so Windows' own 125 % / 150 % is already in it). */
+const baseSize = () => {
+  const k = applied.webview ? applied.z : 1;
+  return { w: (typeof innerWidth === 'number' ? innerWidth : 1600) * k, h: (typeof innerHeight === 'number' ? innerHeight : 900) * k };
+};
+/**
+ * The zoom that fits this screen: the studio is laid out for about 1700 × 960 CSS pixels (a
+ * 1920 × 1080 screen at 100 %, the window's frame and taskbar taken off); a smaller window (a
+ * laptop, Windows at 125–150 %) zooms out to fit, a large one (1440p, 4K at 100–150 %) zooms in
+ * a little. In 5 % steps, 67 %..125 %.
+ */
+export function autoScale(size = baseSize()): number {
+  const fit = Math.min(size.w / 1700, size.h / 960);
+  return Math.round(Math.min(1.25, Math.max(0.67, fit)) * 20) / 20;
+}
+let refit = 0;
+if (typeof window !== 'undefined') window.addEventListener('resize', () => {
+  if (!prefs().uiAuto) return;
+  clearTimeout(refit);
+  refit = window.setTimeout(() => { const z = autoScale(); if (Math.abs(z - applied.z) >= 0.05) void applyScale(z); }, 300);
+});
+
 async function applyScale(z: number) {
   // the webview's own zoom keeps text crisp; a browser (or a refusing webview) falls back to CSS zoom.
   // The saved scale is applied at startup, before the backend is up: wait for it (be() would throw
   // and the scale silently stayed at 100% on every launch).
   const b = await getBackend();
-  if (await b.win?.setZoom(z) === true) return;
+  if (await b.win?.setZoom(z) === true) { applied = { z, webview: true }; return; }
+  applied = { z, webview: false };
   // CSS zoom. 100vh is measured before the zoom, so the app would be z times the window's
   // height and its bottom (the mixer) cut off: --ui-zoom lets the layout divide it back out.
   const st = document.documentElement.style as CSSStyleDeclaration & { zoom: string };
@@ -160,7 +191,9 @@ export function initPrefs() {
   setPrefsSig(p);
   setLang(p.lang);
   // full screen needs the window (the backend): main.tsx applies it once that is up
-  for (const k of Object.keys(p) as (keyof Prefs)[]) if (k !== 'startFullscreen' && p[k] !== DEFAULTS[k]) applyPref(k, p);
+  for (const k of Object.keys(p) as (keyof Prefs)[]) if (k !== 'startFullscreen' && k !== 'uiAuto' && p[k] !== DEFAULTS[k]) applyPref(k, p);
+  // the fitting zoom is worked out from this window, every start
+  if (p.uiAuto) applyPref('uiAuto', p);
   // autosave is a timer, not a value: it must start at the default interval too (it never ran
   // until the setting was changed once)
   if (p.autosaveMin === DEFAULTS.autosaveMin) applyPref('autosaveMin', p);

@@ -654,9 +654,12 @@ function MenuBar() {
       { t: 'sec', label: t('a.mb.screen') },
       { t: 'item', label: t('a.mn.fullscreen'), kbd: 'F11', checked: isFullscreen(), act: () => void toggleFullscreen() },
       // the whole interface's zoom, with its value in view: the same setting as Settings → Look
-      { t: 'sub', label: t('a.mb.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: UI_SCALES.map(z => ({
-        t: 'item' as const, label: Math.round(z * 100) + '%', checked: prefs().uiScale === z, act: () => setPref('uiScale', z),
-      })) },
+      { t: 'sub', label: prefs().uiAuto ? t('a.mb.uiScaleAuto') : t('a.mb.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: [
+        { t: 'item' as const, label: t('a.mb.uiScaleFit'), checked: prefs().uiAuto, act: () => setPref('uiAuto', true) },
+        ...UI_SCALES.map(z => ({
+          t: 'item' as const, label: Math.round(z * 100) + '%', checked: !prefs().uiAuto && prefs().uiScale === z, act: () => { setPref('uiAuto', false); setPref('uiScale', z); },
+        })),
+      ] },
     ]],
     ['a.mn.edit', () => [
       { t: 'sec', label: t('a.mb.history') },
