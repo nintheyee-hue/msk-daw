@@ -689,7 +689,7 @@ export function osDrop(paths: string[], x: number, y: number, alt: boolean) {
   const fl = paths.filter(isFlFile);
   if (fl.length) {
     const ins = flTargetInsert(x, y);
-    void fl.reduce((p, f) => p.then(() => A.importFlPreset(f, ins)), Promise.resolve());
+    void fl.reduce((p, f) => p.then(() => A.importFlPreset(f, ins)).catch(e => say('FL preset ' + baseName(f) + ': ' + String(e))), Promise.resolve());
     paths = paths.filter(f => !isFlFile(f));
     if (!paths.length) return;
   }

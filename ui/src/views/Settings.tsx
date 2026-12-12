@@ -492,6 +492,12 @@ function AudioTab() {
             <Show when={audioApplyError() ?? err()}>{error => <span class="note err snote">{error()}</span>}</Show>
           </Group>
           {/* MSK: Vox (Larp), the copy to Windows audio, for ASIO only (on WASAPI the DAW is already in the Windows mix) */}
+          {/* shown on every driver, so it can be found: off ASIO it says how to turn it on */}
+          <Show when={s().host !== 'asio'}>
+            <Group tab="audio" title={t('d.set.sec.mirror')}>
+              <Row label={t('d.set.mirror')} desc={t('d.set.mirror.needAsio')}><span /></Row>
+            </Group>
+          </Show>
           <Show when={s().host === 'asio'}>
             <Group tab="audio" title={t('d.set.sec.mirror')}>
               <Row label={t('d.set.mirror')} desc={t('d.set.mirror.tip')}>

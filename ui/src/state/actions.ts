@@ -32,7 +32,7 @@ import { typingOn } from './typingKeys';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { curBeat, markPlayCmd } from './telemetry';
 import { confirmRecover, confirmUnsaved, showMissingPlugins, type MissingPlugin } from '../ui/Confirm';
-import { requestPluginScan } from './pluginScan';
+import { pluginScan, requestPluginScan } from './pluginScan';
 import { closeEditor as closePluginWindow, editorOpen as pluginWindowOpen, showPlugin } from './pluginWindows';
 
 /** The signature map the song positions read: bar numbers follow the meters. */
@@ -874,8 +874,14 @@ export async function importFlPreset(path: string, insId: Id) {
   let list;
   try { list = await be().flPresetRead(path); } catch (e) { say(String(e)); return; }
   if (!list.length) { say(file + ': no plugins in this FL preset'); return; }
-  let scan;
-  try { scan = await requestPluginScan(false); } catch { scan = { plugins: [], instruments: [], unavailable: {} }; }
+  say('Loading FL preset ' + file + '…');
+  // the last plugin scan when there is one; a scan still running (a full rescan of a big plugin
+  // folder takes minutes) is waited for at most 8 s, so a preset never just sits there
+  const none = { plugins: [], instruments: [], unavailable: {} };
+  let scan = pluginScan();
+  if (!scan) {
+    try { scan = await Promise.race([requestPluginScan(false), new Promise<typeof none>(r => setTimeout(() => r(none), 8000))]); } catch { scan = none; }
+  }
   if (!S.catalog) return;
   const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [];
   let firstId: Id | null = null;

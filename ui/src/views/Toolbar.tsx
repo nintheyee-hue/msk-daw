@@ -425,13 +425,15 @@ export function Toolbar() {
               <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
                 <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
               </button>
-              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>COUNT-IN</button>
+              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} aria-label={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>
+                {/* MSK: a stopwatch instead of the word, so the toolbar fits on smaller screens */}
+                <Icon d="M9 2h6 M12 2v3 M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 13V9 M12 13l3 2" size={13} />
+              </button>
               {/* an input mode, like record and monitor: with the transport's switches */}
               {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
               <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
-                onClick={togglePiano} onContextMenu={typingMenu}>
+                aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
                 <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
-                <span class="lbl">{t('a.tb.pianoLabel')}</span>
                 <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
               </button>
             </ChipBoundary>
