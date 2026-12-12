@@ -94,6 +94,11 @@ pub struct AudioStatus {
     pub restarts: u32,
     /// The Windows output the master is copied to (Send to Windows audio), while that runs.
     pub mirror_active: Option<String>,
+    /// The buffer sizes the output's driver accepts (frames, smallest and largest), when it says.
+    /// An ASIO driver with one size only (UA's Apollo driver: the size set in UA Console) gives the
+    /// same number twice: that size can only be changed in the driver's own panel.
+    pub buffer_min: Option<u32>,
+    pub buffer_max: Option<u32>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -259,7 +264,49 @@ fn check_asio_output_with(
     None
 }
 
+/// ASIO drivers that are not an interface of their own (they sit on top of Windows audio): never
+/// picked by themselves when the chosen interface is missing.
+fn generic_asio(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    ["asio4all", "flexasio", "realtek", "voicemeeter", "generic low latency", "asio2wasapi", "fl studio asio", "asio link"].iter().any(|g| n.contains(g))
+}
+
+/// Opens the configured output; when that interface is not there (unplugged, another one plugged
+/// in instead), the other ASIO interfaces are tried in turn, then Windows audio, so the app picks up
+/// whatever is connected by itself. The saved choice is kept: the next open tries it first again.
 fn open_checked(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, restarts: u32) -> (Option<Running>, AudioStatus) {
+    let first = open_checked_one(engine, cfg, want_input, restarts);
+    if first.0.is_some() || cfg.host != "asio" || !asio_compiled() {
+        return first;
+    }
+    let was = cfg.output.clone().filter(|o| !o.is_empty()).unwrap_or_else(|| "ASIO".into());
+    let found = |run: (Option<Running>, AudioStatus), now: &str| {
+        let (run, mut st) = run;
+        st.note = Some(format!("{was} is not connected, so {now} is playing instead. Plug it back in and pick it in Settings › Audio."));
+        (run, st)
+    };
+    // the patched cpal starts only the driver asked for, so trying another one is safe
+    if CPAL_PICKS_ONE {
+        for d in asio::driver_names() {
+            if d.eq_ignore_ascii_case(&was) || generic_asio(&d) || (is_focusrite_usb(&d) && asio::focusrite_usb_present() != Some(true)) {
+                continue;
+            }
+            let c = AudioConfig { output: Some(d.clone()), input: None, ..cfg.clone() };
+            let r = open_checked_one(engine, &c, want_input, restarts);
+            if r.0.is_some() {
+                return found(r, &d);
+            }
+        }
+    }
+    let c = AudioConfig { host: "wasapi".into(), output: None, input: None, sample_rate: None, buffer_size: None, ..cfg.clone() };
+    let r = open_checked_one(engine, &c, want_input, restarts);
+    if r.0.is_some() {
+        return found(r, "Windows audio");
+    }
+    first
+}
+
+fn open_checked_one(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, restarts: u32) -> (Option<Running>, AudioStatus) {
     if cfg.host == "asio" && asio_compiled() {
         if let Some(st) = check_asio_output(cfg, &asio::driver_names(), asio::focusrite_usb_present) {
             return (None, AudioStatus { restarts, ..st });
@@ -580,14 +627,19 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     // a server's period is the one size its callbacks come in: ask for exactly that
     let want_buffer = if server_fixed { Some(0) } else { cfg.buffer_size };
     let is_asio = host.id().name().eq_ignore_ascii_case("asio");
-    // ASIO: the driver's own panel (UA Console, Focusrite Control …) sets the buffer. Asking it for
-    // another size (64 while UA Console is at 32) made some drivers take the whole app down, so an
-    // ASIO output always runs at the panel's size and the setting here is only shown as a note.
-    if is_asio && cfg.buffer_size.is_some() && note.is_none() {
-        note = Some("The ASIO buffer size is set in the driver's own panel (UA Console for an Apollo).".into());
+    // ASIO: a driver that takes one size only (UA's Apollo driver: the size set in UA Console)
+    // runs at that size: asking it for another (64 while UA Console was at 32) took the whole
+    // app down. A driver that reports a range gets the chosen size, kept inside its range.
+    let range = match def.buffer_size() {
+        cpal::SupportedBufferSize::Range { min, max } if *min > 0 && max >= min => Some((*min, *max)),
+        _ => None,
+    };
+    let asio_one_size = is_asio && range.is_none_or(|(a, b)| a == b);
+    if asio_one_size && cfg.buffer_size.is_some() && note.is_none() {
+        note = Some("This ASIO driver runs at the size set in its own panel (UA Console for an Apollo).".into());
     }
     let buffer = match (want_buffer, def.buffer_size()) {
-        (Some(_), _) if is_asio => cpal::BufferSize::Default,
+        (Some(_), _) if asio_one_size => cpal::BufferSize::Default,
         (Some(b), cpal::SupportedBufferSize::Range { min, max }) => cpal::BufferSize::Fixed(b.clamp(*min, *max)),
         (Some(_), _) if server_fixed => cpal::BufferSize::Default,
         (Some(b), _) => cpal::BufferSize::Fixed(b),
@@ -597,7 +649,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     let nominal = match buffer {
         cpal::BufferSize::Fixed(b) => b,
         // the ASIO driver's own size: what was asked for is the best guess of what it runs at
-        _ if is_asio => want_buffer.filter(|&b| b > 0).unwrap_or(512),
+        _ if is_asio => range.filter(|r| r.0 == r.1).map(|r| r.0).or(want_buffer.filter(|&b| b > 0)).unwrap_or(512),
         _ => 512,
     };
     let host_name = host.id().name().to_string();
@@ -705,6 +757,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         asio_compiled: asio_compiled(),
         unavailable_output,
         mirror_active: mirror_name,
+        buffer_min: range.map(|r| r.0),
+        buffer_max: range.map(|r| r.1),
         ..Default::default()
     };
     let run = Running {

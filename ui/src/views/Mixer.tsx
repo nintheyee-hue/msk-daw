@@ -30,7 +30,7 @@ import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
 import { ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
-import { cardMenu } from './popupCards';
+import { InsertCardHead } from './popupCards';
 import { useSize } from './patternShared';
 import { canSend, SEND_MAX, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeMany, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
@@ -105,28 +105,34 @@ function routeItems(id: Id): MenuItem[] {
 
 function openStripMenu(x: number, y: number, id: Id) {
   const m = S.project.inserts.find(v => v.id === id); if (!m) return;
-  // update 30: the insert menu as a card (popupCards.cardMenu): the same items as grouped buttons
-  openMenu(x, y, cardMenu([
-    { t: 'title', label: insName(m) },
-    { t: 'item', label: tr('c.mix.rename'), act: () => openRename(x, y, m.name, v => A.setInsert(id, { name: v }, tr('c.mix.undoName'))) },
+  // template 22 · 1A: a card — the insert in its colour with four quick buttons, its colours, then
+  // Effects / Routing / Track as rows, Delete last
+  const sel = selectedChannels().length;
+  const num = id === 0 ? 'M' : String(S.project.inserts.findIndex(v => v.id === id));
+  const sub = (id === 0 ? 'Master' : 'Insert ' + num) + ' · ' + m.fx.length + (m.fx.length === 1 ? ' effect' : ' effects') + ' · ' + volText(m.vol);
+  openMenu(x, y, [
+    { t: 'el', el: () => <InsertCardHead num={num} name={insName(m)} sub={sub} color={m.color} tiles={[
+      { icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z', label: tr('c.mix.rename'), color: '#4aa3ff', act: () => openRename(x, y, m.name, v => A.setInsert(id, { name: v }, tr('c.mix.undoName'))) },
+      { icon: 'M12 12m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0', label: 'Arm', color: '#ff6b7d', on: !!m.arm, act: () => A.armInsert(id) },
+      { icon: 'M5 12h14 M13 6l6 6-6 6', label: 'Route', color: '#2fd6b5', disabled: !sel, title: sel ? tr(sel > 1 ? 'c.mv.routeN' : 'c.mv.route', { n: sel }) : tr('c.mv.noSelTip'), act: () => routeSelectedChannels(id, false) },
+      { icon: 'M7 4h10v16H7z M10 9h4', label: 'Solo', color: '#b48cff', on: !!m.solo, act: () => A.toggleInsertSolo(id) },
+    ]} /> },
     { t: 'swatches', current: m.color, pick: col => A.setInsert(id, { color: col }, tr('c.mix.undoColor')) },
-    { t: 'sep' },
-    { t: 'item', label: m.arm ? (tr('c.mix.disarm') || 'Disarm') : (tr('c.mix.arm') || 'Arm for recording'), checked: !!m.arm, act: () => A.armInsert(id) },
-    { t: 'sep' },
-    { t: 'item', label: tr('c.mix.addFx'), act: () => openFxMenu(x, y, id) },
+    { t: 'sec', label: 'EFFECTS', color: '#4aa3ff' },
+    { t: 'item', label: tr('c.mix.addFx'), icon: 'M12 5v14 M5 12h14', act: () => openFxMenu(x, y, id) },
     { t: 'sub', label: tr('c.mix.fxChain'), items: chainItems(x, y, m) },
+    ...(m.fx.length ? [{ t: 'item' as const, label: m.fx.every(f => f.bypass) ? 'Turn all effects on' : 'Turn all effects off', act: () => A.toggleInsertFx(id) }] : []),
+    { t: 'sec', label: 'ROUTING', color: '#2fd6b5' },
+    ...trackRoutingItems(id),
+    ...(sel ? routeItems(id) : []),
+    ...(id === 0 ? [] : sendItems(m)),
+    { t: 'sec', label: 'TRACK', color: '#f29b38' },
     { t: 'item', label: tr('c.mix.resetVolPan'), act: () => A.setInsert(id, { vol: VOL_UNITY, pan: 0 }, tr('c.mix.undoReset')) },
     { t: 'item', label: tr('c.mix.phase'), checked: !!m.eq?.phase, title: tr('c.mix.phaseTip'), act: () => toggleProp(id, 'phase') },
     { t: 'item', label: tr('c.mix.swap'), checked: !!m.eq?.swap, title: tr('c.mix.swapTip'), act: () => toggleProp(id, 'swap') },
-    { t: 'sep' },
-    ...trackRoutingItems(id),
-    // only while channels are selected in the Channel Rack (the header's chip says so too)
-    ...(selectedChannels().length ? routeItems(id) : []),
-    ...(id === 0 ? [] : sendItems(m)),
-    { t: 'sep' },
     { t: 'sub', label: tr('c.mix.layout'), items: stripSizeItems() },
     ...(id === 0 ? [] : [{ t: 'sep' }, { t: 'item', label: tr('c.mix.removeInsert'), danger: true, act: () => A.removeInsert(id) }] as MenuItem[]),
-  ]), 430, 'pcardmenu');
+  ], 640, 'inscardmenu');
 }
 
 /** FL's track properties (invert phase, swap left/right): kept with the strip EQ (engine `StripEq`), not bypassed with it. */

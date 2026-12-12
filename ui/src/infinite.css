@@ -909,7 +909,7 @@
 .upd2bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(100deg, #22d3b6, #8f6bff); transition: width .25s; }
 .upd2bar.full i { animation: upd2pulse 1.2s ease-in-out infinite; }
 @keyframes upd2pulse { 50% { opacity: .65; } }
-.upd2bar span { position: relative; display: block; text-align: center; line-height: 40px; font: 700 13px var(--sans); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.upd2bar span { position: relative; display: block; text-align: center; font: 700 13px/40px var(--sans); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .upd2blurb { text-align: center; font-size: 11px; line-height: 1.4; color: #6f7785; }
 
 /* ---- Sound Vault redesign (clean cards, pill tabs) ---- */
@@ -1010,3 +1010,60 @@
 :root.native-feel, :root.native-feel body { overscroll-behavior: none; }
 /* focus rings only from the keyboard, never after a mouse click */
 :root.native-feel :focus:not(:focus-visible) { outline: none; }
+
+/* ---- Hum → notes, now with the Piano roll's tools (template 22 · 4A) ---- */
+:root:root:root:root .ptools .humbtn { display: inline-flex; align-items: center; gap: 5px; width: auto !important; padding: 0 9px; color: #f2d33b; }
+:root:root:root:root .ptools .humbtn .humlbl { font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+:root:root:root:root .ptools .humbtn:hover { background: #f2d33b22; }
+
+/* ---- Mixer insert right-click card (template 22 · 1A) ---- */
+.menu.inscardmenu { width: 300px !important; padding: 0 0 6px !important; border-radius: 14px !important; background: #0c0e13 !important; border: 1px solid #242a34 !important; box-shadow: 0 22px 60px #000c !important; }
+.inscard-hd { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #1d222b; }
+.inscard-num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font: 800 13px var(--sans); color: var(--ic); background: color-mix(in srgb, var(--ic) 18%, transparent); flex: none; }
+.inscard-tx { display: flex; flex-direction: column; min-width: 0; }
+.inscard-tx b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inscard-tx small { font-size: 11px; color: #7c8492; }
+.inscard-tiles { display: flex; gap: 6px; padding: 8px 10px 4px; }
+.inscard-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 4px; border-radius: 10px; background: #12161d; border: 1px solid #1f242d; color: #c9ced8; font: 600 10.5px var(--sans); cursor: pointer; }
+.inscard-tile:hover:not(:disabled) { border-color: var(--tc); }
+.inscard-tile.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, #12161d); }
+.inscard-tile:disabled { opacity: .4; cursor: default; }
+.inscard-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); }
+
+/* ---- Pattern card (template 22 · 2A): click or right-click a pattern in the Sound Vault ---- */
+.patcard.v2 { width: 276px; gap: 8px; }
+.patcard.v2 .pchd .pcsw { display: grid; place-items: center; color: var(--pc); background: color-mix(in srgb, var(--pc) 18%, transparent); box-shadow: none; width: 34px; height: 34px; border-radius: 10px; }
+.patcard.v2 .pchd { padding-bottom: 8px; border-bottom: 1px solid #1d222b; }
+.patcard.v2 .pchd em { margin-left: auto; font: 700 10.5px var(--mono, monospace); color: #5d6573; font-style: normal; }
+.patcard.v2 .pcstrip { display: block; width: 100%; border-radius: 9px; background: color-mix(in srgb, var(--pc) 8%, #0e0f14); }
+.patcard.v2 .pctiles { display: flex; gap: 6px; }
+.patcard.v2 .pctile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 2px; border-radius: 10px; background: #12161d; border: 1px solid #1f242d; color: #c9ced8; font: 600 10.5px var(--sans); cursor: pointer; }
+.patcard.v2 .pctile:hover:not(:disabled) { border-color: var(--tc); }
+.patcard.v2 .pctile:disabled { opacity: .4; cursor: default; }
+.patcard.v2 .pctico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); }
+.patcard.v2 .pcrow, .patcard.v2 .pcdel { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: #c9ced8; font: 500 12.5px var(--sans); text-align: left; cursor: pointer; }
+.patcard.v2 .pcrow small { margin-left: auto; color: #5d6573; font: 600 10.5px var(--mono, monospace); }
+.patcard.v2 .pcrow:hover { background: #1a1f29; }
+.patcard.v2 .pcdel { color: #ff6b7d; border-top: 1px solid #1d222b; border-radius: 0 0 8px 8px; }
+.patcard.v2 .pcdel:hover:not(:disabled) { background: #ff6b7d14; }
+
+/* ---- Audio clip panel (template 22 · 3A): double-click a clip ---- */
+.menu.clpmenu { width: 460px !important; padding: 0 !important; border-radius: 16px !important; background: #0d0f14 !important; border: 1px solid #232831 !important; box-shadow: 0 24px 60px #000a !important; overflow: hidden; }
+.clp { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
+.clp-hd { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #11141a; border-bottom: 1px solid #232831; }
+.clp-sw { width: 12px; height: 12px; border-radius: 4px; background: #2fd6b5; flex: none; }
+.clp-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.clp-tx b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clp-tx small { font-size: 11px; color: #7c8492; }
+.clp-wave { display: block; height: 72px; margin: 0 14px; width: calc(100% - 28px); border-radius: 10px; background: #0f1a19; }
+.clp-secs { display: flex; gap: 8px; padding: 0 14px; }
+.clp-sec { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: #11141a; border: 1px solid #222731; }
+.clp-h { font: 800 9.5px var(--sans); letter-spacing: .2em; color: #2fd6b5; }
+.clp-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; font-size: 11px; color: #a9b0bc; }
+.clp-sl input { grid-column: 1 / -1; width: 100%; accent-color: var(--sc); height: 14px; margin: 0; }
+.clp-sl b { font: 600 10.5px var(--mono, monospace); color: #e6e9ee; }
+.clp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px; }
+.clp-chip { --cc: #c9ced8; padding: 5px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--cc) 40%, transparent); background: color-mix(in srgb, var(--cc) 10%, transparent); color: var(--cc); font: 700 11px var(--sans); cursor: pointer; white-space: nowrap; }
+.clp-hd .clp-chip { --cc: #2fd6b5; }
+.clp-chip.on { --cc: #2fd6b5; background: #2fd6b522; }
+.clp-chip:hover { filter: brightness(1.15); }

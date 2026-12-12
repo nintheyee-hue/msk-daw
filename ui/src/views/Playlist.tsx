@@ -1,4 +1,5 @@
 import { editMark } from '../ui/editMotion';
+import { openClipPanel } from './clipPanel';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
 import { prefs, setPref } from '../state/prefs';
 import { segmentHitsBox } from '../lib/segment';
@@ -624,8 +625,8 @@ export function Playlist() {
   watch(() => U.playing, p => { if (p) followHold = false; });
   watch(() => U.follow, f => { if (f) followHold = false; }, { defer: true });
   // ---------- wheel ----------
-  // FL feel: the plain wheel zooms in and out around the pointer; Shift+wheel scrolls sideways,
-  // Ctrl+wheel scrolls up and down, Alt+wheel sizes the tracks.
+  // The plain wheel scrolls the tracks up and down; Ctrl+wheel zooms in and out around the
+  // pointer; Shift+wheel scrolls sideways; Alt+wheel sizes the tracks.
   const onWheel = (e: WheelEvent) => {
     if (e.altKey) {
       e.preventDefault();
@@ -633,16 +634,15 @@ export function Playlist() {
       wheelEdit('heights', tl('a.pl.trackHeights'), S.project.tracks.map(t => ({ op: 'putTrack', track: { ...plain(t), h: clamp(t.h + d, LANE_H_MIN, LANE_H_MAX) } }) as Op));
       return;
     }
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      scrollEl.scrollTop += e.deltaY;
-      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { holdFollow(); return; }
+    if (!e.deltaY) return;
+    const r = scrollEl.getBoundingClientRect();
+    if (!(e.ctrlKey || e.metaKey) || e.clientX - r.left < U.headW) {
+      // the browser scrolls the view itself; only a zoom needs handling here
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+      if (e.ctrlKey || e.metaKey) { scrollEl.scrollTop += e.deltaY; setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop }); }
       return;
     }
-    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { holdFollow(); return; }
-    const r = scrollEl.getBoundingClientRect();
-    // over the track names the wheel keeps scrolling the tracks
-    if (!e.deltaY || e.clientX - r.left < U.headW) return;
     e.preventDefault(); holdFollow();
     const mx = e.clientX - r.left - U.headW;
     const v = viewNow(), beat = (v.x + mx) / v.bw;
@@ -1405,7 +1405,8 @@ export function Playlist() {
         say(tl('a.pl.warpPins', { n: (c.warp?.length ?? 1) - 1 }));
         return;
       }
-      A.openEditor(h.c.id);
+      // template 22 · 3A: the clip's panel (the full sample editor is a button on it)
+      openClipPanel(h.c.id, e.clientX, e.clientY);
     }
     if (h.c.kind === 'pat') openPattern(h.c.ref, true);
   };

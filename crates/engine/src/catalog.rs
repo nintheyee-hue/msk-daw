@@ -509,6 +509,22 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
         p("post", "Post", 0.0, 100.0, 100.0, "%", false),
     ];
+    // order = dsp::infinite_peak::peak_idx (Fruity Peak Controller's controls + the link channel)
+    const IPEAK: &[ParamDef] = &[
+        p("slot", "Link channel", 1.0, 6.0, 1.0, "", false),
+        p("base", "Peak base", 0.0, 100.0, 0.0, "%", false),
+        p("vol", "Peak volume", -200.0, 200.0, 100.0, "%", false),
+        p("tension", "Peak tension", -100.0, 100.0, 0.0, "%", false),
+        p("decay", "Decay", 1.0, 2000.0, 200.0, "ms", true),
+        choice("mute", "Mute", 1.0, &["Off", "On"]),
+        p("lbase", "LFO base", 0.0, 100.0, 0.0, "%", false),
+        p("lvol", "LFO volume", -100.0, 100.0, 0.0, "%", false),
+        p("ltension", "LFO tension", -100.0, 100.0, 0.0, "%", false),
+        choice("shape", "LFO shape", 0.0, &["Sine", "Triangle", "Square", "Saw", "Random"]),
+        p("speed", "LFO speed", 0.01, 20.0, 1.0, "Hz", true),
+        p("phase", "LFO phase", 0.0, 360.0, 0.0, "°", false),
+        choice("ramp", "Ramp", 0.0, &["Off", "On"]),
+    ];
     // order = dsp::infinite_dist::ws_idx (Fruity WaveShaper's controls; the curve is the effect's map)
     const IWSHAPE: &[ParamDef] = &[
         p("pre", "Pre", -24.0, 24.0, 0.0, "dB", false),
@@ -760,6 +776,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Iblood => IBLOOD,
         FxKind::Ifdist => IFDIST,
         FxKind::Iwshape => IWSHAPE,
+        FxKind::Ipeak => IPEAK,
         FxKind::Iflang => IFLANG,
         FxKind::Imb => IMB,
         FxKind::Ilimit => ILIMIT,
@@ -814,6 +831,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Iblood => "Infinite Blood Overdrive",
         FxKind::Ifdist => "Infinite Fast Dist",
         FxKind::Iwshape => "Infinite WaveShaper",
+        FxKind::Ipeak => "Infinite Peak Controller",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",
@@ -841,7 +859,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 41] = [
+pub const BUILTIN: [FxKind; 42] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -859,6 +877,7 @@ pub const BUILTIN: [FxKind; 41] = [
     FxKind::Iblood,
     FxKind::Ifdist,
     FxKind::Iwshape,
+    FxKind::Ipeak,
     FxKind::Delay,
     FxKind::Idly1,
     FxKind::Idly2,
@@ -2387,6 +2406,12 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr("Vocal warmth", &[("pre", 105.0), ("thres", 8.0), ("mix", 25.0)]),
         ],
         FxKind::Iwshape => vec![pr("Default", &[]), pr("Bipolar", &[("bipolar", 1.0)]), pr("Hot input", &[("pre", 9.0), ("post", -6.0)])],
+        FxKind::Ipeak => vec![
+            pr("Default", &[]),
+            pr("Sidechain duck", &[("base", 100.0), ("vol", -100.0), ("decay", 250.0), ("tension", 30.0)]),
+            pr("Follow the kick", &[("vol", 150.0), ("decay", 120.0)]),
+            pr("Slow LFO", &[("vol", 0.0), ("lbase", 20.0), ("lvol", 60.0), ("speed", 0.25)]),
+        ],
         FxKind::Plugin => vec![],
     }
 }

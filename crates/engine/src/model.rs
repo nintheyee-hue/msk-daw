@@ -474,6 +474,8 @@ pub enum FxKind {
     Ifdist,
     /// Infinite WaveShaper: Fruity WaveShaper's controls; its curve is `Fx::maps.vol[0]` (`dsp::infinite_dist`).
     Iwshape,
+    /// Infinite Peak Controller: Fruity Peak Controller's controls; drives linked knobs (`dsp::infinite_peak`).
+    Ipeak,
     #[serde(alias = "vst3")]
     Plugin,
 }

@@ -22,7 +22,7 @@ const choice = (id: string, label: string, def: number, options: string[]): Para
 
 const DIVS_PL = ['1/16', '1/8', '1/4', '1/2', '1 takt', '2 takty', '4 takty', '8 taktów'];
 const SLOTS = Array.from({ length: 16 }, (_, i) => String(i + 1));
-const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = {
+const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak'> = {
   eq: [p('out', 'Output', -18, 18, 0, 'dB')],
   comp: [p('thr', 'Thresh', -60, 0, -18, 'dB'), p('ratio', 'Ratio', 0.4, 30, 4, ':1', true), p('att', 'Attack', 0.1, 400, 10, 'ms', true),
     p('rel', 'Release', 1, 4000, 150, 'ms', true), p('gain', 'Gain', -30, 30, 0, 'dB'), choice('det', 'Detect', 0, ['Peak', 'RMS']),
@@ -153,11 +153,11 @@ const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb'
     p('smooth', 'Smooth', -100, 100, 10, '%'), p('lo', 'Band low', 20, 20000, 20, 'Hz', true), p('hi', 'Band high', 20, 20000, 20000, 'Hz', true),
     choice('solo', 'Band solo', 0, ['Off', 'On']), p('mix', 'Mix', 0, 100, 100, '%')],
 };
-const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = { ...PARAMS_BASE, ilimit: PARAMS_BASE.limit, ireverb: PARAMS_BASE.reverb, imax: PARAMS_BASE.multiband, iclip: PARAMS_BASE.sat, iflang: PARAMS_BASE.chorus, imb: PARAMS_BASE.multiband, idly1: PARAMS_BASE.delay, idly2: PARAMS_BASE.delay, idly3: PARAMS_BASE.delay, idbank: PARAMS_BASE.delay, iflanger: PARAMS_BASE.chorus, ichorus: PARAMS_BASE.chorus, iphaser: PARAMS_BASE.phaser, irevc: PARAMS_BASE.reverb, iblood: PARAMS_BASE.sat, ifdist: PARAMS_BASE.sat, iwshape: PARAMS_BASE.sat };
-const NAMES_BASE: Omit<Record<AnyBuiltinKind, string>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
+const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = { ...PARAMS_BASE, ilimit: PARAMS_BASE.limit, ireverb: PARAMS_BASE.reverb, imax: PARAMS_BASE.multiband, iclip: PARAMS_BASE.sat, iflang: PARAMS_BASE.chorus, imb: PARAMS_BASE.multiband, idly1: PARAMS_BASE.delay, idly2: PARAMS_BASE.delay, idly3: PARAMS_BASE.delay, idbank: PARAMS_BASE.delay, iflanger: PARAMS_BASE.chorus, ichorus: PARAMS_BASE.chorus, iphaser: PARAMS_BASE.phaser, irevc: PARAMS_BASE.reverb, iblood: PARAMS_BASE.sat, ifdist: PARAMS_BASE.sat, iwshape: PARAMS_BASE.sat, ipeak: PARAMS_BASE.gate };
+const NAMES_BASE: Omit<Record<AnyBuiltinKind, string>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak'> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
   fet: 'FET Compressor', deess: 'De-esser', tune: 'Pitch Correct', denoise: 'Denoiser', voice: 'Voice', rider: 'Vocal Rider', half: 'Half-Speed', warp: 'Warp', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
   stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', master: 'Master' };
-const NAMES: Record<AnyBuiltinKind, string> = { ...NAMES_BASE, ilimit: NAMES_BASE.limit, ireverb: NAMES_BASE.reverb, imax: NAMES_BASE.multiband, iclip: NAMES_BASE.sat, iflang: NAMES_BASE.chorus, imb: NAMES_BASE.multiband, idly1: NAMES_BASE.delay, idly2: NAMES_BASE.delay, idly3: NAMES_BASE.delay, idbank: NAMES_BASE.delay, iflanger: NAMES_BASE.chorus, ichorus: NAMES_BASE.chorus, iphaser: NAMES_BASE.phaser, irevc: NAMES_BASE.reverb, iblood: NAMES_BASE.sat, ifdist: NAMES_BASE.sat, iwshape: NAMES_BASE.sat };
+const NAMES: Record<AnyBuiltinKind, string> = { ...NAMES_BASE, ilimit: NAMES_BASE.limit, ireverb: NAMES_BASE.reverb, imax: NAMES_BASE.multiband, iclip: NAMES_BASE.sat, iflang: NAMES_BASE.chorus, imb: NAMES_BASE.multiband, idly1: NAMES_BASE.delay, idly2: NAMES_BASE.delay, idly3: NAMES_BASE.delay, idbank: NAMES_BASE.delay, iflanger: NAMES_BASE.chorus, ichorus: NAMES_BASE.chorus, iphaser: NAMES_BASE.phaser, irevc: NAMES_BASE.reverb, iblood: NAMES_BASE.sat, ifdist: NAMES_BASE.sat, iwshape: NAMES_BASE.sat, ipeak: NAMES_BASE.gate };
 
 type BandEdit = [number, boolean | null, number | null, number | null, number | null];
 function eqp(name: string, out: number, edits: BandEdit[]): Preset {
@@ -205,7 +205,7 @@ const flt = (name: string, type: number, cutoff: number, res: number, drive: num
 const lfo = (depth: number, div: number, shape: number) => ({ sync: 1, lfo: depth, div, shape });
 const [F_LP, F_LADDER, F_HP, F_BP, F_DJ] = [0, 1, 2, 3, 5];
 
-const PRESETS_BASE: Omit<Record<AnyBuiltinKind, Preset[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape'> = {
+const PRESETS_BASE: Omit<Record<AnyBuiltinKind, Preset[]>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak'> = {
   gate: [
     gte('Bramka — uniwersalna', -40, 4, 100, -80, 1, 40, 120, 0, 20, 20000),
     gte('Wokal — naturalne czyszczenie', -45, 6, 3, -14, 4, 80, 220, 2, 120, 8000, { det: 1 }),
@@ -440,7 +440,7 @@ const PRESETS_BASE: Omit<Record<AnyBuiltinKind, Preset[]>, 'ilimit' | 'ireverb' 
     ['Tylko góra (sub zostaje)', 1, 4, 10, 150, 20000, 0, 100], ['Środek pasma — solo', 1, 2, 10, 300, 4000, 1, 100],
   ] as [string, ...number[]][]).map(([name, speed, loop, smooth, lo, hi, solo, mix]) => pr(name, { speed, loop, smooth, lo, hi, solo, mix })),
 };
-const PRESETS: Record<AnyBuiltinKind, Preset[]> = { ...PRESETS_BASE, ilimit: PRESETS_BASE.limit, ireverb: PRESETS_BASE.reverb, imax: PRESETS_BASE.multiband, iclip: PRESETS_BASE.sat, iflang: PRESETS_BASE.chorus, imb: PRESETS_BASE.multiband, idly1: PRESETS_BASE.delay, idly2: PRESETS_BASE.delay, idly3: PRESETS_BASE.delay, idbank: PRESETS_BASE.delay, iflanger: PRESETS_BASE.chorus, ichorus: PRESETS_BASE.chorus, iphaser: PRESETS_BASE.phaser, irevc: PRESETS_BASE.reverb, iblood: PRESETS_BASE.sat, ifdist: PRESETS_BASE.sat, iwshape: PRESETS_BASE.sat };
+const PRESETS: Record<AnyBuiltinKind, Preset[]> = { ...PRESETS_BASE, ilimit: PRESETS_BASE.limit, ireverb: PRESETS_BASE.reverb, imax: PRESETS_BASE.multiband, iclip: PRESETS_BASE.sat, iflang: PRESETS_BASE.chorus, imb: PRESETS_BASE.multiband, idly1: PRESETS_BASE.delay, idly2: PRESETS_BASE.delay, idly3: PRESETS_BASE.delay, idbank: PRESETS_BASE.delay, iflanger: PRESETS_BASE.chorus, ichorus: PRESETS_BASE.chorus, iphaser: PRESETS_BASE.phaser, irevc: PRESETS_BASE.reverb, iblood: PRESETS_BASE.sat, ifdist: PRESETS_BASE.sat, iwshape: PRESETS_BASE.sat, ipeak: PRESETS_BASE.gate };
 
 /** catalog.rs `BUILTIN` (also the order of the "add effect" menu). */
 export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'multiband', 'sat', 'delay', 'half', 'warp', 'chorus', 'phaser', 'patina', 'bloom', 'stereo', 'reverb', 'limit', 'master', 'analyzer'];

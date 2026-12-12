@@ -4,6 +4,7 @@ import { editMark } from '../ui/editMotion';
 // follow the key). The pattern's other channels show as ghost notes; double right-click one to
 // switch to its channel. Drawing past the end makes the pattern longer (its length follows the
 // notes). Every edit is an op and one undo step.
+import { humToMidi } from '../state/humToMidi';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import { batch, createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
@@ -1137,6 +1138,10 @@ function Roll(props: { z: number; docked?: boolean }) {
         <ToolSeg label={t('a.pl.toolsLabel')} value={rollTool()} onPick={(id, el) => { setRollTool(id); backToRoll(el); }}
           tools={TOOLS.map(tl => ({ id: tl.id, icon: tl.icon, title: t(tl.label) + ' (' + tl.key.toUpperCase() + ') — ' + t(tl.tip) }))} />
         <div class="seg tools">
+          <button class="humbtn" title="Hum to MIDI: record yourself humming or singing a melody, then click here to turn it into notes (uses the selected audio clip, or your newest recording)" onClick={e => { humToMidi(); backToRoll(e.currentTarget); }}>
+            <svg width="14" height="12" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v0M6 6v8M10 3v14M14 7v6" /><path d="M17 13V4l5-1v9" /><circle cx="15.5" cy="13.5" r="2" fill="currentColor" /><circle cx="20.5" cy="12" r="2" fill="currentColor" /></svg>
+            <span class="humlbl">Hum → notes</span>
+          </button>
           <button class={['slidetog', { on: slideMode() && slidePlays() }]} aria-pressed={slideMode() && slidePlays() ? 'true' : 'false'} disabled={!slidePlays()}
             title={slidePlays() ? t('b.pr.slideTip') : t('b.pr.slideNoPlugin')} onClick={e => { toggleSlide(); backToRoll(e.currentTarget); }}>
             <Icon d={SLIDE_ICON} size={14} />

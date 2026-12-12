@@ -3297,6 +3297,8 @@ impl Rt {
                 }
             }
         }
+        // Peak Controllers: their outputs move the knobs linked to them like a controller does
+        drive_peaks(&self.timeline, &mut self.cc_state);
         // MIDI keeps gliding while an envelope owns the target, but only the envelope writes
         // to it. The controller's held value is available when playback stops.
         apply_cc(
@@ -4715,6 +4717,24 @@ fn write_target(tl: &mut Timeline, g: &mut Graph, synths: &mut crate::poly::Synt
     }
 }
 
+/// The Infinite Peak Controllers' outputs (`dsp::infinite_peak`) onto the links that listen to
+/// them: a controller that is always "moving", so no pickup — its value lands at once (through
+/// the link's own range and curve). Allocation-free.
+fn drive_peaks(tl: &Timeline, state: &mut [CcState]) {
+    for m in &tl.ccs {
+        if m.target.is_none() {
+            continue;
+        }
+        let b = &m.binding;
+        let Some(v) = crate::dsp::infinite_peak::value(b.cc) else { continue };
+        let st = &mut state[b.cc as usize];
+        st.target = b.min + (b.max - b.min) * b.curve.apply(v);
+        st.active = true;
+        st.picked = true;
+        st.inert = false;
+    }
+}
+
 /// Smooths a learned CC's value into its target (FL Studio's smoothing): a one-pole glide
 /// toward the mapped position, written through the same seam automation uses. Runs every
 /// block whether or not the transport plays. Each value that moves is published to
@@ -4749,7 +4769,9 @@ fn apply_cc(
         // one-pole coefficient for this binding's smoothing over the block: its own time
         // when one is set (FL's Time field), the built-in ~30 ms declick glide otherwise
         // the time is how long the glide takes to land (about 5 time constants), not one constant
-        let t = if m.binding.time_ms > 0 { m.binding.time_ms as f32 / 5000.0 } else { CC_GLIDE_S };
+        let peak = crate::dsp::infinite_peak::is_peak_cc(cc);
+        // a Peak Controller follows the audio: a short declick, not the knob glide
+        let t = if m.binding.time_ms > 0 { m.binding.time_ms as f32 / 5000.0 } else if peak { 0.002 } else { CC_GLIDE_S };
         let k = 1.0 - (-(n as f32) / (sr * t)).exp();
         st.glide += (st.target - st.glide) * k;
         if (st.target - st.glide).abs() < 2e-3 {
@@ -4773,7 +4795,11 @@ fn apply_cc(
         st.overridden = false;
         if moved {
             st.written = st.glide;
-            shared.publish_cc(cc, id, st.glide);
+            // a Peak Controller moves the knob many times a second: like automation, the
+            // project keeps the knob's own value instead of every step
+            if !peak {
+                shared.publish_cc(cc, id, st.glide);
+            }
         }
     }
 }

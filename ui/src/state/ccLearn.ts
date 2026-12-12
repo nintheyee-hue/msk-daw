@@ -115,6 +115,22 @@ async function finish(arm: ArmedCcLearn, cc: number) {
   if (accepted) say(tl('a.au.ccLearned', { label: arm.label, cc }));
 }
 
+/** The Infinite Peak Controller outputs (engine `dsp::infinite_peak`): link channel 1..6, each with
+ *  Peak + LFO, Peak and LFO on three controller numbers from 102. */
+export const PEAK_CC0 = 102;
+export const PEAK_OUTS = ['Peak + LFO', 'Peak', 'LFO'] as const;
+export const peakCc = (slot: number, out: number) => PEAK_CC0 + (Math.min(6, Math.max(1, Math.round(slot))) - 1) * 3 + out;
+/** Links `target` to a Peak Controller output (FL's "Link to controller › Peak Ctrl"). One knob per
+ *  output: linking another knob to the same output moves the link over. One undo step. */
+export function linkPeak(target: AutoTarget, label: string, slot: number, out: number) {
+  const cc = peakCc(slot, out);
+  const rest = plainMaps().filter(m => m.cc !== cc && targetKey(m.target) !== targetKey(target));
+  const maps: MidiMap[] = [...rest, { id: allocId(), cc, target: { ...target }, min: 0, max: 1, enabled: true }];
+  const what = label + ' → Peak ' + slot + ' · ' + PEAK_OUTS[out];
+  const rev = S.revision;
+  void commit([{ op: 'setCcMaps', maps }], what, { guard: () => S.revision === rev, ifRevision: projectRevision() }).then(ok => { if (ok) say(what); });
+}
+
 /** Removes the binding that drives `target` (the parameter menu's remove item). */
 export function removeCcMap(target: AutoTarget, label: string) {
   const rest = plainMaps().filter(m => targetKey(m.target) !== targetKey(target));

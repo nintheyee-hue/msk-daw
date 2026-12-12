@@ -57,6 +57,10 @@ pub struct FlPlugin {
     pub ins_gain: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ins_pan: Option<f32>,
+    /// The insert's own 3-band EQ (the one at the bottom of FL's mixer) in FL's units:
+    /// [low, mid, high gain (±1800 = ±18 dB), low, mid, high frequency (0..65536, 10 Hz..16 kHz)].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ins_eq: Option<Vec<i32>>,
 }
 
 const MAGIC: &[u8; 16] = b"WAVE-VST3-STATE1";
@@ -231,7 +235,7 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
 
 /// The mixer parameter records (u32, u8 id, u8, u16 where, i32 value): `where` is a per-file base
 /// plus insert × 64 plus slot. 0 slot on, 1 slot mix (12800 = 100%), 192 fader (12800 = 0 dB),
-/// 193 pan (±6400).
+/// 193 pan (±6400), 208..210 and 216..218 the insert EQ's gains and frequencies (PyFLP).
 fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
     let recs: Vec<(u8, u16, i32)> = m
         .chunks_exact(12)
@@ -249,6 +253,11 @@ fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
         }
         p.ins_gain = at(192, ins, 0).map(fl_fader_gain);
         p.ins_pan = at(193, ins, 0).map(|v| (v as f32 / 6400.0).clamp(-1.0, 1.0));
+        // 208..210 the EQ's gains, 216..218 its frequencies; only an EQ that was turned is handed over
+        let eq: Vec<i32> = [208u8, 209, 210, 216, 217, 218].iter().map(|&id| at(id, ins, 0).unwrap_or(0)).collect();
+        if eq[..3].iter().any(|&g| g != 0) {
+            p.ins_eq = Some(eq);
+        }
     }
 }
 

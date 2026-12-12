@@ -10,6 +10,7 @@ pub mod gate;
 pub mod halftime;
 pub mod infinite;
 pub mod infinite_dist;
+pub mod infinite_peak;
 pub mod infinite_fx;
 pub mod limiter_v2;
 pub mod loudness;
@@ -110,6 +111,7 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Iblood => Box::new(infinite_dist::InfBlood::default()),
         FxKind::Ifdist => Box::new(infinite_dist::InfFastDist::default()),
         FxKind::Iwshape => Box::new(infinite_dist::InfWaveShaper::default()),
+        FxKind::Ipeak => Box::new(infinite_peak::InfPeak::default()),
         FxKind::Plugin => return None,
     })
 }

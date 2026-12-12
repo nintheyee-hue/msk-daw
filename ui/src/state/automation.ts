@@ -12,7 +12,7 @@ import { fmtPos } from '../lib/format';
 import { newClip } from '../lib/clipOps';
 import { addFrameTask } from '../ui/frameLoop';
 import { commit, enqueue, Gesture, wheelEdit } from './edit';
-import { armCcLearn, ccMapOf, ccMapOfGlobal, globalLearnTarget, removeCcMap, removeCcMapGlobal } from './ccLearn';
+import { armCcLearn, ccMapOf, ccMapOfGlobal, globalLearnTarget, linkPeak, PEAK_OUTS, removeCcMap, removeCcMapGlobal } from './ccLearn';
 import { be } from '../api/backend';
 import { allocId, rawOf, S } from './store';
 import { curBeat } from './telemetry';
@@ -155,6 +155,11 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
     // the global twin (FL's "Override global link", said plainly): only where the target
     // means the same thing in every project — the master insert, or the selected channel
     ...(clipTarget || !gtarget || gmap ? [] : [{ t: 'item' as const, label: tl('a.au.learnCcGlobal'), title: tl('a.au.learnCcGlobalTip'), act: () => armCcLearn(gtarget, label, undefined, 'global') }]),
+    // FL's "Link to controller › Peak Ctrl": every Infinite Peak Controller in the song, three outputs each
+    ...(clipTarget ? [] : S.project.inserts.flatMap(m => m.fx.filter(f => f.type === 'ipeak')).filter(f => !('fxId' in target && target.fxId === f.id)).slice(0, 6).map(f => {
+      const slot = Math.round(f.params.slot ?? 1);
+      return { t: 'sub' as const, label: 'Link to Peak Controller ' + slot, items: PEAK_OUTS.map((o, j) => ({ t: 'item' as const, label: o, act: () => linkPeak(target, label, slot, j) })) };
+    })),
     ...(map ? [
       { t: 'sec' as const, label: tl('a.au.ccTag', { cc: map.cc }) },
       { t: 'item' as const, label: tl('a.au.ccRemove'), act: () => removeCcMap(target, label) },

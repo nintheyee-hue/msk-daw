@@ -393,7 +393,8 @@ export function patternItemMenu(p: Pattern, x: number, y: number) {
     midi={live().notes.length ? () => void midiExport(p.id) : null}
     more={() => addBar(live())} less={() => { if (live().len > 4) removeBar(live()); else say(t('b.pm.removeBarTitle')); }}
     recolor={c => recolorPattern(live(), c)}
-    del={() => deletePattern(live())} delTip={''} /> }];
+    del={() => deletePattern(live())} delTip={''}
+    notes={live().notes.map(n => ({ step: n.step, len: n.len, p: n.p }))} span={live().len * 4} /> }];
   openMenu(x, y, items, 380, 'pcardmenu');
 }
 

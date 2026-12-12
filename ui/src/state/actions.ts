@@ -11,7 +11,7 @@ import { clamp, fmtPos } from '../lib/format';
 import { compiledSig } from '../lib/signatures';
 import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
-import { applyFlSettings } from '../lib/flSettings';
+import { applyFlSettings, flStripEq } from '../lib/flSettings';
 import { DETACHED, forwardToMain, postWin } from '../lib/detached';
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
@@ -843,6 +843,7 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^soundgoodizer$/i, 'imax'],
   [/^fruity soft clipper$/i, 'iclip'],
   [/^fruity parametric eq 2$/i, 'eq'],
+  [/^fruity parametric eq$/i, 'eq'],
   [/^fruity flangus$/i, 'iflang'],
   [/^fruity multiband compressor$/i, 'imb'],
   [/^fruity delay$/i, 'idly1'],
@@ -885,7 +886,7 @@ export async function importFlPreset(path: string, insId: Id) {
   const start = Math.max(0, order.indexOf(insId));
   const target = (fl: number | undefined) => { const k = flIns.indexOf(mixerOnes ? fl ?? -1 : 0); return k < 0 ? null : order[start + k] ?? null; };
   const swapped = (g: string) => g.length === 32 ? g.slice(6, 8) + g.slice(4, 6) + g.slice(2, 4) + g.slice(0, 2) + g.slice(10, 12) + g.slice(8, 10) + g.slice(14, 16) + g.slice(12, 14) + g.slice(16) : g;
-  const faders = new Map<Id, { gain?: number; pan?: number }>();
+  const faders = new Map<Id, { gain?: number; pan?: number; eq?: number[] }>();
   const sorted = [...list].sort((x, y) => (x.insert ?? -1) - (y.insert ?? -1) || (x.slot ?? 0) - (y.slot ?? 0));
   for (const p of sorted) {
     const shown = p.name || p.vstName || p.internal;
@@ -895,7 +896,7 @@ export async function importFlPreset(path: string, insId: Id) {
       if (/^fruity wrapper$/i.test(p.internal)) missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
       continue;
     }
-    if (mixerOnes && !faders.has(to)) faders.set(to, { gain: p.insGain, pan: p.insPan });
+    if (mixerOnes && !faders.has(to)) faders.set(to, { gain: p.insGain, pan: p.insPan, eq: p.insEq });
     const wrap = (f: Fx): Fx => {
       if (p.mix != null) f.mix = Math.round(p.mix * 1000) / 1000;
       if (p.enabled === false) f.bypass = true;
@@ -936,6 +937,10 @@ export async function importFlPreset(path: string, insId: Id) {
     const patch: Partial<Insert> = {};
     if (v.gain != null && Math.abs(v.gain - 1) > 0.001) patch.vol = Math.min(1, Math.max(0, VOL_UNITY * Math.cbrt(v.gain)));
     if (v.pan != null && Math.abs(v.pan) > 0.001) patch.pan = v.pan;
+    // FL's own insert EQ (the one at the bottom of its mixer) → the strip EQ; the strip's other
+    // settings (filters, phase, swap) stay as they are
+    const eq = v.eq && flStripEq(v.eq);
+    if (eq) patch.eq = { ...(S.project.inserts.find(m => m.id === id)?.eq ?? {}), ...eq };
     if (Object.keys(patch).length) { const op = insertOp(id, patch); if (op) ops.push(op); }
   }
   if (ops.length) {
@@ -1031,7 +1036,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, iblood: 820, ifdist: 760, iwshape: 640, plugin: 560 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, iblood: 820, ifdist: 760, iwshape: 640, ipeak: 760, plugin: 560 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */

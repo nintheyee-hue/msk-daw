@@ -33,6 +33,9 @@ pub struct Settings {
     /// app plays, not part of any project.
     pub program_volume: Option<f32>,
     pub metronome_sound: MetronomeSound,
+    /// Vox (Send to Windows audio) was switched on once by default; from then on it stays as the
+    /// user leaves it.
+    pub vox_default_done: bool,
 }
 
 /// How many projects File → Open recent keeps.
@@ -71,11 +74,19 @@ impl Settings {
         }
     }
     pub fn load() -> Self {
-        let Ok(t) = std::fs::read_to_string(path()) else { return Self::default() }; // no settings yet
-        serde_json::from_str(&t).unwrap_or_else(|e| {
-            log::warn!("settings.json did not parse ({e}); starting with defaults");
-            Self::default()
-        })
+        let mut s: Self = match std::fs::read_to_string(path()) {
+            Ok(t) => serde_json::from_str(&t).unwrap_or_else(|e| {
+                log::warn!("settings.json did not parse ({e}); starting with defaults");
+                Self::default()
+            }),
+            Err(_) => Self::default(), // no settings yet
+        };
+        // Vox is on by default (it only plays while ASIO runs); once, so turning it off sticks
+        if !s.vox_default_done {
+            s.audio.mirror = true;
+            s.vox_default_done = true;
+        }
+        s
     }
     pub fn save(&self) {
         let p = path();

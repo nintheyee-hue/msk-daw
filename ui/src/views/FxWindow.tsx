@@ -655,6 +655,13 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'LEVELS', items: [{ id: 'pre' }, { id: 'mix' }, { id: 'post' }] },
     { title: 'OPTIONS', items: [{ stack: [{ id: 'bipolar', small: true, labels: ['UNIPOLAR', 'BIPOLAR'] }, { id: 'center', small: true, labels: ['CENTER OFF', 'CENTER'] }] }, { id: 'os', size: 'sm' }] },
   ],
+  // Fruity Peak Controller: PEAK and LFO as in FL, plus which link channel it drives (right-click
+  // any knob › Link to Peak Controller N)
+  ipeak: [
+    { title: 'LINK', items: [{ id: 'slot', size: 'sm' }] },
+    { title: 'PEAK', items: [{ id: 'base' }, { id: 'vol', size: 'lg' }, { id: 'tension' }, { id: 'decay' }, { stack: [{ id: 'mute', small: true, labels: ['Mute off', 'Mute'] }] }] },
+    { title: 'LFO', items: [{ id: 'lbase' }, { id: 'lvol' }, { id: 'ltension' }, { stack: [{ id: 'shape', small: true }] }, { id: 'speed' }, { id: 'phase' }, { stack: [{ id: 'ramp', small: true, labels: ['Ramp off', 'Ramp'] }] }] },
+  ],
   irevc: [
     { title: 'INPUT', items: [{ id: 'lcut' }, { id: 'hcut' }, { id: 'pre' }] },
     { title: 'ROOM', items: [{ id: 'size', size: 'lg' }, { id: 'diff' }, { id: 'dec', size: 'lg' }, { id: 'hdamp' }, { stack: [{ id: 'color', small: true }] }] },

@@ -30,6 +30,11 @@ import { Icon } from '../ui/icons';
 
 const RATES = [44100, 48000, 88200, 96000];
 const BUFFERS = [32, 64, 128, 256, 512, 1024, 2048];
+/** An ASIO driver that runs at one size only (UA's Apollo driver: the size set in UA Console). */
+const asioLocked = (s: AudioStatus) => s.host === 'asio' && (s.bufferMin == null || s.bufferMin === s.bufferMax);
+/** The sizes the driver takes: all of them, or (ASIO) the ones inside the range it reports. */
+const bufChoices = (s: AudioStatus) => s.host === 'asio' && s.bufferMin != null && s.bufferMax != null
+  ? BUFFERS.filter(b => b >= s.bufferMin! && b <= s.bufferMax!) : BUFFERS;
 
 export function Settings() {
   return <Show when={U.settings}><DialogBoundary name={t('d.set.title')} close={() => setU('settings', false)}><SettingsDialog /></DialogBoundary></Show>;
@@ -444,8 +449,8 @@ function AudioTab() {
                 <span><b>{underruns()} dropout{underruns() === 1 ? '' : 's'} at {s().actualBuffer} samples</b> — the heavy plugins in this song need a little more headroom at this size.
                   To keep {s().actualBuffer}, freeze the heaviest track (right-click it in the Channel rack › Freeze). Or step up one size.</span>
                 {/* ASIO: the driver's panel sets the size (asking an Apollo for another one crashed it) */}
-                <Show when={!serverFixed(s().host) && s().host !== 'asio'} fallback={<Show when={s().host === 'asio'}><span>Change it in your interface's own panel (UA Console for an Apollo).</span></Show>}>
-                  <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: Math.min(2048, s().actualBuffer * 2) })}>Try {Math.min(2048, s().actualBuffer * 2)}</button>
+                <Show when={!serverFixed(s().host) && !asioLocked(s()) && bufChoices(s()).some(b => b > s().actualBuffer)} fallback={<Show when={asioLocked(s())}><span>Change it in your interface's own panel (UA Console for an Apollo).</span></Show>}>
+                  <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: bufChoices(s()).find(b => b > s().actualBuffer)! })}>Try {bufChoices(s()).find(b => b > s().actualBuffer)}</button>
                 </Show>
               </div>
             </Show>
@@ -456,9 +461,9 @@ function AudioTab() {
               </select>
             </Row>
             <Row label={t('d.set.buffer')} desc={t('d.set.r.buffer.tip')}>
-              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || s().host === 'asio'} title={serverFixed(s().host) ? t('d.set.serverfixed') : s().host === 'asio' ? "ASIO: set the buffer in your interface's own panel (UA Console for an Apollo)" : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
+              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || asioLocked(s())} title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
                 <option value="">{t('d.set.auto')}</option>
-                <For each={BUFFERS}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
+                <For each={bufChoices(s())}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
               </select>
             </Row>
             {/* FL's "Underruns" sits by the buffer length: a larger buffer is the cure */}

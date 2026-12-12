@@ -28,7 +28,6 @@ import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
 import { detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
-import { openAudioMidi } from '../state/audioMidi';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -76,14 +75,6 @@ function detachMenu(e: MouseEvent, name: string, act: () => void) {
   openMenu(e.clientX, e.clientY, [{ t: 'title', label: name }, { t: 'item', label: 'Detach (own window)', title: 'Open the ' + name + ' in its own window: drag it onto another monitor (FL Studio: Detached)', act }], 90);
 }
 const detachPlaylist = () => detachWindow('playlist', undefined, () => setU('plHidden', true));
-/** Infinite: Hum to MIDI — hum or sing a melody (record it), then this turns the selected audio clip, or
- *  the newest recording, into notes in a pattern (the Convert to MIDI dialog, which shows the notes first). */
-function humToMidi() {
-  const audio = S.project.clips.filter(c => c.kind === 'audio' && !(c.ref in S.missing));
-  const pick = audio.find(c => U.sel.includes(c.id)) ?? audio.reduce<typeof audio[number] | undefined>((a, c) => (!a || c.id > a.id ? c : a), undefined);
-  if (!pick) { say('Hum to MIDI: press record, hum or sing your melody, stop — then press this again'); return; }
-  openAudioMidi(pick.id);
-}
 const detachVault = () => detachWindow('vault', undefined, () => setU('pickOpen', false));
 
 export function Toolbar() {
@@ -395,10 +386,6 @@ export function Toolbar() {
               <button title={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}><svg width="10" height="10" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg></button>
               <button title={t('a.tb.recTip', { what: A.recFilterName() })} class={['rec', { armed: T().rec }]} onClick={A.toggleRec} onContextMenu={recMenu}>
                 <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
-              </button>
-              <button class="humbtn" title="Hum to MIDI: record yourself humming or singing a melody, then click here to turn it into notes (uses the selected audio clip, or your newest recording)" onClick={humToMidi}>
-                <svg width="14" height="12" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v0M6 6v8M10 3v14M14 7v6" /><path d="M17 13V4l5-1v9" /><circle cx="15.5" cy="13.5" r="2" fill="currentColor" /><circle cx="20.5" cy="12" r="2" fill="currentColor" /></svg>
-                <span class="humlbl">Hum→MIDI</span>
               </button>
             </div>
             </ChipBoundary>

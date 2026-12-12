@@ -23,6 +23,8 @@ export interface FlPlugin {
   insert?: number; slot?: number;
   /** Slot mix knob 0..1 and on/off; the insert's fader (linear gain) and pan -1..1. */
   mix?: number; enabled?: boolean; insGain?: number; insPan?: number;
+  /** The insert's own 3-band EQ in FL's units: low, mid, high gain (±1800), low, mid, high frequency (0..65536). */
+  insEq?: number[];
 }
 export interface PluginKey { id: Id; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
 

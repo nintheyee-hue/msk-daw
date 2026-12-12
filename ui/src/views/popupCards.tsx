@@ -91,27 +91,45 @@ export interface PatCardProps {
   split: (() => void) | null; midi: (() => void) | null; splitTip?: string;
   more: () => void; less: () => void; recolor: (c: string) => void;
   del: (() => void) | null; delTip?: string; keys?: { rename?: string; clone?: string };
+  /** The notes for the preview strip (step and len in steps of the pattern, `span` steps wide). */
+  notes?: { step: number; len: number; p?: number }[]; span?: number;
 }
-/** A pattern's card (right-click in the pattern library, update 29): its colour and name, Open, the four
- *  actions as buttons, its length, its colour, and Delete. Length and colour keep the card open. */
+/** A pattern's card (template 22 · 2A): its name and size, a preview of its notes, Piano roll /
+ *  Clone / Split / MIDI as tiles, its length, its colour, Rename, and Delete. Length and colour keep
+ *  the card open. Shown on a click in the Sound Vault and on right-click. */
 export function PatCard(props: PatCardProps) {
   const go = (f: () => void) => () => { closeMenu(); f(); };
-  const ic = (d: string) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>;
+  const ic = (d: string) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>;
+  const strip = () => {
+    const ns = (props.notes ?? []).slice(0, 400);
+    if (!ns.length) return null;
+    const ps = ns.map(n => n.p ?? 60), lo = Math.min(...ps), hi = Math.max(...ps), span = Math.max(1, props.span ?? Math.max(...ns.map(n => n.step + n.len)));
+    const W = 268, H = 46, row = (H - 10) / Math.max(1, hi - lo + 1);
+    return <svg class="pcstrip" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <For each={ns}>{n => <rect x={4 + (n.step / span) * (W - 8)} y={5 + (hi - (n.p ?? 60)) * row} width={Math.max(2, (n.len / span) * (W - 8))} height={Math.max(2, Math.min(5, row - 1))} rx="1.5" fill="var(--pc)" />}</For>
+    </svg>;
+  };
+  const tile = (label: string, d: string, col: string, f: (() => void) | null, tip?: string) => (
+    <button type="button" class="pctile" style={{ '--tc': col }} disabled={!f} title={tip ?? label} onClick={() => { if (f) go(f)(); }}>
+      <span class="pctico">{ic(d)}</span><span>{label}</span>
+    </button>
+  );
   return (
-    <div class="patcard" style={{ '--pc': props.color }}>
-      <div class="pchd"><span class="pcsw" /><span><b>{props.name}</b><small>{props.info}</small></span></div>
-      <button type="button" class="pcopen" onClick={go(props.open)}>{props.labels.open}</button>
-      <div class="pcgrid">
-        <button type="button" class="pcbtn" onClick={go(props.rename)}>{ic('M4 20l4.5-1L19 8.5 15.5 5 5 15.5z')}{props.labels.rename}<Show when={props.keys?.rename}>{k => <small>{k()}</small>}</Show></button>
-        <button type="button" class="pcbtn" onClick={go(props.clone)}>{ic('M8 8h12v12H8z M4 16V4h12')}{props.labels.clone}</button>
-        <button type="button" class="pcbtn" disabled={!props.split} title={props.splitTip} onClick={() => { const f = props.split; if (f) go(f)(); }}>{ic('M8 4v16 M16 4v16')}{props.labels.split}</button>
-        <button type="button" class="pcbtn" disabled={!props.midi} onClick={() => { const f = props.midi; if (f) go(f)(); }}>{ic('M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z')}{props.labels.midi}</button>
+    <div class="patcard v2" style={{ '--pc': props.color }}>
+      <div class="pchd"><span class="pcsw">{ic('M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z')}</span><span><b>{props.name}</b><small>{props.info}</small></span><Show when={props.keys?.rename}>{k => <em>{k()}</em>}</Show></div>
+      <Show when={strip()}>{st => st()}</Show>
+      <div class="pctiles">
+        {tile(props.labels.open, 'M4 4h16v16H4z M4 9h16 M4 14h16 M9 4v5 M15 14v6', props.color, props.open)}
+        {tile(props.labels.clone, 'M8 8h12v12H8z M4 16V4h12', '#b48cff', props.clone)}
+        {tile(props.labels.split, 'M8 4v16 M16 4v16', '#2fd6b5', props.split, props.splitTip)}
+        {tile(props.labels.midi, 'M12 4v12 M7 11l5 5 5-5 M5 20h14', '#4aa3ff', props.midi)}
       </div>
       <div class="pclen"><span>{props.labels.length}</span>
         <span class="pcstep"><button type="button" aria-label="−" onClick={() => props.less()}>−</button><b>{props.len}</b><button type="button" aria-label="+" onClick={() => props.more()}>+</button></span>
       </div>
       <div class="pccols"><For each={SWATCHES}>{c => <button type="button" class={{ on: c.toLowerCase() === props.color.toLowerCase() }} style={{ '--c': c }} aria-label={c} onClick={() => props.recolor(c)} />}</For></div>
-      <button type="button" class="pcdel" disabled={!props.del} title={props.delTip} onClick={() => { const f = props.del; if (f) go(f)(); }}>{props.labels.del}</button>
+      <button type="button" class="pcrow" onClick={go(props.rename)}>{ic('M4 20l4.5-1L19 8.5 15.5 5 5 15.5z')}<span>{props.labels.rename}</span><Show when={props.keys?.rename}>{k => <small>{k()}</small>}</Show></button>
+      <button type="button" class="pcdel" disabled={!props.del} title={props.delTip} onClick={() => { const f = props.del; if (f) go(f)(); }}>{ic('M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13')}<span>{props.labels.del}</span></button>
     </div>
   );
 }
@@ -202,6 +220,25 @@ export function AddSearch(props: { placeholder: string; none: string; entries: (
           )}</For>
         </div>
       </Show>
+    </div>
+  );
+}
+
+export interface CardTile { icon: string; label: string; color: string; act: () => void; on?: boolean; disabled?: boolean; title?: string }
+/** The head of a mixer insert's right-click card (template 22 · 1A): its number in its colour, its
+ *  name and what is on it, then four quick buttons. A button closes the menu. */
+export function InsertCardHead(props: { num: string; name: string; sub: string; color: string; tiles: CardTile[] }) {
+  return (
+    <div class="inscard" style={{ '--ic': props.color }}>
+      <div class="inscard-hd"><span class="inscard-num">{props.num}</span><span class="inscard-tx"><b>{props.name}</b><small>{props.sub}</small></span></div>
+      <div class="inscard-tiles">
+        <For each={props.tiles}>{tl => (
+          <button type="button" class={['inscard-tile', { on: !!tl.on }]} style={{ '--tc': tl.color }} disabled={tl.disabled} title={tl.title ?? tl.label} onClick={() => { closeMenu(); tl.act(); }}>
+            <span class="inscard-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tl.icon} /></svg></span>
+            <span>{tl.label}</span>
+          </button>
+        )}</For>
+      </div>
     </div>
   );
 }

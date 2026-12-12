@@ -14,7 +14,7 @@
 // Fruity Blood Overdrive: [(marker), pre band, color, pre amp 0..10000, x100, post filter, post gain 0..10000]   (PyFLP)
 // Fruity Flangus: [order, depth, speed, delay, spread, cross, dry, wet] — order and the ±128 mix
 //   knobs (dry, wet, cross) are read; depth, speed, delay and spread keep their defaults for now
-import type { BandType, EqBand, Fx } from '../api/types';
+import type { BandType, EqBand, Fx, StripEq } from '../api/types';
 
 const db = (lin: number) => (lin > 0 ? 20 * Math.log10(lin) : -60);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -101,7 +101,99 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       gain: Math.round(clamp(db(ints[1] / 1000), -12, 24) * 10) / 10,
       sat: Math.round(clamp(db(ints[2] / 1000), -12, 0) * 10) / 10,
       ceil: Math.round(clamp(db(ints[3] / 1000), -24, 12) * 10) / 10,
+      // field names from fileformats.org (DawVert): gain, saturation, ceiling, attack, attack curve,
+      // release, release curve, sustain, threshold, ratio, knee, RMS attack, RMS release, RMS curve,
+      // RMS sustain, gate gain, gate threshold, gate release; then a spare copy, scroll speed, mode.
+      // Level words are linear ×1000 like gain; ratio and knee 0..1000; times keep the defaults
+      // (their scale is not known yet)
+      ...(ints.length >= 19 ? {
+        lacurve: clamp(ints[5], 1, 8), lrcurve: clamp(ints[7], 1, 8),
+        thr: Math.round(clamp(db(ints[9] / 1000), -60, 0) * 10) / 10,
+        ratio: Math.round(clamp(1 / Math.max(0.033, 1 - ints[10] / 1000), 1, 30) * 100) / 100,
+        knee: clamp(ints[11] / 10, 0, 100),
+        ccurve: clamp(ints[14], 1, 8),
+        ggain: clamp(ints[16] / 10, 0, 100),
+        gthr: Math.round(clamp(db(ints[17] / 1000), -80, 0) * 10) / 10,
+      } : {}),
+      ...(ints.length >= 39 ? { tab: ints[38] ? 1 : 0 } : {}),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity delay 3' && fx.type === 'idly3' && ints.length >= 27) {
+    // fileformats.org (DawVert names): version, wet, delay type, tempo sync, keep pitch, time, offset,
+    // smoothing, stereo, mod rate / time / cutoff, diffusion level / spread, distortion type, feedback,
+    // ?, feedback cutoff / resonance, distortion level / knee / symmetry, sample rate, bits, wet 2,
+    // tone, dry. Knobs are 0..6000 (3000 = the middle of a ± knob; FL's defaults read that way)
+    const pc = (v: number) => clamp(v / 60, 0, 100), bi = (v: number) => clamp((v - 3000) / 30, -100, 100);
+    fx.params = {
+      ...fx.params,
+      inwet: clamp(ints[1] / 60, 0, 100), model: clamp(ints[2], 0, 3), sync: ints[3] ? 1 : 0, keep: ints[4] ? 1 : 0,
+      tsteps: clamp(ints[5] / 64, 0.02, 16), offset: bi(ints[6]), smooth: pc(ints[7]), stereo: pc(ints[8]),
+      mrate: clamp(ints[9] / 300, 0, 20), mtime: pc(ints[10]), mcut: pc(ints[11]), dlevel: pc(ints[12]), dspread: pc(ints[13]),
+      dtype: ints[14] ? 1 : 0, fb: clamp(ints[15] / 60, 0, 120),
+      cut: Math.round(20 * Math.pow(1000, clamp(ints[17] / 6000, 0, 1))), res: pc(ints[18]),
+      xlevel: pc(ints[19]), knee: pc(ints[20]), sym: pc(ints[21]),
+      srate: Math.round(1000 * Math.pow(48, clamp(ints[22] / 60000, 0, 1))), bits: Math.round(2 + 22 * clamp(ints[23] / 6000, 0, 1)),
+      wet: pc(ints[24]), tone: clamp(ints[25] / 30, -100, 100), dry: pc(ints[26]),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity delay 2' && fx.type === 'idly2' && ints.length >= 8) {
+    // [input pan ±128, input vol, dry, feedback vol, time, stereo offset ±128, feedback mode, feedback cut]
+    // (fileformats.org); 128 = 100 %, time 64 = 1 step (FL's default 192 = 3 steps)
+    fx.params = {
+      ...fx.params,
+      inpan: clamp(ints[0] / 1.28, -100, 100), invol: clamp(ints[1] / 1.28, 0, 100), dry: clamp(ints[2] / 1.28, 0, 100),
+      fbvol: clamp(ints[3] / 1.28, 0, 100), time: clamp(ints[4] / 64, 0.02, 16), ofs: clamp(ints[5] / 1.28, -100, 100),
+      fbmode: clamp(ints[6], 0, 2), fbcut: Math.round(200 * Math.pow(110, clamp(ints[7] / 128, 0, 1))),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity reeverb 2' && fx.type === 'ireverb' && ints.length >= 14) {
+    // [version, low cut Hz, high cut ×100 Hz, pre-delay ms, size, diffusion %, decay ×0.1 s, damping
+    // ×100 Hz, bass ×0.01, crossover Hz, stereo ±64, dry, early, wet (128 = 100 %), mod speed, mod]
+    // (fileformats.org field order; units read from FL's defaults)
+    fx.params = {
+      ...fx.params,
+      lcut: clamp(ints[1], 20, 2000), hcut: clamp(ints[2] * 100, 1000, 20000), delay: clamp(ints[3], 0, 300),
+      size: clamp(ints[4], 0, 100), diff: clamp(ints[5], 0, 100), dec: clamp(ints[6] / 10, 0.1, 20),
+      damp: clamp(ints[7] * 100, 1000, 20000), bass: clamp(ints[8] / 100, 0.2, 3), cross: clamp(ints[9], 50, 1000),
+      sep: clamp(100 + ints[10] / 64 * 100, 0, 100),
+      dry: clamp(ints[11] / 1.28, 0, 100), er: clamp(ints[12] / 1.28, 0, 100), wet: clamp(ints[13] / 1.28, 0, 100),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity chorus' && fx.type === 'ichorus' && ints.length >= 13) {
+    // [version, delay, depth, stereo, 3 LFO rates, 3 LFO waves, cross type, cross cutoff, wet only]
+    // (fileformats.org); FL's own defaults (0.5, 0.45, 0.333, 0.3 / 0.5 / 0.7, 0.5) are 512, 2250,
+    // 341, 1500 / 2500 / 3500 and 2500, so delay and stereo are /1024 and the rest /5000
+    const n = (v: number, d: number) => clamp(v / d, 0, 1), rate = (v: number) => Math.round(0.187 * Math.pow(12.5, n(v, 5000)) * 100) / 100;
+    fx.params = {
+      ...fx.params,
+      delay: n(ints[1], 1024) * 30, depth: clamp(n(ints[2], 5000) * 11.1, 0, 20), stereo: n(ints[3], 1024) * 270,
+      f1: rate(ints[4]), f2: rate(ints[5]), f3: rate(ints[6]),
+      ...(ints[7] <= 2 ? { w1: ints[7] } : {}), ...(ints[8] <= 2 ? { w2: ints[8] } : {}), ...(ints[9] <= 2 ? { w3: ints[9] } : {}),
+      ctype: ints[10] ? 1 : 0, ccut: Math.round(20 * Math.pow(1000, n(ints[11], 5000))), wetonly: ints[12] ? 1 : 0,
     };
     fx.preset = null;
   }
+}
+
+/**
+ * FL's mixer-insert EQ frequency (0..65536) in Hz. PyFLP gives the ends (0 = 10 Hz, 65536 = 16 kHz)
+ * and the bands' defaults (5777 = 90 Hz, 33145 = 1.5 kHz, 55825 = 8 kHz); between them the scale
+ * is taken as straight in log-frequency.
+ */
+const FL_EQ_F: [number, number][] = [[0, 10], [5777, 90], [33145, 1500], [55825, 8000], [65536, 16000]];
+export function flEqFreq(v: number): number {
+  const x = clamp(v, 0, 65536);
+  for (let i = 1; i < FL_EQ_F.length; i++) {
+    const [x0, f0] = FL_EQ_F[i - 1], [x1, f1] = FL_EQ_F[i];
+    if (x <= x1) return f0 * Math.pow(f1 / f0, (x - x0) / (x1 - x0));
+  }
+  return 16000;
+}
+
+/** FL's insert EQ (`FlPlugin.insEq`) as the strip EQ's bands, inside the strip EQ's ranges. */
+export function flStripEq(e: number[]): Partial<StripEq> | null {
+  if (e.length < 6) return null;
+  const g = (v: number) => Math.round(clamp(v / 100, -18, 18) * 10) / 10;
+  const f = (v: number, a: number, b: number) => Math.round(clamp(flEqFreq(v), a, b));
+  return { on: true, lo: g(e[0]), mid: g(e[1]), hi: g(e[2]), loF: f(e[3], 20, 1000), midF: f(e[4], 100, 10000), hiF: f(e[5], 1000, 20000) };
 }

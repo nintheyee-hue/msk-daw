@@ -242,7 +242,9 @@ function pressPattern(p: Pattern, e: PointerEvent) {
   const many = U.patSel.length > 1 && U.patSel.includes(p.id);
   if (!many) {
     setU('patSel', []);
-    return pick('pat', p.id, p.name, p.color, e, () => openPattern(p.id));
+    // a click (no drag) shows the pattern's card (template 22 · 2A); Piano roll on it opens it
+    const at = { x: e.clientX, y: e.clientY };
+    return pick('pat', p.id, p.name, p.color, e, () => patternItemMenu(p, at.x, at.y));
   }
   e.preventDefault();
   // in the Browser's order, so they land top to bottom as listed
