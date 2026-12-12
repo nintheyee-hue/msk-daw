@@ -306,6 +306,11 @@ impl<T: ScanTarget> ModuleScan<T> {
         let mut learned_something = false;
 
         for module in modules {
+            // a plugin shell blocked for being slow (Waves' WaveShell opens every plugin it holds,
+            // which takes far longer than one plugin) gets another go, with the shell's deadline
+            if pass.aborted_at.is_none() && is_shell(module) && self.blocklist.contains(module) {
+                self.blocklist.unblock(module);
+            }
             if pass.aborted_at.is_some() || self.blocklist.contains(module) {
                 pass.skipped.push(module.clone());
                 continue;
@@ -376,19 +381,29 @@ impl<T: ScanTarget> ModuleScan<T> {
     /// worker thread with a deadline, and that deadline passed -- so this process
     /// may now be holding a poisoned loader lock.
     fn read_one(&self, module: &Path, pass: &mut ScanPass<T>) -> Option<Result<Vec<T>, ScanFailure>> {
-        if let Some(outcome) = worker::scan_in_child(&self.spawn, T::FORMAT, module, self.timeout) {
+        let timeout = self.timeout_for(module);
+        if let Some(outcome) = worker::scan_in_child(&self.spawn, T::FORMAT, module, timeout) {
             pass.children += 1;
             return Some(match outcome {
                 WorkerOutcome::Scanned(value) => serde_json::from_value::<Vec<T>>(value)
                     .map_err(|err| ScanFailure::Refused(format!("the scan worker sent an unreadable result: {err}"))),
                 WorkerOutcome::Refused(message) => Err(ScanFailure::Refused(message)),
                 WorkerOutcome::Crashed(message) => Err(ScanFailure::Blocked(message)),
-                WorkerOutcome::TimedOut => Err(ScanFailure::Blocked(timeout_message(self.timeout))),
+                WorkerOutcome::TimedOut => Err(ScanFailure::Blocked(timeout_message(timeout))),
             });
         }
 
         pass.in_process += 1;
-        read_module_with_deadline::<T>(module, self.timeout).map(|result| result.map_err(ScanFailure::Refused))
+        read_module_with_deadline::<T>(module, timeout).map(|result| result.map_err(ScanFailure::Refused))
+    }
+
+    /// A shell gets [`SHELL_TIMEOUT`] (never less than the scanner's own deadline).
+    fn timeout_for(&self, module: &Path) -> Duration {
+        if is_shell(module) {
+            self.timeout.max(SHELL_TIMEOUT)
+        } else {
+            self.timeout
+        }
     }
 
     fn block(&self, module: &Path, pass: &mut ScanPass<T>, message: String) {
@@ -399,6 +414,15 @@ impl<T: ScanTarget> ModuleScan<T> {
         }
         pass.failures.push((module.to_path_buf(), ScanFailure::Blocked(message)));
     }
+}
+
+/// How long a plugin shell (one module holding many plugins) gets to list them: Waves'
+/// WaveShell holds hundreds and checks its licences, which takes minutes, not seconds.
+pub const SHELL_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Whether `module` is a plugin shell (Waves' WaveShell, as a VST3 bundle or a VST2 DLL).
+pub fn is_shell(module: &Path) -> bool {
+    module.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("waveshell"))
 }
 
 fn timeout_message(timeout: Duration) -> String {
@@ -449,6 +473,16 @@ fn read_module_with_deadline<T: ScanTarget>(module: &Path, timeout: Duration) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waves_shells_get_the_long_deadline() {
+        assert!(is_shell(Path::new(r"C:\Program Files\Common Files\VST3\WaveShell1-VST3 15.5_x64.vst3")));
+        assert!(is_shell(Path::new(r"C:\Program Files\VSTPlugins\WaveShell1-VST 15.5_x64.dll")));
+        assert!(!is_shell(Path::new(r"C:\Program Files\Common Files\VST3\FabFilter Pro-Q 4.vst3")));
+        let scan = ModuleScan::<FakePlugin>::in_memory();
+        assert_eq!(scan.timeout_for(Path::new("WaveShell1-VST3 15.5_x64.vst3")), SHELL_TIMEOUT);
+        assert_eq!(scan.timeout_for(Path::new("Other.vst3")), CHILD_TIMEOUT);
+    }
     use crate::test_support::{scratch_dir, sleeping_worker, trivial_worker};
     use serde::Deserialize;
     use std::sync::atomic::{AtomicUsize, Ordering};

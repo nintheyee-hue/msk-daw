@@ -111,6 +111,15 @@ impl BlockList {
         added
     }
 
+    /// Let one module be scanned again. Returns whether it was blocked.
+    pub fn unblock(&self, module: &Path) -> bool {
+        let removed = self.blocked.lock().remove(module);
+        if removed {
+            self.persist();
+        }
+        removed
+    }
+
     /// Forget everything, so the next scan tries every module again.
     pub fn clear(&self) {
         self.blocked.lock().clear();
