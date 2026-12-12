@@ -104,7 +104,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 280, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 470, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -574,11 +574,8 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'TAIL', items: [{ id: 'dec', size: 'lg' }, { id: 'bass' }, { id: 'cross', size: 'sm' }, { id: 'damp' }] },
     { title: 'MIX', items: [{ id: 'dry' }, { id: 'er' }, { id: 'wet', size: 'lg' }, { id: 'sep', size: 'sm' }] },
   ],
-  imax: [
-    { title: 'AMOUNT', items: [{ id: 'amount', size: 'lg' }] },
-    { title: 'MODE', items: [{ stack: [{ id: 'mode', small: true, labels: ['A', 'B', 'C', 'D'] }] }] },
-    { title: 'COMPARE', items: [{ stack: [{ id: 'match', small: true, labels: ['Normal', 'Level match'] }] }] },
-  ],
+  // board 14: everything is on the drawing above (InfMaxViz) — the ring, A–D, Level match
+  imax: [],
   iclip: [
     { title: 'CLIPPER', items: [{ id: 'thres', size: 'lg' }, { id: 'post', size: 'lg' }] },
     { title: 'KNEE', items: [{ stack: [{ id: 'hard', small: true, labels: ['SOFT', 'HARD'] }] }] },
@@ -871,6 +868,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     else if (got.f.type === 'bloom') bloomDown(e, got.f);
     else if (got.f.type === 'ilimit' && e.button === 0) { const v = viz as InfLimitViz; v.paused = !v.paused; version++; }
     else if (got.f.type === 'iclip') clipDown(e);
+    else if (got.f.type === 'imax') maxDown(e);
     else if (got.f.type === 'iwshape') wsDown(e, cv, props.fxId, () => version++);
     else if (got.f.type === 'fet' && e.button === 0) {
       const m = fetModes.get(props.fxId) === 'out' ? 'gr' : 'out';
@@ -896,6 +894,10 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
       cv.style.cursor = on === 'gspray' ? 'ew-resize' : on === 'gpitch' ? 'ns-resize' : 'default';
     } else if (got.f.type === 'warp') {
       if (warpHover(e, cv, props.fxId, viz as WarpViz)) version++;
+    } else if (got.f.type === 'imax') {
+      const v = viz as InfMaxViz, { x, y, W, H } = rel(e), on = InfMaxViz.hit(x, y, W, H);
+      if (JSON.stringify(on) !== JSON.stringify(v.hover)) { v.hover = on; version++; }
+      cv.style.cursor = on?.k === 'ring' ? 'ns-resize' : on ? 'pointer' : 'default';
     } else if (got.f.type === 'iwshape') {
       if (wsHover(e, cv, props.fxId, viz as InfWsViz)) version++;
     } else if (got.f.type === 'half') {
@@ -927,6 +929,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     if (got.f.type === 'half') { (viz as HalfViz).hover = null; version++; }
     if (got.f.type === 'bloom') { (viz as BloomViz).hover = null; version++; }
     if (got.f.type === 'iwshape') { (viz as InfWsViz).hover = null; version++; }
+    if (got.f.type === 'imax') { (viz as InfMaxViz).hover = null; version++; }
     if (got.f.type === 'reverb') { (viz as ReverbViz).hover = null; version++; }
     if (got.f.type === 'analyzer') { (viz as AnalyzerViz).hover = null; version++; }
     if (got.f.type === 'multiband') { (viz as MultibandViz).hover = null; version++; }
@@ -1115,6 +1118,22 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     };
     set(e.clientX);
     track(ev => set(ev.clientX), () => g.end(), 'ew-resize');
+  };
+  // board 14: drag the ring up / down for the amount (double-click resets), click A–D, Level match
+  const maxDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    const r = cv.getBoundingClientRect(), on = InfMaxViz.hit(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    const f = ff()?.f; if (!f || !on) return;
+    e.preventDefault();
+    if (on.k === 'mode') { const op = setParam(props.fxId, 'mode', on.m); if (op) commit([op], 'Mode ' + 'ABCD'[on.m]); return; }
+    if (on.k === 'match') { const op = setParam(props.fxId, 'match', (f.params.match ?? 0) >= 0.5 ? 0 : 1); if (op) commit([op], 'Level match'); return; }
+    if (e.altKey || dblCheck('imax' + props.fxId)) { const op = setParam(props.fxId, 'amount', 50); if (op) commit([op], 'Amount'); return; }
+    const g = new Gesture('Amount'), y0 = e.clientY, a0 = f.params.amount ?? 50;
+    track(ev => {
+      const v = Math.round(clamp(a0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), 0, 100));
+      const op = setParam(props.fxId, 'amount', v); if (op) g.update([op]);
+      say('Amount ' + v + ' %');
+    }, () => g.end(), 'ns-resize');
   };
   const wheel = (e: WheelEvent) => {
     const got = ff(); if (!got || !viz) return;

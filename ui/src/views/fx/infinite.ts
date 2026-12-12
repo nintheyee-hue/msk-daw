@@ -105,42 +105,103 @@ export class InfReverbViz implements Viz {
 }
 
 // ------------------------------------------------------------------ Infinite Maximizer
+/** Board 14 (1:1): the big AMOUNT ring, the A–D buttons, the LOW / MID / HIGH reduction bars,
+ *  IN / OUT / LOUDER, and the Level match switch under the modes. Everything is drawn here;
+ *  `InfMaxViz.hit` tells the window what a press landed on. */
+export type MaxHit = { k: 'ring' } | { k: 'mode'; m: number } | { k: 'match' } | null;
 export class InfMaxViz implements Viz {
   cursor = 'default';
+  hover: MaxHit = null;
   private gate = new TeleGate();
   private gr = [0, 0, 0, 0];
+  private io = [-90, -90];
+  static geom(W: number, H: number) {
+    const R = Math.min(W * 0.27, (H - 150) * 0.5), cx = W / 2, cy = 18 + R;
+    const by = cy + R + 26, bh = 44, gap = 10, bw = (W - 40 - gap * 3) / 4;
+    return { cx, cy, R, by, bh, bw, gap, my: by + bh + 12, my2: by + bh + 40, iy: H - 12 };
+  }
+  static hit(x: number, y: number, W: number, H: number): MaxHit {
+    const G = InfMaxViz.geom(W, H);
+    if (Math.hypot(x - G.cx, y - G.cy) <= G.R * 1.05) return { k: 'ring' };
+    if (y >= G.by && y <= G.by + G.bh) {
+      const m = Math.floor((x - 20) / (G.bw + G.gap));
+      if (m >= 0 && m < 4 && x - 20 - m * (G.bw + G.gap) <= G.bw) return { k: 'mode', m };
+    }
+    if (y >= G.my - 12 && y <= G.my + 6 && x >= W - 132 && x <= W - 20) return { k: 'match' };
+    return null;
+  }
   update(_fx: Fx, a: FxFrame | null): boolean {
     if (!this.gate.fresh(a, 30)) return false;
     for (let k = 0; k < 4; k++) this.gr[k] += ((a!.meters[k] ?? 0) - this.gr[k]) * 0.4;
+    for (let k = 0; k < 2; k++) { const v = a!.meters[4 + k] ?? -90; this.io[k] = v > this.io[k] ? v : this.io[k] + (v - this.io[k]) * 0.15; }
     return true;
   }
   draw(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx) {
     bg(g, W, H);
-    const amt = clamp((fx.params.amount ?? 50) / 100, 0, 1), mode = 'ABCD'[Math.round(fx.params.mode ?? 0)] ?? 'A';
-    const cx = W / 2, cy = H * 0.46, R = Math.min(W * 0.3, H * 0.36);
+    const amt = clamp((fx.params.amount ?? 50) / 100, 0, 1), mode = Math.round(fx.params.mode ?? 0), match = (fx.params.match ?? 0) >= 0.5;
+    const G = InfMaxViz.geom(W, H), { cx, cy, R } = G;
+    // the glow behind the ring
+    const halo = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.25);
+    halo.addColorStop(0, rgba(VIOLET, 0.16 * (0.4 + amt))); halo.addColorStop(1, rgba(VIOLET, 0));
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * 1.25, 0, Math.PI * 2); g.fill();
+    // 48 ticks, teal → violet → pink, lit up to the amount
     const grd = g.createLinearGradient(cx - R, cy + R, cx + R, cy - R);
-    grd.addColorStop(0, TEAL); grd.addColorStop(0.6, VIOLET); grd.addColorStop(1, PINK);
+    grd.addColorStop(0, TEAL); grd.addColorStop(0.55, VIOLET); grd.addColorStop(1, PINK);
     for (let k = 0; k < 48; k++) {
       const an = (135 + k * 270 / 47) * Math.PI / 180, on = k / 47 <= amt + 1e-6;
-      g.beginPath(); g.moveTo(cx + R * 0.84 * Math.cos(an), cy + R * 0.84 * Math.sin(an)); g.lineTo(cx + R * Math.cos(an), cy + R * Math.sin(an));
-      g.strokeStyle = on ? grd : '#1d2129'; g.lineWidth = 4; g.lineCap = 'round'; g.stroke();
+      g.beginPath(); g.moveTo(cx + R * 0.86 * Math.cos(an), cy + R * 0.86 * Math.sin(an)); g.lineTo(cx + R * Math.cos(an), cy + R * Math.sin(an));
+      g.strokeStyle = on ? grd : '#1d2129'; g.lineWidth = Math.max(3, R * 0.045); g.lineCap = 'round'; g.stroke();
     }
     g.lineCap = 'butt';
-    g.font = '600 26px "Geist Mono Variable", monospace'; g.fillStyle = '#eceef2'; g.textAlign = 'center';
-    g.fillText(Math.round(amt * 100) + '%', cx, cy + 4);
-    g.font = SANS10; g.fillStyle = '#7c8492'; g.fillText('MODE ' + mode, cx, cy + 22);
-    // band gain reduction
-    const names = mode === 'D' ? ['COMP', '', '', 'LIMIT'] : ['LOW', 'MID', 'HIGH', 'LIMIT'], cols = [TEAL, VIOLET, PINK, AMBER];
-    const bw = (W - 40) / 4;
-    for (let k = 0; k < 4; k++) {
-      if (!names[k]) continue;
-      const x0 = 20 + k * bw, y0 = H - 22, w = bw - 14, v = clamp(-this.gr[k] / 12, 0, 1);
-      g.fillStyle = '#1b1f27'; g.fillRect(x0, y0, w, 6); g.fillStyle = cols[k]; g.fillRect(x0, y0, w * v, 6);
-      g.font = SANS10; g.textAlign = 'left'; g.fillStyle = '#8b93a1'; g.fillText(names[k], x0, y0 - 5);
-      g.textAlign = 'right'; g.font = MONO10; g.fillStyle = cols[k]; g.fillText(this.gr[k].toFixed(1), x0 + w, y0 - 5);
+    // the knob face and its pointer
+    const fr = R * 0.74, face = g.createRadialGradient(cx - fr * 0.3, cy - fr * 0.4, fr * 0.1, cx, cy, fr);
+    face.addColorStop(0, '#222630'); face.addColorStop(1, '#0d0f14');
+    g.fillStyle = face; g.beginPath(); g.arc(cx, cy, fr, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = this.hover?.k === 'ring' ? '#3a4150' : '#262b35'; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = '#1a1e26'; g.beginPath(); g.arc(cx, cy, fr * 0.9, 0, Math.PI * 2); g.stroke();
+    const pa = (135 + amt * 270) * Math.PI / 180;
+    g.strokeStyle = '#eceef2'; g.lineWidth = Math.max(3, R * 0.035); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + fr * 0.55 * Math.cos(pa), cy + fr * 0.55 * Math.sin(pa)); g.lineTo(cx + fr * 0.82 * Math.cos(pa), cy + fr * 0.82 * Math.sin(pa)); g.stroke();
+    g.lineCap = 'butt';
+    g.textAlign = 'center'; g.fillStyle = '#eceef2'; g.font = '700 ' + Math.round(R * 0.26) + 'px "Geist Mono Variable", monospace';
+    g.fillText(Math.round(amt * 100) + '%', cx, cy + R * 0.08);
+    g.font = '700 ' + Math.max(9, Math.round(R * 0.075)) + 'px Inter, sans-serif'; g.fillStyle = '#7c8492';
+    g.fillText('A M O U N T', cx, cy + R * 0.3);
+    // A B C D
+    for (let m = 0; m < 4; m++) {
+      const x0 = 20 + m * (G.bw + G.gap), on = m === mode, hv = this.hover?.k === 'mode' && this.hover.m === m;
+      g.fillStyle = on ? '#1c1833' : hv ? '#151922' : '#11141a'; roundRect(g, x0, G.by, G.bw, G.bh, 8); g.fill();
+      g.strokeStyle = on ? VIOLET : '#262b35'; g.lineWidth = on ? 1.5 : 1; g.stroke();
+      g.fillStyle = on ? '#eceef2' : '#6b7280'; g.font = '800 18px Inter, sans-serif'; g.fillText('ABCD'[m], x0 + G.bw / 2, G.by + G.bh / 2 + 6);
     }
+    // Level match, a small switch under the modes
+    const sx = W - 20 - 26, sy = G.my - 10;
+    g.textAlign = 'right'; g.font = SANS10; g.fillStyle = match ? TEAL : '#7c8492'; g.fillText('LEVEL MATCH', sx - 8, G.my - 1);
+    g.fillStyle = match ? TEAL : '#232831'; roundRect(g, sx, sy, 26, 13, 6.5); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(match ? sx + 19.5 : sx + 6.5, sy + 6.5, 4.8, 0, Math.PI * 2); g.fill();
+    // LOW / MID / HIGH (D: one compressor and the limiter)
+    const names = mode === 3 ? ['COMP', 'LIMIT', ''] : ['LOW', 'MID', 'HIGH'], idx = mode === 3 ? [0, 3, -1] : [0, 1, 2], cols = [TEAL, VIOLET, PINK];
+    const cw = (W - 40 - 28) / 3;
+    for (let k = 0; k < 3; k++) {
+      if (!names[k]) continue;
+      const x0 = 20 + k * (cw + 14), y0 = G.my2, v = this.gr[idx[k]], f = clamp(-v / 12, 0, 1);
+      g.textAlign = 'left'; g.font = SANS10; g.fillStyle = '#a9b0bc'; g.fillText(names[k], x0, y0 - 6);
+      g.textAlign = 'right'; g.font = MONO10; g.fillStyle = cols[k]; g.fillText((v <= -0.05 ? '−' + (-v).toFixed(1) : '0.0') + ' dB', x0 + cw, y0 - 6);
+      g.fillStyle = '#1b1f27'; roundRect(g, x0, y0, cw, 6, 3); g.fill();
+      if (f > 0) { g.fillStyle = cols[k]; roundRect(g, x0, y0, Math.max(6, cw * f), 6, 3); g.fill(); }
+    }
+    // IN · OUT · LOUDER
+    const [pin, pout] = this.io, live = pin > -89;
+    const db = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' dB';
+    g.font = MONO10;
+    g.textAlign = 'left'; g.fillStyle = '#7c8492'; g.fillText('IN ' + (live ? db(pin) : '—'), 20, G.iy);
+    g.textAlign = 'center'; g.fillStyle = TEAL; g.fillText('OUT ' + (live ? db(pout) : '—'), W / 2, G.iy);
+    g.textAlign = 'right'; g.fillStyle = '#7c8492'; g.fillText('LOUDER ' + (live ? db(pout - pin) : '—'), W - 20, G.iy);
     g.textAlign = 'left';
   }
+}
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
 // ------------------------------------------------------------------ Infinite Soft Clipper
