@@ -104,7 +104,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 470, iclip: 300, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 470, iclip: 460, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -560,13 +560,19 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'c.fx.sec.output', items: [{ id: 'lowcut', size: 'sm' }, { id: 'highcut', size: 'sm' }, { id: 'tone', size: 'sm', ends: ['c.fx.end.dark', 'c.fx.end.bright'] }, { id: 'width', size: 'sm', ends: ['c.fx.end.mono', 'c.fx.end.wide'] }, { id: 'out', size: 'sm' }] },
   ],
   // ---- the Infinite effects (boards 12–15): FL's controls, in FL's order
+  // board 12: LOUDNESS | COMPRESSOR (the LIMIT / COMP switch inside it; the LIMIT tab shows the
+  // limiter's ceiling, times and curves there) | ENVELOPE with the sidechain | NOISE GATE
   ilimit: [
-    { title: 'LOUDNESS', items: [{ id: 'gain', size: 'lg' }, { id: 'sat' }] },
-    { title: 'PAGE', items: [{ stack: [{ id: 'tab', small: true, labels: ['LIMIT', 'COMP'] }] }] },
-    { title: 'LIMITER', items: [{ id: 'ceil', size: 'lg', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'latt', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lrel', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lsus', size: 'sm', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lacurve', size: 'sm', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lrcurve', size: 'sm', when: fx => (fx.params.tab ?? 0) < 0.5 },
-      { id: 'thr', size: 'lg', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'knee', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'ratio', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'catt', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'crel', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'csus', size: 'sm', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'ccurve', size: 'sm', when: fx => (fx.params.tab ?? 0) >= 0.5 }] },
-    { title: 'c.sc.title', items: [{ x: 'key' }] },
-    { title: 'NOISE GATE', items: [{ id: 'grel', size: 'sm' }, { id: 'ggain', size: 'sm' }, { id: 'gthr', size: 'sm' }] },
+    { title: 'LOUDNESS', items: [{ id: 'gain' }, { id: 'sat' }] },
+    { title: 'COMPRESSOR', items: [
+      { id: 'thr', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'knee', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'ratio', when: fx => (fx.params.tab ?? 0) >= 0.5 },
+      { id: 'ceil', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'latt', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lrel', when: fx => (fx.params.tab ?? 0) < 0.5 },
+      { id: 'lacurve', size: 'sm', when: fx => (fx.params.tab ?? 0) < 0.5 }, { id: 'lrcurve', size: 'sm', when: fx => (fx.params.tab ?? 0) < 0.5 },
+      { stack: [{ id: 'tab', small: true, labels: ['LIMIT', 'COMP'] }] }] },
+    { title: 'ENVELOPE', items: [
+      { id: 'catt', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'crel', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'csus', when: fx => (fx.params.tab ?? 0) >= 0.5 },
+      { id: 'ccurve', size: 'sm', when: fx => (fx.params.tab ?? 0) >= 0.5 }, { id: 'lsus', when: fx => (fx.params.tab ?? 0) < 0.5 }, { x: 'key' }] },
+    { title: 'NOISE GATE', items: [{ id: 'grel' }, { id: 'ggain' }, { id: 'gthr' }] },
   ],
   ireverb: [
     { title: 'INPUT', items: [{ stack: [{ id: 'side', small: true, labels: ['MID', 'SIDE'] }] }, { id: 'hcut' }, { id: 'lcut' }] },
@@ -576,10 +582,8 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
   ],
   // board 14: everything is on the drawing above (InfMaxViz) — the ring, A–D, Level match
   imax: [],
-  iclip: [
-    { title: 'CLIPPER', items: [{ id: 'thres', size: 'lg' }, { id: 'post', size: 'lg' }] },
-    { title: 'KNEE', items: [{ stack: [{ id: 'hard', small: true, labels: ['SOFT', 'HARD'] }] }] },
-  ],
+  // board 15: the knobs, the switch, the meters and the graph are all on the drawing (InfClipViz)
+  iclip: [],
   iflang: [
     { title: 'FLANGUS', items: [{ id: 'ord', size: 'lg' }, { id: 'depth' }, { id: 'spd' }, { id: 'del' }, { id: 'sprd' }, { id: 'cross' }, { id: 'dry' }, { id: 'wet' }] },
   ],
@@ -894,6 +898,10 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
       cv.style.cursor = on === 'gspray' ? 'ew-resize' : on === 'gpitch' ? 'ns-resize' : 'default';
     } else if (got.f.type === 'warp') {
       if (warpHover(e, cv, props.fxId, viz as WarpViz)) version++;
+    } else if (got.f.type === 'iclip') {
+      const v = viz as InfClipViz, { x, y, W, H } = rel(e), on = InfClipViz.hit(x, y, W, H);
+      if (on !== v.hover) { v.hover = on; version++; }
+      cv.style.cursor = on === 'graph' ? 'ew-resize' : on === 'hard' ? 'pointer' : on ? 'ns-resize' : 'default';
     } else if (got.f.type === 'imax') {
       const v = viz as InfMaxViz, { x, y, W, H } = rel(e), on = InfMaxViz.hit(x, y, W, H);
       if (JSON.stringify(on) !== JSON.stringify(v.hover)) { v.hover = on; version++; }
@@ -930,6 +938,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     if (got.f.type === 'bloom') { (viz as BloomViz).hover = null; version++; }
     if (got.f.type === 'iwshape') { (viz as InfWsViz).hover = null; version++; }
     if (got.f.type === 'imax') { (viz as InfMaxViz).hover = null; version++; }
+    if (got.f.type === 'iclip') { (viz as InfClipViz).hover = null; version++; }
     if (got.f.type === 'reverb') { (viz as ReverbViz).hover = null; version++; }
     if (got.f.type === 'analyzer') { (viz as AnalyzerViz).hover = null; version++; }
     if (got.f.type === 'multiband') { (viz as MultibandViz).hover = null; version++; }
@@ -1105,34 +1114,32 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     }, () => { g.end(); v.drag = null; version++; }, VERB_CURSOR[which]);
   };
   /** Infinite Soft Clipper: drag on the graph moves the threshold (FL); double-click = default. */
+  // board 15: drag a knob up / down (double-click resets), click HARD / SOFT, drag on the graph for the threshold
   const clipDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const pd = defOf(ff()!.f, 'thres'); if (!pd) return;
-    if (e.altKey || dblCheck('iclip' + props.fxId)) { const op = setParam(props.fxId, 'thres', pd.def); if (op) commit([op], 'Threshold'); return; }
-    const r = cv.getBoundingClientRect(), g = new Gesture('Threshold');
-    const set = (cx: number) => {
-      const b = InfClipViz.box(r.width, r.height), lin = clamp((cx - r.left - b.x) / b.s * 1.25, 0.063, 1);
-      const op = setParam(props.fxId, 'thres', Math.round(clamp(20 * Math.log10(lin), pd.min, pd.max) * 10) / 10); if (op) g.update([op]);
-      say('Threshold ' + (findFx(props.fxId)?.f.params.thres ?? 0).toFixed(1) + ' dB');
-    };
-    set(e.clientX);
-    track(ev => set(ev.clientX), () => g.end(), 'ew-resize');
-  };
-  // board 14: drag the ring up / down for the amount (double-click resets), click A–D, Level match
-  const maxDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    const r = cv.getBoundingClientRect(), on = InfMaxViz.hit(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    const r = cv.getBoundingClientRect(), on = InfClipViz.hit(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
     const f = ff()?.f; if (!f || !on) return;
-    e.preventDefault();
-    if (on.k === 'mode') { const op = setParam(props.fxId, 'mode', on.m); if (op) commit([op], 'Mode ' + 'ABCD'[on.m]); return; }
-    if (on.k === 'match') { const op = setParam(props.fxId, 'match', (f.params.match ?? 0) >= 0.5 ? 0 : 1); if (op) commit([op], 'Level match'); return; }
-    if (e.altKey || dblCheck('imax' + props.fxId)) { const op = setParam(props.fxId, 'amount', 50); if (op) commit([op], 'Amount'); return; }
-    const g = new Gesture('Amount'), y0 = e.clientY, a0 = f.params.amount ?? 50;
+    if (on === 'hard') { const op = setParam(props.fxId, 'hard', (f.params.hard ?? 0) >= 0.5 ? 0 : 1); if (op) commit([op], 'Knee'); return; }
+    const id = on === 'post' ? 'post' : 'thres', label = id === 'post' ? 'Post gain' : 'Threshold';
+    const pd = defOf(f, id); if (!pd) return;
+    if (e.altKey || dblCheck('iclip' + id + props.fxId)) { const op = setParam(props.fxId, id, pd.def); if (op) commit([op], label); return; }
+    const g = new Gesture(label);
+    if (on === 'graph') {
+      const set = (cx: number) => {
+        const b = InfClipViz.box(r.width, r.height), lin = clamp((cx - r.left - b.x) / b.s * 1.25, 0.063, 1);
+        const op = setParam(props.fxId, 'thres', Math.round(clamp(20 * Math.log10(lin), pd.min, pd.max) * 10) / 10); if (op) g.update([op]);
+        say('Threshold ' + (findFx(props.fxId)?.f.params.thres ?? 0).toFixed(1) + ' dB');
+      };
+      set(e.clientX);
+      track(ev => set(ev.clientX), () => g.end(), 'ew-resize');
+      return;
+    }
+    const y0 = e.clientY, v0 = f.params[id] ?? pd.def;
     track(ev => {
-      const v = Math.round(clamp(a0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), 0, 100));
-      const op = setParam(props.fxId, 'amount', v); if (op) g.update([op]);
-      say('Amount ' + v + ' %');
+      const v = Math.round(clamp(v0 + (y0 - ev.clientY) * (pd.max - pd.min) / (ev.shiftKey ? 600 : 160), pd.min, pd.max) * 10) / 10;
+      const op = setParam(props.fxId, id, v); if (op) g.update([op]);
+      say(label + ' ' + v.toFixed(1) + ' dB');
     }, () => g.end(), 'ns-resize');
   };
   const wheel = (e: WheelEvent) => {
