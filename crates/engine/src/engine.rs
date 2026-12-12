@@ -2015,6 +2015,12 @@ impl Engine {
                     .watch
                     .iter()
                     .map(|id| {
+                        // an insert's strip-EQ tap is a spectrum you tune bass against: give it
+                        // the long FFT's bass bands too (a 2048-point FFT smears a 45 Hz 808 over
+                        // 20–90 Hz)
+                        if *id & crate::rt::INSERT_TAP != 0 {
+                            return crate::analysis::Detail { xy: false, long_fft: true };
+                        }
                         crate::analysis::Detail::of(
                             c.project.inserts.iter().flat_map(|m| m.fx.iter()).find(|f| f.id == *id).map(|f| f.kind),
                         )

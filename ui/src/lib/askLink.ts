@@ -4,8 +4,8 @@
 
 export type AskService = 'chatgpt' | 'deepwiki';
 
-/** The Infinite Audios guide (GitHub Pages, the repo's docs/guide/); `links::DOCS_URL` in the engine. */
-export const DOCS_URL = 'https://nintheyee-hue.github.io/msk-daw/guide/';
+/** The Infinite Audios guide (the website); `links::DOCS_URL` in the engine. */
+export const DOCS_URL = 'https://infiniteaudios.netlify.app/';
 /** The top bar's logo opens the maker's Instagram; `links::INSTAGRAM_URL` in the engine. */
 export const INSTAGRAM_URL = 'https://www.instagram.com/dealinwitathug/';
 export const MAX_ASK_URL = 2000;

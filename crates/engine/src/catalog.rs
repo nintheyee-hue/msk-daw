@@ -524,6 +524,9 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("speed", "LFO speed", 0.01, 20.0, 1.0, "Hz", true),
         p("phase", "LFO phase", 0.0, 360.0, 0.0, "°", false),
         choice("ramp", "Ramp", 0.0, &["Off", "On"]),
+        // the LFO locked to the song's tempo: one cycle every `lbeats` beats, in step with the bar
+        choice("lsync", "LFO tempo sync", 0.0, &["Off", "On"]),
+        p("lbeats", "LFO cycle", 0.25, 32.0, 4.0, "beats", true),
     ];
     // order = dsp::infinite_dist::ws_idx (Fruity WaveShaper's controls; the curve is the effect's map)
     const IWSHAPE: &[ParamDef] = &[

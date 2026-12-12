@@ -120,13 +120,14 @@ async function finish(arm: ArmedCcLearn, cc: number) {
 export const PEAK_CC0 = 102;
 export const PEAK_OUTS = ['Peak + LFO', 'Peak', 'LFO'] as const;
 export const peakCc = (slot: number, out: number) => PEAK_CC0 + (Math.min(6, Math.max(1, Math.round(slot))) - 1) * 3 + out;
-/** Links `target` to a Peak Controller output (FL's "Link to controller › Peak Ctrl"). One knob per
- *  output: linking another knob to the same output moves the link over. One undo step. */
-export function linkPeak(target: AutoTarget, label: string, slot: number, out: number) {
+/** Links `target` to a Peak Controller output (FL's "Link to controller › Peak Ctrl"). Like FL, one
+ *  output drives as many knobs as you link to it; `inverted` maps it upside down (FL's Inverted
+ *  formula: the knob dips on each hit, sidechain-style ducking). One undo step. */
+export function linkPeak(target: AutoTarget, label: string, slot: number, out: number, inverted = false) {
   const cc = peakCc(slot, out);
-  const rest = plainMaps().filter(m => m.cc !== cc && targetKey(m.target) !== targetKey(target));
-  const maps: MidiMap[] = [...rest, { id: allocId(), cc, target: { ...target }, min: 0, max: 1, enabled: true }];
-  const what = label + ' → Peak ' + slot + ' · ' + PEAK_OUTS[out];
+  const rest = plainMaps().filter(m => targetKey(m.target) !== targetKey(target));
+  const maps: MidiMap[] = [...rest, { id: allocId(), cc, target: { ...target }, min: inverted ? 1 : 0, max: inverted ? 0 : 1, enabled: true }];
+  const what = label + ' → Peak ' + slot + ' · ' + PEAK_OUTS[out] + (inverted ? ' · inverted' : '');
   const rev = S.revision;
   void commit([{ op: 'setCcMaps', maps }], what, { guard: () => S.revision === rev, ifRevision: projectRevision() }).then(ok => { if (ok) say(what); });
 }

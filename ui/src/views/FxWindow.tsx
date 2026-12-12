@@ -661,7 +661,7 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
   ipeak: [
     { title: 'LINK', items: [{ id: 'slot', size: 'sm' }] },
     { title: 'PEAK', items: [{ id: 'base' }, { id: 'vol', size: 'lg' }, { id: 'tension' }, { id: 'decay' }, { stack: [{ id: 'mute', small: true, labels: ['Mute off', 'Mute'] }] }] },
-    { title: 'LFO', items: [{ id: 'lbase' }, { id: 'lvol' }, { id: 'ltension' }, { stack: [{ id: 'shape', small: true }] }, { id: 'speed' }, { id: 'phase' }, { stack: [{ id: 'ramp', small: true, labels: ['Ramp off', 'Ramp'] }] }] },
+    { title: 'LFO', items: [{ id: 'lbase' }, { id: 'lvol' }, { id: 'ltension' }, { stack: [{ id: 'shape', small: true }] }, { id: 'speed' }, { stack: [{ id: 'lsync', small: true, labels: ['Free', 'Tempo'] }, { id: 'lbeats', size: 'sm' }] }, { id: 'phase' }, { stack: [{ id: 'ramp', small: true, labels: ['Ramp off', 'Ramp'] }] }] },
   ],
   irevc: [
     { title: 'INPUT', items: [{ id: 'lcut' }, { id: 'hcut' }, { id: 'pre' }] },

@@ -9,6 +9,7 @@ import { baseName, clamp, dbg, dbText, panText } from '../lib/format';
 import { t, type TranslationKey } from '../lib/i18n';
 import { envelopeGraph, msText, STAGES, TENSION_KEY, type Bent, type Stage } from '../lib/sampler';
 import * as A from '../state/actions';
+import { canSend, sendsOf, withSend } from '../lib/routing';
 import { autoDisplay, autoTweak, autoWheel, controlMenu, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { openStems } from '../state/stems';
@@ -578,6 +579,24 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
   // the clip's own insert (every clip of the sample shares it), else its track's
   const insert = () => { const own = c().insert; return own != null && S.project.inserts.some(m => m.id === own) ? own : trackInsert(); };
   const busy = () => c().id in S.stretching;
+  /**
+   * FL Studio: a recorded vocal keeps playing through the insert it was recorded on (its
+   * Auto-Tune and the rest); sending it to another insert adds that insert's effects after
+   * them (FL's mixer track routed into another). So picking insert B for a clip on insert A
+   * with effects keeps the clip on A and routes A into B only, one undo step. A clip with no
+   * effects on its insert simply moves.
+   */
+  const chainOps = (to: Id | null): Op[] => {
+    const from = insert();
+    const a = S.project.inserts.find(m => m.id === from);
+    if (to == null || to === 0 || !a || from === 0 || to === from || !a.fx.length || !canSend(S.project, from, to)) return [put({ insert: to })];
+    const sends = withSend({ ...a, sends: sendsOf(a).map(x => ({ to: x.to, gain: x.gain })) }, to, 1).sends;
+    const route = A.insertOp(from, { sends, master: false });
+    if (!route) return [put({ insert: to })];
+    const nm = (id: Id) => insName(S.project.inserts.find(m => m.id === id) ?? S.project.inserts[0]);
+    queueMicrotask(() => say(t('d.smp.chained', { a: nm(from), b: nm(to) })));
+    return [...(c().insert === from ? [] : [put({ insert: from })]), route];
+  };
   const [making, setMaking] = createSignal(false);
   /** This clip as a Channel Rack sampler, shown in this window's place on the tab that asked for it. */
   const toSampler = async () => {
@@ -694,7 +713,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
         }} menuTip="d.smp.noAutoPitch" />
       <InsertPicker value={c().insert != null && S.project.inserts.some(m => m.id === c().insert) ? c().insert! : null} master
         nullLabel={t('d.smp.likeTrack', { name: insName(S.project.inserts.find(m => m.id === trackInsert()) ?? S.project.inserts[0]) })}
-        ops={insert => [put({ insert })]} free={{ name: src().name, color: src().color }}
+        ops={insert => chainOps(insert)} free={{ name: src().name, color: src().color }}
         label={t('d.smp.routing')} wheelKey={id + 'route'} title={t('d.smp.mixer.tip', { track: S.project.tracks[c().track]?.name ?? '' })} />
     </>}
     tools={<>

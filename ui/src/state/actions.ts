@@ -860,6 +860,7 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^fruity blood overdrive$/i, 'iblood'],
   [/^fruity fast dist$/i, 'ifdist'],
   [/^fruity waveshaper$/i, 'iwshape'],
+  [/^fruity peak controller$/i, 'ipeak'],
 ];
 const plugKey = (s: string) => s.toLowerCase().replace(/\(x64\)|\(x86\)|vst3?|\.dll|\.vst3/g, '').replace(/[^a-z0-9]/g, '');
 

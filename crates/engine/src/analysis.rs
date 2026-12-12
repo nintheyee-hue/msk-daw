@@ -51,6 +51,8 @@ impl Detail {
     pub fn of(kind: Option<FxKind>) -> Self {
         match kind {
             Some(FxKind::Analyzer) => Self { xy: true, long_fft: true },
+            // EQs: their live spectrum is read against bass cuts and boosts
+            Some(FxKind::Eq) => Self { xy: false, long_fft: true },
             Some(FxKind::Stereo) => Self { xy: true, long_fft: false },
             _ => Self::default(),
         }

@@ -151,6 +151,11 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
     let r0 = passes.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
     let r1 = passes.iter().map(|x| x.1 + x.2).fold(f64::NEG_INFINITY, f64::max);
     let overlaps = |c: &Clip| c.track == track && c.start < r1 - 1e-9 && c.start + c.len > r0 + 1e-9;
+    // FL Studio: a recording is an audio clip whose channel plays into the mixer track it was
+    // recorded on, wherever the clip is moved in the playlist. The take keeps that insert
+    // (its Auto-Tune and the rest), unless it was recorded straight on the master.
+    let master = p.inserts.first().map(|m| m.id);
+    let home = p.tracks.get(track as usize).map(|t| t.insert).filter(|&id| Some(id) != master);
 
     // 1. recording over a comp: more takes for it
     let hit = p.clips.iter().position(|c| c.kind == ClipKind::Comp && overlaps(c) && p.comps.iter().any(|x| x.id == c.source));
@@ -235,7 +240,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
             resample: false,
             follow_tempo: true,
             pitch: 0.0,
-            insert: None,
+            insert: home,
             root: crate::model::CLIP_ROOT,
             warp: Vec::new(),
             polarity: false,
@@ -283,7 +288,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
         resample: false,
         follow_tempo: false,
         pitch: 0.0,
-        insert: None,
+        insert: home,
         root: crate::model::CLIP_ROOT,
         warp: Vec::new(),
         polarity: false,

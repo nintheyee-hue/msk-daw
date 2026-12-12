@@ -14,7 +14,9 @@ export const BAND_COLORS = ['#e05263', '#e0a44a', '#f0c25a', '#5fbf8a', '#47b8a8
   '#ef7d57', '#a5d65f', '#4fc3d9', '#7c8cf8', '#c77ddb', '#f29bb0', '#c9a86a', '#6fd0a8',
   '#ff8a7a', '#ffd27a', '#8ad5ff', '#b3a6ff', '#e6a3e0', '#9ccf8f', '#ffb26b', '#7fb2ff'];
 export const bandColor = (i: number) => BAND_COLORS[i % BAND_COLORS.length];
-export const BAND_F = Float32Array.from({ length: 128 }, (_, k) => 20 * Math.pow(1000, k / 127));
+/** Each analysis band's centre (Hz): the engine's band k covers 20·1000^(k/128) to 20·1000^((k+1)/128)
+ * (analysis.rs), so a peak is drawn at the frequency it was measured at. */
+export const BAND_F = Float32Array.from({ length: 128 }, (_, k) => 20 * Math.pow(1000, (k + 0.5) / 128));
 
 /** A per-window visualisation. `update` consumes telemetry and says whether a redraw is needed. */
 export interface Viz {

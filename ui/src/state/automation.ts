@@ -158,7 +158,12 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
     // FL's "Link to controller › Peak Ctrl": every Infinite Peak Controller in the song, three outputs each
     ...(clipTarget ? [] : S.project.inserts.flatMap(m => m.fx.filter(f => f.type === 'ipeak')).filter(f => !('fxId' in target && target.fxId === f.id)).slice(0, 6).map(f => {
       const slot = Math.round(f.params.slot ?? 1);
-      return { t: 'sub' as const, label: 'Link to Peak Controller ' + slot, items: PEAK_OUTS.map((o, j) => ({ t: 'item' as const, label: o, act: () => linkPeak(target, label, slot, j) })) };
+      return { t: 'sub' as const, label: 'Link to Peak Controller ' + slot, items: [
+        ...PEAK_OUTS.map((o, j) => ({ t: 'item' as const, label: o, act: () => linkPeak(target, label, slot, j) })),
+        { t: 'sep' as const },
+        // FL's Inverted formula: the knob dips on each hit (sidechain-style ducking)
+        ...PEAK_OUTS.map((o, j) => ({ t: 'item' as const, label: o + ' · inverted', act: () => linkPeak(target, label, slot, j, true) })),
+      ] };
     })),
     ...(map ? [
       { t: 'sec' as const, label: tl('a.au.ccTag', { cc: map.cc }) },

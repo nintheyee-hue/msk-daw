@@ -3825,7 +3825,22 @@ impl Rt {
                 }
                 ClipSrc::Auto(_) => {}
                 ClipSrc::Comp(cp) => {
-                    let Some((tl_l, tl_r)) = self.graph.track_bufs.get_mut(c.track) else { continue };
+                    // a recorded vocal plays into its own insert (the one it was recorded on, FL's
+                    // audio clip channel) wherever it sits in the playlist, like an audio clip:
+                    // still muted and scaled by its track
+                    let track_gain = match c.insert {
+                        Some(_) => match self.graph.tracks.get(c.track) {
+                            Some(t) if t.on => t.gain,
+                            _ => continue,
+                        },
+                        None => 1.0,
+                    };
+                    if c.insert.is_some_and(|k| k >= self.graph.inserts.len()) {
+                        continue;
+                    }
+                    if c.insert.is_none() && c.track >= self.graph.track_bufs.len() {
+                        continue;
+                    }
                     let from = tempo.seconds_at(b0);
                     let start = tempo.seconds_at(c.start);
                     let sr = f64::from(sr);
@@ -3838,7 +3853,6 @@ impl Rt {
                     if i1 <= i0 {
                         continue;
                     }
-                    self.graph.track_dirty[c.track] = true;
                     let m = i1 - i0;
                     let (bl, br) = (&mut self.comp_l[..m], &mut self.comp_r[..m]);
                     bl.fill(0.0);
@@ -3846,8 +3860,20 @@ impl Rt {
                     let first = from + i0 as f64 / sr;
                     cp.render_add(first, c.start - c.offset, sr, bl, br, tempo);
                     let dur = (c.end - c.start) * spb;
-                    let g = 10f32.powf(c.gain / 20.0);
+                    let g = 10f32.powf(c.gain / 20.0) * track_gain;
                     let (pl, pr) = (if c.pan > 0.0 { 1.0 - c.pan } else { 1.0 }, if c.pan < 0.0 { 1.0 + c.pan } else { 1.0 });
+                    let (tl_l, tl_r) = match c.insert {
+                        Some(k) => {
+                            let ins = &mut self.graph.inserts[k];
+                            ins.dirty = true;
+                            (&mut ins.l, &mut ins.r)
+                        }
+                        None => {
+                            self.graph.track_dirty[c.track] = true;
+                            let (l, r) = &mut self.graph.track_bufs[c.track];
+                            (l, r)
+                        }
+                    };
                     for k in 0..m {
                         let t = (b0 + (i0 + k) as f64 * bps - c.start) * spb;
                         let mut env = g;
@@ -4762,6 +4788,19 @@ fn apply_cc(
         // built with (the word may sit in the slot across a selection swap, and the commit
         // must tell a word produced for the old channel from one for the new one); every
         // other binding publishes its own id
+        // a Peak Controller output drives every knob linked to it, each through its own range and
+        // formula (FL: one controller, many targets; Inverted ducks). Its Ramp switch already
+        // smooths the value, so it is written as it comes, with no shared glide state.
+        if crate::dsp::infinite_peak::is_peak_cc(cc) {
+            let Some(v) = crate::dsp::infinite_peak::value(cc) else { continue };
+            let b = &m.binding;
+            let val = (b.min + (b.max - b.min) * b.curve.apply(v)).clamp(0.0, 1.0);
+            let automated = beat.zip(m.drive).is_some_and(|(beat, i)| drive_value(tl, &tl.drives[i], beat).is_some());
+            if !automated {
+                write_target(tl, g, synths, plugs, target, val);
+            }
+            continue;
+        }
         let st = &mut state[cc as usize];
         if !st.active {
             continue;

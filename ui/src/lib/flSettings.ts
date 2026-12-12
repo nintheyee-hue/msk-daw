@@ -12,6 +12,15 @@
 // Fruity Soft Clipper: [threshold 1..127 (127 = 0 dB), post 0..160 (128 = 0 dB)]   (PyFLP)
 // Fruity Fast Dist: [pre 64..192 (128 = 100 %), threshold 1..10, A/B, mix 0..128, post 0..128]   (PyFLP)
 // Fruity Blood Overdrive: [(marker), pre band, color, pre amp 0..10000, x100, post filter, post gain 0..10000]   (PyFLP)
+// Fruity Multiband Compressor (read off FL's own knob hints, factory presets loaded in FL 2026):
+//   [ver, master gain, limiter, ?, HIGH: mode, freq, gain, thr, ratio, attack, release, knee;
+//   MID: mode, freq H, freq L, gain, thr, ratio, attack, release, knee; LOW: mode, freq, gain, thr,
+//   ratio, attack, release, knee; meter flags, display speed]. Mode 0 A(ctive) / 1 M(ute) / 2 B(ypass).
+//   See `fmbcParams` for the scales.
+// Fruity Peak Controller (read off FL 2026's hint bar with its 3 factory presets): [peak base 0..65536,
+//   peak volume ±256 (179 = 100 %, ±200 % at the ends), peak tension, decay speed (0..128 = 0..100 %),
+//   LFO base 0..65536, LFO volume ±256 = ±100 %, LFO tension 0..128, LFO speed (tempo: 10272 = 1:00,
+//   32950 = 16:00), LFO shape (0 sine … 3 saw, 4 random), …]. See `fpeakParams`.
 // Fruity Flangus: [order, depth, speed, delay, spread, cross, dry, wet] — order and the ±128 mix
 //   knobs (dry, wet, cross) are read; depth, speed, delay and spread keep their defaults for now
 import type { BandType, EqBand, Fx, StripEq } from '../api/types';
@@ -52,6 +61,82 @@ export function peq2Bands(ints: number[]): { bands: EqBand[]; out: number } | nu
   return { bands, out: Math.round(clamp(ints[36] / 100, -18, 18) * 10) / 10 };
 }
 
+/** FL's word → crossover Hz, as FL's hint bar shows it (FL's knob curve isn't a simple formula). */
+const FMBC_HZ: [number, number][] = [
+  [0, 18], [20, 20], [1764, 38], [2430, 50], [3556, 83], [5758, 221], [6014, 246], [6299, 277], [6500, 300],
+  [7389, 428], [8318, 610], [11437, 1801], [14577, 4706], [14720, 4904], [17000, 9237], [17288, 9975],
+];
+/** FL's word → band output dB, as FL's hint bar shows it (0 dB at 1/3, +16.9 dB at the top). */
+const FMBC_DB: [number, number][] = [
+  [0, -17.3], [12343, -6.4], [13326, -5.6], [20821, -0.6], [21845, 0], [26709, 2.5], [27392, 2.8],
+  [34625, 6.0], [50944, 12.1], [65536, 16.9],
+];
+/** Piecewise interpolation through measured points (log-space for Hz); extrapolates the last slope. */
+function lerpTable(t: [number, number][], v: number, log: boolean): number {
+  const f = (y: number) => (log ? Math.log(y) : y);
+  const g = (y: number) => (log ? Math.exp(y) : y);
+  let i = 1;
+  while (i < t.length - 1 && v > t[i][0]) i++;
+  const [x0, y0] = t[i - 1], [x1, y1] = t[i];
+  return g(f(y0) + ((v - x0) / (x1 - x0)) * (f(y1) - f(y0)));
+}
+
+/**
+ * Fruity Multiband Compressor's data words as Infinite Multiband's parameters (knobs are 0..65536).
+ * Every scale here was checked against FL 2026's hint bar with FL's factory presets loaded:
+ * threshold −60 dB × (1 − x) (Default 45875 = −18 dB, Comp 6 39322 = −24 dB, Mosquite 6554 = −54 dB);
+ * ratio 1/(1 − x) (32768 = 2:1, 21955 = 1.5:1, 19661 = 1.4:1); knee x × 100 % (52429 = 80 %);
+ * attack/release in 0.1 ms (100 = 10 ms, 1000 = 100 ms); master gain amplitude (8x² + 1)/3
+ * (32768 = 0 dB, 51773 = 6.0 dB, 65536 = 9.5 dB); band gain and crossovers from the tables above.
+ */
+export function fmbcParams(w: number[]): Record<string, number> | null {
+  if (w.length < 29) return null;
+  const x = (v: number) => clamp(v, 0, 65536) / 65536;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const hz = (v: number) => Math.round(clamp(lerpTable(FMBC_HZ, clamp(v, 0, 65536), true), 20, 20000));
+  const gain = (v: number) => r1(clamp(lerpTable(FMBC_DB, clamp(v, 0, 65536), false), -60, 17));
+  const thr = (v: number) => r1(-60 * (1 - x(v)));
+  const ratio = (v: number) => r1(clamp(1 / Math.max(1e-3, 1 - x(v)), 1, 100));
+  const knee = (v: number) => Math.round(x(v) * 100);
+  const att = (v: number) => clamp(v / 10, 0.1, 100);
+  const rel = (v: number) => clamp(v / 10, 10, 1000);
+  const mode = (v: number) => clamp(Math.round(v), 0, 2);
+  const g = x(w[1]);
+  return {
+    gain: r1(clamp(db((8 * g * g + 1) / 3), -24, 24)),
+    limit: w[2] ? 1 : 0,
+    hstate: mode(w[4]), xhl: hz(w[5]), hgain: gain(w[6]), hthr: thr(w[7]), hratio: ratio(w[8]), hatt: att(w[9]), hrel: rel(w[10]), hknee: knee(w[11]),
+    mstate: mode(w[12]), xmh: hz(w[13]), xml: hz(w[14]), mgain: gain(w[15]), mthr: thr(w[16]), mratio: ratio(w[17]), matt: att(w[18]), mrel: rel(w[19]), mknee: knee(w[20]),
+    lstate: mode(w[21]), xlh: hz(w[22]), lgain: gain(w[23]), lthr: thr(w[24]), lratio: ratio(w[25]), latt: att(w[26]), lrel: rel(w[27]), lknee: knee(w[28]),
+  };
+}
+
+/**
+ * Fruity Peak Controller's data words as Infinite Peak Controller's parameters. Read off FL: base and
+ * LFO base 0..65536 = 0..100 %, LFO volume ±256 = ±100 %, tensions and decay speed 0..128 = 0..100 %
+ * (66 = 52 %), shape 0 sine / 3 saw / 4 random. Peak volume is ±200 % on a squared knob (179 = 100 %).
+ * Estimated, as Infinite works in other units: decay speed 52 % (FL's default) = 200 ms, faster to
+ * the right; the LFO speed is a tempo time (1:00 at 10272, 16:00 at 32950) → a synced cycle in beats.
+ */
+export function fpeakParams(w: number[]): Record<string, number> | null {
+  if (w.length < 9) return null;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const pct = (v: number) => r1(clamp(v / 655.36, 0, 100));
+  const vol = Math.sign(w[1]) * 100 * (w[1] / 179) ** 2;
+  return {
+    base: pct(w[0]),
+    vol: r1(clamp(vol, -200, 200)),
+    tension: r1(clamp(w[2] / 1.28, -100, 100)),
+    decay: Math.round(clamp(2000 * Math.pow(0.0115, clamp(w[3], 0, 128) / 128), 1, 2000)),
+    lbase: pct(w[4]),
+    lvol: r1(clamp(w[5] / 2.56, -100, 100)),
+    ltension: r1(clamp(w[6] / 1.28, -100, 100)),
+    lsync: 1,
+    lbeats: Math.round(clamp(Math.pow(2, (w[7] - 10272) / 5669.5), 0.25, 32) * 100) / 100,
+    shape: clamp(Math.round(w[8]), 0, 4),
+  };
+}
+
 /** The FL plugin's settings applied onto a freshly made Infinite effect (in place). */
 export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undefined) {
   if (!ints?.length) return;
@@ -59,6 +144,12 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
   if (name === 'fruity parametric eq 2' && fx.type === 'eq') {
     const r = peq2Bands(ints);
     if (r) { fx.bands = r.bands; fx.params = { ...fx.params, out: r.out }; fx.preset = null; }
+  } else if (name === 'fruity multiband compressor' && fx.type === 'imb') {
+    const r = fmbcParams(ints);
+    if (r) { fx.params = { ...fx.params, ...r }; fx.preset = null; }
+  } else if (name === 'fruity peak controller' && fx.type === 'ipeak') {
+    const r = fpeakParams(ints);
+    if (r) { fx.params = { ...fx.params, ...r }; fx.preset = null; }
   } else if (name === 'soundgoodizer' && fx.type === 'imax' && ints.length >= 3) {
     fx.params = { ...fx.params, mode: clamp(ints[1], 0, 3), amount: clamp(ints[2] / 10, 0, 100) };
     fx.preset = null;

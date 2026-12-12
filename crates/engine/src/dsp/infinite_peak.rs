@@ -48,7 +48,9 @@ pub mod peak_idx {
     pub const SPEED: usize = 10;
     pub const PHASE: usize = 11;
     pub const RAMP: usize = 12;
-    pub const N: usize = 13;
+    pub const LSYNC: usize = 13;
+    pub const LBEATS: usize = 14;
+    pub const N: usize = 15;
 }
 use peak_idx as k;
 
@@ -77,6 +79,7 @@ impl Default for InfPeak {
         p[k::DECAY] = 200.0;
         p[k::MUTE] = 1.0;
         p[k::SPEED] = 1.0;
+        p[k::LBEATS] = 4.0;
         Self { p, sr: 48000.0, env: 0.0, phase: 0.0, rnd: 0.5, seed: 0x9e37_79b9, smooth: [0.0; 3], slot: None }
     }
 }
@@ -119,7 +122,7 @@ impl Processor for InfPeak {
             self.slot = Some(want);
         }
     }
-    fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], c: &ProcessCtx) {
         let n = l.len().min(r.len());
         if n == 0 {
             return;
@@ -138,9 +141,16 @@ impl Processor for InfPeak {
         self.env = if pk > self.env { pk.min(1.0) } else { self.env * fall };
         let peak = (self.p[k::BASE] / 100.0 + self.p[k::VOL] / 100.0 * bend(self.env, self.p[k::TENSION])).clamp(0.0, 1.0);
         // the LFO: one step per block (the controller moves knobs, not audio)
-        let hz = self.p[k::SPEED].clamp(0.01, 50.0);
+        // tempo sync: one cycle every LFO-cycle beats, locked to the song position while it plays
+        let beats = self.p[k::LBEATS].clamp(0.25, 32.0);
+        let synced = self.p[k::LSYNC] >= 0.5 && c.bpm > 0.0;
+        let hz = if synced { (c.bpm as f32 / 60.0) / beats } else { self.p[k::SPEED].clamp(0.01, 50.0) };
         let before = self.phase;
-        self.phase = (self.phase + hz * n as f32 / self.sr).fract();
+        self.phase = if synced && c.playing {
+            ((c.beat / f64::from(beats)).rem_euclid(1.0)) as f32
+        } else {
+            (self.phase + hz * n as f32 / self.sr).fract()
+        };
         if self.phase < before {
             self.seed ^= self.seed << 13;
             self.seed ^= self.seed >> 17;
