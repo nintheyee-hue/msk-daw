@@ -51,6 +51,25 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
+      # the website's Download button: the newest installer under one fixed name on Cloudflare R2
+      - name: Copy the installer to Cloudflare R2 (website download)
+        shell: pwsh
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          if (-not $env:R2_ACCOUNT_ID) { Write-Host "R2 secrets not set yet: skipping the website upload"; exit 0 }
+          $exe = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw "no installer found" }
+          aws s3 cp $exe.FullName s3://infinite-audios/InfiniteAudios-Setup.exe `
+            --endpoint-url "https://$env:R2_ACCOUNT_ID.r2.cloudflarestorage.com" `
+            --cache-control "no-cache" --content-type "application/octet-stream" `
+            --content-disposition 'attachment; filename="InfiniteAudios-Setup.exe"'
+          if ($LASTEXITCODE -ne 0) { throw "upload to R2 failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: Infinite-Audios-windows-installer
