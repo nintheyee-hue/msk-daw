@@ -4,7 +4,7 @@
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
-import { MONO10, MONO11, SANS10, rgba, T, TeleGate, type Viz } from './common';
+import { MONO10, MONO11, SANS10, rgba, TeleGate, type Viz } from './common';
 
 const TEAL = '#2fd6b5', VIOLET = '#8f6bff', PINK = '#ff7a9a', AMBER = '#f0b45a', GREEN = '#7ee08a', BLUE = '#5ab8ff';
 const db = (x: number) => (x > 1e-6 ? 20 * Math.log10(x) : -120);
