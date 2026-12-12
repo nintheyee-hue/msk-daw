@@ -767,6 +767,8 @@ pub struct InfMaximizer {
     lvl_out: f32,
     match_g: f32,
     gr: [f32; 4],
+    /// The block's input and output peaks (dBFS), for the window's IN / OUT / LOUDER readouts.
+    pk_io: [f32; 2],
 }
 
 impl Default for InfMaximizer {
@@ -783,8 +785,14 @@ impl Default for InfMaximizer {
             lvl_out: 0.0,
             match_g: 1.0,
             gr: [0.0; 4],
+            pk_io: [-90.0; 2],
         }
     }
+}
+
+fn peak_db(l: &[f32], r: &[f32]) -> f32 {
+    let p = l.iter().chain(r.iter()).fold(0f32, |m, x| m.max(x.abs()));
+    gain_to_db(p.max(1e-6))
 }
 
 impl Processor for InfMaximizer {
@@ -800,7 +808,29 @@ impl Processor for InfMaximizer {
     fn set_params(&mut self, p: &ParamBlock) {
         self.p.copy_from_slice(&p.values[..3]);
     }
-    fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], c: &ProcessCtx) {
+        let pin = peak_db(l, r);
+        self.run(l, r, c);
+        self.pk_io = [pin, peak_db(l, r)];
+    }
+    fn reset(&mut self) {
+        self.reset_state();
+    }
+    fn tail_samples(&self) -> Option<usize> {
+        Some((0.5 * self.sr) as usize)
+    }
+    fn gain_reduction_db(&self) -> f32 {
+        self.gr[0].min(self.gr[1]).min(self.gr[2]) + self.gr[3]
+    }
+    fn meters(&self, out: &mut [f32; crate::processor::METERS]) {
+        out[..4].copy_from_slice(&self.gr);
+        out[4] = self.pk_io[0];
+        out[5] = self.pk_io[1];
+    }
+}
+
+impl InfMaximizer {
+    fn run(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
         use max_idx::*;
         let sr = self.sr;
         if sr <= 0.0 {
@@ -883,7 +913,7 @@ impl Processor for InfMaximizer {
         }
         self.gr = gr;
     }
-    fn reset(&mut self) {
+    fn reset_state(&mut self) {
         for c in 0..2 {
             self.lo[c].clear();
             self.hi[c].clear();
@@ -894,15 +924,7 @@ impl Processor for InfMaximizer {
         self.lvl_in = 0.0;
         self.lvl_out = 0.0;
         self.match_g = 1.0;
-    }
-    fn tail_samples(&self) -> Option<usize> {
-        Some((0.5 * self.sr) as usize)
-    }
-    fn gain_reduction_db(&self) -> f32 {
-        self.gr[0].min(self.gr[1]).min(self.gr[2]) + self.gr[3]
-    }
-    fn meters(&self, out: &mut [f32; crate::processor::METERS]) {
-        out[..4].copy_from_slice(&self.gr);
+        self.pk_io = [-90.0; 2];
     }
 }
 

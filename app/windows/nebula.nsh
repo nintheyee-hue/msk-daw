@@ -61,6 +61,8 @@ Var NebulaCredit
 Var NebulaMonoFont
 Var NebulaLinkFont
 Var NebulaSmallFont
+Var NebulaBigFont
+Var NebulaStatusFont
 
 Page custom NebulaPageShow NebulaPageLeave
 
@@ -257,6 +259,24 @@ Function NebulaStyleInstallPage
     System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
     SendMessage $1 ${NEBULA_PBM_SETBARCOLOR} 0 ${NEBULA_BAR}
     SendMessage $1 ${NEBULA_PBM_SETBKCOLOR} 0 ${NEBULA_BAR_BG}
+    ; template 21 (installing): no "Show details" button or file list, no grey lines, a larger
+    ; status line in the app's colours
+    GetDlgItem $1 $0 1027
+    ShowWindow $1 ${SW_HIDE}
+    GetDlgItem $1 $0 1016
+    ShowWindow $1 ${SW_HIDE}
+    GetDlgItem $1 $0 1006
+    ${If} $NebulaStatusFont == ""
+      CreateFont $NebulaStatusFont "Segoe UI" 10 600
+    ${EndIf}
+    SendMessage $1 ${WM_SETFONT} $NebulaStatusFont 1
+    SetCtlColors $1 ${NEBULA_TEAL} ${NEBULA_BG}
+    GetDlgItem $1 $HWNDPARENT 1035
+    ShowWindow $1 ${SW_HIDE}
+    GetDlgItem $1 $HWNDPARENT 1045
+    ShowWindow $1 ${SW_HIDE}
+    GetDlgItem $1 $HWNDPARENT 1036
+    ShowWindow $1 ${SW_HIDE}
     System::Call 'user32::InvalidateRect(p r0, p 0, i 1)'
   ${EndIf}
   Pop $1
@@ -279,6 +299,23 @@ Function NebulaFinishShow
     System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
     SetCtlColors $1 ${NEBULA_TEXT} ${NEBULA_BG}
   ${Loop}
+  ; template 21 (finish): a big "You're all set" and one plain line under it
+  GetDlgItem $1 $0 1201
+  ${If} $1 <> 0
+    ${If} $NebulaBigFont == ""
+      CreateFont $NebulaBigFont "Segoe UI" 16 700
+    ${EndIf}
+    SendMessage $1 ${WM_SETFONT} $NebulaBigFont 1
+    SendMessage $1 ${WM_SETTEXT} 0 "STR:You're all set"
+    SetCtlColors $1 ${NEBULA_TEXT} ${NEBULA_BG}
+  ${EndIf}
+  GetDlgItem $1 $0 1202
+  ${If} $1 <> 0
+    SendMessage $1 ${WM_SETTEXT} 0 "STR:$(^Name) is installed. Leave the box ticked to open it now. It updates itself from here on."
+    SetCtlColors $1 ${NEBULA_MUTED} ${NEBULA_BG}
+  ${EndIf}
+  GetDlgItem $1 $HWNDPARENT 1045
+  ShowWindow $1 ${SW_HIDE}
   Pop $1
   Pop $0
 FunctionEnd

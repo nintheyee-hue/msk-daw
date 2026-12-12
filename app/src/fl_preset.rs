@@ -204,8 +204,9 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
             EV_INTERNAL => out.push(FlPlugin { internal: text(v), insert: inserts, ..Default::default() }),
             EV_HEADER => {
                 // the plugin header after the name: u32 kind, u32 slot (mixer plugins)
+                // (a mixer-track preset's plugins have it too, with no insert marker before them)
                 if let (Some(p), true) = (out.last_mut(), v.len() >= 8) {
-                    if p.insert.is_some() {
+                    if p.insert.is_some() || !p.internal.is_empty() {
                         p.slot = Some(u32::from_le_bytes([v[4], v[5], v[6], v[7]]));
                     }
                 }
@@ -241,11 +242,21 @@ fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
         .chunks_exact(12)
         .map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]])))
         .collect();
-    let Some(base) = recs.iter().filter(|r| r.0 == 192).map(|r| r.1 & !63).min() else { return };
+    // the base: the lowest insert's fader; a mixer-track preset without fader records still has
+    // its slots' records, whose lowest `where` rounds down to the same base
+    let Some(base) = recs.iter().filter(|r| r.0 == 192).map(|r| r.1 & !63).min().or_else(|| recs.iter().filter(|r| r.0 <= 1).map(|r| r.1 & !63).min()) else {
+        return;
+    };
     let at = |pid: u8, ins: u32, slot: u32| {
         recs.iter().find(|r| r.0 == pid && r.1 >= base && ((r.1 - base) >> 6) as u32 == ins && ((r.1 - base) & 63) as u32 == slot).map(|r| r.2)
     };
+    // a mixer-track preset (.fst) can hold its slots without the insert marker (236): they are the
+    // one insert in the file
+    let lone = out.iter().all(|p| p.insert.is_none()) && out.iter().any(|p| p.slot.is_some());
     for p in out.iter_mut() {
+        if lone && p.slot.is_some() {
+            p.insert = Some(0);
+        }
         let Some(ins) = p.insert else { continue };
         if let Some(slot) = p.slot {
             p.mix = at(1, ins, slot).map(|v| (v as f32 / 12800.0).clamp(0.0, 1.0));

@@ -146,15 +146,15 @@ describe('a strip shows less in a shorter mixer', () => {
     expect(eqRoom(0, 3)).toBe('graph'); // not measured yet
     // tall panels: as before, whatever the chain (its list scrolls)
     expect(eqRoom(410, 12)).toBe('graph');
-    expect(eqRoom(200, 12)).toBe('head');
+    expect(eqRoom(200, 12)).toBe('graph'); // a long chain scrolls above the graph
     // a short panel: the header stays while the effects and "+ Add effect" fit above it
     expect(eqRoom(170, 2)).toBe('head');
-    expect(eqRoom(170, 3)).toBe('none');
+    expect(eqRoom(170, 3)).toBe('head');
     expect(eqRoom(100, 0)).toBe('head');
     expect(eqRoom(90, 0)).toBe('none');
     // a short chain leaves the graph its room well under 410 px
     expect(eqRoom(260, 1)).toBe('graph');
-    expect(eqRoom(260, 4)).toBe('head');
+    expect(eqRoom(260, 4)).toBe('graph');
   });
 
   it('the send port row costs the next thing down when the docked lane shows (#437)', async () => {

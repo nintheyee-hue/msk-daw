@@ -336,7 +336,9 @@ const CHAIN_HD = 28, CHAIN_ROW = 36, EQ_HD = 29, EQ_GRAPH_MIN = 84 + 12;
 export function eqRoom(h: number, fx: number): 'graph' | 'head' | 'none' {
   if (h === 0) return 'graph';
   const spare = h - CHAIN_HD - (fx + 1) * CHAIN_ROW - EQ_HD;
-  return h >= EQ_GRAPH_H || spare >= EQ_GRAPH_MIN ? 'graph' : h >= EQ_HEAD_H || spare >= 0 ? 'head' : 'none';
+  // the EQ never leaves a panel that can hold its graph: a long chain (an FL preset's ten slots)
+  // scrolls above it instead
+  return h >= EQ_HEAD_H || h >= EQ_GRAPH_H || spare >= EQ_GRAPH_MIN ? 'graph' : spare >= 0 || h >= 120 ? 'head' : 'none';
 }
 
 /** The EQ editor under the selected insert's effects: one tall graph; the light, the filters' slope and Flat in its header. */
