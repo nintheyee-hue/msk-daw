@@ -204,8 +204,9 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
             EV_INTERNAL => out.push(FlPlugin { internal: text(v), insert: inserts, ..Default::default() }),
             EV_HEADER => {
                 // the plugin header after the name: u32 kind, u32 slot (mixer plugins)
+                // (a mixer-track preset's plugins have it too, with no insert marker before them)
                 if let (Some(p), true) = (out.last_mut(), v.len() >= 8) {
-                    if p.insert.is_some() {
+                    if p.insert.is_some() || !p.internal.is_empty() {
                         p.slot = Some(u32::from_le_bytes([v[4], v[5], v[6], v[7]]));
                     }
                 }
