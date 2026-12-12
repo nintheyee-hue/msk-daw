@@ -53,6 +53,8 @@ jobs:
           updaterJsonPreferNsis: true
       # the website's Download button: the newest installer under one fixed name on Cloudflare R2
       - name: Copy the installer to Cloudflare R2 (website download)
+        # the app's release is already out by now: a failed website upload doesn't fail the build
+        continue-on-error: true
         shell: pwsh
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -63,12 +65,16 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
         run: |
           if (-not $env:R2_ACCOUNT_ID) { Write-Host "R2 secrets not set yet: skipping the website upload"; exit 0 }
+          # a secret pasted with a space or line break at the end breaks the request headers
+          $env:AWS_ACCESS_KEY_ID = "$env:AWS_ACCESS_KEY_ID".Trim()
+          $env:AWS_SECRET_ACCESS_KEY = "$env:AWS_SECRET_ACCESS_KEY".Trim()
+          $acct = "$env:R2_ACCOUNT_ID".Trim()
           $exe = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           if (-not $exe) { throw "no installer found" }
           aws s3 cp $exe.FullName s3://infinite-audios/InfiniteAudios-Setup.exe `
-            --endpoint-url "https://$env:R2_ACCOUNT_ID.r2.cloudflarestorage.com" `
+            --endpoint-url "https://$acct.r2.cloudflarestorage.com" `
             --cache-control "no-cache" --content-type "application/octet-stream" `
-            --content-disposition 'attachment; filename="InfiniteAudios-Setup.exe"'
+            --content-disposition "attachment; filename=InfiniteAudios-Setup.exe"
           if ($LASTEXITCODE -ne 0) { throw "upload to R2 failed" }
       - uses: actions/upload-artifact@v4
         with:

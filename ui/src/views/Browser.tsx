@@ -12,7 +12,9 @@ import * as A from '../state/actions';
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
 import { patternDataVersion, rawOf, S } from '../state/store';
 import { barOf } from '../lib/pattern';
-import { openMenu, say, setU, U, type MenuItem } from '../state/ui';
+import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { commit } from '../state/edit';
+import { SWATCHES } from '../lib/color';
 import { track } from '../ui/drag';
 import { fitCanvas } from '../ui/frameLoop';
 import { dropClipAt, dropPatternsAt, gridPoint } from './Playlist';
@@ -289,6 +291,25 @@ function PatternsTab() {
   );
 }
 
+/** Right-click on a sound in the AUDIO tab: play it, send it to a sampler, rename, recolour or
+ *  delete it (with the Playlist clips that play it). Every change is one undo step. */
+function sourceMenu(s: Source, x: number, y: number) {
+  const live = () => S.project.sources.find(q => q.id === s.id) ?? s;
+  const put = (patch: Partial<Source>, label: string) => void commit([{ op: 'putSource', source: { ...rawOf(live()), ...patch } }], label);
+  const used = S.project.clips.filter(c => c.kind === 'audio' && c.ref === s.id).length;
+  const items: MenuItem[] = [
+    { t: 'title', label: s.name, detail: s.dur.toFixed(2) + 's' },
+    { t: 'item', label: t('d.br.src.play'), icon: 'M7 5l12 7-12 7z', act: () => previewSource(live()) },
+    { ...sendToSamplerItem({ source: s.id }), icon: 'M4 12h11 M11 7l5 5-5 5 M20 5v14' },
+    { t: 'item', label: t('d.br.src.rename'), icon: 'M4 20h4l10-10-4-4L4 16z', act: () => openRename(x, y, live().name, v => { if (v.trim()) put({ name: v.trim() }, t('d.br.src.rename')); }) },
+    { t: 'sub', label: t('d.br.src.color'), items: SWATCHES.map(c => ({ t: 'item' as const, label: c, icon: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z', iconColor: c, act: () => put({ color: c }, t('d.br.src.color')) })) },
+    { t: 'sep' },
+    { t: 'item', label: used ? t('d.br.src.delUsed', { n: used }) : t('d.br.src.del'), danger: true, icon: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13',
+      act: () => void commit([{ op: 'removeSource', id: s.id }], t('d.br.src.del')).then(ok => { if (ok) say(t('d.br.src.deleted', { name: live().name })); }) },
+  ];
+  openMenu(x, y, items, 300, 'soundcard');
+}
+
 function AudioTab() {
   const list = createMemo(() => browserSources(S.project));
   const importBtn = async () => {
@@ -306,6 +327,7 @@ function AudioTab() {
             {s => (
               <div class={['sitem', { on: U.cur?.kind === 'audio' && U.cur.ref === s.id, playing: U.previewing && U.previewPath === srcKey(s.id) }]} title={t('d.br.src.tip')}
                 {...middleLoad(() => ({ source: s.id }))}
+                onContextMenu={e => { e.preventDefault(); sourceMenu(s, e.clientX, e.clientY); }}
                 onPointerDown={e => {
                   pick('audio', s.id, s.name, s.color, e);
                   if (e.button === 0) previewSource(s);
