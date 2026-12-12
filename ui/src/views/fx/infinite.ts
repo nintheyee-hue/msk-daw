@@ -213,11 +213,29 @@ export function clipCurve(x: number, thrDb: number, hard: boolean) {
   const k = 1 - t;
   return Math.sign(x) * (t + k * Math.tanh((a - t) / k));
 }
+/** Board 15 (1:1): THRES and POST knobs and the HARD / SOFT switch on the left, the L / R output
+ *  meters with peak hold, then the input / output graph (drag it for the threshold) with the live
+ *  level as a pink dot. `InfClipViz.hit` tells the window what a press landed on. */
+export type ClipHit = 'thres' | 'post' | 'hard' | 'graph' | null;
+function knob(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, f: number, col: string, label: string, val: string, hot: boolean) {
+  const a0 = 135 * Math.PI / 180, a1 = a0 + clamp(f, 0, 1) * 270 * Math.PI / 180;
+  g.lineCap = 'round'; g.lineWidth = 3.5;
+  g.strokeStyle = '#232831'; g.beginPath(); g.arc(cx, cy, r, a0, a0 + 1.5 * Math.PI); g.stroke();
+  g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r, a0, Math.max(a0 + 0.02, a1)); g.stroke();
+  g.fillStyle = hot ? '#1a1e26' : '#13161c'; g.beginPath(); g.arc(cx, cy, r - 6, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#2a2f38'; g.lineWidth = 1; g.stroke();
+  g.strokeStyle = '#eceef2'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + (r - 10) * Math.cos(a1), cy + (r - 10) * Math.sin(a1)); g.stroke();
+  g.lineCap = 'butt'; g.textAlign = 'center';
+  g.font = SANS10; g.fillStyle = '#8b93a1'; g.fillText(label, cx, cy + r + 16);
+  g.font = MONO10; g.fillStyle = '#eceef2'; g.fillText(val, cx, cy + r + 29);
+}
 export class InfClipViz implements Viz {
-  cursor = 'ew-resize';
+  cursor = 'default';
+  hover: ClipHit = null;
   private gate = new TeleGate();
   private pk = [-90, -90];
   private hold = [-90, -90];
+  private inPk = -90;
   update(_fx: Fx, a: FxFrame | null): boolean {
     if (!this.gate.fresh(a, 30)) return false;
     for (let c = 0; c < 2; c++) {
@@ -225,24 +243,46 @@ export class InfClipViz implements Viz {
       this.pk[c] = v > this.pk[c] ? v : this.pk[c] - 1.2;
       this.hold[c] = v > this.hold[c] ? v : this.hold[c] - 0.3;
     }
+    const vi = a!.meters[2] ?? Math.max(this.pk[0], this.pk[1]);
+    this.inPk = vi > this.inPk ? vi : this.inPk - 1.2;
     return true;
   }
+  static col(H: number) { return { kx: 52, ty: Math.round(H * 0.3), py: Math.round(H * 0.3) + 112, hy: Math.round(H * 0.3) + 182, r: 26 }; }
   /** The graph's square (px), for the threshold drag in FxWindow. */
-  static box(W: number, H: number) { const S = H - 24; return { x: W - S - 12, y: 12, s: S }; }
+  static box(W: number, H: number) { const S = Math.max(120, Math.min(H - 40, W - 190)); return { x: W - S - 20, y: 20, s: S }; }
+  static hit(x: number, y: number, W: number, H: number): ClipHit {
+    const c = InfClipViz.col(H), b = InfClipViz.box(W, H);
+    if (Math.hypot(x - c.kx, y - c.ty) <= c.r + 4) return 'thres';
+    if (Math.hypot(x - c.kx, y - c.py) <= c.r + 4) return 'post';
+    if (Math.abs(x - c.kx) <= 30 && y >= c.hy - 2 && y <= c.hy + 48) return 'hard';
+    if (x >= b.x && x <= b.x + b.s && y >= b.y && y <= b.y + b.s) return 'graph';
+    return null;
+  }
   draw(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx) {
     bg(g, W, H);
-    const thr = fx.params.thres ?? -6, hard = (fx.params.hard ?? 0) >= 0.5, post = Math.pow(10, (fx.params.post ?? 0) / 20);
+    const thr = fx.params.thres ?? -6, postDb = fx.params.post ?? 0, hard = (fx.params.hard ?? 0) >= 0.5, post = Math.pow(10, postDb / 20);
+    // the knob column
+    const c = InfClipViz.col(H);
+    knob(g, c.kx, c.ty, c.r, (thr + 24) / 24, AMBER, 'THRES', thr.toFixed(1) + ' dB', this.hover === 'thres');
+    knob(g, c.kx, c.py, c.r, (postDb + 24) / 36, TEAL, 'POST', (postDb > 0 ? '+' : '') + postDb.toFixed(1) + ' dB', this.hover === 'post');
+    g.strokeStyle = this.hover === 'hard' ? '#3a4150' : '#2a2f38'; g.lineWidth = 1;
+    g.fillStyle = '#0d0f14'; g.fillRect(c.kx - 29, c.hy, 58, 46); g.strokeRect(c.kx - 28.5, c.hy + 0.5, 57, 45);
+    g.fillStyle = hard ? TEAL : 'transparent'; if (hard) g.fillRect(c.kx - 28, c.hy + 1, 56, 22);
+    g.fillStyle = !hard ? TEAL : 'transparent'; if (!hard) g.fillRect(c.kx - 28, c.hy + 23, 56, 22);
+    g.font = '800 10px Inter, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = hard ? '#071512' : '#8b93a1'; g.fillText('HARD', c.kx, c.hy + 15);
+    g.fillStyle = !hard ? '#071512' : '#8b93a1'; g.fillText('SOFT', c.kx, c.hy + 38);
     // output meters
-    for (let c = 0; c < 2; c++) {
-      const x0 = 14 + c * 20, h = H - 36, v = clamp((this.pk[c] + 48) / 48, 0, 1), hv = clamp((this.hold[c] + 48) / 48, 0, 1);
-      g.fillStyle = '#1b1f27'; g.fillRect(x0, 12, 14, h);
-      const gr = g.createLinearGradient(0, 12 + h, 0, 12); gr.addColorStop(0, TEAL); gr.addColorStop(0.7, GREEN); gr.addColorStop(1, AMBER);
-      g.fillStyle = gr; g.fillRect(x0, 12 + h * (1 - v), 14, h * v);
-      g.fillStyle = AMBER; g.fillRect(x0, 12 + h * (1 - hv) - 1, 14, 2);
-      g.font = SANS10; g.fillStyle = '#8b93a1'; g.textAlign = 'center'; g.fillText(c ? 'R' : 'L', x0 + 7, H - 8);
+    const { x, y, s } = InfClipViz.box(W, H);
+    for (let k = 0; k < 2; k++) {
+      const x0 = x - 64 + k * 22, h = s - 18, v = clamp((this.pk[k] + 48) / 48, 0, 1), hv = clamp((this.hold[k] + 48) / 48, 0, 1);
+      g.fillStyle = '#1b1f27'; g.fillRect(x0, y, 14, h);
+      const gr = g.createLinearGradient(0, y + h, 0, y); gr.addColorStop(0, TEAL); gr.addColorStop(0.7, GREEN); gr.addColorStop(1, AMBER);
+      g.fillStyle = gr; g.fillRect(x0, y + h * (1 - v), 14, h * v);
+      g.fillStyle = AMBER; g.fillRect(x0, y + h * (1 - hv) - 1, 14, 2);
+      g.font = SANS10; g.fillStyle = '#8b93a1'; g.textAlign = 'center'; g.fillText(k ? 'R' : 'L', x0 + 7, y + s);
     }
     g.textAlign = 'left';
-    const { x, y, s } = InfClipViz.box(W, H);
     g.fillStyle = '#0d0f14'; g.fillRect(x, y, s, s);
     g.strokeStyle = '#15181e'; g.lineWidth = 1;
     for (let k = 1; k < 6; k++) { const q = Math.round(x + s * k / 6) + 0.5, r = Math.round(y + s * k / 6) + 0.5; g.beginPath(); g.moveTo(q, y); g.lineTo(q, y + s); g.moveTo(x, r); g.lineTo(x + s, r); g.stroke(); }
@@ -255,8 +295,13 @@ export class InfClipViz implements Viz {
     g.beginPath();
     for (let i = 0; i <= 160; i++) { const xin = i / 160 * span, yo = clipCurve(xin, thr, hard) * post; const px = x + xin / span * s, py = y + s - clamp(yo / span, 0, 1.02) * s; i ? g.lineTo(px, py) : g.moveTo(px, py); }
     g.strokeStyle = grd; g.lineWidth = 2.4; g.stroke();
+    // the live level on the curve
+    if (this.inPk > -60) {
+      const xin = clamp(Math.pow(10, this.inPk / 20), 0, span), yo = clipCurve(xin, thr, hard) * post;
+      g.fillStyle = PINK; g.beginPath(); g.arc(x + xin / span * s, y + s - clamp(yo / span, 0, 1.02) * s, 4.5, 0, Math.PI * 2); g.fill();
+    }
     g.font = MONO10; g.fillStyle = AMBER; g.fillText('THRES ' + thr.toFixed(1) + ' dB · drag', Math.min(tx + 6, x + s - 130), y + 14);
-    g.font = SANS10; g.fillStyle = T.fg4; g.fillText('INPUT →', x + 8, y + s - 8);
+    g.font = SANS10; g.fillStyle = '#7c8492'; g.fillText('↑ OUTPUT', x + 8, y + 18); g.fillText('INPUT →', x + 8, y + s - 8);
   }
 }
 

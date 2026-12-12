@@ -940,11 +940,13 @@ pub mod clip_idx {
 pub struct InfClipper {
     p: [f32; 3],
     pk: [f32; 2],
+    /// The block's input peak (the window's live dot on the curve).
+    pk_in: f32,
 }
 
 impl Default for InfClipper {
     fn default() -> Self {
-        Self { p: [-6.0, 0.0, 0.0], pk: [0.0; 2] }
+        Self { p: [-6.0, 0.0, 0.0], pk: [0.0; 2], pk_in: 0.0 }
     }
 }
 
@@ -968,8 +970,9 @@ impl Processor for InfClipper {
         let post = db_to_gain(self.p[POST]);
         let hard = self.p[HARD] >= 0.5;
         let thr = self.p[THRES];
-        let (mut pl, mut pr) = (0.0f32, 0.0f32);
+        let (mut pl, mut pr, mut pi) = (0.0f32, 0.0f32, 0.0f32);
         for i in 0..l.len() {
+            pi = pi.max(l[i].abs()).max(r[i].abs());
             let a = clip_curve(l[i], thr, hard) * post;
             let b = clip_curve(r[i], thr, hard) * post;
             pl = pl.max(a.abs());
@@ -978,6 +981,7 @@ impl Processor for InfClipper {
             r[i] = b;
         }
         self.pk = [pl, pr];
+        self.pk_in = pi;
     }
     fn tail_samples(&self) -> Option<usize> {
         Some(0)
@@ -985,6 +989,7 @@ impl Processor for InfClipper {
     fn meters(&self, out: &mut [f32; crate::processor::METERS]) {
         out[0] = gain_to_db(self.pk[0].max(1e-6));
         out[1] = gain_to_db(self.pk[1].max(1e-6));
+        out[2] = gain_to_db(self.pk_in.max(1e-6));
     }
 }
 
