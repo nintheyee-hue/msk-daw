@@ -17,6 +17,7 @@ pub mod loudness;
 pub mod master;
 pub mod modulation;
 pub mod multiband;
+pub mod patcher;
 pub mod patina;
 pub mod reverb_v2;
 pub mod saturator;
@@ -112,6 +113,8 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Ifdist => Box::new(infinite_dist::InfFastDist::default()),
         FxKind::Iwshape => Box::new(infinite_dist::InfWaveShaper::default()),
         FxKind::Ipeak => Box::new(infinite_peak::InfPeak::default()),
+        // empty until `engine::graph::build_patch` hands it its rows
+        FxKind::Ipatch => Box::new(patcher::Patcher::default()),
         FxKind::Plugin => return None,
     })
 }

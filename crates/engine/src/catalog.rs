@@ -780,6 +780,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Ifdist => IFDIST,
         FxKind::Iwshape => IWSHAPE,
         FxKind::Ipeak => IPEAK,
+        // the Patcher's controls are its rows (`Fx::rack`); macro knobs come later
+        FxKind::Ipatch => &[],
         FxKind::Iflang => IFLANG,
         FxKind::Imb => IMB,
         FxKind::Ilimit => ILIMIT,
@@ -835,6 +837,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Ifdist => "Infinite Fast Dist",
         FxKind::Iwshape => "Infinite WaveShaper",
         FxKind::Ipeak => "Infinite Peak Controller",
+        FxKind::Ipatch => "Infinite Patcher",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",
@@ -950,6 +953,7 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
         maps: None,
         listen: None,
         key: None,
+        rack: None,
     };
     if kind == FxKind::Eq {
         fx.bands = Some(default_bands());
@@ -959,6 +963,11 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
     }
     if kind == FxKind::Iwshape {
         fx.maps = Some(waveshaper_map());
+    }
+    if kind == FxKind::Ipatch {
+        // FL's Patcher starts as input straight to output: one empty row
+        fx.rack =
+            Some(crate::model::Rack { rows: vec![crate::model::RackRow { gain: 1.0, mute: false, name: String::new(), fx: vec![] }] });
     }
     if !presets(kind).is_empty() {
         load_preset(&mut fx, 0, bpm);
@@ -2415,7 +2424,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr("Follow the kick", &[("vol", 150.0), ("decay", 120.0)]),
             pr("Slow LFO", &[("vol", 0.0), ("lbase", 20.0), ("lvol", 60.0), ("speed", 0.25)]),
         ],
-        FxKind::Plugin => vec![],
+        FxKind::Ipatch | FxKind::Plugin => vec![],
     }
 }
 
@@ -2430,6 +2439,11 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Sat => id == "hq",
         _ => false,
     }
+}
+
+/// Delay one Patcher row adds: its effects' latencies, one after another.
+pub fn row_latency(row: &crate::model::RackRow, sample_rate: f32) -> usize {
+    row.fx.iter().map(|f| latency(f, sample_rate)).sum()
 }
 
 /// Delay an effect adds, in samples (for latency compensation).
@@ -2455,6 +2469,8 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         // look-ahead delays the sound so the gate is open when a hit arrives
         FxKind::Gate => crate::dsp::gate::latency_samples(fx.params.get("look").copied().unwrap_or(0.0), sample_rate),
         FxKind::Deess => ((fx.params.get("look").copied().unwrap_or(5.0).clamp(0.0, 15.0) / 1000.0) * sample_rate as f64) as usize,
+        // rows run side by side, lined up to the slowest one (`dsp::patcher`)
+        FxKind::Ipatch => fx.rack.as_ref().map_or(0, |r| r.rows.iter().map(|row| row_latency(row, sample_rate)).max().unwrap_or(0)),
         _ => 0,
     }
 }

@@ -559,6 +559,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 bump(p, fx.id);
                 d.mixer = true;
             }
+            // a Patcher's own effects take ids from the project's counter too
+            for f in fx.rack.iter().flat_map(|r| r.rows.iter()).flat_map(|row| row.fx.iter()) {
+                bump(p, f.id);
+            }
         }
         Op::RemoveFx { fx_id } => {
             let mut found = false;
@@ -1525,9 +1529,50 @@ fn validate_fx(fx: &Fx) -> Result<(), OpError> {
     if fx.listen.is_some() && fx.kind != FxKind::Master {
         return Err(OpError::Invalid("only a Master has `listen`".into()));
     }
+    match (&fx.rack, fx.kind == FxKind::Ipatch) {
+        (Some(r), true) => validate_rack(r)?,
+        (None, true) => return Err(OpError::Invalid("an Infinite Patcher needs `rack`".into())),
+        (Some(_), false) => return Err(OpError::Invalid("only an Infinite Patcher has `rack`".into())),
+        (None, false) => {}
+    }
     for (k, v) in &fx.params {
         if !v.is_finite() {
             return Err(OpError::Invalid(format!("parameter {k} is not a number")));
+        }
+    }
+    Ok(())
+}
+
+/// A Patcher's rows: built-in effects only for now (no hosted plugins, no Patcher inside a
+/// Patcher, no Master or Peak Controller, no sidechain), every effect id once.
+fn validate_rack(r: &crate::model::Rack) -> Result<(), OpError> {
+    use crate::dsp::patcher::{MAX_ROWS, MAX_ROW_FX};
+    if r.rows.len() > MAX_ROWS {
+        return Err(OpError::Invalid(format!("a Patcher has at most {MAX_ROWS} rows")));
+    }
+    let mut ids = std::collections::HashSet::new();
+    for (i, row) in r.rows.iter().enumerate() {
+        let bad = |why: String| Err(OpError::Invalid(format!("Patcher row {}: {why}", i + 1)));
+        if !(row.gain.is_finite() && (0.0..=2.0).contains(&row.gain)) {
+            return bad("gain must be 0..2".into());
+        }
+        if row.fx.len() > MAX_ROW_FX {
+            return bad(format!("at most {MAX_ROW_FX} effects"));
+        }
+        for f in &row.fx {
+            if matches!(f.kind, FxKind::Plugin | FxKind::Ipatch | FxKind::Master | FxKind::Ipeak) {
+                return bad(format!("{} cannot go inside a Patcher yet", crate::catalog::type_name(f.kind)));
+            }
+            if f.key.is_some() {
+                return bad("effects inside a Patcher have no sidechain".into());
+            }
+            if !(f.mix.is_finite() && (0.0..=1.0).contains(&f.mix)) {
+                return bad("mix must be 0..1".into());
+            }
+            if !ids.insert(f.id) {
+                return bad(format!("effect id {} is used twice", f.id));
+            }
+            validate_fx(f)?;
         }
     }
     Ok(())

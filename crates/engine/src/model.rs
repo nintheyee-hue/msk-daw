@@ -476,6 +476,9 @@ pub enum FxKind {
     Iwshape,
     /// Infinite Peak Controller: Fruity Peak Controller's controls; drives linked knobs (`dsp::infinite_peak`).
     Ipeak,
+    /// Infinite Patcher: parallel rows of built-in effects, summed; its rows are `Fx::rack`
+    /// (`dsp::patcher`).
+    Ipatch,
     #[serde(alias = "vst3")]
     Plugin,
 }
@@ -523,6 +526,30 @@ pub struct Fx {
     /// Master only: what its last whole-song listen measured and decided (`mastering::listen`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listen: Option<MasterListen>,
+    /// Infinite Patcher only: its rows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rack: Option<Rack>,
+}
+
+/// An Infinite Patcher's rows: the input goes to every row, the rows' outputs are summed.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Rack {
+    pub rows: Vec<RackRow>,
+}
+
+/// One parallel path of a Patcher: a chain of built-in effects with its own level.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RackRow {
+    /// Linear gain, 0..2 (1 = unchanged).
+    #[serde(default = "one")]
+    pub gain: f32,
+    #[serde(default)]
+    pub mute: bool,
+    /// Shown on the board.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(default)]
+    pub fx: Vec<Fx>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and

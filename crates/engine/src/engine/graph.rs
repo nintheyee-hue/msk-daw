@@ -88,6 +88,13 @@ impl Engine {
                     c.sent_maps.insert(f.id, m.clone());
                 }
             }
+            // the same for the Patchers' rows
+            c.sent_racks.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()) {
+                if let (true, Some(r)) = (fresh.contains(&f.id), f.rack.as_ref()) {
+                    c.sent_racks.insert(f.id, r.clone());
+                }
+            }
             send(c, Cmd::Graph(Box::new(graph)));
         } else if d.params || defer {
             send_mix(c);
@@ -105,6 +112,25 @@ impl Engine {
             for (id, m) in changed {
                 send(c, Cmd::FxData { fx: id, data: Box::new(m.clone()) });
                 c.sent_maps.insert(id, m);
+            }
+            // a Patcher whose rows changed: new settings when the rows keep their shape (no
+            // tail is cut), otherwise new rows built here
+            let racks: Vec<crate::model::Fx> = c
+                .project
+                .inserts
+                .iter()
+                .flat_map(|m| m.fx.iter())
+                .filter(|f| f.kind == FxKind::Ipatch && f.rack.is_some() && c.sent_racks.get(&f.id) != f.rack.as_ref())
+                .cloned()
+                .collect();
+            for f in racks {
+                let rack = f.rack.clone().unwrap_or_default();
+                let data: crate::processor::FxData = match c.sent_racks.get(&f.id) {
+                    Some(old) if same_patch_shape(old, &rack, sr) => Box::new(patch_params(&f, &c.project)),
+                    _ => Box::new(build_patch(&f, &c.project, sr, max_block)),
+                };
+                send(c, Cmd::FxData { fx: f.id, data });
+                c.sent_racks.insert(f.id, rack);
             }
         }
         // A mixer rebuild can shift insert indices without changing the song timeline.
@@ -389,6 +415,67 @@ pub(crate) fn playback_latency_with(p: &Project, sr: f32, hosted: &HashMap<Id, u
 
 /// The delay one effect adds: `catalog::latency` for built-in effects, the reported value
 /// for hosted plugins (0 when bypassed or not loaded).
+/// An Infinite Patcher's rows, built and prepared here, off the audio thread: each row's
+/// effects with their parameters, and the delay that lines the row up with the slowest one.
+pub(crate) fn build_patch(f: &crate::model::Fx, p: &Project, sr: f32, max_block: usize) -> crate::dsp::patcher::PatchRows {
+    use crate::dsp::patcher::{InnerFx, PatchRows, RowRt};
+    let rows = f.rack.as_ref().map_or(&[][..], |r| &r.rows[..]);
+    let lat: Vec<usize> = rows.iter().map(|r| crate::catalog::row_latency(r, sr)).collect();
+    let most = lat.iter().copied().max().unwrap_or(0);
+    let built = rows
+        .iter()
+        .zip(&lat)
+        .map(|(row, &l)| {
+            let fx = row
+                .fx
+                .iter()
+                .filter_map(|g| {
+                    let mut pr = crate::dsp::create(g.kind)?;
+                    pr.prepare(sr, max_block);
+                    pr.set_params(&param_block_in(g, p.key, p.scale));
+                    if let Some(m) = &g.maps {
+                        let _ = pr.swap_data(Box::new(m.clone()));
+                    }
+                    Some(InnerFx { proc: pr, bypass: g.bypass, mix: g.mix.clamp(0.0, 1.0) })
+                })
+                .collect();
+            RowRt::new(row.gain.clamp(0.0, 2.0), row.mute, fx, most - l)
+        })
+        .collect();
+    PatchRows::new(built, max_block)
+}
+
+/// New settings for a Patcher whose rows keep their shape ([`same_patch_shape`]).
+fn patch_params(f: &crate::model::Fx, p: &Project) -> crate::dsp::patcher::PatchParams {
+    let rows = f.rack.as_ref().map_or(&[][..], |r| &r.rows[..]);
+    crate::dsp::patcher::PatchParams {
+        rows: rows
+            .iter()
+            .map(|row| {
+                let fx = row
+                    .fx
+                    .iter()
+                    .filter(|g| g.kind != FxKind::Plugin)
+                    .map(|g| (param_block_in(g, p.key, p.scale), g.bypass, g.mix.clamp(0.0, 1.0)))
+                    .collect();
+                (row.gain.clamp(0.0, 2.0), row.mute, fx)
+            })
+            .collect(),
+    }
+}
+
+/// Whether the running Patcher can take `new` as new settings only: the same rows, the same
+/// effects in them (id and type), the same curves and the same delays. Anything else is
+/// rebuilt ([`build_patch`]).
+fn same_patch_shape(old: &crate::model::Rack, new: &crate::model::Rack, sr: f32) -> bool {
+    old.rows.len() == new.rows.len()
+        && old.rows.iter().zip(&new.rows).all(|(a, b)| {
+            a.fx.len() == b.fx.len()
+                && a.fx.iter().zip(&b.fx).all(|(x, y)| x.id == y.id && x.kind == y.kind && x.maps == y.maps)
+                && crate::catalog::row_latency(a, sr) == crate::catalog::row_latency(b, sr)
+        })
+}
+
 fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>) -> usize {
     match f.kind {
         FxKind::Plugin if f.bypass => 0,
@@ -708,6 +795,9 @@ pub(crate) fn build_graph(
                                 None
                             }
                         }
+                    } else if f.kind == FxKind::Ipatch {
+                        let rows = build_patch(f, p, sr, max_block);
+                        Some(Box::new(crate::dsp::patcher::Patcher::with_rows(rows)) as Box<dyn Processor>)
                     } else {
                         let mut pr = crate::dsp::create(f.kind).unwrap();
                         pr.prepare(sr, max_block);
