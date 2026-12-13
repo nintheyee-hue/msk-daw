@@ -14,8 +14,9 @@ export const holdFromT = (t: number) => cubicFrom(t, SAMPLER.hold.max);
 export const decayToT = (ms: number) => cubicTo(ms, SAMPLER.decay.max);
 export const decayFromT = (t: number) => cubicFrom(t, SAMPLER.decay.max);
 /** Release: logarithmic, 1 ms .. 5 s. */
-export const releaseToT = (ms: number) => clamp01(Math.log(Math.max(SAMPLER.release.min, ms) / SAMPLER.release.min) / Math.log(SAMPLER.release.max / SAMPLER.release.min));
-export const releaseFromT = (t: number) => { const ms = SAMPLER.release.min * (SAMPLER.release.max / SAMPLER.release.min) ** clamp01(t); return ms < 100 ? Math.round(ms * 10) / 10 : Math.round(ms); };
+// the release: log-like, but all the way down to 0 ms like FL's REL (1 + max)^t − 1
+export const releaseToT = (ms: number) => clamp01(Math.log(1 + Math.max(0, ms)) / Math.log(1 + SAMPLER.release.max));
+export const releaseFromT = (t: number) => { const ms = (1 + SAMPLER.release.max) ** clamp01(t) - 1; return ms < 100 ? Math.round(ms * 10) / 10 : Math.round(ms); };
 
 /** "0 ms", "12.5 ms", "350 ms", "1.20 s". */
 export function msText(ms: number): string {

@@ -450,6 +450,15 @@ impl Device for Running {
     }
 
     fn read_stats(&self, st: &mut AudioStatus) {
+        // the buffer the driver really calls back with (ASIO and Windows audio may run at a size
+        // other than the one asked for, or a different one than the driver reports)
+        let block = OUT_BLOCK.load(Relaxed);
+        if st.running && block > 0 {
+            st.actual_buffer = block;
+            if st.actual_rate > 0 {
+                st.latency_ms = block as f32 / st.actual_rate as f32 * 1000.0;
+            }
+        }
         st.input_underruns = self.stats.underruns.load(Relaxed).saturating_add(self.stats.capture_xruns.load(Relaxed));
         st.input_overruns = self.stats.overruns.load(Relaxed);
         st.input_drift_ppm = f32::from_bits(self.stats.drift_ppm.load(Relaxed));
@@ -660,6 +669,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         _ => cpal::BufferSize::Default,
     };
     let sc = cpal::StreamConfig { channels, sample_rate: rate, buffer_size: buffer };
+    OUT_BLOCK.store(0, Relaxed);
     let nominal = match buffer {
         cpal::BufferSize::Fixed(b) => b,
         // the ASIO driver's own size: what was asked for is the best guess of what it runs at
@@ -796,6 +806,9 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     };
     Ok((run, status))
 }
+
+/// Frames in the output's latest callback: the buffer size the driver really runs at.
+static OUT_BLOCK: AtomicU32 = AtomicU32::new(0);
 
 // ------------------------------------------------------------------ round trip
 
@@ -1151,6 +1164,7 @@ fn build_output(
                         return;
                     }
                     let frames = data.len() / ch;
+                    OUT_BLOCK.store(frames as u32, Relaxed);
                     let ts = info.timestamp();
                     let out_lat = frames_of(ts.playback.duration_since(ts.callback), rate);
                     let ok = guarded(&crashed, || {

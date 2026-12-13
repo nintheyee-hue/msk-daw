@@ -1051,7 +1051,7 @@ impl SamplerState {
     pub const ATTACK_MS: (f32, f32) = (0.0, 2000.0);
     pub const HOLD_MS: (f32, f32) = (0.0, 5000.0);
     pub const DECAY_MS: (f32, f32) = (0.0, 5000.0);
-    pub const RELEASE_MS: (f32, f32) = (1.0, 5000.0);
+    pub const RELEASE_MS: (f32, f32) = (0.0, 5000.0);
     pub const FADE_MS: (f32, f32) = (0.0, 5000.0);
     pub const RELEASE_DEFAULT: f32 = 20.0;
     pub const CUT_GROUPS: u8 = 8;
@@ -1078,7 +1078,7 @@ impl SamplerState {
             || !within(self.sustain, (0.0, 1.0))
             || !within(self.release, Self::RELEASE_MS)
         {
-            return Err("sampler envelope: delay 0..5000 ms, attack 0..2000 ms, hold 0..5000 ms, decay 0..5000 ms, sustain 0..1, release 1..5000 ms".into());
+            return Err("sampler envelope: delay 0..5000 ms, attack 0..2000 ms, hold 0..5000 ms, decay 0..5000 ms, sustain 0..1, release 0..5000 ms".into());
         }
         if ![self.attack_tension, self.decay_tension, self.release_tension].iter().all(|&k| within(k, (-1.0, 1.0))) {
             return Err("sampler envelope tensions are -1..1".into());
@@ -1108,7 +1108,7 @@ impl SamplerState {
                 || !within(e.release, Self::RELEASE_MS)
                 || !within(e.amount, (-1.0, 1.0))
             {
-                return Err("sampler modulation envelope: attack 0..2000 ms, hold and decay 0..5000 ms, sustain 0..1, release 1..5000 ms, amount -1..1".into());
+                return Err("sampler modulation envelope: attack 0..2000 ms, hold and decay 0..5000 ms, sustain 0..1, release 0..5000 ms, amount -1..1".into());
             }
         }
         for l in [&self.vol_lfo, &self.filter_lfo, &self.pitch_lfo, &self.pan_lfo] {

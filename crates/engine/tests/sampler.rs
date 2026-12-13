@@ -525,7 +525,9 @@ fn settings_out_of_range_are_refused() {
     assert!(with(&|s| s.fine = 101.0).is_err());
     assert!(with(&|s| s.attack = -1.0).is_err());
     assert!(with(&|s| s.sustain = 1.1).is_err());
-    assert!(with(&|s| s.release = 0.0).is_err());
+    // FL: the release goes all the way down (0 ms is a cut, declicked by the voice)
+    assert!(with(&|s| s.release = 0.0).is_ok());
+    assert!(with(&|s| s.release = -1.0).is_err());
     assert!(with(&|s| s.delay = 5001.0).is_err());
     assert!(with(&|s| s.hold = -1.0).is_err());
     assert!(with(&|s| s.release_tension = 1.5).is_err());

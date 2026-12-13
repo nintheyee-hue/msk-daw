@@ -68,7 +68,9 @@ function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => 
     if (over) markRow();
     setU('ghost', null);
     if (ev.type !== 'pointerup') return;
-    if (!drag) return onClick();
+    // a click: run it after the click event that follows this release, so a card it opens at
+    // the pointer isn't hit (and closed) by that same click
+    if (!drag) { setTimeout(onClick, 0); return; }
     // MSK: the preview that the press started stops on a drop, so the sound is not heard twice
     // (once from the browser, once from where it landed)
     A.stopSamplePreview();

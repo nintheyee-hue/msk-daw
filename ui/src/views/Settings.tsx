@@ -9,7 +9,9 @@ import { kept } from '../ui/keptValue';
 import { be } from '../api/backend';
 import { PLUGIN_FORMAT_LABEL, type AudioConfig, type AudioDevices, type AudioHost, type AudioStatus, type MidiDevice, type PluginInfo, type PluginScan } from '../api/types';
 import * as A from '../state/actions';
-import { resetUnderruns, underruns } from '../state/underruns';
+import { cpuBand, cpuText, resetUnderruns, underruns } from '../state/underruns';
+import { tele } from '../state/telemetry';
+import { addFrameTask } from '../ui/frameLoop';
 import { applyAudioConfig, audioApplyError, audioBusy, audioStatus, audioTabRequested, refreshAudioStatus, switchToWasapi, takeAudioTabRequest } from '../state/audioWatch';
 import { DEFAULT_FIXED_VELOCITY, keyName, midiClockPorts, midiFlash, midiFollow, midiOutputs, midiStatus, refreshMidiOutputs, selectMidiDevice, setMidiClockPorts, setMidiFollow, setMidiTarget, setMidiVelocity } from '../state/midi';
 import { S } from '../state/store';
@@ -363,6 +365,23 @@ const applyAudio = async (patch: Partial<AudioConfig>) => {
 };
 const opt = (v: string | number | null) => v == null ? '' : String(v);
 
+/** The CPU load as a bar (FL's CPU meter): the engine's load per audio callback, held a moment so
+ *  a spike stays visible; over 85 % the output starts to crackle. */
+function SetCpu() {
+  const [load, setLoad] = createSignal(0);
+  let hold = 0, at = 0;
+  onMount(() => onCleanup(addFrameTask(now => {
+    hold = Math.max(Math.max(0, tele.frame.cpu || 0), hold * 0.92);
+    if (now - at >= 250) { at = now; setLoad(hold); }
+  })));
+  return (
+    <div class={['setstat cpu', cpuBand(load())]}>
+      <small>CPU</small><b>{cpuText(load())}</b>
+      <span class="setcpubar"><i style={{ width: Math.min(100, load() * 100) + '%' }} /></span>
+    </div>
+  );
+}
+
 function AudioTab() {
   const [hosts, setHosts] = createSignal<AudioHost[]>([]);
   const [devs, setDevs] = createSignal<AudioDevices>({ outputs: [], inputs: [] });
@@ -403,6 +422,13 @@ function AudioTab() {
     <Show when={st()} fallback={<Group tab="audio"><span class="note snote">{err() ?? t('d.set.loading')}</span></Group>}>
       {s => (
         <>
+          {/* template "Settings A": the sound card's state in big numbers first */}
+          <div class="setstats">
+            <div class="setstat"><small>Running at</small><b>{s().running && s().actualRate ? (s().actualRate / 1000).toFixed(s().actualRate % 1000 ? 1 : 0) + ' kHz' : '—'}</b></div>
+            <div class="setstat"><small>Buffer (real)</small><b>{s().running && s().actualBuffer ? s().actualBuffer : '—'}<em>{s().running && s().actualRate ? (s().actualBuffer / s().actualRate * 1000).toFixed(1) + ' ms' : ''}</em></b></div>
+            <div class={['setstat', { warn: underruns() > 0 }]}><small>Dropouts</small><b>{underruns()}</b></div>
+            <SetCpu />
+          </div>
           <Group tab="audio" title={t('d.set.sec.device')}>
             <Row label={t('d.set.driver')} desc={t('d.set.r.driver.tip')}>
               <div class="row" style={{ gap: '6px' }}>

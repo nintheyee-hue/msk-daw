@@ -242,3 +242,14 @@ export function InsertCardHead(props: { num: string; name: string; sub: string; 
     </div>
   );
 }
+
+/** A row of joined buttons inside a card menu (template "Insert A": Reset · Phase · Swap L/R). */
+export function CardSegs(props: { items: { label: string; on?: boolean; title?: string; act: () => void }[] }) {
+  return (
+    <div class="cardsegs">
+      <For each={props.items}>{it => (
+        <button type="button" class={{ on: !!it.on }} title={it.title ?? it.label} onClick={() => { closeMenu(); it.act(); }}>{it.label}</button>
+      )}</For>
+    </div>
+  );
+}

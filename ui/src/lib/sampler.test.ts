@@ -12,7 +12,7 @@ describe('sampler knob scales', () => {
     for (const ms of [0, 7, 250, 5000]) expect(holdFromT(holdToT(ms))).toBeCloseTo(ms, 0);
     for (const ms of [0, 1.5, 12, 80, 350, 2000]) expect(attackFromT(attackToT(ms))).toBeCloseTo(ms, 0);
     for (const ms of [0, 5, 120, 900, 5000]) expect(decayFromT(decayToT(ms))).toBeCloseTo(ms, 0);
-    for (const ms of [1, 20, 90, 700, 5000]) expect(releaseFromT(releaseToT(ms))).toBeCloseTo(ms, 0);
+    for (const ms of [0, 1, 20, 90, 700, 5000]) expect(releaseFromT(releaseToT(ms))).toBeCloseTo(ms, 0);
     // out-of-range values (an old file, a script) still give a knob position
     expect(attackToT(9999)).toBe(1);
     expect(releaseToT(0)).toBe(0);

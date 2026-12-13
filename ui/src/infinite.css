@@ -1067,3 +1067,74 @@
 .clp-hd .clp-chip { --cc: #2fd6b5; }
 .clp-chip.on { --cc: #2fd6b5; background: #2fd6b522; }
 .clp-chip:hover { filter: brightness(1.15); }
+/* template "Insert A": the Reset · Phase · Swap bar in the insert card */
+.cardsegs { display: flex; margin: 6px 10px 6px; border: 1px solid #1f242d; border-radius: 9px; overflow: hidden; }
+.cardsegs button { flex: 1; padding: 7px 0; background: #12161d; border: 0; border-right: 1px solid #1f242d; color: #aab2bf; font: 600 11px var(--sans); cursor: pointer; }
+.cardsegs button:last-child { border-right: 0; }
+.cardsegs button:hover { color: #fff; background: #161b23; }
+.cardsegs button.on { color: #2fd6b5; background: color-mix(in srgb, #2fd6b5 12%, #12161d); }
+/* template "Vocal B": the clip window's insert box shows the insert's name and opens its list */
+.cins.hd.named { width: auto !important; min-width: 0; max-width: 170px; padding: 0 8px !important; gap: 6px; display: inline-flex; align-items: center; border: 1px solid #2fd6b5 !important; color: #2fd6b5 !important; border-radius: 8px !important; font-weight: 700; }
+.cins.hd.named .cins-nm { color: #9aa6b6; font-weight: 500; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cins.hd.named .cins-nm::after { content: " ▾"; }
+
+/* ===== template "Settings A": sidebar with a colour per tab, big readouts, every tab as rows on cards ===== */
+:root:root:root:root .setdlg.cmd { background: #0d1117; border-color: #232a36; border-radius: 16px; }
+:root:root:root:root .setdlg.cmd .cmdhd { background: #0a0d12; border-bottom: 1px solid #1d2430; }
+:root:root:root:root .setdlg.cmd .cmdsearch { border-radius: 10px; background: #0d1219; border: 1px solid #232a36; }
+:root:root:root:root .setdlg.cmd .settabs { background: #0a0d12; border-right: 1px solid #1d2430; }
+:root:root:root:root .setdlg.cmd .settabs button { --tc: #22d3b6; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="audio"] { --tc: #22d3b6; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="record"] { --tc: #f472b6; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="plugins"] { --tc: #fb923c; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="midi"] { --tc: #5aa9e6; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="workflow"] { --tc: #b9a6ff; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="look"] { --tc: #fbbf24; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="general"] { --tc: #c7cdd6; }
+:root:root:root:root .setdlg.cmd .settabs button[data-tab="updates"] { --tc: #69c3d6; }
+:root:root:root:root .setdlg.cmd .settabs button .stic { color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); }
+:root:root:root:root .setdlg.cmd .settabs button.on { background: #151c27; box-shadow: inset 3px 0 0 var(--tc); }
+:root:root:root:root .setdlg.cmd .settabs button.on .stic { background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc); }
+:root:root:root:root .setdlg.cmd .setmain { background: #0d1117; }
+:root:root:root:root .setdlg.cmd .setmain .setph { padding: 22px 26px 6px; }
+:root:root:root:root .setdlg.cmd .setmain .setph h2 { font: 800 21px var(--inf-sans); }
+/* the readouts on Sound card: rate, real buffer, dropouts, CPU */
+.setstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 14px 14px; }
+.setstat { background: #111722; border: 1px solid #1f2733; border-radius: 12px; padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setstat small { color: #7c8696; font-size: 11px; }
+.setstat b { font: 800 21px var(--inf-sans, Inter); color: #e7ecf3; white-space: nowrap; }
+.setstat b em { font-style: normal; font-size: 12px; color: #7c8696; margin-left: 5px; font-weight: 600; }
+.setstat.warn b, .setstat.hot b { color: #ff6b6b; }
+.setstat.cpu.warn b { color: #fbbf24; }
+.setcpubar { display: block; height: 6px; border-radius: 3px; background: #1d2533; overflow: hidden; margin-top: 4px; }
+.setcpubar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #22d3b6, #5aa9e6); transition: width .2s; }
+.setstat.cpu.warn .setcpubar i { background: #fbbf24; } .setstat.cpu.hot .setcpubar i { background: #ff6b6b; }
+/* every tab: cards with a quiet heading, rows with the name over its one-line explanation, the control on the right */
+:root:root:root:root .cmd .sgrp { margin: 6px 14px 12px; background: #111722; border: 1px solid #1f2733; border-radius: 12px; }
+:root:root:root:root .cmd .sgrp .sghd { color: #667286; letter-spacing: .08em; font: 700 10.5px var(--inf-sans); padding: 12px 16px 6px; border-bottom: 0; }
+:root:root:root:root .cmd:not(.searching) .setpane[data-tab] > .sgrp { display: block; }
+:root:root:root:root .cmd:not(.searching) .setpane[data-tab] > .sgrp > .sghd { margin: 0; padding: 12px 16px 6px; }
+:root:root:root:root .cmd .srow, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 22px; grid-template-rows: auto auto; column-gap: 12px; align-items: center; position: static; min-height: 0; padding: 11px 16px; border: 0; border-top: 1px solid #1a212c; border-radius: 0; background: transparent; }
+:root:root:root:root .cmd .sgrp .sghd + .srow, :root:root:root:root .cmd .sgrp > .srow:first-child { border-top: 0; }
+:root:root:root:root .cmd .srow .sdot, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow .sdot { position: static; grid-row: 1 / span 2; grid-column: 1; }
+:root:root:root:root .cmd .srow .sname, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow .sname { grid-column: 2; grid-row: 1; font: 600 13px var(--inf-sans); color: #e7ecf3; padding: 0; }
+:root:root:root:root .cmd .srow .sdesc, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow .sdesc { grid-column: 2; grid-row: 2; display: block; white-space: normal; font: 400 11.5px/1.4 var(--inf-sans); color: #7c8696; }
+:root:root:root:root .cmd .srow .sctl, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow .sctl { grid-column: 3; grid-row: 1 / span 2; margin: 0; padding: 0; justify-content: flex-end; max-width: 420px; }
+:root:root:root:root .cmd .srow .sreset { grid-column: 4; grid-row: 1 / span 2; }
+:root:root:root:root .cmd .srow.wide, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow.wide { grid-template-columns: 10px minmax(0, 1fr) 22px; grid-template-rows: auto auto auto; }
+:root:root:root:root .cmd .srow.wide .sctl { grid-column: 2; grid-row: 3; justify-content: flex-start; max-width: none; padding-top: 8px; }
+:root:root:root:root .cmd .srow.wide .sreset { grid-column: 3; }
+:root:root:root:root .cmd .srow:hover, :root:root:root:root .cmd .srow:focus-within, :root:root:root:root .cmd:not(.searching) .setpane[data-tab] .srow:hover { background: #141b27; border-color: #1a212c; }
+:root:root:root:root .cmd .srow.chg { box-shadow: inset 2px 0 0 #f0b45a; }
+/* on / off as a toggle */
+:root:root:root:root .setdlg .setswitch { position: relative; width: 40px; height: 22px; min-width: 40px; padding: 0; border-radius: 11px; border: 0; background: #2a3342; font-size: 0; color: transparent; cursor: pointer; }
+:root:root:root:root .setdlg .setswitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+:root:root:root:root .setdlg .setswitch[aria-checked="true"] { background: #22d3b6; }
+:root:root:root:root .setdlg .setswitch[aria-checked="true"]::after { left: 21px; }
+:root:root:root:root .setdlg .setswitch:disabled { opacity: .4; }
+:root:root:root:root .setdlg .sel { border-radius: 8px; background: #0d1219; border: 1px solid #2a3342; min-width: 170px; }
+:root:root:root:root .setdlg .drvchips { display: inline-flex; gap: 4px; background: #0d1219; border: 1px solid #2a3342; border-radius: 9px; padding: 3px; }
+:root:root:root:root .setdlg .drvchip { border: 0; border-radius: 7px; padding: 5px 10px; background: transparent; color: #9aa6b6; }
+:root:root:root:root .setdlg .drvchip.on { background: #22d3b6; color: #07090d; font-weight: 700; }
+@media (max-width: 760px) { .setstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:root:root:root:root .cmd:not(.searching) .setpane[data-tab="general"], :root:root:root:root .cmd:not(.searching) .setpane[data-tab="workflow"], :root:root:root:root .cmd:not(.searching) .setpane[data-tab="record"] { display: block; }

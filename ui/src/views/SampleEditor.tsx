@@ -729,7 +729,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
         }} menuTip="d.smp.noAutoPitch" />
       <InsertPicker value={c().insert != null && S.project.inserts.some(m => m.id === c().insert) ? c().insert! : null} master
         nullLabel={t('d.smp.likeTrack', { name: insName(S.project.inserts.find(m => m.id === trackInsert()) ?? S.project.inserts[0]) })}
-        ops={insert => [put({ insert })]} extra={stackItems} free={{ name: src().name, color: src().color }}
+        named ops={insert => [put({ insert })]} extra={stackItems} free={{ name: src().name, color: src().color }}
         label={t('d.smp.routing')} wheelKey={id + 'route'} title={t('d.smp.mixer.tip', { track: S.project.tracks[c().track]?.name ?? '' })} />
     </>}
     tools={<>
@@ -1045,8 +1045,9 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       </Show>
     </>}
     envelope={{ on: () => s().env,
-      // Infinite Audios studio strip (C): the envelope graph and its five knobs, nothing else
-      page: () => <EnvelopePanel simple id={id} name={() => c().name} color={() => c().color} s={s} put={put} /> }}
+      // FL's Channel settings ▸ Volume envelope: its on switch, DEL ATT HOLD DEC SUS REL and the
+      // three tension knobs (the switch alone turns it on, as in FL)
+      page: () => <EnvelopePanel id={id} name={() => c().name} color={() => c().color} s={s} put={put} /> }}
     functions={{ on: () => funcActive(c()) || s().cut > 0, page: () => <FunctionsPage channel={c} cut={
       <div class="fnpick fncutg" role="radiogroup" aria-label={t('b.sm.cut')}>
         <For each={Array.from({ length: SAMPLER.cutGroups + 1 }, (_, i) => i)}>{n => (
