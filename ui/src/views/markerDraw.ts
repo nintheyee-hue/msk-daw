@@ -7,6 +7,8 @@ import { SECTION_COLORS } from './playlistDraw';
 
 /** Strip height (px). */
 export const MARKER_H = 18;
+/** The strip's height in the current look: the Infinite Canvas look writes each section's name large. */
+export const markerH = () => (isCanvasLook() ? 40 : MARKER_H);
 export const MARKER_FONT = '500 11px "Geist Variable", "Geist", system-ui, sans-serif';
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -41,7 +43,7 @@ export function markerBoxes(markers: readonly Marker[] | undefined, bw: number):
  * Draws the strip `W` px wide from content x `offX`. `focus` = the marker under the pointer or
  * being dragged (drawn brighter).
  */
-export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = MARKER_H) {
+export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = markerH(), names: readonly string[] = []) {
   g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(-offX, 0);
   g.font = MARKER_FONT; g.textBaseline = 'middle';
@@ -51,12 +53,18 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
     if (b.x1 < offX - 4 || b.x - 4 > offX + W) continue;
     const on = b.id === focus, x = Math.round(b.x);
     if (cv) {
-      // Infinite Canvas: each section's own colour, a small diamond and its name, no box
-      const col = SECTION_COLORS[k % SECTION_COLORS.length], my = (H - 1) / 2;
-      g.fillStyle = col; g.globalAlpha = on ? 1 : 0.9;
-      g.beginPath(); g.moveTo(x + 4, my - 4); g.lineTo(x + 8, my); g.lineTo(x + 4, my + 4); g.lineTo(x, my); g.closePath(); g.fill();
-      if (b.text) { g.fillStyle = on ? T.fgHi : col; g.fillText(b.text, x + 12, my + 0.5); }
-      g.globalAlpha = 1;
+      // Infinite Canvas: the section's colour washes down from the top, its name large and light
+      const col = SECTION_COLORS[k % SECTION_COLORS.length], next = boxes[k + 1]?.x ?? offX + W + 4000, my = (H - 1) / 2;
+      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, rgba(col, 0.16)); gr.addColorStop(1, rgba(col, 0.11));
+      g.fillStyle = gr; g.fillRect(x, 0, next - x, H);
+      g.fillStyle = rgba('#ffffff', on ? 0.25 : 0.06); g.fillRect(x, 0, 1, H);
+      const name = names[k] ?? b.text;
+      if (name) {
+        g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
+        g.font = '300 22px "Fira Sans", "DM Sans", system-ui, sans-serif';
+        g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 10, my + 1);
+        g.restore(); g.font = MARKER_FONT;
+      }
       continue;
     }
     if (b.text) {

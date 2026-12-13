@@ -1283,3 +1283,33 @@
 :root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:not(.on) { border-color: #3a3c42; background: transparent; }
 :root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light.solo { background: var(--inf-accent); }
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane.armrec { background: #1f1416; }
+
+/* Infinite Canvas, part 3: the transport lives in a bar along the bottom (play, the big light numbers,
+   pattern, switches), the top bar keeps the logo, menus and windows; song sections are big light names */
+:root:root:root:root[data-skin="canvas"] .app { padding-bottom: 68px; box-sizing: border-box; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; height: 68px; min-height: 68px;
+  display: flex; align-items: center; padding: 0 22px; background: #0b0c0e; border-top: 1px solid var(--inf-line); border-bottom: 0; box-shadow: none; font-family: var(--inf-sans); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar::after { display: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbdeck { display: flex; align-items: center; gap: 22px; width: 100%; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc { display: flex; align-items: center; height: 44px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 2; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtransport { order: 1; padding: 0; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime { order: 3; border-left: 1px solid var(--inf-line); padding-left: 22px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo { order: 4; border-left: 1px solid var(--inf-line); padding-left: 22px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpat { order: 5; border-left: 1px solid var(--inf-line); padding-left: 22px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 6; gap: 14px; margin-left: auto; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpos { display: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport { gap: 10px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button { width: 34px; height: 34px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button.play { width: 46px; height: 46px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button svg { transform: scale(1.25); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .bpm, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime,
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime * { font: 300 30px var(--inf-num); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { display: inline-block; margin-left: 8px; height: 22px; padding: 0 8px; border: 0; border-radius: 11px;
+  background: rgba(255, 255, 255, .05); color: var(--inf-dim); font: 500 10px var(--inf-sans); letter-spacing: .08em; cursor: pointer; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn:hover, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn.on { color: var(--inf-accent); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw svg { width: 17px; height: 17px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw:hover { background: rgba(255, 255, 255, .05); }
+/* the marker row's label on the left of the big section names */
+:root:root:root:root[data-skin="canvas"] .plwrap .mkhead { display: flex; align-items: center; padding-left: 16px; font: 500 10.5px var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim2); background: #0c0d10; }

@@ -322,6 +322,79 @@ export function Toolbar() {
   // the output, the panels and the view switches on the right.
   // Each part sits behind its own error boundary: a failed part says so in its place; the others,
   // the window buttons (outside every part) and the drag areas keep working.
+  const deck = () => (
+    <div class="tbdeck">
+      <div class="tbc tbmode">
+        <ChipBoundary name={t('d.ui.pn.transport')}>
+        <div class="seg patsong" title={t('a.tb.patSongTip')}>
+          <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
+          <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
+        </div>
+        </ChipBoundary>
+      </div>
+      <div class="tbc tbtransport" data-cap={t('a.tb.capTransport')}>
+        <ChipBoundary name={t('d.ui.pn.transport')}>
+        <div class="seg tport">
+          <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
+            <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
+          </button>
+          <button title={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}><svg width="10" height="10" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg></button>
+          <button title={t('a.tb.recTip', { what: A.recFilterName() })} class={['rec', { armed: T().rec }]} onClick={A.toggleRec} onContextMenu={recMenu}>
+            <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
+          </button>
+        </div>
+        </ChipBoundary>
+      </div>
+      <div class="tbc tbtempo">
+        <ChipBoundary name={t('d.ui.pn.transport')}>
+          <div class="clockbox" onContextMenu={bpmMenu}>
+            <Show when={bpmEditing()} fallback={
+              <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
+                onPointerDown={bpmDown} onWheel={bpmWheel} onDblClick={editBpm}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  e.preventDefault(); e.stopPropagation(); editBpm();
+                }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
+            }>
+              <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
+                value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
+                onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
+                onKeyDown={e => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter' || e.key === 'Escape') {
+                    e.preventDefault(); finishBpm(e.key === 'Enter', true);
+                  }
+                }} />
+            </Show>
+            <span class="tag9">BPM</span>
+            <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
+          </div>
+        </ChipBoundary>
+      </div>
+      <div class="tbc tbtime" data-drag><PosReadout /></div>
+      <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
+      <div class="tbc tbpat" data-cap={t('a.tb.capPattern')}><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
+      {/* the transport's switches, under the pattern: plain icons, lit when on */}
+      <div class="tbc tbtoggles" data-cap={t('a.tb.capRecord')}>
+        <ChipBoundary name={t('d.ui.pn.transport')}>
+          <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
+            <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
+          </button>
+          <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} aria-label={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>
+            {/* MSK: a stopwatch instead of the word, so the toolbar fits on smaller screens */}
+            <Icon d="M9 2h6 M12 2v3 M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 13V9 M12 13l3 2" size={13} />
+          </button>
+          {/* an input mode, like record and monitor: with the transport's switches */}
+          {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
+          <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
+            aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
+            <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
+            <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
+          </button>
+        </ChipBoundary>
+      </div>
+    </div>
+  );
   return (
     <div ref={barEl} class={['toolbar', { native: !!win }]} onMouseDown={dragDown}>
       <div ref={gridEl} class="tbgrid" data-drag>
@@ -369,77 +442,10 @@ export function Toolbar() {
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
             (PAT over SONG), the big transport, the tempo display, the time over the song position, and the
             pattern over the transport's switches */}
-        <div class="tbdeck">
-          <div class="tbc tbmode">
-            <ChipBoundary name={t('d.ui.pn.transport')}>
-            <div class="seg patsong" title={t('a.tb.patSongTip')}>
-              <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
-              <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
-            </div>
-            </ChipBoundary>
-          </div>
-          <div class="tbc tbtransport" data-cap={t('a.tb.capTransport')}>
-            <ChipBoundary name={t('d.ui.pn.transport')}>
-            <div class="seg tport">
-              <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
-                <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
-              </button>
-              <button title={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}><svg width="10" height="10" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg></button>
-              <button title={t('a.tb.recTip', { what: A.recFilterName() })} class={['rec', { armed: T().rec }]} onClick={A.toggleRec} onContextMenu={recMenu}>
-                <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
-              </button>
-            </div>
-            </ChipBoundary>
-          </div>
-          <div class="tbc tbtempo">
-            <ChipBoundary name={t('d.ui.pn.transport')}>
-              <div class="clockbox" onContextMenu={bpmMenu}>
-                <Show when={bpmEditing()} fallback={
-                  <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
-                    onPointerDown={bpmDown} onWheel={bpmWheel} onDblClick={editBpm}
-                    onKeyDown={e => {
-                      if (e.key !== 'Enter' && e.key !== ' ') return;
-                      e.preventDefault(); e.stopPropagation(); editBpm();
-                    }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
-                }>
-                  <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
-                    value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
-                    onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
-                    onKeyDown={e => {
-                      e.stopPropagation();
-                      if (e.key === 'Enter' || e.key === 'Escape') {
-                        e.preventDefault(); finishBpm(e.key === 'Enter', true);
-                      }
-                    }} />
-                </Show>
-                <span class="tag9">BPM</span>
-                <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
-              </div>
-            </ChipBoundary>
-          </div>
-          <div class="tbc tbtime" data-drag><PosReadout /></div>
-          <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
-          <div class="tbc tbpat" data-cap={t('a.tb.capPattern')}><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
-          {/* the transport's switches, under the pattern: plain icons, lit when on */}
-          <div class="tbc tbtoggles" data-cap={t('a.tb.capRecord')}>
-            <ChipBoundary name={t('d.ui.pn.transport')}>
-              <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
-                <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
-              </button>
-              <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} aria-label={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>
-                {/* MSK: a stopwatch instead of the word, so the toolbar fits on smaller screens */}
-                <Icon d="M9 2h6 M12 2v3 M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 13V9 M12 13l3 2" size={13} />
-              </button>
-              {/* an input mode, like record and monitor: with the transport's switches */}
-              {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
-              <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
-                aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
-                <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
-                <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
-              </button>
-            </ChipBoundary>
-          </div>
-        </div>
+        {/* Infinite Canvas look: the deck becomes the bar along the bottom of the window (the drawings) */}
+        <Show when={isCanvasLook()} fallback={deck()}>
+          <Portal mount={document.body}><div class="toolbar inf-tpbar">{deck()}</div></Portal>
+        </Show>
         <div class="tbc tbfill" data-drag />
         {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
         {/* Infinite Audios: the main volume sits on the lower row, before the window buttons */}

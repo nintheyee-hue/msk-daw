@@ -51,7 +51,7 @@ import { openPattern, samplerFromClip } from '../state/pattern';
 import { rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import * as MK from '../state/markers';
-import { drawMarkers, drawMarkerTicks, MARKER_H, markerBoxes } from './markerDraw';
+import { drawMarkers, drawMarkerTicks, markerBoxes, markerH } from './markerDraw';
 import { addTempoPoint, bpmAt, bpmLabel, compiledTempo, deleteTempoPoint, hitTempo, moveTempoPoint, setTempoBpm, setTempoRamp, tempoClock, tempoGeom, tempoScale, TEMPO_H } from '../lib/tempoLane';
 import { addSigPoint, barBeatsAt, compiledSig, deleteSigPoint, moveSigPoint, parseSig, setSigMeter, sigAt, sigText, snapToBar, type SigPoint } from '../lib/signatures';
 import { drawTempoLane } from './tempoDraw';
@@ -246,7 +246,7 @@ export function Playlist() {
   }), { defer: true });
   // the marker strip shows above the ruler while the song has markers; the tempo lane sits
   // between them when the user shows it, or while the song has a tempo map (lib/tempoLane)
-  const mkH = () => (S.project.markers?.length ? MARKER_H : 0);
+  const mkH = () => (S.project.markers?.length ? markerH() : 0);
   const tpH = () => (tpOn() ? TEMPO_H : 0);
   // a strip that leaves (its last point deleted, the setting off) gets no pointerleave: drop its hover
   watch(tpOn, on => { if (!on) setTpHover(null); }, { defer: true });
@@ -581,10 +581,10 @@ export function Playlist() {
     }
     if (!mkCv) return;
     if (!ms?.length) return;
-    fitCanvas(mkCv, t.w, MARKER_H);
+    fitCanvas(mkCv, t.w, markerH());
     const mg = mkCv.getContext('2d')!;
     mg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover());
+    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover(), markerH(), ms.map(m => m.name));
     mkCv.style.width = t.w + 'px';
     mkCv.style.transform = `translateX(${t.x}px)`;
   };
@@ -1944,7 +1944,7 @@ export function Playlist() {
   MK.setMarkerAnchor(id => {
     const m = S.project.markers?.find(x => x.id === id), r = mkRow?.getBoundingClientRect(), sr = scrollEl?.getBoundingClientRect();
     if (!m || !r || !sr) return null;
-    return { x: clamp(r.left + m.at * U.bw, sr.left + U.headW, sr.right - 240), y: r.top + MARKER_H + 2 };
+    return { x: clamp(r.left + m.at * U.bw, sr.left + U.headW, sr.right - 240), y: r.top + markerH() + 2 };
   });
   onCleanup(() => MK.setMarkerAnchor(null));
   const markerHover = (e: PointerEvent) => {
@@ -1984,7 +1984,7 @@ export function Playlist() {
       const cur = S.project.markers?.find(x => x.id === m.id);
       if (cur) {
         commit([{ op: 'putMarker', marker: { ...plain(cur), at } }], tl('a.mk.undoMove'));
-        if (mkRow) editMark(mkRow, at * U.bw, 0, 2, MARKER_H);
+        if (mkRow) editMark(mkRow, at * U.bw, 0, 2, markerH());
       }
     }, 'grabbing', { x: true });
   };
@@ -2205,7 +2205,7 @@ export function Playlist() {
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>
             <div class="plhead" style={{ width: U.headW + 'px' }}>
-              <Show when={mkH()}><div class="mkhead" style={{ height: MARKER_H + 'px' }}>{tl('a.mk.menu')}</div></Show>
+              <Show when={mkH()}><div class="mkhead" style={{ height: markerH() + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
                 <div class="tphead" style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}>
                   <span>{tl('a.tp.head')}</span>
@@ -2216,7 +2216,7 @@ export function Playlist() {
             <div ref={mkRow} style={{ position: 'relative', width: gridW() + 'px', height: rowH() + 'px', flex: 'none' }}>
               <div class="phtile"><div ref={phRuler} class="phead" style={{ height: rowH() + 'px' }} /></div>
               <Show when={mkH()}>
-                <canvas ref={el => { mkCv = el; dirtyRuler = true; }} class="ruler mkstrip" title={tl('a.mk.stripTip')} style={{ height: MARKER_H + 'px' }}
+                <canvas ref={el => { mkCv = el; dirtyRuler = true; }} class="ruler mkstrip" title={tl('a.mk.stripTip')} style={{ height: markerH() + 'px' }}
                   onPointerDown={markerDown} onPointerMove={markerHover} onPointerLeave={() => setMkHover(null)} onContextMenu={markerMenu} />
               </Show>
               <Show when={tpOn()}>
