@@ -29,7 +29,7 @@ import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
-import { isCanvasLook, setLook } from '../ui/theme';
+import { isCanvasLook } from '../ui/theme';
 import { toggleSongMap } from './SongMap';
 import { toggleFlow } from './SignalFlow';
 import { openStart } from './StartScreen';
@@ -708,12 +708,10 @@ function MenuBar() {
         { t: 'sep' },
         { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
         { t: 'sep' },
-        { t: 'item', label: 'Infinite Canvas look (new)', checked: isCanvasLook(), act: () => setLook('canvas') },
         { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
         { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
         { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
         { t: 'item', label: 'Vocal Suite (one-knob vocal chain)', act: () => openVocalSuite() },
-        { t: 'item', label: 'Classic look', checked: !isCanvasLook(), act: () => setLook('classic') },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [

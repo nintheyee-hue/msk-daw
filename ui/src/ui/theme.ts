@@ -382,8 +382,10 @@ function apply(def: ThemeDef) {
   setThemeVersion(v => v + 1);
 }
 
-/** Switch theme (persisted). */
-export function setTheme(mode: ThemeMode) {
+/** Switch theme (persisted). Infinite Audios (Dec 13): the app has one look, Infinite Canvas;
+ *  the old themes and the Classic layout are gone, so every request lands on it. */
+export function setTheme(_mode: ThemeMode) {
+  const mode: ThemeMode = 'canvas';
   try { localStorage.setItem(KEY, mode); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
@@ -392,16 +394,10 @@ export function setTheme(mode: ThemeMode) {
 const CLASSIC_KEY = 'msk.theme.classic';
 const LOOK_ONCE = 'inf.look.canvas';
 /** The new look (Infinite Canvas) or the classic one (the theme used before it). */
-export function setLook(look: 'canvas' | 'classic') {
-  if (look === 'canvas') {
-    const cur = themeMode();
-    if (cur !== 'canvas') { try { localStorage.setItem(CLASSIC_KEY, cur); } catch { /* private mode */ } }
-    setTheme('canvas');
-    return;
-  }
-  let back: ThemeMode = 'nebula';
-  try { const v = localStorage.getItem(CLASSIC_KEY); if (v && v !== 'canvas' && (v === 'system' || v === 'custom' || THEMES.some(t => t.id === v))) back = v; } catch { /* ignore */ }
-  setTheme(back);
+export function setLook(_look: 'canvas' | 'classic') {
+  // only the Infinite Canvas look remains
+  try { localStorage.removeItem(CLASSIC_KEY); } catch { /* private mode */ }
+  setTheme('canvas');
 }
 /** True while the Infinite Canvas look is on. */
 export const isCanvasLook = () => {
@@ -413,15 +409,9 @@ export const isCanvasLook = () => {
 export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
-  let mode: ThemeMode = 'canvas';
-  try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || v === 'custom' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
-  // Dec 13: the Infinite Canvas look, once; the theme in use until then is kept for "Classic look"
-  try {
-    if (!localStorage.getItem(LOOK_ONCE)) {
-      localStorage.setItem(LOOK_ONCE, '1');
-      if (mode !== 'canvas') { localStorage.setItem(CLASSIC_KEY, mode); mode = 'canvas'; localStorage.setItem(KEY, mode); }
-    }
-  } catch { /* private mode */ }
+  // Infinite Audios (Dec 13): always the Infinite Canvas look, whatever theme was saved before
+  const mode: ThemeMode = 'canvas';
+  try { localStorage.setItem(KEY, mode); localStorage.setItem(LOOK_ONCE, '1'); localStorage.removeItem(CLASSIC_KEY); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
   mq?.addEventListener?.('change', () => { if (themeMode() === 'system') apply(resolve('system')); });

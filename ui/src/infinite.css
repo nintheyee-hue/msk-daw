@@ -1742,3 +1742,4 @@
 .inf-steprow i { position: absolute; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #24262b; cursor: pointer; }
 .inf-steprow i:hover { background: #3a3c42; }
 .inf-steprow i.on { background: #e9876b; }
+.setnote { font: 500 12.5px 'DM Sans', sans-serif; color: #e9b872; }

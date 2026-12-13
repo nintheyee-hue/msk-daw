@@ -19,7 +19,7 @@ import { say, setU, U } from '../state/ui';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { CUSTOM_DEFAULT, customDef, customVersion, loadCustomTheme, setCustomTheme, setLook, setTheme, THEMES, themeMode, themeName, type CustomTheme } from '../ui/theme';
+import { setTheme, themeMode } from '../ui/theme';
 import { t } from '../lib/i18n';
 import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -276,73 +276,14 @@ function WorkflowTab() {
   );
 }
 
-const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
-/** The MSK themes offered (the light ones and "follow the system" are gone; a theme picked before
- *  still works, it is just not listed). */
-const THEME_PICKS = ['canvas', 'nebula', 'nebviolet', 'msk', 'midnight', 'ember', 'rosegold', 'matrix', 'studiogray', 'dark', 'violet', 'forest', 'oled'];
-
-function ThemeChips() {
-  const list = THEMES.filter(x => THEME_PICKS.includes(x.id));
-  const cur = () => THEMES.find(x => x.id === themeMode());
-  return (
-    <div class="thchips" role="radiogroup" aria-label={t('d.set.sec.theme')}>
-      <For each={list}>{th => (
-        <button class={['thchip', { on: themeMode() === th.id }]} role="radio" aria-checked={themeMode() === th.id ? 'true' : 'false'} aria-label={themeName(th)} title={themeName(th)}
-          style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 45%, ${th.swatch[1]} 45% 75%, ${th.swatch[2]} 75%)` }}
-          onClick={() => pickTheme(th.id, themeName(th))} />
-      )}</For>
-      {/* your own theme: its chip shows its colours */}
-      <button class={['thchip', 'thcustom', { on: themeMode() === 'custom' }]} role="radio" aria-checked={themeMode() === 'custom' ? 'true' : 'false'} aria-label="Custom" title="Custom (your own colours)"
-        style={{ background: (() => { customVersion(); const d = customDef(loadCustomTheme()); return `linear-gradient(135deg, ${d.swatch[0]} 0 45%, ${d.swatch[1]} 45% 75%, ${d.swatch[2]} 75%)`; })() }}
-        onClick={() => pickTheme('custom', 'Custom')}>✎</button>
-      <span class="thname">{themeMode() === 'custom' ? 'Custom' : cur() ? themeName(cur()!) : '—'}</span>
-    </div>
-  );
-}
-
-/** The custom theme's editor: background, accents, brightness, dark or light. Changes show live. */
-function CustomThemeEditor() {
-  const [c, setC] = createSignal<CustomTheme>(loadCustomTheme());
-  const put = (patch: Partial<CustomTheme>) => { const n = { ...c(), ...patch }; setC(n); setCustomTheme(n); if (themeMode() !== 'custom') setTheme('custom'); };
-  const color = (label: string, key: 'bg' | 'accent' | 'accent2') => (
-    <label class="cthcol"><input type="color" value={c()[key]} onInput={e => put({ [key]: e.currentTarget.value })} /><span>{label}</span></label>
-  );
-  return (
-    <div class="cthed">
-      {color('Background', 'bg')}
-      {color('Accent', 'accent')}
-      {color('Second accent', 'accent2')}
-      <label class="cthrange"><span>Brightness</span>
-        <input type="range" min="-4" max="8" step="1" value={c().lift} disabled={c().light} onInput={e => put({ lift: +e.currentTarget.value })} />
-      </label>
-      <div class="seg2 cthmode">
-        <button class={{ on: !c().light }} onClick={() => put({ light: false })}>Dark</button>
-        <button class={{ on: c().light }} onClick={() => put({ light: true })}>Light</button>
-      </div>
-      <button class="smallbtn" onClick={() => put({ ...CUSTOM_DEFAULT })}>Reset</button>
-    </div>
-  );
-}
-
 function LookTab() {
   let scale: HTMLSelectElement | undefined;
   let spacing: HTMLSelectElement | undefined;
   return (
     <>
       <Group tab="look" title={t('d.set.sec.theme')}>
-        {/* Infinite Audios: the layout first. The themes below colour the Classic layout; Infinite
-            Canvas is its own layout and colours, so picking a theme there leaves it (said here) */}
-        <Row label="Look" desc="Infinite Canvas is the new layout (transport at the bottom, song map, signal flow, Vocal Suite). The colour themes below are for the Classic layout: picking one switches to Classic, and the first chip (or Infinite Canvas here) brings the new look back.">
-          <div class="seg2">
-            <button class={{ on: themeMode() === 'canvas' }} onClick={() => { setLook('canvas'); say('Infinite Canvas look'); }}>Infinite Canvas</button>
-            <button class={{ on: themeMode() !== 'canvas' }} onClick={() => { setLook('classic'); say('Classic look'); }}>Classic</button>
-          </div>
-        </Row>
-        <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'canvas'} reset={() => pickTheme('canvas', themeName(THEMES[0]))}>
-          <ThemeChips />
-        </Row>
-        <Row label="Custom theme" desc="Make your own: pick the background and accent colours. It switches to it as you edit.">
-          <CustomThemeEditor />
+        <Row label="Look" desc="Infinite Audios has one look: Infinite Canvas (warm black, one gold accent, the transport along the bottom).">
+          <span class="setnote">Infinite Canvas</span>
         </Row>
       </Group>
       <Group tab="look" title={t('d.set.sec.screen')}>
