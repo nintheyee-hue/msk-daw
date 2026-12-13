@@ -43,7 +43,7 @@ export function markerBoxes(markers: readonly Marker[] | undefined, bw: number):
  * Draws the strip `W` px wide from content x `offX`. `focus` = the marker under the pointer or
  * being dragged (drawn brighter).
  */
-export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = markerH(), names: readonly string[] = []) {
+export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = markerH(), names: readonly string[] = [], bw = 0) {
   g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(-offX, 0);
   g.font = MARKER_FONT; g.textBaseline = 'middle';
@@ -64,6 +64,16 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
         g.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
         g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 10, my + 1);
+        // how long the section is, quiet, after its name (the drawings: "Hook · 8 bars")
+        const nx = boxes[k + 1]?.x;
+        if (bw > 0 && nx != null) {
+          const bars = Math.round((nx - b.x) / bw / 4);
+          if (bars > 0) {
+            const w = g.measureText(name).width;
+            g.font = '400 11px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.32);
+            g.fillText(bars + (bars === 1 ? ' bar' : ' bars'), x + 18 + w, my + 3);
+          }
+        }
         g.restore(); g.font = MARKER_FONT;
       }
       continue;

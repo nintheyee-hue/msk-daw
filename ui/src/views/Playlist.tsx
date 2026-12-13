@@ -260,6 +260,28 @@ export function Playlist() {
   const gridW = () => TOTAL * U.bw;
   const gridH = () => tops()[tops().length - 1];
   const cw = () => Math.max(1, Math.min(vw() - U.headW, gridW()));
+  // the energy line: per bar, how many tracks have something playing (muted clips left out)
+  const barEnergy = createMemo(() => {
+    const per = new Map<number, Set<number>>();
+    for (const c of S.project.clips) {
+      if (c.muted || c.kind === 'auto') continue;
+      for (let b = Math.floor(c.start / 4); b * 4 < c.start + c.len; b++) { let st = per.get(b); if (!st) per.set(b, st = new Set()); st.add(c.track); }
+    }
+    const counts = new Map<number, number>(); let most = 1;
+    for (const [b, st] of per) { counts.set(b, st.size); most = Math.max(most, st.size); }
+    return { counts, most };
+  });
+  const energyPath = createMemo(() => {
+    const bw = U.bw, x0 = scroll().x, w = cw(), e = barEnergy();
+    if (w <= 1 || !e.counts.size) return '';
+    const a = Math.max(0, Math.floor(x0 / bw / 4) - 1), b = Math.ceil((x0 + w) / bw / 4) + 1;
+    let d = '';
+    for (let i = a; i <= b; i++) {
+      const x = (i * 4 + 2) * bw - x0, y = 40 - ((e.counts.get(i) ?? 0) / e.most) * 26;
+      d += d ? ` L${x.toFixed(1)} ${y.toFixed(1)}` : `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return d;
+  });
   const ch = () => Math.max(1, Math.min(vh() - rowH(), gridH()));
   const editable = () => U.tool === 'draw' || U.tool === 'paint' || U.tool === 'select';
   const toolCursor = () => ({ draw: 'crosshair', paint: 'copy', erase: 'not-allowed', mute: 'pointer', slip: 'default', slice: 'col-resize', select: 'crosshair' })[U.tool];
@@ -589,7 +611,7 @@ export function Playlist() {
     fitCanvas(mkCv, t.w, markerH());
     const mg = mkCv.getContext('2d')!;
     mg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover(), markerH(), ms.map(m => m.name));
+    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover(), markerH(), ms.map(m => m.name), U.bw);
     mkCv.style.width = t.w + 'px';
     mkCv.style.transform = `translateX(${t.x}px)`;
   };
@@ -2203,6 +2225,14 @@ export function Playlist() {
         <div class="inf-pltools-r"><PlaylistTools /></div>
       </div>
       <SongMap zoomTo={(a, b) => playlistZoom.range(a, b)} />
+      {/* Infinite Canvas (the drawings): the song's energy along the bottom, how many tracks play
+          bar by bar, under the lanes as they scroll and zoom */}
+      <Show when={isCanvasLook() && energyPath()}>
+        <svg class="inf-energy" style={{ left: U.headW + 'px', width: cw() + 'px' }} width={cw()} height="44" aria-hidden="true">
+          <text x="6" y="12">ENERGY</text>
+          <path d={energyPath()} fill="none" stroke="#e9b872" stroke-width="1.5" opacity=".75" />
+        </svg>
+      </Show>
       <TrackView />
       <SignalFlow />
       <div class="plbody">

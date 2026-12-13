@@ -77,6 +77,18 @@ const METRONOME_SOUNDS: [MetronomeSound, TranslationKey][] = [
 ];
 
 /** FL's Detached from the panel buttons: right-click one for "Detach (own window)". */
+/** The transport's loop button (Infinite Canvas): off when a loop is set; else the section the start
+ *  marker is in (marker to marker), or 4 bars from the start marker. */
+function toggleInfLoop() {
+  if (S.project.loop) { A.setLoop(null); return; }
+  const ms = [...(S.project.markers ?? [])].sort((x, y) => x.at - y.at), at = U.start;
+  const i = ms.findIndex((m, k) => m.at <= at && (ms[k + 1]?.at ?? Infinity) > at);
+  const a = i >= 0 ? ms[i].at : Math.floor(at / 4) * 4, b = i >= 0 && ms[i + 1] ? ms[i + 1].at : a + 16;
+  A.setLoop({ a, b });
+}
+/** Key names the transport bar shows (Infinite Canvas). */
+const INF_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
 function detachMenu(e: MouseEvent, name: string, act: () => void) {
   e.preventDefault(); e.stopPropagation();
   openMenu(e.clientX, e.clientY, [{ t: 'title', label: name }, { t: 'item', label: 'Detach (own window)', title: 'Open the ' + name + ' in its own window: drag it onto another monitor (FL Studio: Detached)', act }], 90);
@@ -330,6 +342,12 @@ export function Toolbar() {
   // the output, the panels and the view switches on the right.
   // Each part sits behind its own error boundary: a failed part says so in its place; the others,
   // the window buttons (outside every part) and the drag areas keep working.
+  // the drawings' zoom meter: ticks from the whole song (left) to single beats (right), the gold one
+  // is where the Playlist is; a click zooms there
+  const ZOOM_TICKS = 14;
+  const zoomAtTick = () => Math.round(Math.log(U.bw / A.BW_MIN) / Math.log(A.BW_MAX / A.BW_MIN) * (ZOOM_TICKS - 1));
+  const zoomWord = () => (U.bw < 14 ? 'song' : U.bw < 48 ? 'section' : U.bw < 160 ? 'bars' : 'beats');
+  const zoomTo = (i: number) => { const bw = A.BW_MIN * Math.pow(A.BW_MAX / A.BW_MIN, i / (ZOOM_TICKS - 1)); A.zoomAt(bw / U.bw); };
   const deck = () => (
     <div class="tbdeck">
       <div class="tbc tbmode">
@@ -379,6 +397,12 @@ export function Toolbar() {
           </div>
         </ChipBoundary>
       </div>
+      {/* Infinite Canvas (the drawings): the song's key beside the tempo */}
+      <Show when={isCanvasLook()}>
+        <div class="tbc tbkey" title="The song's key (set it on the opening screen or in the Piano roll)">
+          <b>{S.project.key == null ? '—' : INF_KEYS[S.project.key % 12] + ((S.project.scale ?? 2) === 1 ? '' : 'm')}</b>
+        </div>
+      </Show>
       <div class="tbc tbtime" data-drag><PosReadout /></div>
       <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
       <div class="tbc tbpat" data-cap={t('a.tb.capPattern')}><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
@@ -401,6 +425,30 @@ export function Toolbar() {
           </button>
         </ChipBoundary>
       </div>
+      {/* the drawings' transport: back to the start, loop and follow, each with its word under it */}
+      <Show when={isCanvasLook()}>
+        <div class="tbc inf-tpx">
+          <button type="button" class="inf-tpb" title="Back to the start of the song" onClick={() => A.seekSong(0)}>
+            <Icon d="M6 5v14 M18 5l-9 7 9 7z" size={13} /><small>start</small>
+          </button>
+          <button type="button" class={['inf-tpb', { on: !!S.project.loop }]} title={S.project.loop ? 'Loop on: click to turn it off' : 'Loop the section the start marker is in (or 4 bars from it)'} onClick={toggleInfLoop}>
+            <Icon d="M17 2l3 3-3 3 M3 11V9a4 4 0 0 1 4-4h13 M7 22l-3-3 3-3 M21 13v2a4 4 0 0 1-4 4H4" size={13} /><small>loop</small>
+          </button>
+          <button type="button" class={['inf-tpb', { on: U.follow }]} title={U.follow ? 'Follow on: the Playlist scrolls with the playhead' : 'Follow off: the Playlist stays where it is'} onClick={() => setU('follow', !U.follow)}>
+            <Icon d="M5 12h14 M13 6l6 6-6 6" size={13} /><small>follow</small>
+          </button>
+        </div>
+      </Show>
+      <Show when={isCanvasLook()}>
+        <div class="tbc tbzoom" title="Zoom: click a tick (left = the whole song, right = single beats)">
+          <span class="tbzoom-l"><small>zoom</small>{zoomWord()}</span>
+          <span class="tbzoom-m">
+            <For each={Array.from({ length: ZOOM_TICKS }, (_, k) => k)}>{k => (
+              <i class={{ on: zoomAtTick() === k }} style={{ height: 6 + ((k * 7) % 5) * 3 + 'px' }} onClick={() => zoomTo(k)} />
+            )}</For>
+          </span>
+        </div>
+      </Show>
     </div>
   );
   return (
@@ -410,6 +458,7 @@ export function Toolbar() {
           <ChipBoundary name={t('d.ui.pn.menus')}>
             {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
             {/* update 30: the logo opens the maker's Instagram; GUIDE opens the Infinite Audios guide site */}
+            <Show when={!isCanvasLook()}>
             <button type="button" class="mskmark mskmarkbtn" aria-label="Infinite Audios on Instagram" title="@dealinwitathug on Instagram"
               onClick={() => void be().openInstagram().catch(e => notify(String(e)))}>
               <span class="mskskull" innerHTML={mskSkull('tb-')} />
@@ -419,6 +468,7 @@ export function Toolbar() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7" /></svg>
               {t('a.tb.guide')}
             </button>
+            </Show>
             <MenuBar />
             <MissingChip />
             {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
@@ -452,6 +502,7 @@ export function Toolbar() {
             <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
             <DnaLine />
           </div>
+          <span class="tbc inf-crumb" data-drag>Song</span>
           <button type="button" class="tbc inf-smart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>✦ Smart Session</button>
         </Show>
         <div class="tbc tbfill tbfill0" data-drag />
@@ -465,6 +516,7 @@ export function Toolbar() {
         <div class="tbc tbfill" data-drag />
         {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
         {/* Infinite Audios: the main volume sits on the lower row, before the window buttons */}
+        <Show when={isCanvasLook()}><InfCpu /></Show>
         <div class="tbc tbvol" data-cap={t('a.tb.capVolume')}><ChipBoundary name={t('d.ui.pn.menus')}><MainVolume /></ChipBoundary></div>
         <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
           <ChipBoundary name={t('d.ui.pn.panels')}>
@@ -722,7 +774,19 @@ function MenuBar() {
     openMenu(r.left, r.bottom + 6, menus[i][1](), 340, 'appmenu');
     setOpen(i);
   };
+  // Infinite Canvas (the drawings): the menus live behind the ∞ mark, one button instead of a row of words
+  const infMenu = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    closeMenu();
+    openMenu(r.left, r.bottom + 6, [
+      ...menus.map(([key, items]) => ({ t: 'sub' as const, label: t(key), items: items() })),
+      { t: 'sep' as const },
+      { t: 'item' as const, label: t('a.tb.guide'), act: () => void be().openDocs().catch(err => notify(String(err))) },
+      { t: 'item' as const, label: '@dealinwitathug on Instagram', act: () => void be().openInstagram().catch(err => notify(String(err))) },
+    ], 280, 'appmenu');
+  };
   return (
+    <Show when={isCanvasLook()} fallback={
     <div class={['menubar', { open: open() >= 0 }]} role="menubar">
       <For each={menus}>
         {([key], i) => (
@@ -732,6 +796,11 @@ function MenuBar() {
         )}
       </For>
     </div>
+    }>
+    <button type="button" class="inf-mark" title="Menu: Project, Studio, Edit, Guide" aria-label="Menu" aria-haspopup="menu" onClick={infMenu}>
+      <svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M15 8c-2.6-3.6-4.6-5.4-7.2-5.4a5.4 5.4 0 0 0 0 10.8c2.6 0 4.6-1.8 7.2-5.4s4.6-5.4 7.2-5.4a5.4 5.4 0 0 1 0 10.8c-2.6 0-4.6-1.8-7.2-5.4z" fill="none" stroke="#e9b872" stroke-width="1.5" /></svg>
+    </button>
+    </Show>
   );
 }
 
@@ -1015,6 +1084,14 @@ export function OutDeck() {
       <Show when={prefs().cpuMeter}><CpuMeter /></Show>
     </div>
   );
+}
+
+/** The drawings' "cpu 18%" in the top bar (Infinite Canvas): the engine's load, reprinted 4 times a second. */
+function InfCpu() {
+  const [pct, setPct] = createSignal(0);
+  let at = 0;
+  onMount(() => onCleanup(addFrameTask(now => { if (now - at < 250) return; at = now; setPct(Math.round(Math.max(0, tele.frame.cpu || 0) * 100)); })));
+  return <span class={['tbc inf-cpu', { hot: pct() >= 85 }]} title="How much of each audio buffer the engine uses (near 100 % it crackles: raise the buffer in Settings → Sound card)" onClick={openAudioSettings}>cpu {pct()}%</span>;
 }
 
 /** How often the CPU percentage is reprinted: a figure that changes 60 times a second is unreadable. */

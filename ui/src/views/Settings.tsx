@@ -19,7 +19,7 @@ import { say, setU, U } from '../state/ui';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { CUSTOM_DEFAULT, customDef, customVersion, loadCustomTheme, setCustomTheme, setTheme, THEMES, themeMode, themeName, type CustomTheme } from '../ui/theme';
+import { CUSTOM_DEFAULT, customDef, customVersion, loadCustomTheme, setCustomTheme, setLook, setTheme, THEMES, themeMode, themeName, type CustomTheme } from '../ui/theme';
 import { t } from '../lib/i18n';
 import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -279,7 +279,7 @@ function WorkflowTab() {
 const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
 /** The MSK themes offered (the light ones and "follow the system" are gone; a theme picked before
  *  still works, it is just not listed). */
-const THEME_PICKS = ['nebula', 'nebviolet', 'msk', 'midnight', 'ember', 'rosegold', 'matrix', 'studiogray', 'dark', 'violet', 'forest', 'oled'];
+const THEME_PICKS = ['canvas', 'nebula', 'nebviolet', 'msk', 'midnight', 'ember', 'rosegold', 'matrix', 'studiogray', 'dark', 'violet', 'forest', 'oled'];
 
 function ThemeChips() {
   const list = THEMES.filter(x => THEME_PICKS.includes(x.id));
@@ -330,6 +330,14 @@ function LookTab() {
   return (
     <>
       <Group tab="look" title={t('d.set.sec.theme')}>
+        {/* Infinite Audios: the layout first. The themes below colour the Classic layout; Infinite
+            Canvas is its own layout and colours, so picking a theme there leaves it (said here) */}
+        <Row label="Look" desc="Infinite Canvas is the new layout (transport at the bottom, song map, signal flow, Vocal Suite). The colour themes below are for the Classic layout: picking one switches to Classic, and the first chip (or Infinite Canvas here) brings the new look back.">
+          <div class="seg2">
+            <button class={{ on: themeMode() === 'canvas' }} onClick={() => { setLook('canvas'); say('Infinite Canvas look'); }}>Infinite Canvas</button>
+            <button class={{ on: themeMode() !== 'canvas' }} onClick={() => { setLook('classic'); say('Classic look'); }}>Classic</button>
+          </div>
+        </Row>
         <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'canvas'} reset={() => pickTheme('canvas', themeName(THEMES[0]))}>
           <ThemeChips />
         </Row>

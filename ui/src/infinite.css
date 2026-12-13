@@ -1658,3 +1658,79 @@
 :root:root:root:root[data-skin="canvas"] .strip .sctl .kn[data-k]::before { font: 400 10px 'DM Sans', sans-serif; letter-spacing: 0; text-transform: lowercase; color: #55585e; }
 /* the main volume turned well down (below −12 dB): the warning colour, so silence is never a mystery */
 :root:root:root:root .mainvol.ring.low, :root:root:root:root .mainvol.ring.low .mvval { color: #e5675f !important; }
+/* Infinite Canvas, the drawings' header: the ∞ mark holds the menus, the window buttons are thin
+   icons, the Playlist's tool row folds into a hairline that opens when the pointer reaches it */
+.inf-mark { display: grid; place-items: center; width: 40px; height: 32px; margin-left: 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.inf-mark:hover { background: rgba(233, 184, 114, .08); }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { width: 30px; height: 30px; padding: 0; justify-content: center; border: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76; }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb; }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip { gap: 4px; background: none; border: 0; }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { max-height: 7px; min-height: 7px; height: 7px; overflow: hidden; opacity: .0; position: relative; background: #0c0d10; border-bottom: 1px solid #16171b; }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:hover, :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:focus-within { max-height: 40px; height: 32px; opacity: 1; overflow: visible; }
+:root:root:root:root[data-skin="canvas"] .plwrap:hover .ovrow.tools:not(:hover) { opacity: .6; }
+/* track names as in the drawings: the name alone; its buttons show when the pointer is on the track */
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane .inf-lane-foot { opacity: 0; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .inf-lane-foot, :root:root:root:root[data-skin="canvas"] .lane.inf-lane.armrec .inf-lane-foot { opacity: 1; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane { border: 0 !important; background: none !important; }
+/* the transport bar's small labels quiet, its numbers light and large (the drawings) */
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode button { background: none; border: 0; color: #55585e; font: 500 11px 'DM Sans', sans-serif; letter-spacing: .04em; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode button.on { color: #f1efeb; }
+/* Infinite Canvas, the drawings' Sound Vault list: plain rows, a name and its length, a grey
+   waveform under it; the picked one gold with a line on its left */
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem, :root:root:root:root:root[data-skin="canvas"] .browser .pitem { background: none !important; box-shadow: none !important; border-radius: 0; margin: 0 !important; padding: 9px 14px 9px 12px; border-left: 2px solid transparent !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem:hover, :root:root:root:root:root[data-skin="canvas"] .browser .pitem:hover { background: rgba(255, 255, 255, .025) !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem.on, :root:root:root:root:root[data-skin="canvas"] .browser .pitem.on { border-left-color: #e9b872 !important; background: rgba(233, 184, 114, .05) !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem .picon { display: none; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem .ell, :root:root:root:root:root[data-skin="canvas"] .browser .pitem .nm { font: 400 12px 'DM Sans', sans-serif !important; color: #d9d7d2; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem .mono { font: 400 10.5px 'Fira Sans', sans-serif !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem canvas { filter: grayscale(1) brightness(.75); margin-top: 7px; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem.on canvas, :root:root:root:root:root[data-skin="canvas"] .browser .sitem.playing canvas { filter: none; }
+
+/* the energy line along the bottom of the Playlist */
+:root[data-skin="canvas"] .plwrap { position: relative; }
+.inf-energy { position: absolute; bottom: 14px; height: 44px; pointer-events: none; z-index: 6; overflow: visible; }
+.inf-energy text { fill: #55585e; font: 500 9.5px 'DM Sans', sans-serif; letter-spacing: .14em; }
+.inf-energy path { stroke-linejoin: round; stroke-linecap: round; }
+
+/* the transport bar's labels over its numbers: time, tempo, key, pattern (the drawings) */
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey,
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat { position: relative; padding-top: 13px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey::before,
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::before { position: absolute; left: 2px; top: 6px; font: 400 10px 'DM Sans', sans-serif; color: #6c6f76; letter-spacing: 0; text-transform: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo::before { content: 'tempo'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey::before { content: 'key'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime::before { content: 'time'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::before { content: 'pattern'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtoggles::after { display: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbkey b { font: 400 14px 'Fira Sans', sans-serif; color: #e9e7e3; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .bpm { font: 400 14px 'Fira Sans', sans-serif !important; color: #e9e7e3; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tag9 { display: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { margin-left: 6px; height: 18px; padding: 0 6px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .04); color: #6c6f76; font: 500 9.5px 'DM Sans', sans-serif; }
+/* the switches with a word under each, like the drawings (click, 1 bar in) */
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count { position: relative; padding-bottom: 10px; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 400 9.5px 'DM Sans', sans-serif; color: #6c6f76; white-space: nowrap; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after { content: 'click'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { content: '1 bar in'; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.on::after { color: #e9b872; }
+/* the zoom meter at the right end */
+.tbzoom { margin-left: auto; display: flex; align-items: flex-end; gap: 12px; padding-right: 8px; }
+.tbzoom-l { display: flex; flex-direction: column; align-items: flex-end; font: 400 11.5px 'DM Sans', sans-serif; color: #d9d7d2; line-height: 1.25; }
+.tbzoom-l small { color: #6c6f76; font-size: 10px; }
+.tbzoom-m { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
+.tbzoom-m i { width: 2px; border-radius: 1px; background: #3a3c42; cursor: pointer; }
+.tbzoom-m i:hover { background: #8b8e95; }
+.tbzoom-m i.on { background: #e9b872; height: 22px !important; }
+/* the drawings' header: the song (name and DNA line) beside the ∞, "Song" as where you are, the cpu at the right */
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-crumb { order: 1; align-self: center; margin-left: 26px; font: 400 12px 'DM Sans', sans-serif; color: #d9d7d2; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu { order: 13; align-self: center; margin: 0 10px; font: 400 11px 'DM Sans', sans-serif; color: #6c6f76; cursor: pointer; white-space: nowrap; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu.hot { color: #e5675f; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 12; margin-left: auto; border: 0; background: none; color: #8b8e95; font: 400 12px 'DM Sans', sans-serif; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { color: #e9b872; background: none; }
+/* the drawings' transport: start, loop, follow as thin icons with a word under each */
+.inf-tpx { display: flex; gap: 14px; align-items: center; margin-left: 10px; }
+.inf-tpb { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #8b8e95; cursor: pointer; }
+.inf-tpb small { font: 400 9.5px 'DM Sans', sans-serif; color: #6c6f76; }
+.inf-tpb:hover { color: #f1efeb; }
+.inf-tpb.on, .inf-tpb.on small { color: #e9b872; }

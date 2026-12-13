@@ -45,6 +45,8 @@ fn options(a: &Value) -> R<MelodyOptions> {
         velocity: num("velocity")?.map(|v| v.clamp(0.0, 1.0) as f32),
         low: key("low")?,
         high: key("high")?,
+        // the song's key is filled in by `audio_to_midi`
+        key: None,
     };
     if let (Some(l), Some(h)) = (o.low, o.high) {
         if l > h {

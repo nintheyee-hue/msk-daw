@@ -512,7 +512,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
   // Infinite Canvas: no header band and no solid block, a faint tint of the clip's colour; the notes and
   // the waveform carry the colour itself
-  g.fillStyle = cv ? rgba(color, sel ? 0.16 : isAuto ? 0.05 : 0.09) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
+  g.fillStyle = cv ? rgba(color, sel ? 0.12 : isAuto ? 0.05 : 0.025) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
   // header
   if (!cv) { g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15); }
   const ink = cv ? color : mix(color, T.clipInkPct, T.clipInkTo);
@@ -668,7 +668,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   }
   g.restore();
   // ring
-  g.strokeStyle = cv ? (sel ? '#e9b872' : rgba(color, 0.22)) : sel ? T.ink : mix(color, 55, T.clipBase);
+  g.strokeStyle = cv ? (sel ? '#e9b872' : rgba(color, 0.07)) : sel ? T.ink : mix(color, 55, T.clipBase);
   g.lineWidth = cv && sel ? 1.5 : 1;
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, rad); g.stroke();
