@@ -12,6 +12,7 @@ pub mod infinite;
 pub mod infinite_dist;
 pub mod infinite_peak;
 pub mod infinite_fx;
+pub mod infinite_fx2;
 pub mod infinite_shaper;
 pub mod limiter_v2;
 pub mod loudness;
@@ -115,6 +116,8 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Iwshape => Box::new(infinite_dist::InfWaveShaper::default()),
         FxKind::Ipeak => Box::new(infinite_peak::InfPeak::default()),
         FxKind::Ishaper => Box::new(infinite_shaper::InfStereoShaper::default()),
+        FxKind::Isqueeze => Box::new(infinite_fx2::InfSqueeze::default()),
+        FxKind::Ivocoder => Box::new(infinite_fx2::InfVocoder::default()),
         // empty until `engine::graph::build_patch` hands it its rows
         FxKind::Ipatch => Box::new(patcher::Patcher::default()),
         FxKind::Plugin => return None,

@@ -554,6 +554,35 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
         p("gain", "Gain", -24.0, 12.0, 0.0, "dB", false),
     ];
+    // order = dsp::infinite_fx2::squeeze_idx (Fruity Squeeze's controls)
+    const ISQUEEZE: &[ParamDef] = &[
+        p("square", "Squarize", 0.0, 100.0, 0.0, "%", false),
+        p("preserve", "Preserve", 0.0, 1000.0, 0.0, "ms", false),
+        p("impact", "Impact", 0.0, 1000.0, 0.0, "ms", false),
+        choice("relation", "Relation", 0.0, &["None", "Equal", "Double", "Half"]),
+        p("amount", "Amount", 0.0, 100.0, 0.0, "%", false),
+        p("freq", "Filter freq", 20.0, 20000.0, 20000.0, "Hz", true),
+        p("res", "Resonance", 0.0, 100.0, 0.0, "%", false),
+        choice("post", "Filter", 1.0, &["Pre", "Post"]),
+        p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
+        p("gain", "Gain", -24.0, 12.0, 0.0, "dB", false),
+    ];
+    // order = dsp::infinite_fx2::vocoder_idx (Fruity Vocoder's controls)
+    const IVOCODER: &[ParamDef] = &[
+        p("bands", "Bands", 4.0, 128.0, 32.0, "", false),
+        p("min", "Min", 20.0, 2000.0, 80.0, "Hz", true),
+        p("max", "Max", 1000.0, 20000.0, 12000.0, "Hz", true),
+        p("formant", "Formant", -12.0, 12.0, 0.0, "st", false),
+        p("bw", "Bandwidth", 10.0, 300.0, 100.0, "%", true),
+        choice("order", "Filter", 1.0, &["2nd order", "4th order"]),
+        p("att", "Attack", 0.1, 100.0, 2.0, "ms", true),
+        p("dec", "Decay", 1.0, 1000.0, 40.0, "ms", true),
+        choice("swap", "Inputs", 0.0, &["L voice · R carrier", "L carrier · R voice"]),
+        p("mod", "Voice level", 0.0, 100.0, 0.0, "%", false),
+        p("car", "Carrier level", 0.0, 100.0, 0.0, "%", false),
+        p("wet", "Vocoded", 0.0, 100.0, 100.0, "%", false),
+        p("gain", "Gain", -24.0, 12.0, 0.0, "dB", false),
+    ];
     // order = dsp::infinite::flang_idx (Fruity Flangus's controls)
     const IFLANG: &[ParamDef] = &[
         p("ord", "Order", 1.0, 16.0, 4.0, "", false),
@@ -793,6 +822,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Iwshape => IWSHAPE,
         FxKind::Ipeak => IPEAK,
         FxKind::Ishaper => ISHAPER,
+        FxKind::Isqueeze => ISQUEEZE,
+        FxKind::Ivocoder => IVOCODER,
         // the Patcher's controls are its rows (`Fx::rack`); macro knobs come later
         FxKind::Ipatch => &[],
         FxKind::Iflang => IFLANG,
@@ -851,6 +882,8 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Iwshape => "Infinite WaveShaper",
         FxKind::Ipeak => "Infinite Peak Controller",
         FxKind::Ishaper => "Infinite Stereo Shaper",
+        FxKind::Isqueeze => "Infinite Squeeze",
+        FxKind::Ivocoder => "Infinite Vocoder",
         FxKind::Ipatch => "Infinite Patcher",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
@@ -879,7 +912,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 42] = [
+pub const BUILTIN: [FxKind; 45] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -897,6 +930,7 @@ pub const BUILTIN: [FxKind; 42] = [
     FxKind::Iblood,
     FxKind::Ifdist,
     FxKind::Iwshape,
+    FxKind::Isqueeze,
     FxKind::Ipeak,
     FxKind::Delay,
     FxKind::Idly1,
@@ -922,6 +956,7 @@ pub const BUILTIN: [FxKind; 42] = [
     FxKind::Ilimit,
     FxKind::Imax,
     FxKind::Master,
+    FxKind::Ivocoder,
     FxKind::Analyzer,
 ];
 
@@ -2349,6 +2384,21 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr("B · synths, warmth", &[("mode", 1.0), ("amount", 40.0)]),
             pr("C · keys, strings, guitar", &[("mode", 2.0), ("amount", 40.0)]),
             pr("D · just control", &[("mode", 3.0), ("amount", 40.0)]),
+        ],
+        FxKind::Isqueeze => vec![
+            pr("Default", &[]),
+            pr("Bit grit", &[("square", 55.0), ("mix", 70.0)]),
+            pr("Stutter crush", &[("preserve", 40.0), ("relation", 1.0), ("amount", 8.0), ("mix", 80.0)]),
+            pr("Lo-fi radio", &[("square", 40.0), ("freq", 3200.0), ("res", 30.0), ("post", 1.0)]),
+            pr("Telephone glitch", &[("square", 70.0), ("preserve", 12.0), ("impact", 3.0), ("amount", 5.0), ("freq", 2500.0), ("res", 40.0)]),
+        ],
+        FxKind::Ivocoder => vec![
+            pr("Default", &[]),
+            pr("Classic robot", &[("bands", 24.0), ("att", 1.0), ("dec", 30.0)]),
+            pr("Clear voice (64 bands)", &[("bands", 64.0), ("order", 1.0), ("att", 1.0), ("dec", 25.0), ("mod", 10.0)]),
+            pr("Big choir", &[("bands", 48.0), ("bw", 180.0), ("dec", 90.0)]),
+            pr("Deep (formant down)", &[("formant", -5.0)]),
+            pr("Chipmunk (formant up)", &[("formant", 6.0)]),
         ],
         FxKind::Ishaper => vec![
             pr("Default", &[]),

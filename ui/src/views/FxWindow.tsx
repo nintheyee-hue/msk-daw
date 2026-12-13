@@ -656,6 +656,19 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'LEVELS', items: [{ id: 'pre' }, { id: 'mix' }, { id: 'post' }] },
     { title: 'OPTIONS', items: [{ stack: [{ id: 'bipolar', small: true, labels: ['UNIPOLAR', 'BIPOLAR'] }, { id: 'center', small: true, labels: ['CENTER OFF', 'CENTER'] }] }, { id: 'os', size: 'sm' }] },
   ],
+  // Fruity Squeeze: squarize, the puncher, the filter, the output
+  isqueeze: [
+    { title: 'SQUARIZE', items: [{ id: 'square', size: 'lg' }] },
+    { title: 'PUNCHER', items: [{ id: 'preserve' }, { id: 'impact' }, { stack: [{ id: 'relation', small: true }] }, { id: 'amount' }] },
+    { title: 'FILTER', items: [{ id: 'freq' }, { id: 'res' }, { stack: [{ id: 'post', small: true, labels: ['Pre', 'Post'] }] }] },
+    { title: 'OUTPUT', items: [{ id: 'mix' }, { id: 'gain' }] },
+  ],
+  // Fruity Vocoder: the bands, the envelope, the mix (left = the voice, right = the carrier)
+  ivocoder: [
+    { title: 'BANDS', items: [{ id: 'bands', size: 'lg' }, { id: 'min' }, { id: 'max' }, { id: 'bw' }, { stack: [{ id: 'order', small: true }] }] },
+    { title: 'VOICE', items: [{ id: 'formant' }, { id: 'att' }, { id: 'dec' }, { stack: [{ id: 'swap', small: true }] }] },
+    { title: 'MIX', items: [{ id: 'wet' }, { id: 'mod' }, { id: 'car' }, { id: 'gain' }] },
+  ],
   // Fruity Stereo Shaper: the side mix, the side delay, the polarity, the output
   ishaper: [
     { title: 'MIX', items: [{ id: 'll' }, { id: 'rl' }, { id: 'lr' }, { id: 'rr' }] },

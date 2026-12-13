@@ -483,6 +483,10 @@ pub enum FxKind {
     /// Infinite Stereo Shaper: Fruity Stereo Shaper's controls, a side mix matrix and a side delay
     /// (`dsp::infinite_shaper`).
     Ishaper,
+    /// Infinite Squeeze: Fruity Squeeze's controls, squarize, puncher and a resonant low-pass (`dsp::infinite_fx2`).
+    Isqueeze,
+    /// Infinite Vocoder: Fruity Vocoder's controls, left = voice, right = carrier (`dsp::infinite_fx2`).
+    Ivocoder,
     /// Infinite Patcher: parallel rows of built-in effects, summed; its rows are `Fx::rack`
     /// (`dsp::patcher`).
     Ipatch,

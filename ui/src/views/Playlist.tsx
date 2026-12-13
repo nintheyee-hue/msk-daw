@@ -31,7 +31,7 @@ import { openStems } from '../state/stems';
 import { openAudioMidi } from '../state/audioMidi';
 import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '../ui/drag';
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
-import { barsText } from '../lib/pattern';
+import { barsText, setStep } from '../lib/pattern';
 import { addFrameTask, fitCanvas, fonts, shiftCanvas } from '../ui/frameLoop';
 import { CLIP_MENU_W, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, type View } from './playlistDraw';
 import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
@@ -189,6 +189,26 @@ export function Playlist() {
     t.push(y); return t;
   });
   const [bndHover, setBndHover] = createSignal<{ clipId: Id; i: number } | null>(null);
+  // Infinite Canvas, "inside a section" (the drawings, picture 3): after zooming into a section the
+  // ones beside it fade at the sides; any other zoom ends it
+  const [focusSec, setFocusSec] = createSignal<{ a: number; b: number; bw: number } | null>(null);
+  const focus = () => { const f = focusSec(); return f && Math.abs(U.bw - f.bw) < f.bw * 0.02 ? f : null; };
+  // and the selected drum pattern's steps open right under its clip: click a dot to switch a step
+  const stepClip = createMemo(() => {
+    if (!isCanvasLook() || U.sel.length !== 1) return null;
+    const c = S.project.clips.find(x => x.id === U.sel[0]);
+    if (!c || c.kind !== 'pat') return null;
+    const p = S.project.patterns.find(x => x.id === c.ref);
+    if (!p) return null;
+    const chs = [...new Set(p.notes.filter(n => !n.muted).map(n => n.ch))].slice(0, 6);
+    if (!chs.length) return null;
+    return { c, p, chs, steps: Math.max(1, Math.round(p.len * 4)) };
+  });
+  const toggleStep = (pid: Id, ch: Id, st: number) => {
+    const p = S.project.patterns.find(x => x.id === pid); if (!p) return;
+    const on = !p.notes.some(n => n.ch === ch && Math.abs(n.step - st) < 1e-6 && !n.muted);
+    void commit([{ op: 'putPattern', pattern: { ...plain(p), notes: setStep(p.notes, ch, st, on) } }], on ? 'Step on' : 'Step off');
+  };
   // dragging a lane header: past a few px it lifts; the line shows the gap it lands in, the view
   // scrolls at its top and bottom edge, Esc puts it back
   let clearLanePreview: (() => void) | undefined;
@@ -744,7 +764,7 @@ export function Playlist() {
   const barsInView = () => barsText(Math.max(1, Math.round(viewW() / viewNow().bw / barBeatsAt(sigShown(), (scroll().x + viewW() / 2) / U.bw))));
   let fitAt: { bw: number; x: number } | null = null;
   zoomImpl = {
-    range: (a, b) => { pushView(); const z = zoomToRange(a, b, viewW(), A.BW_MIN, A.BW_MAX); setView(z.k, z.scroll); },
+    range: (a, b) => { pushView(); const z = zoomToRange(a, b, viewW(), A.BW_MIN, A.BW_MAX); setView(z.k, z.scroll); setFocusSec({ a, b, bw: U.bw }); },
     step: f => zoomTo(viewNow().bw * f),
     preset: i => { const bw = ZOOM_PRESETS[i]; if (bw == null) return; if (bw !== viewNow().bw) { pushView(); zoomTo(bw); } say(tl('a.pl.zoomPreset', { n: i + 1, bars: barsInView() })); },
     fit: () => {
@@ -2283,6 +2303,26 @@ export function Playlist() {
                 onPointerDown={gridDown} onPointerMove={hover} onPointerLeave={() => setEnvHover(null)}
                 onDblClick={gridDbl} onContextMenu={e => e.preventDefault()} />
               <canvas ref={fadeCv} class="gridCanvas gridOverlay" />
+              <Show when={isCanvasLook() && focus()}>{f => <>
+                <div class="inf-secfade" style={{ left: '0px', width: Math.max(0, f().a * U.bw) + 'px', height: gridH() + 'px' }} />
+                <div class="inf-secfade" style={{ left: f().b * U.bw + 'px', width: Math.max(0, gridW() - f().b * U.bw) + 'px', height: gridH() + 'px' }} />
+              </>}</Show>
+              <Show when={stepClip()}>{sc => {
+                const sw = () => U.bw / 4, top = () => (tops()[sc().c.track] ?? 0) + (S.project.tracks[sc().c.track]?.h ?? 40);
+                return (
+                  <div class="inf-steps" style={{ left: sc().c.start * U.bw + 'px', top: top() + 'px', width: Math.min(sc().c.len, sc().p.len) * U.bw + 'px' }} onPointerDown={e => e.stopPropagation()}>
+                    <For each={sc().chs}>{ch => (
+                      <div class="inf-steprow">
+                        <span class="inf-stepname">{S.project.channels.find(x => x.id === ch)?.name ?? ''}</span>
+                        <For each={Array.from({ length: sc().steps }, (_, k) => k)}>{k => (
+                          <i class={{ on: sc().p.notes.some(n => n.ch === ch && Math.abs(n.step - k) < 1e-6 && !n.muted) }}
+                            style={{ left: k * sw() + sw() / 2 - 3.5 + 'px' }} onClick={() => toggleStep(sc().p.id, ch, k)} />
+                        )}</For>
+                      </div>
+                    )}</For>
+                  </div>
+                );
+              }}</Show>
               <Show when={mq()}>{m => <div class="marquee" style={{ left: m().x + 'px', top: m().y + 'px', width: m().w + 'px', height: m().h + 'px' }} />}</Show>
               <Show when={zbox()}>{z => <div class="zoombox" style={{ left: Math.min(z().x0, z().x1) + 'px', top: Math.min(z().y0, z().y1) + 'px', width: Math.abs(z().x1 - z().x0) + 'px', height: Math.abs(z().y1 - z().y0) + 'px' }} />}</Show>
             </div>
