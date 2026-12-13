@@ -90,7 +90,7 @@ const bumpProject = (arrangement: boolean, patternData: boolean) => batch(() => 
   if (patternData) setPatternDataVersion(v => v + 1);
 });
 const PATTERN_DATA_OPS = new Set<Op['op']>(['putPattern', 'removePattern', 'transformNotes', 'putChannel', 'removeChannel', 'removeSource']);
-const MIXER_ONLY = new Set<Op['op']>(['putFx', 'removeFx', 'moveFx', 'putInsert', 'removeInsert', 'putNotebook']);
+const MIXER_ONLY = new Set<Op['op']>(['putFx', 'removeFx', 'moveFx', 'putInsert', 'removeInsert', 'putNotebook', 'setDna']);
 /** Not mixer edits, but nothing an arrangement canvas draws from the clip list either: the loop
  *  range is read directly by the views that show it (a loop drag must not redraw every clip). */
 const NOT_ARRANGEMENT = new Set<Op['op']>([...MIXER_ONLY, 'setLoop', 'putMarker', 'removeMarker', 'setTempoPoints', 'setSigPoints', 'setCcMaps']);
@@ -313,7 +313,7 @@ function setMeta(dto: StateDto) {
 }
 
 /** Project fields no arrangement canvas draws from (what `NOT_ARRANGEMENT` ops change, and the id counter). */
-const NOT_ARRANGEMENT_KEYS = new Set<string>(['inserts', 'notebook', 'loop', 'nextId', 'tempoPoints', 'ccMaps'] satisfies (keyof Project)[]);
+const NOT_ARRANGEMENT_KEYS = new Set<string>(['inserts', 'notebook', 'loop', 'nextId', 'tempoPoints', 'ccMaps', 'dna'] satisfies (keyof Project)[]);
 
 export function replaceState(dto: StateDto) {
   const old = M as unknown as Obj, next = dto.project as unknown as Obj;
@@ -472,6 +472,7 @@ function applyInPlace(p: Project, op: Op, raw: Project = p) {
       p.clips = p.clips.filter(c => !(c.kind === 'audio' && c.ref === op.id));
       return;
     case 'putNotebook': applyNotebookOp(p, op.notebook, false); return;
+    case 'setDna': if (op.dna && Object.values(op.dna).some(Boolean)) p.dna = structuredClone(op.dna); else delete p.dna; return;
     // refused (a bad position or name): left to the engine's reply, like the other ports
     case 'putMarker': try { putMarker(p, op.marker); } catch { /* the reply resyncs */ } return;
     case 'removeMarker': try { removeMarker(p, op.id); } catch { /* already gone */ } return;

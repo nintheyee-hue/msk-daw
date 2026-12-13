@@ -247,6 +247,7 @@ pub fn base() -> Project {
         key: Some(9),
         scale: 2,
         mask_ignore: vec![],
+        dna: Default::default(),
         next_id: 100,
     }
 }

@@ -8,15 +8,15 @@ import { commit } from '../state/edit';
 import { S } from '../state/store';
 import { say, U } from '../state/ui';
 import * as A from '../state/actions';
-import { openRack } from '../state/pattern';
-import { toggleMixer } from '../state/mixView';
+import { newPattern, openRack } from '../state/pattern';
+import { showMixer } from '../state/mixView';
 import { recent, recentLabels, refreshRecent } from '../state/recent';
+import { baseName } from '../lib/format';
 import { isCanvasLook } from '../ui/theme';
 import { NOTE_NAMES } from '../lib/pitch';
 
-const [dismissed, setDismissed] = createSignal(false);
-/** Close the opening screen for this launch. */
-export const closeStart = () => setDismissed(true);
+import { closeStart, openStart, startClosed } from '../state/startScreen';
+export { closeStart, openStart };
 
 const TEMPOS: [number, string][] = [[80, 'lo-fi'], [90, 'boom bap'], [100, ''], [120, 'house'], [128, 'EDM'], [140, 'trap'], [160, 'drill']];
 const C = { beat: '#e9876b', vox: '#e58fb3', mix: '#7eaedc' };
@@ -43,7 +43,9 @@ function Wave(props: { color: string; on: boolean }) {
 }
 
 export function StartScreen() {
-  const shown = () => isCanvasLook() && !dismissed() && !S.path && !S.project.clips.length && !U.openingProject;
+  // every launch opens here (over the song that was reopened, with a way to carry on with it), and
+  // so does every new song (Project › New calls openStart)
+  const shown = () => isCanvasLook() && !startClosed() && !U.openingProject;
   onMount(() => void refreshRecent());
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && shown()) { e.stopPropagation(); closeStart(); } };
   onMount(() => window.addEventListener('keydown', key, true));
@@ -52,9 +54,16 @@ export function StartScreen() {
 
   const go = (what: 'beat' | 'vox' | 'mix') => {
     closeStart();
-    if (what === 'beat') openRack();
-    else if (what === 'mix') { if (U.mixMin) toggleMixer(); }
-    else { if (!S.project.tracks[0]?.arm) A.armTrack(0); say('Track 1 is ready to record: press record (or R) when you are'); }
+    if (what === 'beat') {
+      // a new song has no pattern yet: make one, then open the Channel Rack on it
+      if (!S.project.patterns.length) newPattern();
+      requestAnimationFrame(() => openRack());
+    } else if (what === 'mix') showMixer();
+    else {
+      if (S.project.tracks[0] && !S.project.tracks[0].arm) A.armTrack(0);
+      showMixer();
+      say('Track 1 is armed: press record (the red dot at the bottom) when you are ready');
+    }
   };
   const setBpm = (b: number) => void commit([{ op: 'setBpm', bpm: b }], 'Tempo');
   const setKey = (root: number | null, minor: boolean) => void commit([{ op: 'setKey', key: root, scale: minor ? 2 : 1 }], 'Key');
@@ -94,6 +103,9 @@ export function StartScreen() {
           <button type="button" class={['st-chip', { on: minor() }]} disabled={root() == null} onClick={() => setKey(root(), true)}>minor</button>
           <button type="button" class={['st-chip', { on: !minor() }]} disabled={root() == null} onClick={() => setKey(root(), false)}>major</button>
         </div>
+        <Show when={S.path}>
+          <button type="button" class="st-continue" onClick={closeStart}>Continue <b>{baseName(S.path!)}</b> →</button>
+        </Show>
         <div class="st-row st-recent">
           <span class="st-lab">Recent</span>
           <Show when={list().length} fallback={<span class="st-sub">Your saved songs show up here.</span>}>

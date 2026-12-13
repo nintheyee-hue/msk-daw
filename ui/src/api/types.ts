@@ -688,6 +688,9 @@ export const CC_CURVES: readonly CcCurve[] = ['linear', 'inverted', 'logScale', 
  * projects that lack them. */
 export interface MidiMap { id: Id; cc: number; target: AutoTarget; min: number; max: number; enabled: boolean; curve?: CcCurve; timeMs?: number }
 
+/** The song's identity (Session DNA, Infinite Canvas look): genre, mic or input, notes. Display only. */
+export interface SessionDna { genre?: string; mic?: string; notes?: string }
+export const DNA_SHORT_MAX = 60, DNA_NOTES_MAX = 2000;
 export interface Project {
   version: number; bpm: number;
   /** Tempo points over the song (the tempo map). Empty = the constant `bpm` everywhere. */
@@ -695,6 +698,8 @@ export interface Project {
   /** Signature points over the song (mid-song meter changes). Empty = 4/4 everywhere. */
   sigPoints?: SigPoint[]
   tracks: Track[]; inserts: Insert[]; patterns: Pattern[]; sources: Source[]; clips: Clip[];
+  /** Session DNA (absent = none). */
+  dna?: SessionDna;
   loop: LoopRange | null; nextId: Id;
   /** Automation envelopes; played by clips of kind `auto` (`ref` = automation id). */
   automations?: Automation[];
@@ -779,7 +784,8 @@ export type Op =
   | { op: 'removeComp'; id: Id }
   | { op: 'putNotebook'; notebook: Notebook }
   | { op: 'putMarker'; marker: Marker }
-  | { op: 'removeMarker'; id: Id };
+  | { op: 'removeMarker'; id: Id }
+  | { op: 'setDna'; dna: SessionDna };
 
 export type MetronomeSound = 'classic' | 'wood' | 'softPulse';
 

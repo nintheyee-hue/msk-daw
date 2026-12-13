@@ -29,6 +29,10 @@ import { toggleMixer, toggleMixView } from '../state/mixView';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
 import { isCanvasLook, setLook } from '../ui/theme';
+import { toggleSongMap } from './SongMap';
+import { toggleFlow } from './SignalFlow';
+import { openStart } from './StartScreen';
+import { DnaLine } from './SessionDna';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -444,7 +448,7 @@ export function Toolbar() {
         <Show when={isCanvasLook()}>
           <div class="tbc inf-proj" data-drag>
             <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
-            <small data-drag>{Math.round(S.project.bpm)} bpm · {S.project.tracks.filter(x => S.project.clips.some(c => c.track === S.project.tracks.indexOf(x))).length} tracks in use</small>
+            <DnaLine />
           </div>
         </Show>
         <div class="tbc tbfill tbfill0" data-drag />
@@ -650,6 +654,9 @@ function MenuBar() {
         { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
         { t: 'sep' },
         { t: 'item', label: 'Infinite Canvas look (new)', checked: isCanvasLook(), act: () => setLook('canvas') },
+        { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
+        { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
+        { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
         { t: 'item', label: 'Classic look', checked: !isCanvasLook(), act: () => setLook('classic') },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },

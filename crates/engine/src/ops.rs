@@ -147,6 +147,10 @@ pub enum Op {
     RemoveMarker {
         id: Id,
     },
+    /// Replace the song's Session DNA (genre, mic, notes). Display data: never touches the audio graph.
+    SetDna {
+        dna: SessionDna,
+    },
     /// Note-level pitch edits of an audio clip (`crate::tune_edit`): move, reset, split and
     /// merge notes and draw pitch, addressed by note index in the clip's current segmentation.
     /// Nothing else of the clip changes.
@@ -1192,6 +1196,15 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             p.markers.sort_by(|a, b| a.at.total_cmp(&b.at).then(a.id.cmp(&b.id)));
             bump(p, marker.id);
         }
+        Op::SetDna { dna } => {
+            if dna.genre.chars().count() > SessionDna::SHORT_MAX || dna.mic.chars().count() > SessionDna::SHORT_MAX {
+                return Err(OpError::Invalid(format!("genre and mic are at most {} characters", SessionDna::SHORT_MAX)));
+            }
+            if dna.notes.chars().count() > SessionDna::NOTES_MAX {
+                return Err(OpError::Invalid(format!("notes are at most {} characters", SessionDna::NOTES_MAX)));
+            }
+            p.dna = dna.clone();
+        }
         Op::RemoveMarker { id } => {
             if p.marker(*id).is_none() {
                 return Err(OpError::Missing { what: "marker", id: *id });
@@ -1917,6 +1930,19 @@ mod transform_tests {
         .unwrap_err();
         assert!(matches!(err, crate::ops::OpError::Missing { what: "channel", id: 9999 }));
         assert_eq!(p.patterns[0].notes.len(), 3); // untouched
+    }
+
+    #[test]
+    fn session_dna_is_set_checked_and_saved_only_when_there_is_some() {
+        let mut p = project_with_notes();
+        let dna = SessionDna { genre: "Trap".into(), mic: "SM7B".into(), notes: "hook needs doubles".into() };
+        crate::ops::apply_all(&mut p, &[Op::SetDna { dna: dna.clone() }]).unwrap();
+        assert_eq!(p.dna, dna);
+        let long = SessionDna { genre: "x".repeat(SessionDna::SHORT_MAX + 1), ..Default::default() };
+        crate::ops::apply_all(&mut p, &[Op::SetDna { dna: long }]).unwrap_err();
+        assert_eq!(p.dna, dna);
+        crate::ops::apply_all(&mut p, &[Op::SetDna { dna: SessionDna::default() }]).unwrap();
+        assert!(serde_json::to_value(&p).unwrap().get("dna").is_none());
     }
 
     #[test]

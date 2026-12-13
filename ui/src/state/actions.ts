@@ -21,6 +21,7 @@ import { deletePoints } from '../lib/envEdit';
 import { MASTER_TARGETS } from '../lib/master';
 import { acceptReply, commit, endWheelGestures, enqueue, inGesture, projectRevision, resync } from './edit';
 import { flushNotebook } from './notebook';
+import { openStart } from './startScreen';
 import { clearPeaks } from './peaks';
 import { forgetAuditioned, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, S, setTransport } from './store';
@@ -259,6 +260,7 @@ export async function projectNew(demo = false): Promise<boolean> {
   try {
     acceptReply(await enqueue(() => be().projectNew(demo)));
     afterProjectLoad();
+    openStart(); // the opening screen (Infinite Canvas look) for the new song
     await refreshRecent();
     if (demo) setPatMode(false);
     else if (!S.project.clips.length) openRack();

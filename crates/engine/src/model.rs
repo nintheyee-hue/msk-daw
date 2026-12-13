@@ -92,6 +92,10 @@ pub struct Project {
     /// number; a CC the keyboard already uses (see [`RESERVED_CCS`]) is refused.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cc_maps: Vec<MidiMap>,
+    /// Session DNA: what the song is (genre, mic and input, notes), shown at the top of the
+    /// Infinite Canvas look and saved with the song. Older projects have none.
+    #[serde(default, skip_serializing_if = "SessionDna::is_empty")]
+    pub dna: SessionDna,
     /// Next id handed out by [`Project::alloc_id`]. Ids are never reused.
     pub next_id: Id,
 }
@@ -906,6 +910,29 @@ pub struct SamplerState {
 
 fn cutoff_open() -> f32 {
     SamplerState::CUTOFF_HZ.1
+}
+
+/// The song's identity (Session DNA): its genre, the mic or input it is recorded with, and
+/// free notes. Display data only: nothing here changes the sound.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionDna {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub genre: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub mic: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
+}
+
+impl SessionDna {
+    /// Longest genre and mic texts (characters).
+    pub const SHORT_MAX: usize = 60;
+    /// Longest notes (characters).
+    pub const NOTES_MAX: usize = 2000;
+    pub fn is_empty(&self) -> bool {
+        self.genre.is_empty() && self.mic.is_empty() && self.notes.is_empty()
+    }
 }
 
 /// A sampler's modulation envelope (filter, pitch or pan): attack -> hold -> decay to `sustain`,

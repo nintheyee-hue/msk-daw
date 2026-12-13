@@ -1459,3 +1459,56 @@
 .tv-out b { font-weight: 500; }
 .tv-outdot { width: 10px; height: 10px; border-radius: 50%; background: #e58fb3; }
 .tv-arrow { color: #6c6f76; }
+/* the Playlist's left tool strip grows to fit + AUDIO AUTO PAT MAP (it was cut at the track-name column's width) */
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools .inf-pltools { width: auto !important; min-width: max-content; overflow: visible; flex: none; gap: 8px; }
+:root:root:root:root[data-skin="canvas"] .inf-plmode { letter-spacing: .06em; padding: 0 4px; }
+:root:root:root:root[data-skin="canvas"] .inf-plmode.map { color: var(--inf-accent); }
+.st-continue { margin-top: 34px; height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: #e9b872; color: #1b1206; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+.st-continue b { font-weight: 700; }
+.st-continue:hover { background: #f3d29c; }
+/* the track's ↗ is always there (faint), not only on hover: easy to find */
+:root:root:root:root[data-skin="canvas"] .inf-lane-open { opacity: .6; border: 1px solid #2a2c31; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .inf-lane-open { opacity: 1; border-color: #e9b872; color: #e9b872; }
+
+/* Infinite Canvas: Session DNA under the song's name, and its editor */
+.dna-line { display: flex; align-items: center; gap: 6px; max-width: 520px; height: 16px; padding: 0; border: 0; background: none; color: #8b8e95; font: 400 11.5px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.dna-line:hover { color: #e9e7e3; }
+.dna-line i { font-style: normal; color: #3c3f45; }
+.dna-line span:first-of-type { color: #c9c6c0; }
+.dna-line em { font-style: normal; color: #6c6f76; overflow: hidden; text-overflow: ellipsis; }
+.dna-back { position: fixed; inset: 0; z-index: 85; }
+.dna-pop { position: fixed; z-index: 86; width: 400px; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: #15171b; border: 1px solid #26282e;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .6); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; }
+.dna-h { font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.dna-h small { font: 400 11.5px 'DM Sans', sans-serif; color: #6c6f76; }
+.dna-pop label { font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .13em; text-transform: uppercase; color: #8b8e95; margin-top: 6px; }
+.dna-pop input, .dna-pop textarea { box-sizing: border-box; width: 100%; padding: 7px 10px; border: 1px solid #26282e; border-radius: 8px; background: #0f1013; color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; resize: vertical; user-select: text; }
+.dna-pop input:focus, .dna-pop textarea:focus { outline: none; border-color: #e9b872; }
+.dna-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dna-chips button { height: 24px; padding: 0 9px; border: 1px solid #26282e; border-radius: 12px; background: none; color: #b9bbc0; font: 500 12px 'DM Sans', sans-serif; cursor: pointer; }
+.dna-chips button.on { background: #e9b872; border-color: #e9b872; color: #1b1206; }
+.dna-meta { font-size: 11.5px; color: #6c6f76; margin-top: 4px; }
+.dna-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.dna-ghost { height: 30px; padding: 0 12px; border: 1px solid #2a2c31; border-radius: 15px; background: none; color: #c9c6c0; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.dna-ghost:hover { border-color: #e9b872; color: #e9b872; }
+.dna-save { height: 30px; padding: 0 18px; border: 0; border-radius: 15px; background: #e9b872; color: #1b1206; font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+
+/* Infinite Canvas: Signal flow */
+.sf-view { position: absolute; inset: 0; z-index: 32; display: flex; flex-direction: column; gap: 12px; padding: 18px 22px 14px;
+  background: radial-gradient(120% 90% at 55% 30%, #15171b 0, #0c0d10 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
+.sf-box { flex: 1; min-height: 0; overflow: auto; }
+.sf-canvas { position: relative; width: 1160px; }
+.sf-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.sf-col-l { position: absolute; top: 4px; font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .13em; text-transform: uppercase; color: #6c6f76; }
+.sf-node { position: absolute; height: 40px; display: grid; grid-template-columns: 10px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-content: center; padding: 0 12px;
+  border: 1px solid #26282e; border-radius: 10px; background: #15171b; color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; box-sizing: border-box; }
+.sf-node i { grid-row: 1 / 3; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--nc, #e9b872); }
+.sf-node b { font-weight: 500; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-node small { font-size: 10.5px; color: #6c6f76; white-space: nowrap; }
+.sf-track { width: 180px; cursor: grab; touch-action: none; }
+.sf-ins { width: 200px; }
+.sf-node:hover { border-color: #3a3c42; }
+.sf-node.over { border-color: #e9b872; box-shadow: 0 0 0 2px rgba(233, 184, 114, .35); }
+.sf-master { width: 130px; grid-template-columns: 1fr; border-color: #e9e7e3; }
+.sf-master b { letter-spacing: .12em; }
+.sf-out { position: absolute; font-size: 12px; color: #8b8e95; }

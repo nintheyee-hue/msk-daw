@@ -47,6 +47,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
         key: None,
         scale: 1,
         mask_ignore: vec![],
+        dna: Default::default(),
         next_id: 1000,
     };
     for (i, name) in ins_names.iter().enumerate() {

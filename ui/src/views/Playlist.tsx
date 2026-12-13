@@ -51,8 +51,9 @@ import { openPattern, samplerFromClip } from '../state/pattern';
 import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import * as MK from '../state/markers';
-import { SongMap, songMapOpen, toggleSongMap } from './SongMap';
-import { openTrackView, TrackView } from './TrackView';
+import { closeSongMap, SongMap, songMapOpen, toggleSongMap } from './SongMap';
+import { closeTrackView, openTrackView, TrackView } from './TrackView';
+import { closeFlow, flowOpen, SignalFlow, toggleFlow } from './SignalFlow';
 import { drawMarkers, drawMarkerTicks, markerBoxes, markerH } from './markerDraw';
 import { addTempoPoint, bpmAt, bpmLabel, compiledTempo, deleteTempoPoint, hitTempo, moveTempoPoint, setTempoBpm, setTempoRamp, tempoClock, tempoGeom, tempoScale, TEMPO_H } from '../lib/tempoLane';
 import { addSigPoint, barBeatsAt, compiledSig, deleteSigPoint, moveSigPoint, parseSig, setSigMeter, sigAt, sigText, snapToBar, type SigPoint } from '../lib/signatures';
@@ -2191,7 +2192,8 @@ export function Playlist() {
           <button type="button" class={['inf-plmode', { on: tpOn() }]} title={tl('a.pl.modeAutoTip')} onClick={() => setPref('tempoLane', !prefs().tempoLane)}>AUTO</button>
           <button type="button" class={['inf-plmode', { on: U.pickOpen && U.browserTab === 'patterns' }]} title={tl('a.pl.modePatTip')} onClick={() => setU({ pickOpen: true, browserTab: 'patterns' })}>PAT</button>
           <Show when={isCanvasLook()}>
-            <button type="button" class={['inf-plmode', { on: songMapOpen() }]} title="Song map: the whole song as sections (zoom out)" onClick={toggleSongMap}>MAP</button>
+            <button type="button" class={['inf-plmode', 'map', { on: songMapOpen() }]} title="Song map: the whole song as sections (zoom out)" onClick={() => { closeFlow(); closeTrackView(); toggleSongMap(); }}>MAP</button>
+            <button type="button" class={['inf-plmode', 'map', { on: flowOpen() }]} title="Signal flow: tracks → inserts → Master (drag to re-route)" onClick={() => { closeSongMap(); closeTrackView(); toggleFlow(); }}>FLOW</button>
           </Show>
         </div>
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
@@ -2202,6 +2204,7 @@ export function Playlist() {
       </div>
       <SongMap zoomTo={(a, b) => playlistZoom.range(a, b)} />
       <TrackView />
+      <SignalFlow />
       <div class="plbody">
       {/* board 1: the picture behind the whole Playlist, faded and blurred, under the see-through lanes */}
       <Show when={plBgShown()}>
@@ -2296,6 +2299,7 @@ function openLaneMenu(x: number, y: number, i: number, suggestedIcon: string | n
     { t: 'title', label: t.name, detail: tl('a.pl.tmClips', { n: S.project.clips.filter(c => c.track === i).length }), rename: {
       label: tl('a.pl.renameTrack'), act: () => openRename(x, y, t.name, v => A.setTrack(i, { name: v }, tl('a.pl.trackName'))),
     } },
+    ...(isCanvasLook() ? [{ t: 'item' as const, label: 'Open this track (takes & effects) ↗', act: () => openTrackView(i) }] : []),
     { t: 'swatches', current: t.color, pick: col => A.setTrack(i, { color: col }, tl('a.pl.trackColor')) },
     { t: 'icons', current: t.icon, suggested: suggestedIcon, color: t.color, pick: id => A.setTrack(i, { icon: id }, tl('a.pl.trackIcon')) },
     { t: 'el', el: () => (
