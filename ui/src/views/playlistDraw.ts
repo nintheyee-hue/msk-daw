@@ -11,7 +11,7 @@ import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { warpActive } from '../lib/clipOps';
 import { mix } from '../lib/color';
-import { rgba, T } from '../ui/theme';
+import { isCanvasLook, rgba, T } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
 import { snapRes } from '../lib/snap';
@@ -144,9 +144,13 @@ export function patternPreview(p: PreviewPattern, chans: Map<Id, Channel>, h: nu
  *  muted clips; the colour is a faint nebula over it (styles.css `.plbody::after`), not in the grid. */
 // Infinite (board 9A): the classic warm-charcoal playlist under every theme
 const calmSkin = () => true;
+const b1Of = (x1: number, bw: number) => Math.ceil(x1 / bw);
 const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#131313', bar: '#070707', bar4: '#070707', shade: 'rgba(255,255,255,.022)', arm: '#2a1d20' };
 /** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
-const calmColor = (c: string) => (calmSkin() ? mix(c, 48, '#77777c') : c);
+const calmColor = (c: string) => (isCanvasLook() ? mix(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
+/** Infinite Canvas look: a quiet warm-black grid, and each song section (marker to marker) a soft colour wash. */
+const CANVAS = { lane: '#0f1013', sep: '#15161a', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
+export const SECTION_COLORS = ['#e9b872', '#8cc9a6', '#7eaedc', '#a99ae0', '#e9876b', '#e58fb3'];
 
 export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: null | { track: number; clipStart: number; seconds: number; peaks: Float32Array; nPeaks: number; pass?: number }) {
   const { offX, offY, W, H, bw, tops } = v;
@@ -155,11 +159,11 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   g.translate(-(v.orgX ?? offX), -(v.orgY ?? offY));
   const x0 = offX, x1 = offX + W, y0 = offY, y1 = offY + H;
   // lanes
-  const bgOn = plBgShown(), calm = calmSkin();
+  const bgOn = plBgShown(), cv = isCanvasLook(), calm = calmSkin() && !cv;
   p.tracks.forEach((t: Track, i) => {
     const a = tops[i], b = tops[i + 1];
     if (b < y0 || a > y1) return;
-    g.fillStyle = t.arm && v.recArmedBg ? (calm ? CALM.arm : T.laneArm) : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
+    g.fillStyle = t.arm && v.recArmedBg ? (cv ? CANVAS.arm : calm ? CALM.arm : T.laneArm) : cv ? CANVAS.lane : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
     // a custom background picture (View → Playlist background) shows through the lanes
     if (bgOn) g.globalAlpha = 0.42;
     g.fillRect(x0, a, W, b - a - 1);
@@ -171,14 +175,26 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       g.fillStyle = rgba(T.bg0, 0.6);
       for (let k = 0; k <= row.comp.takes.length; k++) g.fillRect(x0, a + t.h + k * lh - 1, W, 1);
     }
-    g.fillStyle = calm ? CALM.sep : T.bg0;
+    g.fillStyle = cv ? CANVAS.sep : calm ? CALM.sep : T.bg0;
     g.fillRect(x0, b - 1, W, 1);
   });
+  // Infinite Canvas: each section (one marker to the next) is a soft wash of its colour, strongest at the top
+  if (cv && p.markers?.length) {
+    const top = tops[0] ?? 0, bot = tops[tops.length - 1] ?? y1, fade = top + Math.max(240, (bot - top) * 0.6);
+    p.markers.forEach((m, k) => {
+      const xa = m.at * bw, xb = (p.markers![k + 1]?.at ?? Math.max(b1Of(x1, bw), m.at + 16)) * bw;
+      if (xb < x0 || xa > x1) return;
+      const col = SECTION_COLORS[k % SECTION_COLORS.length], gr = g.createLinearGradient(0, top, 0, fade);
+      gr.addColorStop(0, rgba(col, 0.11)); gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.fillRect(xa, top, xb - xa, fade - top);
+      g.fillStyle = rgba('#ffffff', 0.05); g.fillRect(Math.round(xa), top, 1, bot - top);
+    });
+  }
   const gridBottom = Math.min(y1, tops[tops.length - 1]);
   // every other bar (beat when zoomed far in, 4 bars when zoomed out) a shade lighter: odd and even are told apart at a glance
   const b0 = Math.floor(x0 / bw), b1 = Math.ceil(x1 / bw);
   g.fillStyle = calm ? CALM.shade : T.gridShade;
-  if (calm) {
+  if (cv) { /* no shaded bands: the section washes do that job */ } else if (calm) {
     // board 9A: every other group of four bars a shade lighter (bars 5-8, 13-16, ...)
     const lines = barLines(map, Math.max(0, b0 - 64), b1 + 64);
     for (let k = 0; k < lines.length; k++) {
@@ -190,7 +206,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   } else for (const [b, n] of shadeBands(b0, b1, shadeUnit(bw, 48))) g.fillRect(Math.round(b * bw), y0, Math.round((b + n) * bw) - Math.round(b * bw), gridBottom - y0);
   // sub-beat lines follow the active snap
   const sr = snapRes(v.snap, bw), u = sr > 0 && sr < 1 ? sr : 0.25;
-  const beatCol = calm ? CALM.beat : T.gridBeat;
+  const beatCol = cv ? CANVAS.beat : calm ? CALM.beat : T.gridBeat;
   const stepCol = sr > 0 && sr < 1 && sr * bw >= 6 ? beatCol : bw >= 36 ? beatCol : null;
   if (stepCol) {
     g.fillStyle = stepCol;
@@ -198,10 +214,11 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   }
   g.fillStyle = beatCol;
   for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
-  g.fillStyle = calm ? CALM.bar : T.gridBar;
+  g.fillStyle = cv ? CANVAS.bar : calm ? CALM.bar : T.gridBar;
   // calm: every fourth bar a shade darker, as FL's bold bar numbers
   for (const { beat, bar } of barLines(map, b0, b1)) {
-    if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
+    if (cv) g.fillStyle = bar % 4 === 0 ? CANVAS.bar4 : CANVAS.bar;
+    else if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
     g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
   }
   // (the loop range is shaded on the playlist's overlay canvas: moving it repaints no clip)
@@ -484,27 +501,29 @@ export function drawFollowFlash(g: CanvasRenderingContext2D, v: View, p: Project
 }
 
 function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, sig: string, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null) {
-  const sel = v.sel.has(c.id), color = calmColor(src.color), bh = ch - 15, prevAlpha = g.globalAlpha;
+  const sel = v.sel.has(c.id), color = calmColor(src.color), bh = ch - 15, prevAlpha = g.globalAlpha, cv = isCanvasLook(), rad = cv ? 6 : 3;
   g.save();
   if (c.muted) g.globalAlpha = 0.38;
-  g.beginPath(); g.roundRect(cx, cy, cw, ch, 3); g.clip();
+  g.beginPath(); g.roundRect(cx, cy, cw, ch, rad); g.clip();
   // an automation clip is a curve, not a block of material: a faint body, so the filled area under
   // the curve is what reads. It keeps the header band like every clip: the envelope spans the body
   // below it, and without the band its top (the control's maximum) looked like a lower value
   const isAuto = c.kind === 'auto';
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
-  g.fillStyle = mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
+  // Infinite Canvas: no header band and no solid block, a faint tint of the clip's colour; the notes and
+  // the waveform carry the colour itself
+  g.fillStyle = cv ? rgba(color, sel ? 0.16 : isAuto ? 0.05 : 0.09) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
   // header
-  { g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15); }
-  const ink = mix(color, T.clipInkPct, T.clipInkTo);
+  if (!cv) { g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15); }
+  const ink = cv ? color : mix(color, T.clipInkPct, T.clipInkTo);
   const isAudio = c.kind === 'audio';
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
   if (cw > 14) {
     if (deleteLeft !== null) {
       g.save(); g.beginPath(); g.rect(cx, cy, deleteLeft - 1, 15); g.clip();
     }
-    g.fillStyle = sel ? T.clipTextSel : T.clipText;
-    let tx = cx + 5;
+    g.fillStyle = cv ? (sel ? '#f6f4f0' : color) : sel ? T.clipTextSel : T.clipText;
+    let tx = cx + (cv ? 7 : 5);
     if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
     g.font = FONT; g.fillText(src.name, tx, cy + 11);
@@ -617,10 +636,11 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   }
   g.restore();
   // ring
-  g.strokeStyle = sel ? T.ink : mix(color, 55, T.clipBase);
-  g.lineWidth = 1;
+  g.strokeStyle = cv ? (sel ? '#e9b872' : rgba(color, 0.22)) : sel ? T.ink : mix(color, 55, T.clipBase);
+  g.lineWidth = cv && sel ? 1.5 : 1;
   if (c.muted) g.globalAlpha = 0.38;
-  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
+  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, rad); g.stroke();
+  g.lineWidth = 1;
   g.globalAlpha = 1;
 }
 

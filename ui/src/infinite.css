@@ -1255,3 +1255,31 @@
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane.dimmed .inf-lane-name { color: var(--inf-dim3); }
 /* mixer: a thin colour line on each strip instead of a bar */
 :root:root:root:root[data-skin="canvas"] .mixer .strip .bar, :root:root:root:root[data-skin="canvas"] .strip .bar { height: 2px; }
+
+/* Infinite Canvas, part 2: the Playlist as in the drawings (warm black, hairlines, section washes drawn on the grid) */
+:root:root:root:root[data-skin="canvas"] .toolbar { padding-left: 16px; padding-right: 12px; }
+:root:root:root:root[data-skin="canvas"] .plwrap, :root:root:root:root[data-skin="canvas"] .plwrap .lanesCol { background: #0c0d10; }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { height: 34px; background: #0c0d10; border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools .ov { background: #131418; border-color: var(--inf-line); border-radius: 4px; }
+:root:root:root:root[data-skin="canvas"] .inf-pltools { border-right-color: var(--inf-line); padding: 0 10px 0 14px; }
+:root:root:root:root[data-skin="canvas"] .inf-pladd { color: var(--inf-accent); }
+:root:root:root:root[data-skin="canvas"] .inf-pladd:hover { background: rgba(233, 184, 114, .12); }
+:root:root:root:root[data-skin="canvas"] .inf-plmode { color: var(--inf-dim2); font: 500 10.5px var(--inf-sans); letter-spacing: .1em; }
+:root:root:root:root[data-skin="canvas"] .inf-plmode:hover { color: var(--inf-fg); }
+:root:root:root:root[data-skin="canvas"] .inf-plmode.on { background: none; color: var(--inf-fg); box-shadow: inset 0 -1.5px var(--inf-accent); border-radius: 0; }
+:root:root:root:root[data-skin="canvas"] .plwrap .rulerRow .plhead { background: #0c0d10; }
+:root:root:root:root[data-skin="canvas"] .plwrap .plv { background: #0c0d10; border-left-color: var(--inf-line); }
+/* track names: a colour dot, small spaced capitals; no boxes, no divider strip */
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane { background: #0c0d10; border-bottom: 1px solid #15161a; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover { background: #111215; }
+:root:root:root:root[data-skin="canvas"] .inf-lane-head { padding: 9px 10px 8px 16px; }
+:root:root:root:root[data-skin="canvas"] .inf-lane-name { display: flex; align-items: center; gap: 8px; color: #c9c6c0; }
+:root:root:root:root[data-skin="canvas"] .inf-lane-name::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tc, var(--inf-accent)); }
+:root:root:root:root[data-skin="canvas"] .inf-lane-strip { width: 2px; background: var(--tc, #2a2c31); opacity: .45; border: 0; }
+:root:root:root:root[data-skin="canvas"] .inf-lane-dots { color: var(--inf-dim3); }
+:root:root:root:root[data-skin="canvas"] .inf-lane-extra .cins.trk { background: none; color: var(--inf-dim); font-family: var(--inf-sans); }
+:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light { width: 11px; height: 11px; border: 1.5px solid var(--inf-accent); background: transparent; }
+:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:hover { background: rgba(233, 184, 114, .2); }
+:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:not(.on) { border-color: #3a3c42; background: transparent; }
+:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light.solo { background: var(--inf-accent); }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane.armrec { background: #1f1416; }

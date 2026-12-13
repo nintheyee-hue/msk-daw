@@ -2,7 +2,8 @@
 // (FL Studio's time markers) as flags with their names. Only drawn while the song has markers.
 import type { Id, Marker } from '../api/types';
 import { LABEL_PAD, layoutMarkers, type MarkerBox } from '../lib/markers';
-import { rgba, T } from '../ui/theme';
+import { isCanvasLook, rgba, T } from '../ui/theme';
+import { SECTION_COLORS } from './playlistDraw';
 
 /** Strip height (px). */
 export const MARKER_H = 18;
@@ -44,9 +45,20 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
   g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(-offX, 0);
   g.font = MARKER_FONT; g.textBaseline = 'middle';
-  for (const b of boxes) {
+  const cv = isCanvasLook();
+  for (let k = 0; k < boxes.length; k++) {
+    const b = boxes[k];
     if (b.x1 < offX - 4 || b.x - 4 > offX + W) continue;
     const on = b.id === focus, x = Math.round(b.x);
+    if (cv) {
+      // Infinite Canvas: each section's own colour, a small diamond and its name, no box
+      const col = SECTION_COLORS[k % SECTION_COLORS.length], my = (H - 1) / 2;
+      g.fillStyle = col; g.globalAlpha = on ? 1 : 0.9;
+      g.beginPath(); g.moveTo(x + 4, my - 4); g.lineTo(x + 8, my); g.lineTo(x + 4, my + 4); g.lineTo(x, my); g.closePath(); g.fill();
+      if (b.text) { g.fillStyle = on ? T.fgHi : col; g.fillText(b.text, x + 12, my + 0.5); }
+      g.globalAlpha = 1;
+      continue;
+    }
     if (b.text) {
       g.fillStyle = rgba(T.amber, on ? 0.32 : 0.16);
       g.fillRect(x, 2, Math.max(0, b.x1 - x), H - 5);

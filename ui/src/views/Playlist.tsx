@@ -2359,7 +2359,7 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
   // armed) small at the bottom left, the round mute light at the bottom right, and a divider
   // strip between the header and the grid. Right-click still opens the track card.
   return (
-    <div class={['lane', 'inf-lane', { armrec: t().arm && S.transport.rec, dimmed: !audible(), lifted: laneDrag()?.from === props.i }]} style={{ height: t().h + 'px' }} onPointerDown={down}
+    <div class={['lane', 'inf-lane', { armrec: t().arm && S.transport.rec, dimmed: !audible(), lifted: laneDrag()?.from === props.i }]} style={{ height: t().h + 'px', '--tc': t().color }} onPointerDown={down}
       title={tl('a.pl.dragTrackTip')}>
       <div class="inf-lane-head">
         <span class="inf-lane-name" title={tl('a.pl.nameTip')}
