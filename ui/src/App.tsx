@@ -16,6 +16,7 @@ import * as MK from './state/markers';
 import { findFx, setS, S } from './state/store';
 import { swapTake } from './state/comp';
 import { closeMenu, docked, openRename, say, setU, tucked, U } from './state/ui';
+import { consoleOnce } from './state/docking';
 import { ContextMenu } from './ui/Menu';
 import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
 import { FxWindow } from './views/FxWindow';
@@ -345,6 +346,8 @@ export function App() {
     if (want !== S.transport.monitor) void A.setTransportFlag('monitor', want);
   });
   onMount(() => {
+    // Dec 12: the Console layout (Channel Rack + Mixer under the Playlist) once, when the song is in
+    setTimeout(() => { if (!U.openingProject) consoleOnce(); else setTimeout(consoleOnce, 3000); }, 1500);
     startMidi();
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a

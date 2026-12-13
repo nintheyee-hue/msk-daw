@@ -148,9 +148,12 @@ export const velProp = (c: RollCtx) => (c.lastVel() < 0.995 ? { v: c.lastVel() }
  * step, a step trigger (no note-off) occupying one grid cell at most, so a triplet drawn among
  * the hats stays a step and the rack keeps showing the row as steps.
  */
+// FL: a note drawn in the Piano roll always has a length, and the sound stops at its end (an 808
+// doesn't ring on into the next note). Only the Channel Rack's steps are triggers that ring out:
+// after touching one, a drawn note takes that cell's length, as a held note.
 export const noteShape = (c: RollCtx): { len: number; trig: boolean; slide?: true } =>
   c.slideMode() ? { len: c.lastLen(), trig: false, slide: true }
-    : c.lastTrig() ? { len: Math.min(1, c.snap() || 1), trig: true } : { len: c.lastLen(), trig: false };
+    : { len: c.lastTrig() ? Math.max(c.lastLen(), c.snap() || 1) : c.lastLen(), trig: false };
 
 /** The snap unit the pointer's Alt picks: Alt = free, else the grid snap. */
 export const unitOf = (c: RollCtx, m: { alt: boolean }) => (m.alt ? 0 : c.snap());

@@ -27,6 +27,9 @@ export type DockTarget =
 
 /** First launch: the Mixer docked at the bottom, the Channel Rack and the Piano roll float (FL Studio's default). */
 export const defaultDock = (): DockLayout => ({ left: [], right: [], bottom: [[{ id: 'mix', share: 1 }]] });
+/** Infinite's "Console" layout (Dec 12, template 2): the Playlist on top, and under it a desk with
+ *  the Channel Rack on the left and the Mixer on the right, side by side at the bottom. */
+export const consoleDock = (): DockLayout => ({ left: [], right: [], bottom: [[{ id: 'rack', share: 0.42 }, { id: 'mix', share: 0.58 }]] });
 export const defaultSizes = (): PaneSizes => ({ rack: { w: 0, h: 260 }, roll: { w: 620, h: 320 }, mix: { w: 460, h: 300 } });
 export const defaultHomes = (): DockHomes => ({
   rack: { edge: 'left', outer: false }, roll: { edge: 'bottom', outer: false }, mix: { edge: 'bottom', outer: true },

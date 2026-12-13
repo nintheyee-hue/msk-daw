@@ -6,7 +6,7 @@ import { createSignal } from '../lib/reactive';
 import { t, type TranslationKey } from '../lib/i18n';
 import { clamp } from '../lib/format';
 import {
-  defaultDock, defaultHomes, defaultSizes, dockGuides, edgeTarget, EDGES, guideAt, homeOf, placePane, removePane,
+  consoleDock, defaultDock, defaultHomes, defaultSizes, dockGuides, edgeTarget, EDGES, guideAt, homeOf, placePane, removePane,
   type DockTarget, type Edge, type Guide, type PaneId, type PaneRect, type Rect,
 } from '../lib/dock';
 import { track } from '../ui/drag';
@@ -62,6 +62,25 @@ export function resetLayout() {
   leaveMixView();
   setU({ dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), mixMin: false, pickOpen: true });
   say(t('b.dk.reset'));
+}
+
+/** View → Console layout (template 2): the Channel Rack and the Mixer side by side under the
+ *  Playlist, both open; the Sound Vault stays where it is. `quiet`: no message (the first start). */
+export function consoleLayout(quiet = false) {
+  leaveMixView();
+  const h = Math.max(300, U.paneSize.mix.h, U.paneSize.rack.h);
+  setU({ dock: consoleDock(), paneSize: { ...U.paneSize, rack: { ...U.paneSize.rack, h }, mix: { ...U.paneSize.mix, h } }, mixMin: false });
+  showMixer();
+  if (curPat()) openRack();
+  if (!quiet) say('Console layout: Channel Rack and Mixer under the Playlist');
+}
+/** Once, on the first start after the Dec 12 update (or a new install): the Console layout. */
+export function consoleOnce() {
+  try {
+    if (localStorage.getItem('inf.console')) return;
+    localStorage.setItem('inf.console', '1');
+  } catch { return; }
+  consoleLayout(true);
 }
 
 /** The dock / float choices for a panel (its title bar's right-click menu and the View menu). */

@@ -1138,3 +1138,28 @@
 :root:root:root:root .setdlg .drvchip.on { background: #22d3b6; color: #07090d; font-weight: 700; }
 @media (max-width: 760px) { .setstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 :root:root:root:root .cmd:not(.searching) .setpane[data-tab="general"], :root:root:root:root .cmd:not(.searching) .setpane[data-tab="workflow"], :root:root:root:root .cmd:not(.searching) .setpane[data-tab="record"] { display: block; }
+
+/* ===== "Console" look (Dec 12, template 2), step 2 ===== */
+/* the transport, tempo and song position as one black display strip with cream / amber readouts */
+:root:root:root:root .toolbar { height: 44px; min-height: 44px; }
+:root:root:root:root .toolbar .tbgrid { height: 44px; }
+:root:root:root:root .toolbar .tbmode, :root:root:root:root .toolbar .tbtransport, :root:root:root:root .toolbar .tbtempo, :root:root:root:root .toolbar .tbtime {
+  height: 34px; background: #000; border-top: 1px solid #2b2d31; border-bottom: 1px solid #2b2d31; }
+:root:root:root:root .toolbar .tbmode { border-left: 1px solid #2b2d31; border-radius: 3px 0 0 3px; padding-left: 6px; }
+:root:root:root:root .toolbar .tbtime { border-right: 1px solid #2b2d31; border-radius: 0 3px 3px 0; padding-right: 12px; }
+:root:root:root:root .toolbar .seg.patsong button { height: 24px; border-radius: 2px; background: #1a1b1e; color: #8c8c86; }
+:root:root:root:root .toolbar .seg.patsong button.on { background: #e7d9b0; color: #111; }
+:root:root:root:root .toolbar .seg.tport button { width: 30px; height: 24px; border-radius: 2px; background: #1a1b1e; color: #ecece8; }
+:root:root:root:root .toolbar .seg.tport button.play { background: #1f3a24; color: #7fdc6a; }
+:root:root:root:root .toolbar .seg.tport button.rec { color: #e2483d; }
+:root:root:root:root .toolbar .seg.tport button.rec.armed { background: #3a1512; }
+:root:root:root:root .toolbar .tbtempo { padding: 0 10px; border-left: 1px solid #1d1e21; }
+:root:root:root:root .toolbar .bpm { font: 500 18px var(--inf-mono); color: #e7d9b0; letter-spacing: .02em; }
+:root:root:root:root .toolbar .tbtempo .tag9 { display: inline; font: 700 9px var(--inf-sans); letter-spacing: .1em; color: #8c8c86; margin-left: 4px; }
+:root:root:root:root .toolbar .tbtime { padding-left: 10px; border-left: 0; }
+:root:root:root:root .toolbar .tbtime, :root:root:root:root .toolbar .tbtime * { font: 500 17px var(--inf-mono); color: #ecece8; }
+/* the mixer: every strip carries its track's colour as a bar across its top, full strength */
+:root:root:root:root .mixer .strip .bar, :root:root:root:root .strip .bar { height: 4px; opacity: 1; border-radius: 0; }
+/* the playlist's track names: cream capitals, like labels on a desk */
+:root:root:root:root .inf-lane-name { font: 700 11px/1.2 var(--inf-sans); letter-spacing: .07em; text-transform: uppercase; color: #e7d9b0; }
+:root:root:root:root .lane.inf-lane.dimmed .inf-lane-name { color: #7d776a; }

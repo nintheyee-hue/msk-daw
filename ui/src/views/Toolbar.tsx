@@ -26,7 +26,7 @@ import { curBeat, tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
-import { detachPane, dockMenu, resetLayout } from '../state/docking';
+import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
@@ -631,6 +631,7 @@ function MenuBar() {
         { t: 'sec', label: t('a.mn.roll') }, ...dockMenu('roll'),
         { t: 'sec', label: t('a.mn.mixer') }, ...dockMenu('mix'),
         { t: 'sep' },
+        { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [

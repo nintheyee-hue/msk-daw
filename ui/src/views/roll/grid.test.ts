@@ -139,12 +139,12 @@ const mv = (c: ReturnType<typeof makeCtx>, p: Pt, mods: Partial<Mods> = {}): Rol
   ({ alt: !!mods.alt, shift: !!mods.shift, ctrl: !!mods.ctrl, p });
 
 describe('draw tool', () => {
-  it('after touching a Channel Rack step, new notes are steps (triggers) too', () => {
+  it('after touching a Channel Rack step, new notes are held notes of its length (FL: the sound stops at the note end)', () => {
     const c = makeCtx([{ ch: CH.id, step: 0, len: 1, p: 60, trig: true }]);
     down(c, 0, at(0.2, 60));
     c.drag()?.up(mv(c, at(0.2, 60)));
     down(c, 0, at(6.4, 62));
-    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 6, len: 1, p: 62, trig: true });
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 6, len: 1, p: 62, trig: false });
   });
   it('in slide mode (S) new notes are slide notes, held for the last length even after a step', () => {
     const c = makeCtx([{ ch: CH.id, step: 0, len: 1, p: 60, trig: true }]);
@@ -156,8 +156,8 @@ describe('draw tool', () => {
     c.setSlide(false);
     c.drag()?.up(mv(c, at(6.4, 67)));
     down(c, 0, at(10.4, 60));
-    // slide off: back to what the last touched note was (a step)
-    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 10, len: 1, p: 60, trig: true });
+    // slide off: a held note of the last length again
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 10, len: 1, p: 60, trig: false });
   });
   it('creates a snapped note on empty grid, selects it, auditions it, and drags it', () => {
     const c = makeCtx([]);
