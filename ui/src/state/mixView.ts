@@ -9,6 +9,9 @@ import { restoreArrange, takeArrange, type Arrange } from '../lib/mixer';
 import { insName, S } from './store';
 import { docked, say, setU, tucked, U } from './ui';
 import { topFloating } from './winOrder';
+import { isCanvasLook } from '../ui/theme';
+import { DETACHED } from '../lib/detached';
+import { floatPane } from './docking';
 
 let saved: Arrange | null = null, savedPlugs = new Set<number>();
 
@@ -74,11 +77,24 @@ export function mixFront() {
 }
 /** Show the Mixer (docked: open its panel; floating: open the window in front). */
 export function showMixer() {
+  // Infinite Canvas: the Mixer is a drawer that slides up over the Playlist (a floating window
+  // the look pins to the bottom), so a docked one floats out first
+  if (isCanvasLook() && !DETACHED && docked('mix')) { floatPane('mix'); return; }
   if (U.mixMin) setU('mixMin', false);
   mixFront();
 }
 /** Hide the Mixer (×, Esc, F9): docked or floating it goes away entirely, like the Channel Rack and the Piano roll. */
 export function hideMixer() {
+  // Infinite Canvas: the drawer slides back down before it goes
+  const el = isCanvasLook() && !U.mixView ? document.querySelector<HTMLElement>('.mixwin:not(.docked)') : null;
+  if (el && !el.classList.contains('closing') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    el.classList.add('closing');
+    window.setTimeout(() => { el.classList.remove('closing'); hideNow(); }, 160);
+    return;
+  }
+  hideNow();
+}
+function hideNow() {
   leaveMixView();
   setU('mixMin', true);
   say(t('c.mv.hidden'));

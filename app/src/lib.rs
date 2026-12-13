@@ -292,7 +292,11 @@ async fn telemetry_subscribe(app: St<'_>, window: tauri::Window, channel: Channe
         v.retain(|(l, _)| *l != label);
         v.push((label, channel));
     }
+    let handle = window.app_handle().clone();
     app.engine.set_frame_sink(Some(Box::new(move |bytes| {
+        // Smart Disable: keep the engine told how many plugin windows are open (one closed with
+        // its own X is noticed here, 60 times a second)
+        wave_engine::plug::set_plugin_editors_open(handle.try_state::<wave_plugin_windows::Service>().map_or(0, |w| w.open_count()));
         let mut v = TELE_SINKS.lock().unwrap_or_else(|e| e.into_inner());
         match v.len() {
             0 => {}

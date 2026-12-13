@@ -49,6 +49,14 @@ pub struct PlugInst {
     /// Level of the route the latest note took on top of the channel's (the fader of a
     /// track whose insert the channel skips).
     route: f32,
+    /// Smart Disable (FL Studio): samples in a row the plugin has been silent with no note held.
+    quiet: u64,
+    /// Smart Disable: silent long enough that it is not run at all until something is played
+    /// to it (a note, a controller, the transport starting): heavy synths cost nothing at rest.
+    asleep: bool,
+    /// The transport as the previous block saw it (a start wakes a sleeping plugin, whose own
+    /// sequencer or arpeggiator may play without host notes).
+    was_playing: bool,
 }
 
 impl PlugInst {
@@ -69,6 +77,9 @@ impl PlugInst {
             br: vec![0.0; max_block.max(1)],
             gain: (0.0, 0.0),
             route: 1.0,
+            quiet: 0,
+            asleep: false,
+            was_playing: false,
         }
     }
 
@@ -179,6 +190,11 @@ impl PlugInst {
         self.sounding.len()
     }
 
+    /// Smart Disable: the plugin is resting (not being run) until something is played to it.
+    pub fn asleep(&self) -> bool {
+        self.asleep
+    }
+
     /// Renders `n` frames and hands them to `sink`, scaled by the output gains (gliding from
     /// the previous call's).
     pub fn process(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, mut sink: impl FnMut(usize, &[f32], &[f32])) {
@@ -186,6 +202,14 @@ impl PlugInst {
         let (gl, gr) = (gl * self.route, gr * self.route);
         let mut done = 0;
         let (g0l, g0r) = self.gain;
+        // Smart Disable: the transport starting wakes it (its own sequencer may play)
+        let editors = EDITORS_OPEN.load(std::sync::atomic::Ordering::Relaxed) > 0;
+        if editors || ctx.playing && !self.was_playing {
+            self.wake();
+        }
+        self.was_playing = ctx.playing;
+        // a second of silence puts it to sleep (reverb tails and long releases finish first)
+        let sleep_after = (ctx.sample_rate.max(1.0) as u64).max(1);
         while done < n {
             let m = (n - done).min(max);
             let end = self.now + m as u64;
@@ -216,8 +240,30 @@ impl PlugInst {
             }
             let beat = ctx.beat + done as f64 / f64::from(ctx.sample_rate.max(1.0)) * ctx.bpm / 60.0;
             let c = ProcessCtx { beat, ..*ctx };
+            if !self.batch.is_empty() {
+                self.wake();
+            }
             let (l, r) = (&mut self.bl[..m], &mut self.br[..m]);
+            if self.asleep {
+                // resting: the plugin is not called; it plays silence
+                l.fill(0.0);
+                r.fill(0.0);
+                sink(done, l, r);
+                self.now = end;
+                done += m;
+                continue;
+            }
             self.inst.process(&self.batch, l, r, &c);
+            let held = !self.sounding.is_empty() || self.pedal || self.live.iter().any(|&id| id != 0);
+            let silent = l.iter().chain(r.iter()).all(|v| !(v.abs() > SILENT));
+            if held || editors || !self.batch.is_empty() || !silent {
+                self.quiet = 0;
+            } else {
+                self.quiet += m as u64;
+                if self.quiet >= sleep_after && self.pending.is_empty() {
+                    self.asleep = true;
+                }
+            }
             let inv = 1.0 / n as f32;
             for i in 0..m {
                 let t = (done + i + 1) as f32 * inv;
@@ -233,6 +279,24 @@ impl PlugInst {
         }
         self.gain = (gl, gr);
     }
+
+    fn wake(&mut self) {
+        self.asleep = false;
+        self.quiet = 0;
+    }
+}
+
+/// Smart Disable: below this (about −100 dBFS) the plugin's output counts as silence.
+const SILENT: f32 = 1.0e-5;
+
+/// Smart Disable: plugin windows open now. While one is open nothing rests (a plugin's own
+/// on-screen keyboard or preset browser plays without sending the host a note), and a resting
+/// plugin wakes.
+static EDITORS_OPEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The app reports how many plugin windows are open (see [`EDITORS_OPEN`]).
+pub fn set_plugin_editors_open(n: usize) {
+    EDITORS_OPEN.store(n, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// The audio thread's plugin-instrument instances, by channel id.
@@ -442,6 +506,69 @@ mod tests {
     /// Absolute sample time and message of everything delivered.
     fn times(log: &[(u64, InstEvent)]) -> Vec<(u64, InstMsg)> {
         log.iter().map(|(t, e)| (t + u64::from(e.offset), e.msg)).collect()
+    }
+
+    /// Silent until a note; counts the blocks it is run for.
+    struct Quiet {
+        runs: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        on: bool,
+    }
+
+    impl Instrument for Quiet {
+        fn prepare(&mut self, _: f32, _: usize) {}
+        fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], _: &ProcessCtx) {
+            self.runs.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            for e in events {
+                match e.msg {
+                    InstMsg::NoteOn { .. } => self.on = true,
+                    InstMsg::NoteOff { .. } => self.on = false,
+                    _ => {}
+                }
+            }
+            l.fill(if self.on { 0.3 } else { 0.0 });
+            r.fill(if self.on { 0.3 } else { 0.0 });
+        }
+    }
+
+    #[test]
+    fn smart_disable_rests_a_silent_plugin_and_a_note_wakes_it() {
+        let runs = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut p = PlugInst::new(7, Box::new(Quiet { runs: runs.clone(), on: false }), 480);
+        let stopped = ProcessCtx { playing: false, ..ctx() };
+        // a second of silence (100 blocks of 480 at 48 kHz) puts it to sleep
+        for _ in 0..100 {
+            p.process(480, &stopped, 1.0, 1.0, |_, _, _| {});
+        }
+        assert!(p.asleep());
+        let before = runs.load(std::sync::atomic::Ordering::Relaxed);
+        for _ in 0..50 {
+            p.process(480, &stopped, 1.0, 1.0, |_, _, _| {});
+        }
+        assert_eq!(runs.load(std::sync::atomic::Ordering::Relaxed), before, "a resting plugin is not run");
+        // a note wakes it in the block it starts in, and it plays
+        p.note(10, 200_000, 60, 1.0, Dest::Insert(0), 1.0, 0.0);
+        let mut heard = 0.0f32;
+        p.process(480, &stopped, 1.0, 1.0, |_, l, _| heard = heard.max(l.iter().fold(0.0, |a, v| a.max(v.abs()))));
+        assert!(!p.asleep());
+        assert!(heard > 0.1);
+        // while the note is held it never sleeps, however long
+        for _ in 0..200 {
+            p.process(480, &stopped, 1.0, 1.0, |_, _, _| {});
+        }
+        assert!(!p.asleep());
+    }
+
+    #[test]
+    fn smart_disable_wakes_when_the_transport_starts() {
+        let runs = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut p = PlugInst::new(7, Box::new(Quiet { runs, on: false }), 480);
+        let stopped = ProcessCtx { playing: false, ..ctx() };
+        for _ in 0..120 {
+            p.process(480, &stopped, 1.0, 1.0, |_, _, _| {});
+        }
+        assert!(p.asleep());
+        p.process(480, &ctx(), 1.0, 1.0, |_, _, _| {});
+        assert!(!p.asleep());
     }
 
     #[test]

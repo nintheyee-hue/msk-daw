@@ -603,6 +603,8 @@ impl Plugins {
             if opening && r.is_err() {
                 wave_plugin_windows::set_keys_to_plugin(fx, false);
             }
+            // Smart Disable: an open plugin window keeps instruments awake (its own keyboard)
+            wave_engine::plug::set_plugin_editors_open(w.open_count());
             if open && r.is_ok() {
                 match &h {
                     Handle::Vst3(h) => {
