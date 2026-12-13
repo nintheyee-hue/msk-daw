@@ -62,11 +62,11 @@ function DnaEditor(props: { x: number; y: number; close: () => void }) {
         <div class="dna-chips">
           <For each={GENRES}>{g => <button type="button" class={{ on: genre() === g }} onClick={() => setGenre(genre() === g ? '' : g)}>{g}</button>}</For>
         </div>
-        <input type="text" value={genre()} maxLength={DNA_SHORT_MAX} placeholder="or type your own" onInput={e => setGenre(e.currentTarget.value)} />
+        <input type="text" value={genre()} maxlength={DNA_SHORT_MAX} placeholder="or type your own" onInput={e => setGenre(e.currentTarget.value)} />
         <label>Mic / input</label>
-        <input type="text" value={mic()} maxLength={DNA_SHORT_MAX} placeholder="e.g. SM7B → Larp In 1" onInput={e => setMic(e.currentTarget.value)} />
+        <input type="text" value={mic()} maxlength={DNA_SHORT_MAX} placeholder="e.g. SM7B → Larp In 1" onInput={e => setMic(e.currentTarget.value)} />
         <label>Notes</label>
-        <textarea rows={4} value={notes()} maxLength={DNA_NOTES_MAX} placeholder="e.g. hook needs doubles, 808 slide on bar 8" onInput={e => setNotes(e.currentTarget.value)} />
+        <textarea rows={4} value={notes()} maxlength={DNA_NOTES_MAX} placeholder="e.g. hook needs doubles, 808 slide on bar 8" onInput={e => setNotes(e.currentTarget.value)} />
         <div class="dna-meta">Tempo {Math.round(S.project.bpm)} bpm · Key {keyText() || 'none'} (change them in the bottom bar / Piano roll)</div>
         <div class="dna-acts">
           <button type="button" class="dna-ghost" onClick={template} title="Save this song's whole setup (tracks, mixer, effects, DNA) as a template for new songs">Save as template</button>

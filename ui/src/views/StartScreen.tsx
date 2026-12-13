@@ -13,6 +13,7 @@ import { showMixer } from '../state/mixView';
 import { recent, recentLabels, refreshRecent } from '../state/recent';
 import { baseName } from '../lib/format';
 import { isCanvasLook } from '../ui/theme';
+import { openSmartSession } from './SmartSession';
 import { NOTE_NAMES } from '../lib/pitch';
 
 import { closeStart, openStart, startClosed } from '../state/startScreen';
@@ -102,6 +103,7 @@ export function StartScreen() {
           </select>
           <button type="button" class={['st-chip', { on: minor() }]} disabled={root() == null} onClick={() => setKey(root(), true)}>minor</button>
           <button type="button" class={['st-chip', { on: !minor() }]} disabled={root() == null} onClick={() => setKey(root(), false)}>major</button>
+          <button type="button" class="st-smart" onClick={() => { closeStart(); openSmartSession(); }}>✦ Smart Session: set up tracks, buses and effects</button>
         </div>
         <Show when={S.path}>
           <button type="button" class="st-continue" onClick={closeStart}>Continue <b>{baseName(S.path!)}</b> →</button>

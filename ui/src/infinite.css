@@ -1512,3 +1512,41 @@
 .sf-master { width: 130px; grid-template-columns: 1fr; border-color: #e9e7e3; }
 .sf-master b { letter-spacing: .12em; }
 .sf-out { position: absolute; font-size: 12px; color: #8b8e95; }
+
+/* Infinite Canvas: Smart Session (top bar button, opening screen button, and its window) */
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 1; height: 28px; padding: 0 12px; margin-left: 10px; border: 1px solid #2a2c31; border-radius: 14px; background: none; color: var(--inf-accent); font: 500 12px var(--inf-sans); cursor: pointer; white-space: nowrap; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { border-color: var(--inf-accent); background: rgba(233, 184, 114, .08); }
+.st-smart { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid #e9b872; border-radius: 14px; background: none; color: #e9b872; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.st-smart:hover { background: rgba(233, 184, 114, .1); }
+.ss-pop { position: fixed; z-index: 86; left: 50%; top: 12vh; transform: translateX(-50%); width: min(820px, calc(100vw - 40px)); display: flex; flex-direction: column; border-radius: 14px; background: #15171b; border: 1px solid #26282e;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .65); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; overflow: hidden; }
+.ss-head { display: flex; align-items: baseline; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #1d1f24; }
+.ss-head b { font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; color: #f1efeb; }
+.ss-head span { color: #6c6f76; font-size: 12.5px; }
+.ss-x { margin-left: auto; border: 0; background: none; color: #8b8e95; font-size: 14px; cursor: pointer; }
+.ss-body { display: grid; grid-template-columns: 260px 1fr; min-height: 340px; }
+.ss-list { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-right: 1px solid #1d1f24; }
+.ss-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .03); color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; }
+.ss-item b { font-weight: 600; font-size: 13px; }
+.ss-item small { color: #6c6f76; font-size: 11.5px; line-height: 1.4; }
+.ss-item.on { border-color: #e9b872; background: rgba(233, 184, 114, .08); }
+.ss-item.on b { color: #e9b872; }
+.ss-prev { padding: 14px 18px; }
+.ss-row { display: flex; align-items: center; gap: 9px; height: 28px; border-bottom: 1px solid #1b1d22; }
+.ss-row i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.ss-row em { margin-left: auto; font-style: normal; color: #6c6f76; font-size: 12px; }
+.ss-dna { margin-top: 14px; padding: 9px 11px; border-radius: 8px; background: #0f1013; color: #8b8e95; font-size: 12px; }
+.ss-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #1d1f24; }
+
+/* Infinite Canvas: a calmer Mixer: light numbers on a colour line, quiet names, round soft caps,
+   thin gold-green meters, generous space, the selected strip lifted */
+:root:root:root:root[data-skin="canvas"] .strip { gap: 8px; padding: 0 8px 10px; }
+:root:root:root:root[data-skin="canvas"] .strip .nmrow { height: 30px; display: flex; align-items: center; justify-content: center; border-top: 2px solid var(--c, #33363d); background: none; color: #c9c6c0; font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+:root:root:root:root[data-skin="canvas"] .strip.on .nmrow { color: #f1efeb; }
+:root:root:root:root[data-skin="canvas"] .strip .vname { font: 500 11px 'DM Sans', sans-serif; color: #8b8e95; letter-spacing: .04em; }
+:root:root:root:root[data-skin="canvas"] .strip.on .vname { color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .strip .meter { width: 4px; border-radius: 2px; background: #15161a; }
+:root:root:root:root[data-skin="canvas"] .strip .meter .rms { border-radius: 2px; }
+:root:root:root:root[data-skin="canvas"] .fader .cap { width: 16px; height: 16px; left: 4px; margin-top: -1px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #cfccc6); box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+:root:root:root:root[data-skin="canvas"] .fader .cap > div { display: none; }
+:root:root:root:root[data-skin="canvas"] .strip.on { background: #16171b; box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .5), 0 10px 26px rgba(0, 0, 0, .35); border-radius: 10px; }

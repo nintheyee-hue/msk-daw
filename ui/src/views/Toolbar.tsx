@@ -33,6 +33,7 @@ import { toggleSongMap } from './SongMap';
 import { toggleFlow } from './SignalFlow';
 import { openStart } from './StartScreen';
 import { DnaLine } from './SessionDna';
+import { openSmartSession } from './SmartSession';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -450,6 +451,7 @@ export function Toolbar() {
             <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
             <DnaLine />
           </div>
+          <button type="button" class="tbc inf-smart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>✦ Smart Session</button>
         </Show>
         <div class="tbc tbfill tbfill0" data-drag />
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
