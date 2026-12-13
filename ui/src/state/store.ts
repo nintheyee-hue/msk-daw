@@ -326,8 +326,14 @@ export function replaceState(dto: StateDto) {
   const changedClips = changed.length === 1 && changed[0] === 'clips' ? clipChanges(M.clips, dto.project.clips) : undefined;
   if (arrangement) tellArrangement(null, changedClips);
   // a relink (or its undo) gives a source other audio under the same id: its waveform is redrawn
-  const was = new Map(M.sources.map(s => [s.id, s.path]));
-  for (const s of dto.project.sources) { const p = was.get(s.id); if (p != null && p !== s.path) dropSourcePeaks(s.id); }
+  // A source that is new here, or whose length changed (a recording's take that was still being
+  // written), is asked for its waveform again: a take drawn before its audio was ready had cached
+  // an empty or failed answer, and the new take showed no waveform until the project was reopened.
+  const was = new Map(M.sources.map(s => [s.id, s]));
+  for (const s of dto.project.sources) {
+    const o = was.get(s.id);
+    if (!o || o.path !== s.path || o.dur !== s.dur) dropSourcePeaks(s.id);
+  }
   mChanged();
   // `M` keeps its own objects where nothing changed: what was read from it (a canvas's lookup
   // tables, kept while `arrVersion` holds) stays current, and the previous project is not kept alive

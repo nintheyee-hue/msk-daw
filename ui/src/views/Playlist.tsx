@@ -48,9 +48,11 @@ import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automa
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
 import { openPattern, samplerFromClip } from '../state/pattern';
-import { rgba, T, theme } from '../ui/theme';
+import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import * as MK from '../state/markers';
+import { SongMap, songMapOpen, toggleSongMap } from './SongMap';
+import { openTrackView, TrackView } from './TrackView';
 import { drawMarkers, drawMarkerTicks, markerBoxes, markerH } from './markerDraw';
 import { addTempoPoint, bpmAt, bpmLabel, compiledTempo, deleteTempoPoint, hitTempo, moveTempoPoint, setTempoBpm, setTempoRamp, tempoClock, tempoGeom, tempoScale, TEMPO_H } from '../lib/tempoLane';
 import { addSigPoint, barBeatsAt, compiledSig, deleteSigPoint, moveSigPoint, parseSig, setSigMeter, sigAt, sigText, snapToBar, type SigPoint } from '../lib/signatures';
@@ -94,12 +96,14 @@ const snapAt = (b: number, alt: boolean): number => {
 const ZOOM_PRESETS = [64, 22, 8];
 /** The least a "fit the song" zoom shows (beats): a few bars, so an empty song is not zoomed in to a beat. */
 const FIT_MIN_BEATS = 16;
-let zoomImpl: { step(f: number): void; preset(i: number): void; fit(): void } | null = null;
+let zoomImpl: { step(f: number): void; preset(i: number): void; fit(): void; range(a: number, b: number): void } | null = null;
 /** The playlist's zoom keys (App): Page Up / Down around the pointer, Shift+1–3 presets, Shift+4 fit the song. */
 export const playlistZoom = {
   step: (f: number) => zoomImpl?.step(f),
   preset: (i: number) => zoomImpl?.preset(i),
   fit: () => zoomImpl?.fit(),
+  /** Show the beats a..b across the view (the song map's sections). */
+  range: (a: number, b: number) => zoomImpl?.range(a, b),
 };
 
 /** Place a pattern/source clip at a client point (browser drag). */
@@ -717,6 +721,7 @@ export function Playlist() {
   const barsInView = () => barsText(Math.max(1, Math.round(viewW() / viewNow().bw / barBeatsAt(sigShown(), (scroll().x + viewW() / 2) / U.bw))));
   let fitAt: { bw: number; x: number } | null = null;
   zoomImpl = {
+    range: (a, b) => { pushView(); const z = zoomToRange(a, b, viewW(), A.BW_MIN, A.BW_MAX); setView(z.k, z.scroll); },
     step: f => zoomTo(viewNow().bw * f),
     preset: i => { const bw = ZOOM_PRESETS[i]; if (bw == null) return; if (bw !== viewNow().bw) { pushView(); zoomTo(bw); } say(tl('a.pl.zoomPreset', { n: i + 1, bars: barsInView() })); },
     fit: () => {
@@ -2185,6 +2190,9 @@ export function Playlist() {
           <button type="button" class={['inf-plmode', { on: U.pickOpen && U.browserTab === 'audio' }]} title={tl('a.pl.modeAudioTip')} onClick={() => setU({ pickOpen: true, browserTab: 'audio' })}>AUDIO</button>
           <button type="button" class={['inf-plmode', { on: tpOn() }]} title={tl('a.pl.modeAutoTip')} onClick={() => setPref('tempoLane', !prefs().tempoLane)}>AUTO</button>
           <button type="button" class={['inf-plmode', { on: U.pickOpen && U.browserTab === 'patterns' }]} title={tl('a.pl.modePatTip')} onClick={() => setU({ pickOpen: true, browserTab: 'patterns' })}>PAT</button>
+          <Show when={isCanvasLook()}>
+            <button type="button" class={['inf-plmode', { on: songMapOpen() }]} title="Song map: the whole song as sections (zoom out)" onClick={toggleSongMap}>MAP</button>
+          </Show>
         </div>
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
           paint={paintOverview} paintKey={ovVer} />
@@ -2192,6 +2200,8 @@ export function Playlist() {
         {/* Infinite (board 1 has no room in the top bar): the edit tools, Snap and Edges, at the strip's right end */}
         <div class="inf-pltools-r"><PlaylistTools /></div>
       </div>
+      <SongMap zoomTo={(a, b) => playlistZoom.range(a, b)} />
+      <TrackView />
       <div class="plbody">
       {/* board 1: the picture behind the whole Playlist, faded and blurred, under the see-through lanes */}
       <Show when={plBgShown()}>
@@ -2385,6 +2395,9 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
             </Show>
             <Show when={!icon() && routeIdx() <= 0 && !t().arm && !CA.activeComp(props.i)}><span class="inf-lane-dots" aria-hidden="true">…</span></Show>
           </div>
+          <Show when={isCanvasLook()}>
+            <button type="button" class="inf-lane-open" title="Open this track: its takes and its effects" onPointerDown={e => e.stopPropagation()} onClick={() => openTrackView(props.i)}>↗</button>
+          </Show>
           <AudibilityLight class="laneled" name={t().name} audible={audible()} muted={t().muted} solo={t().solo}
             onToggle={() => A.toggleTrackLed(props.i)} onSolo={() => A.soloTrackLed(props.i)} />
         </div>

@@ -16,6 +16,7 @@ import * as MK from './state/markers';
 import { findFx, setS, S } from './state/store';
 import { swapTake } from './state/comp';
 import { closeMenu, docked, openRename, say, setU, tucked, U } from './state/ui';
+import { StartScreen } from './views/StartScreen';
 import { consoleOnce } from './state/docking';
 import { ContextMenu } from './ui/Menu';
 import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
@@ -437,6 +438,8 @@ export function App() {
           <WindowBoundary name={tl('c.mv.mixer')} class="mixview" close={leaveMixView}><MixView /></WindowBoundary>
         </Show>
       </div>
+      {/* Infinite Canvas look: the opening screen, over the empty new song */}
+      <StartScreen />
       {/* the editors float outside the window layer (own z order, see outerZ); F5 tucks them away too */}
       {/* each window steps behind the workspace on its own (`tucked`): it stays mounted, only not drawn */}
       <div class="outerwins">
