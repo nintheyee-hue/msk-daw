@@ -243,8 +243,36 @@ const NEBULA: ThemeDef = {
   },
 };
 
+
+/** Infinite Canvas (Dec 13): the new look. Warm near-black, one gold accent, soft warm-white text.
+ *  Its own CSS (infinite.css, `[data-skin="canvas"]`) drops the boxes, pills and capsules.
+ *  View › Layout › Classic look brings back the theme that was in use before. */
+const CANVAS_T: Tokens = {
+  bg0: '#08090b', bg1: '#0c0d10', bg2: '#0f1013', bg3: '#131418', bg4: '#15171b', bg5: '#17191d', bg6: '#1f2126', bg7: '#272a30',
+  line: '#1d1f24', line2: '#26282e', line3: '#33363d',
+  fg: '#e9e7e3', fgHi: '#f6f4f0', fg2: '#cfccc6', fg3: '#b2afa9', fg4: '#96938d', fg5: '#77757a', fg6: '#5d5c60',
+  blue: '#e9b872', blueHi: '#f3d29c', green: '#8cc9a6', amber: '#e7a95a', pan: '#a99ae0', red: '#e5675f', onBg: '#2b2416',
+  viz: '#0b0c0e', vizPanel: '#0f1013', vizGrid: '#17191d', vizGrid2: '#1f2126', vizAxis: '#33363d', vizLabel: '#77757a',
+  ink: '#f6f4f0', pre: '#b2afa9', post: '#f3d29c', playhead: '#f1efeb', onFill: '#1b1206',
+  grid: '#0f1013', gridBar: '#2a2c31', gridBeat: '#18191d', laneAlt: '#111215', rulerBg: '#0f1013', rulerText: '#7d8087', clipBody: '#0c0d10',
+  shade: 'rgba(4,4,6,.55)',
+  keyW: '#d8d5cf', keyB: '#15171b', keyWText: '#141210', keyBText: '#ecebe8', onBand: '#1b1206', tint: 1,
+  clipBase: '#0c0d10', clipBodyPct: 24, clipHeadPct: 52, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
+  clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#f6f4f0', clipTextSel: '#1b1206', laneArm: '#241517', gridShade: 'rgba(255,255,255,.035)',
+};
+const CANVAS: ThemeDef = {
+  id: 'canvas', name: 'Infinite Canvas', light: false, t: CANVAS_T, swatch: [CANVAS_T.bg2, '#e58fb3', CANVAS_T.blue],
+  css: {
+    '--sel-bg': '#2b2416', '--sel-bg2': '#221d13', '--sel-ring': '#e9b872', '--drag-bg': '#3a3020', '--mixer-bg': '#0c0d10', '--dialog-bg': '#15171b',
+    '--on-accent': '#1b1206', '--on-warm': '#1b1206', '--danger': '#ef7d74', '--arm-bg': '#2a1517', '--playhead': CANVAS_T.playhead,
+    '--knob-track': '#2a2c31', '--knob-cap': '#33363d', '--knob-ptr': '#f6f4f0', '--fader-cap': '#e9e7e3', '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.45)',
+    '--viz': CANVAS_T.viz, '--win-close': '#c42b1c', '--on-band': CANVAS_T.onBand,
+  },
+};
+
 /** Every theme the settings offer. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
+  CANVAS,
   NEBULA,
   MSK,
   { id: 'dark', name: 'Grafit', light: false, t: DARK, css: {}, swatch: [DARK.bg2, DARK.bg6, DARK.blue] },
@@ -320,7 +348,7 @@ export const T: Tokens = { ...DARK };
 export type ThemeMode = string;
 export const theme = { epoch: 0, light: false };
 const [themeVersion, setThemeVersion] = createSignal(0);
-const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('nebula');
+const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('canvas');
 export { themeMode, themeVersion };
 
 const KEY = 'msk.theme';
@@ -361,12 +389,36 @@ export function setTheme(mode: ThemeMode) {
   apply(resolve(mode));
 }
 
+const CLASSIC_KEY = 'msk.theme.classic';
+const LOOK_ONCE = 'inf.look.canvas';
+/** The new look (Infinite Canvas) or the classic one (the theme used before it). */
+export function setLook(look: 'canvas' | 'classic') {
+  if (look === 'canvas') {
+    const cur = themeMode();
+    if (cur !== 'canvas') { try { localStorage.setItem(CLASSIC_KEY, cur); } catch { /* private mode */ } }
+    setTheme('canvas');
+    return;
+  }
+  let back: ThemeMode = 'nebula';
+  try { const v = localStorage.getItem(CLASSIC_KEY); if (v && v !== 'canvas' && (v === 'system' || v === 'custom' || THEMES.some(t => t.id === v))) back = v; } catch { /* ignore */ }
+  setTheme(back);
+}
+/** True while the Infinite Canvas look is on. */
+export const isCanvasLook = () => themeMode() === 'canvas';
+
 /** Read the saved theme and follow the OS when set to "system". Call once at startup. */
 export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
-  let mode: ThemeMode = 'nebula';
+  let mode: ThemeMode = 'canvas';
   try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || v === 'custom' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
+  // Dec 13: the Infinite Canvas look, once; the theme in use until then is kept for "Classic look"
+  try {
+    if (!localStorage.getItem(LOOK_ONCE)) {
+      localStorage.setItem(LOOK_ONCE, '1');
+      if (mode !== 'canvas') { localStorage.setItem(CLASSIC_KEY, mode); mode = 'canvas'; localStorage.setItem(KEY, mode); }
+    }
+  } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
   mq?.addEventListener?.('change', () => { if (themeMode() === 'system') apply(resolve('system')); });

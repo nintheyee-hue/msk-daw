@@ -28,6 +28,7 @@ import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
+import { isCanvasLook, setLook } from '../ui/theme';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -632,6 +633,9 @@ function MenuBar() {
         { t: 'sec', label: t('a.mn.mixer') }, ...dockMenu('mix'),
         { t: 'sep' },
         { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
+        { t: 'sep' },
+        { t: 'item', label: 'Infinite Canvas look (new)', checked: isCanvasLook(), act: () => setLook('canvas') },
+        { t: 'item', label: 'Classic look', checked: !isCanvasLook(), act: () => setLook('classic') },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [

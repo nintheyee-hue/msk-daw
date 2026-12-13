@@ -73,7 +73,7 @@ const hit = (text: string) => { const q = query().trim().toLowerCase(); if (!q) 
 
 /** The preferences a row here can change (the amber "changed" count). */
 const COUNTED: (keyof Prefs)[] = ['autosaveMin', 'clockTime', 'hints', 'noteAudition', 'dblPatternRoll', 'routeFreeInsert', 'mixRouting', 'mixAssistant', 'uiScale', 'startFullscreen', 'rackSpacing', 'clipIcons', 'tempoLane', 'rollKeyHl', 'cpuMeter'];
-const changedCount = () => COUNTED.filter(k => prefs()[k] !== PREF_DEFAULTS[k]).length + (themeMode() === 'nebula' ? 0 : 1);
+const changedCount = () => COUNTED.filter(k => prefs()[k] !== PREF_DEFAULTS[k]).length + (themeMode() === 'canvas' ? 0 : 1);
 
 function SettingsDialog() {
   // the request itself is taken by the effect below (no write while rendering)
@@ -246,7 +246,7 @@ function StudioTab() {
       </Group>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('nebula'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('canvas'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );
@@ -322,7 +322,7 @@ function LookTab() {
   return (
     <>
       <Group tab="look" title={t('d.set.sec.theme')}>
-        <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'nebula'} reset={() => pickTheme('nebula', themeName(THEMES[0]))}>
+        <Row label={t('d.set.sec.theme')} desc={t('d.set.r.theme.tip')} changed={themeMode() !== 'canvas'} reset={() => pickTheme('canvas', themeName(THEMES[0]))}>
           <ThemeChips />
         </Row>
         <Row label="Custom theme" desc="Make your own: pick the background and accent colours. It switches to it as you edit.">
