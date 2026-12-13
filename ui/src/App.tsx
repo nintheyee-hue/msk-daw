@@ -19,7 +19,9 @@ import { closeMenu, docked, openRename, say, setU, tucked, U } from './state/ui'
 import { StartScreen } from './views/StartScreen';
 import { SmartSession } from './views/SmartSession';
 import { VocalSuite } from './views/VocalSuite';
-import { consoleOnce } from './state/docking';
+import { consoleOnce, floatPane } from './state/docking';
+import { isCanvasLook } from './ui/theme';
+import { DETACHED } from './lib/detached';
 import { ContextMenu } from './ui/Menu';
 import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
 import { FxWindow } from './views/FxWindow';
@@ -351,6 +353,8 @@ export function App() {
   onMount(() => {
     // Dec 12: the Console layout (Channel Rack + Mixer under the Playlist) once, when the song is in
     setTimeout(() => { if (!U.openingProject) consoleOnce(); else setTimeout(consoleOnce, 3000); }, 1500);
+    // Infinite Canvas: the Mixer is a drawer over the Playlist, never a docked panel under it
+    setTimeout(() => { if (isCanvasLook() && !DETACHED && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
     startMidi();
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a

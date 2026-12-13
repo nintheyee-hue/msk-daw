@@ -614,14 +614,46 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       g.fillStyle = ink; g.beginPath();
       const n = pk.length / 2, half = bh / 2 * 0.92, w = 1 / dpr;
       const at = (x: number) => warping ? fromAt((c.offset + (x - cx) / v.bw) * v.spb) * 100 : (c.offset + (x - cx) / v.bw) * rate;
-      for (let k = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr); k < ke; k++) {
-        const x = k / dpr, c0 = at(Math.max(x, cx));
-        if (c0 >= n) break;
-        const [mn, mx] = wave(c0, at(x + w));
-        const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
-        g.rect(x, ya, w, Math.max(0.6, yb - ya));
+      if (cv) {
+        // Infinite Canvas: a smooth mirrored shape (the envelope of the peaks, softened over a few
+        // pixels), not a comb of bars; a faint centre line through it
+        const k0 = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr), amp: number[] = [];
+        for (let k = k0; k < ke; k++) {
+          const x = k / dpr, c0 = at(Math.max(x, cx));
+          if (c0 >= n) break;
+          const [mn, mx] = wave(c0, at(x + w));
+          amp.push(clamp(Math.max(mx, -mn) * gain, 0, 1));
+        }
+        const r = Math.max(1, Math.round(2 * dpr)), sm = amp.slice();
+        for (let pass = 0; pass < 2; pass++) {
+          const src2 = pass ? sm.slice() : amp;
+          for (let i = 0; i < src2.length; i++) {
+            let t = 0, cnt = 0;
+            for (let j = Math.max(0, i - r); j <= Math.min(src2.length - 1, i + r); j++) { t += src2[j]; cnt++; }
+            // keep the transients: never below 70% of the raw peak
+            sm[i] = Math.max(t / cnt, amp[i] * 0.7);
+          }
+        }
+        if (sm.length) {
+          const X = (i: number) => (k0 + i) / dpr;
+          g.moveTo(X(0), mid);
+          for (let i = 0; i < sm.length; i++) g.lineTo(X(i), mid - Math.max(0.4, sm[i] * half));
+          g.lineTo(X(sm.length - 1) + w, mid);
+          for (let i = sm.length - 1; i >= 0; i--) g.lineTo(X(i), mid + Math.max(0.4, sm[i] * half));
+          g.closePath();
+          g.fill();
+          g.globalAlpha *= 0.35; g.fillStyle = '#ffffff'; g.fillRect(X(0), mid - 0.5, X(sm.length - 1) - X(0) + w, 1); g.globalAlpha = c.muted ? 0.38 : prevAlpha;
+        }
+      } else {
+        for (let k = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr); k < ke; k++) {
+          const x = k / dpr, c0 = at(Math.max(x, cx));
+          if (c0 >= n) break;
+          const [mn, mx] = wave(c0, at(x + w));
+          const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
+          g.rect(x, ya, w, Math.max(0.6, yb - ya));
+        }
+        g.fill();
       }
-      g.fill();
     } else { g.fillStyle = mix(color, 30, T.clipBase); g.fillRect(cx, mid, cw, 1); }
     // warp pins: a triangle at the top of the wave and a hairline where the moment lands
     if (warping) {

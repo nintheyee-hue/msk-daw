@@ -56,9 +56,17 @@ const TABS: TabDef[] = [
 ];
 /** The short line under each tab name in the side rail. */
 const TAB_SUB: Record<Tab, string> = {
-  general: 'backups, crash shield', audio: 'Apollo, ASIO, latency', record: 'inputs, count-in', plugins: 'scan, sort, block',
+  general: 'backups, crash shield', audio: 'interface, ASIO, latency', record: 'inputs, count-in', plugins: 'scan, sort, block',
   midi: 'keyboards, pads', workflow: 'snap, mouse, mixer', look: 'colors, size, glow', updates: 'version, changelog',
 };
+/** Sound card's line: the interface actually in use (its own name), how it is driven, or that it is not playing. */
+function audioSub(): string {
+  const s = audioStatus();
+  if (!s) return TAB_SUB.audio;
+  const name = s.output || 'System default output';
+  if (!s.running) return name + ' · not playing';
+  return name + ' · ' + (s.host || 'audio') + (s.actualBuffer ? ' · ' + s.actualBuffer + ' samples' : '');
+}
 /** The tabs a search looks through (Plugins has a search of its own). */
 const SEARCHED: Tab[] = ['general', 'workflow', 'look', 'audio', 'record', 'midi', 'updates'];
 let lastTab: Tab = 'general';
@@ -119,7 +127,7 @@ function SettingsDialog() {
                 data-autofocus={tab() === x.id || undefined} class={{ on: tab() === x.id && !searching() }}
                 onClick={() => { setQuery(''); setOnlyChanged(false); pickTab(x.id); }}>
                 <i class="stic"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg></i>
-                <span class="stx"><b>{t(x.label)}</b><small>{TAB_SUB[x.id]}</small></span>
+                <span class="stx"><b>{t(x.label)}</b><small>{x.id === 'audio' ? audioSub() : TAB_SUB[x.id]}</small></span>
               </button>
             )}</For>
           </nav>

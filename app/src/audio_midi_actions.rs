@@ -60,7 +60,12 @@ pub fn audio_to_midi(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<V
     if mode != "melody" {
         return Err(format!("BAD_ARGS: mode `{mode}`: only `melody` can be converted"));
     }
-    let o = options(a)?;
+    let mut o = options(a)?;
+    // the song's key: a note hummed between two keys is written as the one in the key
+    {
+        let p = app.engine().project();
+        o.key = p.key.filter(|_| p.scale != 0).map(|k| (k % 12, wave_engine::pitch::scale_mask(p.scale)));
+    }
     let channel = match arg(a, "channel") {
         None | Some(Value::Null) => None,
         Some(v) => Some(as_index(v).ok_or("BAD_ARGS: `channel`: a channel id")?),

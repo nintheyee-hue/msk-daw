@@ -58,10 +58,11 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, rgba(col, 0.16)); gr.addColorStop(1, rgba(col, 0.11));
       g.fillStyle = gr; g.fillRect(x, 0, next - x, H);
       g.fillStyle = rgba('#ffffff', on ? 0.25 : 0.06); g.fillRect(x, 0, 1, H);
-      const name = names[k] ?? b.text;
+      // an all-caps name ("INTRO") is shown the way the drawings set it: "Intro"
+      const raw = names[k] ?? b.text, name = raw && raw.length > 1 && raw === raw.toUpperCase() && /[A-Z]/.test(raw) ? raw[0] + raw.slice(1).toLowerCase() : raw;
       if (name) {
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
-        g.font = '300 22px "Fira Sans", "DM Sans", system-ui, sans-serif';
+        g.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
         g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 10, my + 1);
         g.restore(); g.font = MARKER_FONT;
       }

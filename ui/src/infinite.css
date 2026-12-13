@@ -1652,3 +1652,9 @@
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .vsep { background: #1d1f24; }
 :root:root:root:root[data-skin="canvas"] .rollwin .inf-rm-tool { border-radius: 8px; color: #8b8e95; }
 :root:root:root:root[data-skin="canvas"] .rollwin .inf-rm-tool.on { background: rgba(233, 184, 114, .12); color: #e9b872; }
+/* Infinite Canvas, closer to the drawings: the Sound Vault without its category tile rail (the
+   library list and the search do the job), quiet knob labels in the Mixer */
+:root:root:root:root:root[data-skin="canvas"] .browser .brail { display: none; }
+:root:root:root:root[data-skin="canvas"] .strip .sctl .kn[data-k]::before { font: 400 10px 'DM Sans', sans-serif; letter-spacing: 0; text-transform: lowercase; color: #55585e; }
+/* the main volume turned well down (below −12 dB): the warning colour, so silence is never a mystery */
+:root:root:root:root .mainvol.ring.low, :root:root:root:root .mainvol.ring.low .mvval { color: #e5675f !important; }

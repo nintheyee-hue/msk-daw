@@ -975,6 +975,10 @@ export function Help() {
  */
 function MainVolume() {
   onMount(loadProgramVolume);
+  // Infinite Audios: turned well down (it is kept between launches, and a wheel over the top bar
+  // moves it) it shows in the warning colour, and the app says so when it opens
+  const low = () => { const d = parseFloat(volText(programVolume()).replace('−', '-')); return !(d > -12); };
+  onMount(() => { const tm = window.setTimeout(() => { if (low()) say('Main volume is turned down (' + volText(programVolume()) + ') · double-click it at the top for 0 dB'); }, 2500); onCleanup(() => clearTimeout(tm)); });
   const tell = (v: number) => say(t('a.tb.mainVol') + ' · ' + volText(v));
   const set = (v: number) => { setProgramVolume(v); tell(v); };
   const tip = () => t('a.tb.mainVolTip', { v: volText(programVolume()) });
@@ -989,7 +993,7 @@ function MainVolume() {
     set(clamp(programVolume() + (d < 0 ? 1 : -1) * 0.03 * (e.shiftKey ? 0.2 : 1), 0, 1));
   };
   return (
-    <div class="mainvol ring" title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuetext={volText(programVolume())}
+    <div class={['mainvol ring', { low: low() }]} title={tip()} role="slider" aria-label={t('a.tb.mainVol')} aria-valuetext={volText(programVolume())}
       onPointerDown={e => { if (e.detail >= 2) return; knobDown(e, k); }} onDblClick={e => { e.preventDefault(); e.stopPropagation(); set(VOL_UNITY); }}
       onWheel={wheel} onContextMenu={e => e.preventDefault()}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
