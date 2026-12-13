@@ -4,7 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { be } from '../api/backend';
 import { CLIP_PITCH, SAMPLE_ROOT, SAMPLER, samplerDefault, type AutoTarget, type Channel, type Clip, type Id, type Op, type SamplerState, type Source } from '../api/types';
-import { fitClip, MIN_CLIP_LEN, muteOps, nearestFit, putSoundClips, TOTAL, warpActive } from '../lib/clipOps';
+import { fitClip, MIN_CLIP_LEN, muteOps, nearestFit, putSoundClips, tapeRate, TOTAL, warpActive } from '../lib/clipOps';
 import { baseName, clamp, dbg, dbText, panText } from '../lib/format';
 import { t, type TranslationKey } from '../lib/i18n';
 import { envelopeGraph, msText, STAGES, TENSION_KEY, type Bent, type Stage } from '../lib/sampler';
@@ -568,12 +568,20 @@ const fadeToT = (value: number, max: number) => max > 0 ? Math.sqrt(clamp(value 
 const fadeFromT = (position: number, max: number) => max * clamp(position, 0, 1) ** 2;
 const fileFormat = (src: Source) => Math.round(src.sr / 100) / 10 + ' kHz · ' + (src.ch === 1 ? 'mono' : 'stereo');
 const pitchText = (v: number, unit: string) => (v > 0 ? '+' : '') + v + ' ' + unit;
+/** The clip Pitch knob (FL's channel pitch): any amount, shown in semitones to the cent; on tape
+ *  (Resample) it also changes the speed, so the speed shows too. */
+const pitchKnobText = (v: number, tape: boolean) => {
+  const r = Math.round(v * 100) / 100;
+  const st = (r > 0 ? '+' : '') + (Number.isInteger(r) ? r : r.toFixed(2)) + ' st';
+  return tape && r ? st + ' · ×' + (2 ** (r / 12)).toFixed(2) : st;
+};
 
 function ClipSample(props: { clip: () => Clip; source: () => Source }) {
   const c = props.clip, src = props.source;
   const id = 'clip' + c().id;
   const spb = () => 60 / S.project.bpm, stretch = () => c().stretch ?? 1;
-  const durB = () => src().dur / spb() * stretch();
+  // a tape-pitched clip (FL's Resample) reads its audio faster or slower: the file spans fewer or more beats
+  const durB = () => src().dur / spb() * stretch() / tapeRate(c());
   const seconds = (b: number) => b * spb() / stretch();
   const trackInsert = () => S.project.tracks[c().track]?.insert ?? 0;
   // the clip's own insert (every clip of the sample shares it), else its track's
@@ -635,7 +643,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
   const previewPosition = () => {
     const f = tele.frame;
     if (!f.previewing || f.previewPos < 0) return null;
-    const rendered = (c().pitch || (stretch() !== 1 && !c().resample)) && !busy();
+    const rendered = ((c().pitch && !c().resample) || (stretch() !== 1 && !c().resample)) && !busy();
     return clamp(f.previewPos / (src().dur * (rendered && !c().resample ? stretch() : 1)), 0, 1);
   };
   const drag = (handle: Handle) => {
@@ -720,13 +728,20 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
         onPointerDown={e => { e.stopPropagation(); e.preventDefault(); if (e.button === 0) toggleMute(); }}
         onClick={e => { if (e.detail === 0) toggleMute(); }}><span /></button>
       {level('pan')}{level('gain')}
-      <SampleKnob size="hd" id={id + 'semi'} label="d.smp.k.pitch" title="d.smp.k.pitchTip" position={() => (semi() + CLIP_PITCH) / (2 * CLIP_PITCH)}
-        display={() => pitchText(semi(), 'st')} defaultPosition={0.5} zero={0.5}
-        op={v => pitch(Math.round((2 * v - 1) * CLIP_PITCH), fine())}
+      <SampleKnob size="hd" id={id + 'semi'} label="d.smp.k.pitch" title="d.smp.k.pitchTip"
+        display={() => pitchKnobText(c().pitch ?? 0, !!c().resample)} defaultPosition={0.5} zero={0.5}
+        position={() => ((c().pitch ?? 0) + CLIP_PITCH) / (2 * CLIP_PITCH)}
+        op={v => put({ pitch: Math.round(clamp((2 * v - 1) * CLIP_PITCH, -CLIP_PITCH, CLIP_PITCH) * 100) / 100 })}
         wheelOp={v => {
           const delta = (2 * v - 1) * CLIP_PITCH - semi();
           return pitch(semi() + Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta))), fine());
         }} menuTip="d.smp.noAutoPitch" />
+      {/* FL's stretch mode for the Pitch knob: Tape (Resample: pitch and speed together, live) or Keep tempo (rendered) */}
+      <button type="button" class={['smallbtn', 'smp-pmode', { on: !!c().resample }]} disabled={warpActive(c())}
+        title={c().resample ? 'Tape (FL Resample): the Pitch knob changes pitch and speed together, live. Click: keep the tempo instead' : 'Keep tempo: the Pitch knob changes only the pitch (rendered in the background). Click: tape mode, pitch and speed together like FL\'s Resample'}
+        onClick={() => { const tape = !c().resample; A.setStretchMethod(c(), tape); say(src().name + ' · ' + (tape ? 'Pitch: tape (pitch + speed, like FL Resample)' : 'Pitch: keep tempo')); }}>
+        {c().resample ? 'Tape' : 'Keep tempo'}
+      </button>
       <InsertPicker value={c().insert != null && S.project.inserts.some(m => m.id === c().insert) ? c().insert! : null} master
         nullLabel={t('d.smp.likeTrack', { name: insName(S.project.inserts.find(m => m.id === trackInsert()) ?? S.project.inserts[0]) })}
         named ops={insert => [put({ insert })]} extra={stackItems} free={{ name: src().name, color: src().color }}

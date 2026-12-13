@@ -12,7 +12,7 @@ import { snapRound } from '../lib/snap';
 import { sigText, barAt, barBeatsAt, barLines, beatAtBar, isBarStart, type SigPoint } from '../lib/signatures';
 import { t } from '../lib/i18n';
 import { dblCheck, track } from './drag';
-import { rgba, T } from './theme';
+import { isCanvasLook, rgba, T } from './theme';
 
 /** Ruler height (px). */
 export const RULER_H = 26;
@@ -20,11 +20,15 @@ export const RULER_H = 26;
 const BEAT_LABEL_MIN_PX = 48;
 const SIXTEENTH_TICK_MIN_PX = 16;
 // Infinite (board 9A): JetBrains Mono; every fourth bar number big and bright, the rest small
-const BAR_FONT = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
-const BAR_FONT_BIG = '600 13px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BAR_FONT_MONO = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BAR_FONT_BIG_MONO = '600 13px "JetBrains Mono", "Geist Mono Variable", monospace';
+let BAR_FONT = BAR_FONT_MONO, BAR_FONT_BIG = BAR_FONT_BIG_MONO;
 const BEAT_FONT = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
 const SIG_FONT = '600 10px "JetBrains Mono", "Geist Mono Variable", monospace';
-const RULER = { bg: '#121212', big: '#d8d2ca', small: '#8a8178', bigLine: 'rgba(216,210,202,.33)', line: '#2c2c2c', tick: '#3a3a3a' };
+const RULER_CLASSIC = { bg: '#121212', big: '#d8d2ca', small: '#8a8178', bigLine: 'rgba(216,210,202,.33)', line: '#2c2c2c', tick: '#3a3a3a' };
+// Infinite Canvas look: quiet numbers in the light face on the warm black, the loop in gold
+const RULER_CANVAS = { bg: '#0c0d10', big: '#a9aab0', small: '#5d6066', bigLine: 'rgba(255,255,255,.08)', line: '#1b1d21', tick: '#22242a' };
+let RULER = RULER_CLASSIC;
 
 /**
  * Draws the ruler `W` px wide: beat `b` at x = b × bw − offX. Bar numbers count from beat 0
@@ -32,12 +36,17 @@ const RULER = { bg: '#121212', big: '#d8d2ca', small: '#8a8178', bigLine: 'rgba(
  * the stored signature list — the boundaries follow the map it compiles to.
  */
 export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, bw: number, loop: BeatRange | null | undefined, start: number | null, H = RULER_H, sigs?: readonly SigPoint[]) {
+  const cv = isCanvasLook();
+  RULER = cv ? RULER_CANVAS : RULER_CLASSIC;
+  BAR_FONT = cv ? '400 11px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_MONO;
+  BAR_FONT_BIG = cv ? '400 13px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_BIG_MONO;
+  const loopCol = cv ? T.blue : T.green;
   g.fillStyle = RULER.bg; g.fillRect(0, 0, W, H);
   if (!(bw > 0)) return;
   g.save(); g.translate(-offX, 0);
   const x0 = offX, x1 = offX + W;
   if (loop) {
-    g.fillStyle = rgba(T.green, 0.16); g.fillRect(loop.a * bw, 0, (loop.b - loop.a) * bw, H);
+    g.fillStyle = rgba(loopCol, cv ? 0.08 : 0.16); g.fillRect(loop.a * bw, 0, (loop.b - loop.a) * bw, H);
   }
   // Sixteenths have short ticks. Only beats and bars have numbers.
   const sixteenthW = bw / 4;
@@ -71,11 +80,11 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.fillStyle = big ? RULER.big : RULER.small; g.fillText(String(bar + 1), x + 3, H - 5);
   }
   if (loop) {
-    g.fillStyle = T.green; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
+    g.fillStyle = loopCol; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
   }
   if (start != null) {
     const sx = start * bw;
-    g.fillStyle = T.green; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
+    g.fillStyle = loopCol; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
   }
   g.restore();
   g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1);

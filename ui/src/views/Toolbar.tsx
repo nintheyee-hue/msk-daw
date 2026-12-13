@@ -248,22 +248,24 @@ export function Toolbar() {
   };
   // MSK "Tempo Dial": the right-click on the tempo opens a small panel (not a list): the tempo big with
   // − / + beside it, buttons for typing, tapping, half and double time and finding the tempo, and presets
-  const [tempoPop, setTempoPop] = createSignal<{ x: number; y: number } | null>(null);
+  const [tempoPop, setTempoPop] = createSignal<{ x: number; y: number; up?: boolean } | null>(null);
   const bpmMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setTempoPop({ x: Math.max(8, Math.min(r.left, window.innerWidth - 336)), y: r.bottom + 6 });
+    // the tempo in the bottom bar (Infinite Canvas look): the card opens upwards
+    const up = r.bottom > window.innerHeight * 0.6;
+    setTempoPop({ x: Math.max(8, Math.min(r.left, window.innerWidth - 336)), y: up ? window.innerHeight - r.top + 6 : r.bottom + 6, up });
   };
   const closeTempo = () => setTempoPop(null);
   const nudge = (d: number, e: MouseEvent) => setB(S.project.bpm + d * (e.shiftKey ? 0.1 : 1), d > 0 ? t('a.td.up') : t('a.td.down'));
   const TEMPO_PRESETS: [number, string][] = [[80, 'lo-fi'], [90, 'boom bap'], [100, ''], [110, ''], [120, 'house'], [128, 'EDM'], [140, 'trap'], [160, 'drill']];
-  const tempoDial = (pos: { x: number; y: number }) => {
+  const tempoDial = (pos: { x: number; y: number; up?: boolean }) => {
     const b = () => S.project.bpm;
     const hasAudio = () => S.project.clips.some(c => c.kind === 'audio');
     return (
       <Portal mount={document.body}>
         <div class="tdialback" onPointerDown={closeTempo} onContextMenu={e => { e.preventDefault(); closeTempo(); }} />
-        <div class="tdial" role="dialog" aria-label={t('a.td.title')} tabindex={-1} style={{ left: pos.x + 'px', top: pos.y + 'px' }}
+        <div class="tdial" role="dialog" aria-label={t('a.td.title')} tabindex={-1} style={pos.up ? { left: pos.x + 'px', bottom: pos.y + 'px', top: 'auto' } : { left: pos.x + 'px', top: pos.y + 'px' }}
           ref={el => requestAnimationFrame(() => el.focus())} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); closeTempo(); } }}>
           <div class="tdhead">
             <div class="tdtag">{t('a.td.title')}<Show when={mapped()}><span> · {t('a.tb.baseTag')}</span></Show></div>
@@ -438,6 +440,13 @@ export function Toolbar() {
             </div>
           </ChipBoundary>
         </div>
+        {/* Infinite Canvas look: the song's name and its tempo and length, next to the menus (the drawings) */}
+        <Show when={isCanvasLook()}>
+          <div class="tbc inf-proj" data-drag>
+            <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
+            <small data-drag>{Math.round(S.project.bpm)} bpm · {S.project.tracks.filter(x => S.project.clips.some(c => c.track === S.project.tracks.indexOf(x))).length} tracks in use</small>
+          </div>
+        </Show>
         <div class="tbc tbfill tbfill0" data-drag />
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
             (PAT over SONG), the big transport, the tempo display, the time over the song position, and the

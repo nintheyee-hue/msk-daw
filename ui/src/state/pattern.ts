@@ -758,7 +758,7 @@ export async function samplerFromClip(clipId: Id, index?: number): Promise<Id | 
   if (!c || c.kind !== 'audio') return null;
   const name = S.project.sources.find(s => s.id === c.ref)?.name ?? '';
   // a stretched or pitched clip is rendered first: that can take a moment on a long clip
-  const renders = ((c.stretch ?? 1) !== 1 && !c.resample) || (c.pitch ?? 0) !== 0 || (!!c.warp?.length && !c.resample) || tuneActive(c.tune);
+  const renders = ((c.stretch ?? 1) !== 1 && !c.resample) || ((c.pitch ?? 0) !== 0 && !c.resample) || (!!c.warp?.length && !c.resample) || tuneActive(c.tune);
   if (renders) say(t('b.st.clipSamplerBusy', { name }));
   try {
     const r = await enqueue(() => be().clipSample(clipId));

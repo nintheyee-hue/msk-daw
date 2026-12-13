@@ -8,7 +8,7 @@ import { mix } from '../lib/color';
 import { BEAT_GAP, gridW, inScale, keyOf, loopStepsOf, noteWidth, stepAt, stepSpans, stepX, panOf, velOf } from '../lib/pattern';
 import { isBlack, noteName } from '../lib/pitch';
 import type { Layer } from '../ui/frameLoop';
-import { rgba, T, theme } from '../ui/theme';
+import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
@@ -42,6 +42,8 @@ function stepOn(v: number, dim: boolean, accent: string | null = null) {
 /** The Nebula skin (theme.ts sets `data-skin`): lit pads in the accents, teal and violet by row, with a glow. */
 // Infinite Audios: the Channel Rack is FL-classic in every skin (grey pads, no glass lanes in the channel colours)
 const nebulaSkin = (): boolean => false;
+/** Infinite Canvas look: the radius of a step dot. */
+const dotR = (G: RackGeo) => Math.max(3, Math.min((G.cw - 2 * G.pad) / 2, (G.rh - 2 * STEP_VPAD) / 2, 8));
 
 /** MSK glass lanes: the height of a step pill in a row. */
 const pillH = (G: RackGeo) => Math.max(7, Math.round((G.rh - 2 * STEP_VPAD) * 0.5));
@@ -69,6 +71,12 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
         g.beginPath(); rr(g, x + G.pad + 1, y + (G.rh - ph) / 2, pw, ph, ph / 2); g.fill();
         continue;
       }
+      if (isCanvasLook()) {
+        // Infinite Canvas look: every step is a round dot (the drawings), beats told apart by shade
+        g.fillStyle = Math.floor(s / 4) % 2 ? '#1c1e23' : '#25272d';
+        g.beginPath(); g.arc(x + G.cw / 2, y + G.rh / 2, dotR(G), 0, Math.PI * 2); g.fill();
+        continue;
+      }
       g.fillStyle = stepOff(s);
       g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, STEP_R); g.fill();
     }
@@ -85,7 +93,7 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
 
 export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo, layer: Layer, pt: Pattern, chans: Channel[], selCh: Id | null, roll: Set<Id>, anySolo: boolean) {
   g.clearRect(0, 0, W, H);
-  const bg = layer.get(W, H, ['rack', G.cw, G.pad, G.sx, G.sy, G.rh, G.steps, G.end, G.rows, nebulaSkin() ? 'glass' : 'pads'].join('|'), (gg, w, h) => rackBg(gg, w, h, G));
+  const bg = layer.get(W, H, ['rack', G.cw, G.pad, G.sx, G.sy, G.rh, G.steps, G.end, G.rows, nebulaSkin() ? 'glass' : isCanvasLook() ? 'dots' : 'pads'].join('|'), (gg, w, h) => rackBg(gg, w, h, G));
   g.drawImage(bg, 0, 0, W, H);
   const vpad = STEP_VPAD;
   const neb = nebulaSkin();
@@ -161,7 +169,8 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.globalAlpha = alpha;
       // board 2A: a lit step is a flat rounded square in the channel's colour
       g.fillStyle = stepOn(velOf(n), dim, c.color);
-      g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(STEP_R, cw / 4)); g.fill();
+      if (isCanvasLook() && (spanOf.get(n) ?? 1) === 1) { g.beginPath(); g.arc(x + cw / 2, y + G.rh / 2, dotR(G), 0, Math.PI * 2); g.fill(); }
+      else { g.beginPath(); rr(g, x + G.pad, y + vpad, Math.max(3, cw - 2 * G.pad), G.rh - 2 * vpad, Math.min(isCanvasLook() ? 8 : STEP_R, cw / 4)); g.fill(); }
       // a step with its own key (graph editor): its note name, or a tick when the cell is narrow
       if (n.p != null && n.p !== c.root) {
         g.fillStyle = T.onFill;

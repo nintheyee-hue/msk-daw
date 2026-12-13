@@ -177,3 +177,18 @@ fn a_gain_past_the_fader_s_top_is_rendered_into_the_file() {
     let want = dsp::gain_to_db(0.4) + 12.0 - dsp::gain_to_db(fader_gain(1.0));
     assert!((src.peak_db - want).abs() < 0.1, "peak {} dB, want {want} dB", src.peak_db);
 }
+
+#[test]
+fn tape_pitch_plays_faster_live_without_a_render() {
+    // FL's Resample: +12 semitones on a resampled clip reads its audio twice as fast, no render
+    let (_e, clip) = setup("tape");
+    let c = Clip { resample: true, pitch: 12.0, ..clip.clone() };
+    assert!(!c.needs_stretch());
+    assert!((c.tape_rate() - 2.0).abs() < 1e-9);
+    assert!((c.rendered_rate() - 2.0).abs() < 1e-9);
+    assert!((c.plain_rate() - 2.0).abs() < 1e-9);
+    // keeping the tempo (no resample) still renders the transposition at the clip's length
+    let k = Clip { resample: false, pitch: 12.0, ..clip };
+    assert!(k.needs_stretch());
+    assert!((k.tape_rate() - 1.0).abs() < 1e-9);
+}

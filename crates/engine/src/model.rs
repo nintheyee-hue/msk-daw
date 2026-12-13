@@ -2362,7 +2362,7 @@ impl Clip {
     /// The part of its source the clip plays, in source seconds (before stretching).
     pub fn source_span(&self, bpm: f64) -> (f64, f64) {
         let spb = 60.0 / bpm.max(1.0);
-        let s = self.stretch.max(STRETCH_MIN);
+        let s = self.stretch.max(STRETCH_MIN) / self.tape_rate();
         (self.offset * spb / s, (self.offset + self.len) * spb / s)
     }
     /// [`Self::source_span`] through the warp map: the source range a clip's audio analysis
@@ -2373,9 +2373,25 @@ impl Clip {
         (self.warped_from(self.offset * spb, dur), self.warped_from((self.offset + self.len) * spb, dur))
     }
     /// A pitch-preserving time-stretch and/or a transposition must be rendered for this clip.
+    /// A resampled clip ("tape", FL's Resample) needs none: its pitch is a read speed.
     pub fn needs_stretch(&self) -> bool {
         self.kind == ClipKind::Audio
-            && ((self.stretch != 1.0 && !self.resample) || self.pitch != 0.0 || (!self.warp.is_empty() && !self.resample))
+            && ((self.stretch != 1.0 && !self.resample)
+                || (self.pitch != 0.0 && !self.resample)
+                || (!self.warp.is_empty() && !self.resample))
+    }
+    /// FL's Resample pitch: a resampled clip transposed by `pitch` semitones plays its audio
+    /// 2^(pitch/12) times as fast (pitch and speed linked, like a turntable), live, with no render.
+    pub fn tape_rate(&self) -> f64 {
+        if self.kind == ClipKind::Audio && self.resample && self.pitch != 0.0 {
+            2f64.powf(self.pitch as f64 / 12.0)
+        } else {
+            1.0
+        }
+    }
+    /// The rate an unrendered clip reads its source at (source seconds per clip second).
+    pub fn plain_rate(&self) -> f64 {
+        self.tape_rate() / self.stretch
     }
     /// The length ratio the render makes (a resampled clip is stretched by its read rate instead).
     pub fn render_ratio(&self) -> f64 {
@@ -2388,7 +2404,7 @@ impl Clip {
     /// The rate the rendered audio is read at (source seconds per clip second).
     pub fn rendered_rate(&self) -> f64 {
         if self.resample {
-            1.0 / self.stretch
+            self.tape_rate() / self.stretch
         } else {
             1.0
         }

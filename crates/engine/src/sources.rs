@@ -265,7 +265,7 @@ impl StretchJob {
             semis: c.pitch,
             anchors,
             rate: c.rendered_rate(),
-            fallback_rate: 1.0 / c.stretch,
+            fallback_rate: c.plain_rate(),
         }
     }
 }
@@ -772,7 +772,7 @@ impl SourceStore {
             self.stretch.waiting.remove(&c.id);
             return Some((pre, 1.0));
         }
-        let rate = 1.0 / c.stretch;
+        let rate = c.plain_rate();
         if !c.needs_stretch() {
             self.stretch.waiting.remove(&c.id);
             return Some((pre, rate));
@@ -827,14 +827,14 @@ impl SourceStore {
     ) -> Option<Result<(Arc<Audio>, f64), StretchJob>> {
         let (pre, ident) = self.pre_stretch(c, allow_stale, bpm)?;
         if !c.needs_stretch() {
-            return Some(Ok((pre, if c.kind == crate::model::ClipKind::Audio { 1.0 / c.stretch } else { 1.0 })));
+            return Some(Ok((pre, if c.kind == crate::model::ClipKind::Audio { c.plain_rate() } else { 1.0 })));
         }
         let key = stretch_key(c, ident);
         if let Some(a) = self.stretch.get(&key) {
             return Some(Ok((a, c.rendered_rate())));
         }
         if self.stretch.failed.contains_key(&key) {
-            return Some(Ok((pre, 1.0 / c.stretch)));
+            return Some(Ok((pre, c.plain_rate())));
         }
         Some(Err(StretchJob::of(c, ident, pre)))
     }

@@ -9,7 +9,7 @@ import { EDGE_INSET, handleAt, HANDLE_MIN_W, type EnvHit } from '../lib/envEdit'
 import type { LaneOverlaps } from '../lib/overlaps';
 import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
-import { warpActive } from '../lib/clipOps';
+import { tapeRate, warpActive } from '../lib/clipOps';
 import { mix } from '../lib/color';
 import { isCanvasLook, rgba, T } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
@@ -595,7 +595,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   } else {
     const pk = getClipPeaks(c);
     // peaks are in source time: a stretched clip shows them stretched
-    const mid = by + bh / 2, gain = dbg(c.gain), rate = 100 * v.spb / (c.stretch ?? 1);
+    const mid = by + bh / 2, gain = dbg(c.gain), rate = 100 * v.spb * tapeRate(c) / (c.stretch ?? 1);
     const warping = warpActive(c), dur = (src as Source).dur || (pk ? pk.length / 2 / 100 : 0);
     // the map walked forward only (pixel x only grows): one marker pass serves every pixel
     let fromAt: (t: number) => number = t => t;

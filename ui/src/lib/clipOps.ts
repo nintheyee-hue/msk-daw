@@ -48,6 +48,12 @@ export function sliceClip(c: Clip, b: number, newId: number): [Clip, Clip] | nul
 // builders below rescale it (with the offset they already scale).
 
 /** Whether a warp map (not the plain `stretch` slope) shapes this clip's audio. */
+/** FL's Resample pitch: a resampled ("tape") audio clip transposed by `pitch` semitones reads its
+ *  audio 2^(pitch/12) times as fast, live (the engine's `Clip::tape_rate`). 1 otherwise. */
+export function tapeRate(c: Clip): number {
+  return c.kind === 'audio' && c.resample && c.pitch ? 2 ** (c.pitch / 12) : 1;
+}
+
 export function warpActive(c: Clip): boolean {
   return c.kind === 'audio' && !c.resample && !!c.warp?.length;
 }

@@ -1313,3 +1313,44 @@
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw:hover { background: rgba(255, 255, 255, .05); }
 /* the marker row's label on the left of the big section names */
 :root:root:root:root[data-skin="canvas"] .plwrap .mkhead { display: flex; align-items: center; padding-left: 16px; font: 500 10.5px var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim2); background: #0c0d10; }
+/* the play button in the bottom bar is always the gold circle; lighter while playing */
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"] { background: var(--inf-accent); color: var(--inf-on-accent); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"].play { background: var(--inf-accent-hi); box-shadow: 0 0 0 4px rgba(233, 184, 114, .18); }
+/* the song's name next to the menus */
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj { order: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; margin-left: 10px; padding-left: 18px; border-left: 1px solid var(--inf-line); min-width: 0; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj b { font: 500 14px var(--inf-sans); color: var(--inf-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj small { font: 400 11px var(--inf-sans); color: var(--inf-dim2); white-space: nowrap; }
+
+/* Infinite Canvas, part 4: Channel Rack, Mixer, Piano Roll and the windows in the same calm style */
+/* windows: one warm-black surface, a hairline edge, soft corners, quiet title bars */
+:root:root:root:root[data-skin="canvas"] .win.mixwin, :root:root:root:root[data-skin="canvas"] .mixdock, :root:root:root:root[data-skin="canvas"] .mixview,
+:root:root:root:root[data-skin="canvas"] .win.rackwin, :root:root:root:root[data-skin="canvas"] .win.rollwin { background: #0f1013; border-color: var(--inf-line2); }
+:root:root:root:root[data-skin="canvas"] .win.mixwin > .winhd, :root:root:root:root[data-skin="canvas"] .winhd.mixhd,
+:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd, :root:root:root:root[data-skin="canvas"] .win.rollwin > .winhd { background: #0f1013; border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .win .wintitle { font: 500 14px var(--inf-sans); color: var(--inf-fg); letter-spacing: 0; }
+/* Channel Rack: rows sit on the background, the name is a soft pill with the channel colour as a dot */
+:root:root:root:root[data-skin="canvas"] .rack, :root:root:root:root[data-skin="canvas"] .rackbody, :root:root:root:root[data-skin="canvas"] .rackleft { background: #0f1013; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow { background: none; margin: 0 4px; border-radius: 8px; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow:hover { background: rgba(255, 255, 255, .03); }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow.sel { background: rgba(233, 184, 114, .06); box-shadow: none; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname { border: 0; border-left: 0; border-radius: 6px; background: rgba(255, 255, 255, .04); color: var(--inf-fg); font: 500 12px var(--inf-sans); box-shadow: none; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--inf-accent)); }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname.sel { background: rgba(233, 184, 114, .1); box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .5); }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cled { box-shadow: none; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cstrip { width: 2px; opacity: .6; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cins { border: 0; background: none; color: var(--inf-dim); font-family: var(--inf-sans); }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cins:hover { color: var(--inf-accent); }
+/* Mixer: flat strips on warm black, a thin colour line on top, soft round-cornered fader caps, gold-to-green meters */
+:root:root:root:root[data-skin="canvas"] .mixer { background: #0c0d10; }
+:root:root:root:root[data-skin="canvas"] .strip { background: #0f1013; border: 0; border-right: 1px solid #16171b; border-radius: 0; margin: 0; }
+:root:root:root:root[data-skin="canvas"] .strip.on { background: #15171b; box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .55); }
+:root:root:root:root[data-skin="canvas"] .strip .nmrow { background: none; }
+:root:root:root:root[data-skin="canvas"] .fader .fslot { background: #1d1f24; width: 3px; border-radius: 2px; }
+:root:root:root:root[data-skin="canvas"] .fader .cap { border-radius: 7px; background: #e9e7e3; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+:root:root:root:root[data-skin="canvas"] .fader .cap > div { background: rgba(0, 0, 0, .25); }
+:root:root:root:root[data-skin="canvas"] .meter > .rms { background: linear-gradient(0deg, #5fae86, #8cc9a6 55%, #e9b872 84%, #e9876b 89.5%, var(--meter-clip) 90.9%) !important; }
+:root:root:root:root[data-skin="canvas"] .fxchain { background: #0f1013; border-left-color: var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .fxchain .slot { border-radius: 8px; }
+/* the clip window's pitch mode switch beside the Pitch knob */
+.smp-pmode { align-self: center; height: 24px; padding: 0 10px; border-radius: 12px; font-weight: 600; }
+.smp-pmode.on { background: color-mix(in srgb, var(--inf-accent) 22%, transparent); color: var(--inf-accent); border-color: var(--inf-accent); }

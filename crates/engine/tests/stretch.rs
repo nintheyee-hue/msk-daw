@@ -228,7 +228,8 @@ fn pitch_transposes_and_keeps_the_length() {
     assert!(cents(f1, 220.0).abs() < 10.0, "stretched and an octave down: {f1} Hz");
     assert!(rms(&out[sec(3.5)..sec(3.9)]) > 0.3 && rms(&out[sec(4.05)..sec(5.0)]) < 1e-3, "4 s long");
 
-    // resampled (turntable) and transposed: the speed sets the length, pitch moves on top
+    // resampled (tape, FL's Resample) and transposed: the pitch is a speed too: half speed and an
+    // octave up read the audio at its own speed
     put(&e, Clip { pitch: 12.0, stretch: 2.0, len: 8.0, resample: true, ..clip.clone() }).unwrap();
     let out = left(&e.render(0.0, 12.0, 0.0, SR).unwrap());
     let f1 = freq(&out, sec(0.4), sec(1.6));

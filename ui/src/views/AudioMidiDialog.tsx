@@ -1,6 +1,7 @@
 // "Convert to MIDI…" (Playlist audio clip menu): the clip's melody as Piano roll notes. The preview draws the
 // sung pitch and the notes Convert will write, and follows every setting at once; Convert puts them in a new
 // pattern under the clip (on a new piano or the picked channel) and opens it in the Piano roll — one undo step.
+import { tapeRate } from '../lib/clipOps';
 import { For, Show } from 'solid-js';
 import { effect, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
@@ -25,7 +26,7 @@ export function AudioMidiDialog() {
   const melodic = () => channels().filter(c => c.kind !== 'sample');
   const seconds = () => {
     const c = clip(); if (!c) return 0;
-    return c.len * 60 / S.project.bpm / (c.stretch ?? 1);
+    return c.len * 60 / S.project.bpm * tapeRate(c) / (c.stretch ?? 1);
   };
   const go = () => { if (pv()?.count && !AMIDI.busy) void convertAudioMidi(); };
   const rangeText = () => {
