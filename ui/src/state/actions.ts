@@ -863,6 +863,18 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^fruity fast dist$/i, 'ifdist'],
   [/^fruity waveshaper$/i, 'iwshape'],
   [/^fruity peak controller$/i, 'ipeak'],
+  // Dec 13: FL effects our own ones cover. Balance and Stereo Enhancer bring their settings
+  // (flSettings.ts); the rest load the closest Infinite effect at its defaults for now
+  [/^fruity balance$/i, 'stereo'],
+  [/^fruity stereo enhancer$/i, 'stereo'],
+  [/^fruity stereo shaper$/i, 'stereo'],
+  [/^maximus$/i, 'imax'],
+  [/^fruity convolver$/i, 'reverb'],
+  [/^equo$/i, 'eq'],
+  [/^pitcher$/i, 'tune'],
+  [/^fruity love philter$/i, 'filter'],
+  [/^fruity squeeze$/i, 'sat'],
+  [/^(fruity db meter|wave candy|wavecandy|fruity spectroman)$/i, 'analyzer'],
 ];
 const plugKey = (s: string) => s.toLowerCase().replace(/\(x64\)|\(x86\)|vst3?|\.dll|\.vst3/g, '').replace(/[^a-z0-9]/g, '');
 

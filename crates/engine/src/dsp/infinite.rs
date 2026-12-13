@@ -134,6 +134,9 @@ pub struct InfLimiter {
     l_ms: f32,
     // gate
     g_gain: f32,
+    /// the gate's level detector: a peak envelope (a waveform crosses zero every cycle; the gate
+    /// must follow its level, not each sample, or it chatters and pops)
+    g_env: f32,
     // meters
     gr_comp: f32,
     gr_lim: f32,
@@ -172,6 +175,7 @@ impl Default for InfLimiter {
             l_hold: 0,
             l_ms: 0.0,
             g_gain: 1.0,
+            g_env: 0.0,
             gr_comp: 0.0,
             gr_lim: 0.0,
             in_pk: 0.0,
@@ -236,6 +240,7 @@ impl Processor for InfLimiter {
         self.l_hold = 0;
         self.l_ms = 0.0;
         self.g_gain = 1.0;
+        self.g_env = 0.0;
     }
     fn latency_samples(&self) -> usize {
         self.look
@@ -283,6 +288,11 @@ impl InfLimiter {
         let g_thr = db_to_gain(p[GTHR]);
         let g_rel = coef(p[GREL].max(1.0), sr);
         let gate_on = p[GTHR] > -79.5 && g_floor < 0.999;
+        // the gate opens over 1 ms (a jump from the floor to full level is a click) and its
+        // detector holds a peak for about 30 ms, with 3 dB between opening and closing
+        let g_att = coef(1.0, sr);
+        let g_env_rel = coef(30.0, sr);
+        let g_close = g_thr * 0.708;
         // saturation
         let sat_t = db_to_gain(p[SAT].min(0.0));
         let cap = self.delay[0].len();
@@ -337,15 +347,17 @@ impl InfLimiter {
             // ---- noise gate (on the limited signal)
             if gate_on {
                 let lv = da.abs().max(db.abs());
-                if lv >= g_thr {
-                    self.g_gain = 1.0;
-                } else {
-                    self.g_gain = g_floor + (self.g_gain - g_floor) * g_rel;
-                }
+                self.g_env = if lv > self.g_env { lv } else { lv + (self.g_env - lv) * g_env_rel };
+                // open above the threshold, closed below 3 dB under it, in between it stays as it is
+                let open = self.g_env >= g_thr || (self.g_env >= g_close && self.g_gain > g_floor + (1.0 - g_floor) * 0.5);
+                let target = if open { 1.0 } else { g_floor };
+                let k = if target > self.g_gain { g_att } else { g_rel };
+                self.g_gain = target + (self.g_gain - target) * k;
                 da *= self.g_gain;
                 db *= self.g_gain;
             } else {
                 self.g_gain = 1.0;
+                self.g_env = 0.0;
             }
             // ---- saturation, then a guard at the ceiling for what slipped through the curves
             da = soft_sat(da, sat_t);
@@ -747,9 +759,36 @@ const fn bs(thr: f32, ratio: f32, att: f32, rel: f32, sat: f32, gain: f32, width
 /// A: tight mono lows, lifted mids + highs. B: saturation and width, light compression.
 /// C: all three bands compressed, forward mids, louder. D: one compressor into the limiter.
 const MODES: [ModeSet; 4] = [
-    ModeSet { split: true, drive: 6.0, ceil: -0.3, bands: [bs(-18.0, 3.0, 12.0, 160.0, 0.10, -1.0, 0.0), bs(-20.0, 3.0, 6.0, 110.0, 0.20, 2.0, 1.0), bs(-22.0, 3.0, 3.0, 80.0, 0.15, 2.5, 1.2)] },
-    ModeSet { split: true, drive: 4.0, ceil: -0.3, bands: [bs(-14.0, 1.6, 15.0, 180.0, 0.45, 0.0, 0.6), bs(-16.0, 1.6, 8.0, 120.0, 0.60, 1.0, 1.4), bs(-18.0, 1.6, 4.0, 90.0, 0.55, 1.5, 1.5)] },
-    ModeSet { split: true, drive: 8.0, ceil: -0.3, bands: [bs(-24.0, 4.0, 10.0, 140.0, 0.10, 0.0, 0.9), bs(-24.0, 4.0, 5.0, 100.0, 0.15, 3.0, 1.0), bs(-24.0, 4.0, 3.0, 80.0, 0.10, 1.5, 1.1)] },
+    ModeSet {
+        split: true,
+        drive: 6.0,
+        ceil: -0.3,
+        bands: [
+            bs(-18.0, 3.0, 12.0, 160.0, 0.10, -1.0, 0.0),
+            bs(-20.0, 3.0, 6.0, 110.0, 0.20, 2.0, 1.0),
+            bs(-22.0, 3.0, 3.0, 80.0, 0.15, 2.5, 1.2),
+        ],
+    },
+    ModeSet {
+        split: true,
+        drive: 4.0,
+        ceil: -0.3,
+        bands: [
+            bs(-14.0, 1.6, 15.0, 180.0, 0.45, 0.0, 0.6),
+            bs(-16.0, 1.6, 8.0, 120.0, 0.60, 1.0, 1.4),
+            bs(-18.0, 1.6, 4.0, 90.0, 0.55, 1.5, 1.5),
+        ],
+    },
+    ModeSet {
+        split: true,
+        drive: 8.0,
+        ceil: -0.3,
+        bands: [
+            bs(-24.0, 4.0, 10.0, 140.0, 0.10, 0.0, 0.9),
+            bs(-24.0, 4.0, 5.0, 100.0, 0.15, 3.0, 1.0),
+            bs(-24.0, 4.0, 3.0, 80.0, 0.10, 1.5, 1.1),
+        ],
+    },
     ModeSet { split: false, drive: 6.0, ceil: -0.3, bands: [bs(-18.0, 4.0, 5.0, 120.0, 0.0, 0.0, 1.0); 3] },
 ];
 const X_LO: f64 = 120.0;
@@ -1264,7 +1303,7 @@ impl Processor for InfMultiband {
             for k in 0..3 {
                 let (bl, br) = (band[k][0], band[k][1]);
                 let g = match st[k] {
-                    1 => 0.0, // muted
+                    1 => 0.0,               // muted
                     2 => db_to_gain(mk[k]), // bypass: gain still applies (FL)
                     _ => {
                         let lvl = gain_to_db(bl.abs().max(br.abs()).max(1e-6));
@@ -1363,6 +1402,33 @@ mod tests {
         for i in 1000..4000 {
             assert!((a[i] - src[i - d]).abs() < 1e-5);
         }
+    }
+
+    #[test]
+    fn limiter_gate_follows_the_level_without_clicks() {
+        // gate at -40 dB, cutting to 0 below it: a steady -20 dB sine must pass whole (each zero
+        // crossing used to shut it), and opening must ramp, not jump
+        let mut lim = InfLimiter::default();
+        lim.prepare(SR, 512);
+        lim.set_params(&block(&[0.0, 0.0, 0.0, 1.0, 80.0, 0.0, 3.0, 3.0, 0.0, 0.0, 1.0, 10.0, 100.0, 0.0, 3.0, 0.0, -40.0, 50.0]));
+        let src = sine(24_000, 110.0, 0.1, SR);
+        let (mut a, mut b) = (src.clone(), src.clone());
+        for (x, y) in a.chunks_mut(512).zip(b.chunks_mut(512)) {
+            lim.process(x, y, &ctx());
+        }
+        let d = lim.latency_samples();
+        let worst = (4800..24_000).map(|i| (a[i] - src[i - d]).abs()).fold(0.0f32, f32::max);
+        assert!(worst < 1e-3, "the gate chattered: {worst}");
+        // silence then a loud note: the first samples come in gradually
+        let mut lim = InfLimiter::default();
+        lim.prepare(SR, 512);
+        lim.set_params(&block(&[0.0, 0.0, 0.0, 0.0, 80.0, 0.0, 3.0, 3.0, 0.0, 0.0, 1.0, 10.0, 100.0, 0.0, 3.0, 0.0, -40.0, 50.0]));
+        let mut x = vec![0.0f32; 4800];
+        x.extend(std::iter::repeat_n(0.5f32, 480));
+        let mut y = x.clone();
+        lim.process(&mut x, &mut y, &ctx());
+        assert!(x[4800] < 0.2, "the gate jumped open: {}", x[4800]);
+        assert!(x[5279] > 0.45, "and it does open: {}", x[5279]);
     }
 
     #[test]

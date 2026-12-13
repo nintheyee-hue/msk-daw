@@ -208,7 +208,9 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
         knee: clamp(ints[11] / 10, 0, 100),
         ccurve: clamp(ints[14], 1, 8),
         ggain: clamp(ints[16] / 10, 0, 100),
-        gthr: Math.round(clamp(db(ints[17] / 1000), -80, 0) * 10) / 10,
+        // FL's gate threshold all the way down is the gate off (a 0 word read as −60 dB used to
+        // switch a gate on that FL never had: it chattered and popped on quiet parts)
+        gthr: ints[17] <= 0 ? -80 : Math.round(clamp(db(ints[17] / 1000), -80, 0) * 10) / 10,
       } : {}),
       ...(ints.length >= 39 ? { tab: ints[38] ? 1 : 0 } : {}),
     };
@@ -252,6 +254,19 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       damp: clamp(ints[7] * 100, 1000, 20000), bass: clamp(ints[8] / 100, 0.2, 3), cross: clamp(ints[9], 50, 1000),
       sep: clamp(100 + ints[10] / 64 * 100, 0, 100),
       dry: clamp(ints[11] / 1.28, 0, 100), er: clamp(ints[12] / 1.28, 0, 100), wet: clamp(ints[13] / 1.28, 0, 100),
+    };
+    fx.preset = null;
+  } else if ((name === 'fruity balance' || name === 'fruity stereo enhancer') && fx.type === 'stereo' && ints.length >= 2) {
+    // PyFLP's layouts: Balance [pan −128..127, volume 0..320 (256 = 0 dB)]; Stereo Enhancer
+    // [pan, volume, stereo separation −96..96 (left = wider, right = toward mono), phase offset,
+    // effect position, phase inversion 0 none / 1 left / 2 right]. The phase offset (a short delay
+    // between the sides) has no knob here yet and is left out
+    fx.params = {
+      ...fx.params,
+      pan: Math.round(clamp(ints[0] / 128 * 100, -100, 100)),
+      gain: Math.round(clamp(db(clamp(ints[1], 0, 320) / 256), -60, 24) * 10) / 10,
+      ...(name === 'fruity stereo enhancer' && ints.length >= 3 ? { width: Math.round(clamp(100 - ints[2] / 96 * 100, 0, 200)) } : {}),
+      ...(name === 'fruity stereo enhancer' && ints.length >= 6 ? { invl: ints[5] === 1 ? 1 : 0, invr: ints[5] === 2 ? 1 : 0 } : {}),
     };
     fx.preset = null;
   } else if (name === 'fruity chorus' && fx.type === 'ichorus' && ints.length >= 13) {
