@@ -33,7 +33,7 @@ const DESC: Record<BuiltinKind, TranslationKey> = {
   stereo: 'c.picker.desc.stereo', multiband: 'c.picker.desc.multiband', patina: 'c.picker.desc.patina', bloom: 'c.picker.desc.bloom',
   master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit',
   ilimit: 'c.picker.desc.limit', ireverb: 'c.picker.desc.reverb', imax: 'c.picker.desc.multiband', iclip: 'c.picker.desc.sat', iflang: 'c.picker.desc.chorus', imb: 'c.picker.desc.multiband',
-  idly1: 'c.picker.desc.delay', idly2: 'c.picker.desc.delay', idly3: 'c.picker.desc.delay', idbank: 'c.picker.desc.delay', iflanger: 'c.picker.desc.chorus', ichorus: 'c.picker.desc.chorus', iphaser: 'c.picker.desc.phaser', iblood: 'c.picker.desc.sat', ifdist: 'c.picker.desc.sat', iwshape: 'c.picker.desc.sat', ipeak: 'c.picker.desc.peak', irevc: 'c.picker.desc.reverb',
+  idly1: 'c.picker.desc.delay', idly2: 'c.picker.desc.delay', idly3: 'c.picker.desc.delay', idbank: 'c.picker.desc.delay', iflanger: 'c.picker.desc.chorus', ichorus: 'c.picker.desc.chorus', iphaser: 'c.picker.desc.phaser', iblood: 'c.picker.desc.sat', ifdist: 'c.picker.desc.sat', iwshape: 'c.picker.desc.sat', ipeak: 'c.picker.desc.peak', ishaper: 'c.picker.desc.stereo', irevc: 'c.picker.desc.reverb',
 };
 
 /** Describing words people search by, translated (the plugin names they stand in for are `FX_ALIASES`). */
@@ -45,7 +45,7 @@ const KW: Record<BuiltinKind, TranslationKey> = {
   stereo: 'c.picker.kw.stereo', multiband: 'c.picker.kw.multiband', patina: 'c.picker.kw.patina', bloom: 'c.picker.kw.bloom', master: 'c.picker.kw.master', analyzer: 'c.picker.kw.analyzer',
   reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit',
   ilimit: 'c.picker.kw.limit', ireverb: 'c.picker.kw.reverb', imax: 'c.picker.kw.multiband', iclip: 'c.picker.kw.sat', iflang: 'c.picker.kw.chorus', imb: 'c.picker.kw.multiband',
-  idly1: 'c.picker.kw.delay', idly2: 'c.picker.kw.delay', idly3: 'c.picker.kw.delay', idbank: 'c.picker.kw.delay', iflanger: 'c.picker.kw.chorus', ichorus: 'c.picker.kw.chorus', iphaser: 'c.picker.kw.phaser', irevc: 'c.picker.kw.reverb', iblood: 'c.picker.kw.sat', ifdist: 'c.picker.kw.sat', iwshape: 'c.picker.kw.sat', ipeak: 'c.picker.kw.peak',
+  idly1: 'c.picker.kw.delay', idly2: 'c.picker.kw.delay', idly3: 'c.picker.kw.delay', idbank: 'c.picker.kw.delay', iflanger: 'c.picker.kw.chorus', ichorus: 'c.picker.kw.chorus', iphaser: 'c.picker.kw.phaser', irevc: 'c.picker.kw.reverb', iblood: 'c.picker.kw.sat', ifdist: 'c.picker.kw.sat', iwshape: 'c.picker.kw.sat', ipeak: 'c.picker.kw.peak', ishaper: 'c.picker.kw.stereo',
 };
 
 /** "All effects": each built-in once, in category columns (the FET compressor lives inside Compressor). */
@@ -56,7 +56,7 @@ const GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
   { label: 'c.picker.cat.mod', types: ['chorus', 'phaser', 'iflang', 'iflanger', 'ichorus', 'iphaser', 'ipeak'] },
   { label: 'c.picker.cat.vocal', types: ['tune', 'voice', 'deess', 'rider'] },
   { label: 'c.picker.cat.repair', types: ['denoise'] },
-  { label: 'c.picker.cat.image', types: ['stereo', 'analyzer'] },
+  { label: 'c.picker.cat.image', types: ['stereo', 'ishaper', 'analyzer'] },
 ];
 
 const SOUND_LABEL: Record<Exclude<Sound, 'other'>, TranslationKey> = {

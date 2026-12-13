@@ -542,6 +542,18 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("post", "Post gain", -24.0, 12.0, 0.0, "dB", false),
         choice("hard", "Knee", 0.0, &["Soft", "Hard"]),
     ];
+    // order = dsp::infinite_shaper::shaper_idx (Fruity Stereo Shaper's controls)
+    const ISHAPER: &[ParamDef] = &[
+        p("ll", "Left", -100.0, 100.0, 100.0, "%", false),
+        p("rl", "Right on left", -100.0, 100.0, 0.0, "%", false),
+        p("lr", "Left on right", -100.0, 100.0, 0.0, "%", false),
+        p("rr", "Right", -100.0, 100.0, 100.0, "%", false),
+        p("delay", "Delay", -20.0, 20.0, 0.0, "ms", false),
+        choice("pre", "Delay", 0.0, &["Pre", "Post"]),
+        choice("phase", "Phase", 0.0, &["Normal", "Invert left", "Invert right"]),
+        p("mix", "Mix", 0.0, 100.0, 100.0, "%", false),
+        p("gain", "Gain", -24.0, 12.0, 0.0, "dB", false),
+    ];
     // order = dsp::infinite::flang_idx (Fruity Flangus's controls)
     const IFLANG: &[ParamDef] = &[
         p("ord", "Order", 1.0, 16.0, 4.0, "", false),
@@ -780,6 +792,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Ifdist => IFDIST,
         FxKind::Iwshape => IWSHAPE,
         FxKind::Ipeak => IPEAK,
+        FxKind::Ishaper => ISHAPER,
         // the Patcher's controls are its rows (`Fx::rack`); macro knobs come later
         FxKind::Ipatch => &[],
         FxKind::Iflang => IFLANG,
@@ -837,6 +850,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Ifdist => "Infinite Fast Dist",
         FxKind::Iwshape => "Infinite WaveShaper",
         FxKind::Ipeak => "Infinite Peak Controller",
+        FxKind::Ishaper => "Infinite Stereo Shaper",
         FxKind::Ipatch => "Infinite Patcher",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
@@ -900,6 +914,7 @@ pub const BUILTIN: [FxKind; 42] = [
     FxKind::Patina,
     FxKind::Bloom,
     FxKind::Stereo,
+    FxKind::Ishaper,
     FxKind::Reverb,
     FxKind::Ireverb,
     FxKind::Irevc,
@@ -2334,6 +2349,15 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr("B · synths, warmth", &[("mode", 1.0), ("amount", 40.0)]),
             pr("C · keys, strings, guitar", &[("mode", 2.0), ("amount", 40.0)]),
             pr("D · just control", &[("mode", 3.0), ("amount", 40.0)]),
+        ],
+        FxKind::Ishaper => vec![
+            pr("Default", &[]),
+            pr("Swap sides", &[("ll", 0.0), ("rl", 100.0), ("lr", 100.0), ("rr", 0.0)]),
+            pr("Mono", &[("ll", 50.0), ("rl", 50.0), ("lr", 50.0), ("rr", 50.0)]),
+            pr("Sides only", &[("ll", 50.0), ("rl", -50.0), ("lr", -50.0), ("rr", 50.0)]),
+            pr("Haas wide (right 12 ms)", &[("delay", 12.0)]),
+            pr("Haas wide (left 8 ms)", &[("delay", -8.0)]),
+            pr("Mono to wide", &[("ll", 50.0), ("rl", 50.0), ("lr", 50.0), ("rr", 50.0), ("delay", 15.0), ("pre", 1.0)]),
         ],
         FxKind::Iclip => vec![
             pr("Default", &[]),

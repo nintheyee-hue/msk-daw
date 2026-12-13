@@ -656,6 +656,12 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'LEVELS', items: [{ id: 'pre' }, { id: 'mix' }, { id: 'post' }] },
     { title: 'OPTIONS', items: [{ stack: [{ id: 'bipolar', small: true, labels: ['UNIPOLAR', 'BIPOLAR'] }, { id: 'center', small: true, labels: ['CENTER OFF', 'CENTER'] }] }, { id: 'os', size: 'sm' }] },
   ],
+  // Fruity Stereo Shaper: the side mix, the side delay, the polarity, the output
+  ishaper: [
+    { title: 'MIX', items: [{ id: 'll' }, { id: 'rl' }, { id: 'lr' }, { id: 'rr' }] },
+    { title: 'DELAY', items: [{ id: 'delay', size: 'lg' }, { stack: [{ id: 'pre', small: true, labels: ['Pre', 'Post'] }] }] },
+    { title: 'OUTPUT', items: [{ stack: [{ id: 'phase', small: true }] }, { id: 'mix' }, { id: 'gain' }] },
+  ],
   // Fruity Peak Controller: PEAK and LFO as in FL, plus which link channel it drives (right-click
   // any knob › Link to Peak Controller N)
   ipeak: [

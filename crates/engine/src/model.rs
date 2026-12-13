@@ -480,6 +480,9 @@ pub enum FxKind {
     Iwshape,
     /// Infinite Peak Controller: Fruity Peak Controller's controls; drives linked knobs (`dsp::infinite_peak`).
     Ipeak,
+    /// Infinite Stereo Shaper: Fruity Stereo Shaper's controls, a side mix matrix and a side delay
+    /// (`dsp::infinite_shaper`).
+    Ishaper,
     /// Infinite Patcher: parallel rows of built-in effects, summed; its rows are `Fx::rack`
     /// (`dsp::patcher`).
     Ipatch,
