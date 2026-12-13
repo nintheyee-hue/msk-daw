@@ -2313,7 +2313,7 @@ export function Playlist() {
                   <div class="inf-steps" style={{ left: sc().c.start * U.bw + 'px', top: top() + 'px', width: Math.min(sc().c.len, sc().p.len) * U.bw + 'px' }} onPointerDown={e => e.stopPropagation()}>
                     <For each={sc().chs}>{ch => (
                       <div class="inf-steprow">
-                        <span class="inf-stepname">{S.project.channels.find(x => x.id === ch)?.name ?? ''}</span>
+                        <span class="inf-stepname">{S.project.channels?.find(x => x.id === ch)?.name ?? ''}</span>
                         <For each={Array.from({ length: sc().steps }, (_, k) => k)}>{k => (
                           <i class={{ on: sc().p.notes.some(n => n.ch === ch && Math.abs(n.step - k) < 1e-6 && !n.muted) }}
                             style={{ left: k * sw() + sw() / 2 - 3.5 + 'px' }} onClick={() => toggleStep(sc().p.id, ch, k)} />
