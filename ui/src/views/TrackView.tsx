@@ -2,6 +2,7 @@
 // takes and comp on the left (pick a whole take, delete one, flatten), its effect chain on the
 // right as rings on a line flowing into its insert and the Master (click a name to open the
 // effect, a ring to switch it on or off). A breadcrumb leads back to the song.
+import { openVocalSuite } from './VocalSuite';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { S } from '../state/store';
@@ -75,8 +76,10 @@ export function TrackView() {
             )}</Show>
           </section>
           <section class="tv-chain">
-            <div class="tv-lab">Effects · {ins()?.name ?? 'Master'}</div>
-            <Show when={fx().length} fallback={<p class="tv-emptyfx">No effects on this track's insert yet. Add them in the Mixer (Insert {insNo()}).</p>}>
+            <div class="tv-lab">Effects · {ins()?.name ?? 'Master'}
+              <Show when={ins() && ins()!.id !== 0}><button type="button" class="tv-btn ac tv-vs" onClick={() => openVocalSuite(ins()!.id)}>Vocal Suite</button></Show>
+            </div>
+            <Show when={fx().length} fallback={<p class="tv-emptyfx">No effects on this track's insert yet. Open the Vocal Suite above, or add them in the Mixer (Insert {insNo()}).</p>}>
               <div class="tv-flow">
                 <For each={fx()}>{(f, n) => (
                   <div class={['tv-node', { off: f.bypass }]} style={{ '--off': n() % 2 ? '1' : '0' }}>

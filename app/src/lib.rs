@@ -2045,7 +2045,9 @@ pub fn run(project_arg: Option<&str>) {
     let setup_boot = boot.clone();
     let cwd = std::env::current_dir().ok();
     let launch_project = project_arg.and_then(|arg| project_launch::project_path(arg, cwd.as_deref()));
-    let reopen_last = launch_project.is_none();
+    // Infinite Audios (Dec 13): every launch starts on a new song (the opening screen offers the
+    // recent ones); a project file the app was opened with still opens
+    let reopen_last = false;
     let requests = ProjectOpenRequests(Mutex::new(launch_project.into_iter().collect()));
 
     let builder = tauri::Builder::default().manage(requests);

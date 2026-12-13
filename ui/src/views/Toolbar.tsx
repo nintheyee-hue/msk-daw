@@ -1,4 +1,5 @@
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
+import { openVocalSuite } from './VocalSuite';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
 import { patternMenu } from './patternShared';
 import { APP_GLYPH as G } from '../ui/menuIcons';
@@ -659,6 +660,7 @@ function MenuBar() {
         { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
         { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
         { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
+        { t: 'item', label: 'Vocal Suite (one-knob vocal chain)', act: () => openVocalSuite() },
         { t: 'item', label: 'Classic look', checked: !isCanvasLook(), act: () => setLook('classic') },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },

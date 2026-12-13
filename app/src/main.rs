@@ -21,6 +21,7 @@ fn main() -> std::process::ExitCode {
         attach_console();
         return wave_app::cli_main(args[1..].to_vec());
     }
+    write_crashes_to_a_log();
     wave_app::run(args.first().map(String::as_str));
     std::process::ExitCode::SUCCESS
 }
@@ -40,3 +41,23 @@ fn attach_console() {
 
 #[cfg(not(windows))]
 fn attach_console() {}
+
+/// Infinite Audios: a panic anywhere in the app (UI, engine, audio thread) is appended to
+/// `%LOCALAPPDATA%\Infinite Audios\crash.log` (the temp folder elsewhere) with its thread and a
+/// backtrace, so a crash can be traced; the usual report still follows.
+fn write_crashes_to_a_log() {
+    let dir = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir).join("Infinite Audios");
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let thread = std::thread::current().name().unwrap_or("unnamed").to_string();
+        let bt = std::backtrace::Backtrace::force_capture();
+        let text = format!("--- crash at unix time {secs}, v{} ---\nthread: {thread}\n{info}\n{bt}\n\n", env!("CARGO_PKG_VERSION"));
+        let _ = std::fs::create_dir_all(&dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log")) {
+            use std::io::Write;
+            let _ = f.write_all(text.as_bytes());
+        }
+        prev(info);
+    }));
+}

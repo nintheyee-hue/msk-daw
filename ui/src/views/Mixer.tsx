@@ -41,6 +41,8 @@ import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
 import { OutDeck } from './Toolbar';
 import { EqPanel, StripEqMini } from './StripEq';
+import { openVocalSuite } from './VocalSuite';
+import { isCanvasLook } from '../ui/theme';
 import { eqOf } from '../lib/stripEq';
 
 const L30 = 51.84, C30 = 69.12;
@@ -124,6 +126,7 @@ function openStripMenu(x: number, y: number, id: Id) {
       { label: 'Swap L/R', on: !!m.eq?.swap, title: tr('c.mix.swapTip'), act: () => toggleProp(id, 'swap') },
     ]} /> },
     { t: 'sub', label: tr('c.mix.fxChain'), items: chainItems(x, y, m) },
+    ...(id === 0 ? [] : [{ t: 'item' as const, label: 'Vocal Suite… (one-knob vocal chain)', act: () => openVocalSuite(id) }]),
     ...(m.fx.length ? [{ t: 'item' as const, label: m.fx.every(f => f.bypass) ? 'Turn all effects on' : 'Turn all effects off', act: () => A.toggleInsertFx(id) }] : []),
     { t: 'sub', label: 'Route to…', items: routing },
     { t: 'item', label: 'Solo', checked: !!m.solo, act: () => A.toggleInsertSolo(id) },
@@ -343,7 +346,14 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
         <For each={props.m.fx.slice(0, fit())}>{f => (
           <div class={['sfxr', { off: f.bypass, on: U.fxSel === f.id }]} title={A.fxName(f) + ' · ' + tr('c.mix.fxRowTip')}
             onClick={() => { setU('fxSel', f.id); A.openPlug(f.id); }}>
-            <DeviceIcon d={fxDevice(f)} size={14} dim={f.bypass} />
+            <Show when={isCanvasLook()} fallback={<DeviceIcon d={fxDevice(f)} size={14} dim={f.bypass} />}>
+              {/* Infinite Canvas: each effect is a ring in its colour, full when on and fully wet */}
+              <svg class="sfxring" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" fill="none" stroke="#26282d" stroke-width="2" />
+                <circle cx="8" cy="8" r="6" fill="none" stroke={f.bypass ? '#3a3c42' : FXMETA[f.type].color} stroke-width="2" stroke-linecap="round"
+                  stroke-dasharray={`${37.7 * (f.bypass ? 0.08 : Math.max(0.15, f.mix ?? 1))} 37.7`} transform="rotate(-90 8 8)" />
+              </svg>
+            </Show>
             <span class="ell">{A.fxName(f)}</span>
             <button class="sfxled" title={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')} aria-label={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')}
               onPointerDown={stop} onClick={e => { e.stopPropagation(); A.toggleBypass(f.id); }}

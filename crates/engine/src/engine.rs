@@ -748,9 +748,9 @@ impl Engine {
             midi_out_rx: Mutex::new(None),
             midi_out_sink: Mutex::new(None),
             transport_control: Mutex::new(()),
-            render_workers: std::sync::atomic::AtomicUsize::new(
-                std::thread::available_parallelism().map(|n| n.get().saturating_sub(2).clamp(1, 8)).unwrap_or(1),
-            ),
+            render_workers: std::sync::atomic::AtomicUsize::new(default_render_workers(
+                std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+            )),
         });
         let weak = Arc::downgrade(&e);
         thread::Builder::new()
@@ -846,6 +846,7 @@ impl Engine {
     /// Threads the synth instances and insert chains may use, in offline renders and in the
     /// streams (`create_rt`) made from now on (1 = single-threaded). The default leaves two
     /// cores to the rest of the machine, at most 8. The output is identical whatever the count.
+    /// (Infinite Audios: the default is [`default_render_workers`], half the logical cores.)
     pub fn set_render_workers(&self, n: usize) {
         self.render_workers.store(n.max(1), Relaxed);
     }
@@ -2494,5 +2495,23 @@ mod sent_clip_audio_tests {
         e.open(&path).unwrap();
         assert!(e.core.lock().sent_clip_audio.is_empty(), "opened project");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Audio threads for a machine with `logical` cores: half of them (a hyperthread pair shares
+/// one core), never more than `logical - 2`, 1..=8. Infinite Audios: the audio threads run at
+/// time-critical priority, and on a 4-thread laptop a heavy synth plus an open mic used to take
+/// every core, starving the window ("Not responding"); half leaves the UI and the plugins' own
+/// threads room. 2 cores → 1, 4 → 2, 8 → 4, 16+ → 8.
+pub fn default_render_workers(logical: usize) -> usize {
+    (logical / 2).min(logical.saturating_sub(2)).clamp(1, 8)
+}
+
+#[cfg(test)]
+mod default_render_workers_tests {
+    #[test]
+    fn half_the_cores_leaving_the_ui_room() {
+        let w: Vec<usize> = [1, 2, 3, 4, 6, 8, 12, 16, 32].iter().map(|&n| super::default_render_workers(n)).collect();
+        assert_eq!(w, [1, 1, 1, 2, 3, 4, 6, 8, 8]);
     }
 }

@@ -1550,3 +1550,60 @@
 :root:root:root:root[data-skin="canvas"] .fader .cap { width: 16px; height: 16px; left: 4px; margin-top: -1px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #cfccc6); box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
 :root:root:root:root[data-skin="canvas"] .fader .cap > div { display: none; }
 :root:root:root:root[data-skin="canvas"] .strip.on { background: #16171b; box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .5), 0 10px 26px rgba(0, 0, 0, .35); border-radius: 10px; }
+/* Signal flow, round 2: a legend, ports to drag from, ✕ to unhook a line */
+.sf-help { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 12px; color: #8b8e95; margin-top: -4px; }
+.sf-help b { color: #e9b872; margin-right: 4px; }
+.sf-all { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8b8e95; cursor: pointer; }
+.sf-port { position: absolute; right: -7px; top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: #e9b872; border: 2px solid #15171b; cursor: crosshair; box-shadow: 0 0 0 1px #e9b872; }
+.sf-port:hover { transform: scale(1.25); }
+.sf-node { overflow: visible; }
+.sf-cut { position: absolute; width: 18px; height: 18px; padding: 0; border: 1px solid #2a2c31; border-radius: 50%; background: #15171b; color: #6c6f76; font: 600 10px 'DM Sans', sans-serif; line-height: 1; cursor: pointer; opacity: .55; z-index: 2; }
+.sf-cut:hover { opacity: 1; color: #e5675f; border-color: #e5675f; }
+/* Infinite Audios (Dec 13): FL feel. Hover, press and highlight changes land on the next frame,
+   with no fades: the app answers the mouse at once instead of easing after it */
+:root[data-skin="canvas"] *, :root[data-skin="canvas"] *::before, :root[data-skin="canvas"] *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+/* Infinite Canvas: the Mixer as a drawer. A rounded top edge with a grab line, strips without boxes,
+   each effect a ring in its colour (full = on and fully wet), the chain beside it as quiet rows */
+:root:root:root:root[data-skin="canvas"] .mixer { border-top: 1px solid #1d1f24; border-radius: 14px 14px 0 0; position: relative; }
+:root:root:root:root[data-skin="canvas"] .mixer::before { content: ''; position: absolute; left: 50%; top: 5px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2a2c31; pointer-events: none; z-index: 3; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr { background: none; height: 19px; gap: 5px; padding: 0 2px; border-radius: 6px; font: 400 10.5px 'DM Sans', sans-serif; color: #b9b7b2; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr:hover { background: rgba(255, 255, 255, .04); color: #f1efeb; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr.on { box-shadow: none; color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr.off { color: #55585e; text-decoration: none; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr .sfxled { opacity: 0; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr:hover .sfxled { opacity: 1; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr.add { box-shadow: none; border: 1px dashed #26282d; color: #55585e; }
+.sfxring { flex: none; width: 14px; height: 14px; }
+:root:root:root:root[data-skin="canvas"] .fxchain .slot { background: none; border: 0; border-bottom: 1px solid #1a1b1f; border-radius: 0; }
+:root:root:root:root[data-skin="canvas"] .fxchain .slot:hover { background: rgba(255, 255, 255, .03); }
+
+/* Vocal Suite: sounds on the left, the chain as eight rings flowing into the insert */
+.vs-pop { position: fixed; z-index: 86; left: 50%; top: 10vh; transform: translateX(-50%); width: min(980px, calc(100vw - 40px)); max-height: 80vh; display: flex; flex-direction: column; border-radius: 14px; background: #15171b; border: 1px solid #26282e;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .65); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; overflow: hidden; }
+.vs-pop .ss-head { align-items: center; }
+.vs-ins { height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid #2a2c31; background: #0f1013; color: #e9e7e3; font: 500 12.5px 'DM Sans', sans-serif; }
+.vs-ab { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 9px; background: #0f1013; }
+.vs-ab button { width: 30px; height: 24px; border: 0; border-radius: 7px; background: none; color: #8b8e95; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
+.vs-ab button.on { background: #e9b872; color: #15171b; }
+.vs-pop .vs-ab + .ss-x { margin-left: 12px; }
+.vs-body { display: grid; grid-template-columns: 230px 1fr; grid-template-rows: 1fr auto; min-height: 0; overflow: auto; }
+.vs-sounds { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid #1d1f24; }
+.vs-sound { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border: 1px solid transparent; border-radius: 10px; background: none; color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; }
+.vs-sound b { font-weight: 600; font-size: 12.5px; }
+.vs-sound small { color: #6c6f76; font-size: 11.5px; }
+.vs-sound:hover { background: rgba(255, 255, 255, .03); }
+.vs-sound.on { border-color: rgba(233, 184, 114, .5); background: rgba(233, 184, 114, .07); }
+.vs-chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 12px; padding: 24px 22px 8px; align-content: start; }
+.vs-step { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.vs-ring { width: 64px; height: 64px; cursor: ns-resize; touch-action: none; }
+.vs-ring text { fill: #e9e7e3; font: 400 11px 'Fira Sans', 'DM Sans', sans-serif; }
+.vs-step.none .vs-ring { opacity: .35; cursor: default; }
+.vs-step.off .vs-ring { opacity: .55; }
+.vs-name { display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; background: none; color: var(--sc); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.vs-name small { color: #8b8e95; font: 400 11px 'DM Sans', sans-serif; white-space: nowrap; }
+.vs-step.off .vs-name { color: #6c6f76; }
+.vs-out { grid-column: 1 / -1; justify-self: end; color: #6c6f76; font-size: 12px; }
+.vs-hint { margin: 0; padding: 10px 22px 16px; color: #55585e; font-size: 11.5px; }
+.vs-empty { padding: 30px; color: #8b8e95; }
+.tv-vs { margin-left: 10px; height: 22px; padding: 0 10px; font-size: 11.5px; }
+@media (max-width: 760px) { .vs-body { grid-template-columns: 1fr; } .vs-sounds { grid-row: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; } .vs-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
