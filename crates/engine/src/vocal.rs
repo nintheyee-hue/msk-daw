@@ -440,6 +440,16 @@ pub struct Tune {
     vibrato: f32,
     transpose: f32,
     formant: f32,
+    /// Infinite Tune: share of the correction applied (0–1)
+    amount: f32,
+    /// Stabilizer: how long (s) a breathy/unvoiced gap keeps the last pitch and correction
+    stab_hold: f32,
+    unvoiced_t: f32,
+    /// Doubler: level of a +9 cent copy (left) and the same copy 14 ms later (right)
+    doubler: f32,
+    psola_d: Option<Psola>,
+    dbl: Vec<f32>,
+    dbl_w: usize,
     period: f32,
     corr: f32,
     center: f32,
@@ -478,6 +488,13 @@ impl Default for Tune {
             vibrato: 0.0,
             transpose: 0.0,
             formant: 0.0,
+            amount: 1.0,
+            stab_hold: 0.0,
+            unvoiced_t: 0.0,
+            doubler: 0.0,
+            psola_d: None,
+            dbl: vec![],
+            dbl_w: 0,
             period: 0.0,
             corr: 0.0,
             center: 0.0,
@@ -516,8 +533,14 @@ impl Tune {
         if let Some(p) = self.psola_l.as_mut() {
             p.clear();
         }
+        if let Some(p) = self.psola_d.as_mut() {
+            p.clear();
+        }
         self.align.fill(0.0);
         self.align_w = 0;
+        self.dbl.fill(0.0);
+        self.dbl_w = 0;
+        self.unvoiced_t = 0.0;
         self.period = 0.0;
         self.corr = 0.0;
         self.center = 0.0;
@@ -542,6 +565,9 @@ impl Processor for Tune {
         self.dormant = true;
         self.det = Some(Detector::new(sr));
         self.psola_l = Some(Psola::new(sr));
+        self.psola_d = Some(Psola::new(sr));
+        self.dbl = vec![0.0; ((sr * 0.014) as usize).max(1)];
+        self.dbl_w = 0;
         self.align = vec![0.0; align_delay(sr)];
         self.align_w = 0;
         if let Some(p) = self.params {
@@ -559,6 +585,14 @@ impl Processor for Tune {
         self.vibrato = v[5] / 100.0;
         self.transpose = v[6];
         self.formant = v[7];
+        self.amount = (v[9] / 100.0).clamp(0.0, 1.0);
+        self.stab_hold = match v[10].round() as i32 {
+            1 => 0.03,
+            2 => 0.07,
+            3 => 0.15,
+            _ => 0.0,
+        };
+        self.doubler = (v[11] / 100.0).clamp(0.0, 1.0);
         // input type → pitch search range
         let (lo, hi) = match v[8].round() as i32 {
             1 => (50.0, 260.0),
@@ -590,7 +624,7 @@ impl Processor for Tune {
             self.quiet = 0;
             self.dormant = false;
         }
-        let (Some(det), Some(ps)) = (self.det.as_mut(), self.psola_l.as_mut()) else { return };
+        let (Some(det), Some(ps), Some(pd)) = (self.det.as_mut(), self.psola_l.as_mut(), self.psola_d.as_mut()) else { return };
         let sr = self.sr;
         for i in 0..l.len() {
             let x = (l[i] + r[i]) * 0.5;
@@ -607,9 +641,16 @@ impl Processor for Tune {
                 } else {
                     self.jump_t = 0.0;
                 }
-                if glitch {
-                    // keep period and correction as they are
-                } else if det.hz > 0.0 && det.confidence > 0.55 {
+                let voiced = det.hz > 0.0 && det.confidence > 0.55;
+                if voiced {
+                    self.unvoiced_t = 0.0;
+                } else {
+                    self.unvoiced_t += hop_s;
+                }
+                if glitch || (!voiced && self.period > 0.0 && self.unvoiced_t <= self.stab_hold) {
+                    // keep period and correction as they are (a glitch, or the Stabilizer
+                    // carrying the note through a breathy moment)
+                } else if voiced {
                     let m = hz_to_midi(det.hz);
                     self.last_m = m;
                     det.hint = det.hz;
@@ -653,7 +694,7 @@ impl Processor for Tune {
                     // (≈ 6 Hz) doesn't count as travelling. Hard tuning (retune < 5 ms) keeps
                     // the classic stepped effect.
                     let glide = if self.retune_ms >= 5.0 { (1.0 - (self.speed - 10.0) / 15.0).clamp(0.0, 1.0) } else { 1.0 };
-                    let want = if self.engaged { err * glide } else { 0.0 };
+                    let want = if self.engaged { err * glide * self.amount } else { 0.0 };
                     let mut tau = self.retune_ms / 1000.0;
                     if self.humanize > 0.0 && self.held > 0.25 {
                         tau += self.humanize * 0.4 * ((self.held - 0.25) / 0.5).min(1.0);
@@ -693,15 +734,32 @@ impl Processor for Tune {
                 x
             };
             let y = ps.process(xd, self.period, ratio, formant);
-            l[i] = y;
-            r[i] = y;
+            if self.doubler > 0.0 && !self.dbl.is_empty() {
+                // the double: 9 cents sharp, left as is and 14 ms later on the right
+                let y2 = pd.process(xd, self.period, ratio * 1.005_212, formant);
+                let late = self.dbl[self.dbl_w];
+                self.dbl[self.dbl_w] = y2;
+                self.dbl_w = (self.dbl_w + 1) % self.dbl.len();
+                let d = self.doubler * 0.6;
+                let norm = 1.0 / (1.0 + 0.4 * self.doubler);
+                l[i] = (y + d * y2) * norm;
+                r[i] = (y + d * late) * norm;
+            } else {
+                l[i] = y;
+                r[i] = y;
+            }
         }
     }
     fn reset(&mut self) {
         if let Some(p) = self.psola_l.as_mut() {
             p.reset();
         }
+        if let Some(p) = self.psola_d.as_mut() {
+            p.reset();
+        }
         self.align.fill(0.0);
+        self.dbl.fill(0.0);
+        self.unvoiced_t = 0.0;
         self.corr = 0.0;
     }
     fn park(&mut self) {
@@ -1012,6 +1070,38 @@ mod tests {
         let mut m = [0f32; METERS];
         p.meters(&mut m);
         assert!((m[1] - 220.0).abs() < 1.0, "target {}", m[1]);
+    }
+
+    #[test]
+    fn tune_amount_zero_leaves_the_note_and_doubler_widens() {
+        let sr = 48000.0;
+        let mut fx = new_fx(1, FxKind::Tune, 120.0);
+        for (k, v) in [("retune", 0.0), ("amount", 0.0), ("doubler", 100.0)] {
+            fx.params.insert(k.into(), v);
+        }
+        let mut p = Tune::default();
+        p.prepare(sr, 256);
+        p.set_params(&param_block(&fx));
+        let f0 = 220.0 * 2f32.powf(-0.4 / 12.0);
+        let x = voice(f0, sr, 48000);
+        let ctx = ProcessCtx { sample_rate: sr, ..Default::default() };
+        let (mut ol, mut or) = (vec![], vec![]);
+        for c in x.chunks(256) {
+            let mut l = c.to_vec();
+            let mut r = c.to_vec();
+            p.process(&mut l, &mut r, &ctx);
+            ol.extend(l);
+            or.extend(r);
+        }
+        let mut d = Detector::new(sr);
+        for &s in &ol[24000..] {
+            d.push(s);
+        }
+        let cents = 1200.0 * (d.hz / f0).log2();
+        assert!(cents.abs() < 15.0, "amount 0 still moved the note {cents:.1} cents");
+        let diff: f32 = ol[24000..].iter().zip(&or[24000..]).map(|(a, b)| (a - b).abs()).sum();
+        assert!(diff > 1.0, "doubler left the sides identical");
+        assert!(ol.iter().chain(&or).all(|v| v.is_finite()));
     }
 
     #[test]

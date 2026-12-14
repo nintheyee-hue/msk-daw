@@ -62,7 +62,8 @@ const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb'
     choice('scale', 'Scale', 0, ['Chromatic', 'Major', 'Minor', 'Maj pent', 'Min pent', 'Harm minor', 'Blues', 'Dorian', 'Phrygian', 'Phryg dom', 'Lydian', 'Mixolydian']),
     p('retune', 'Retune', 0, 400, 20, 'ms'), p('humanize', 'Humanize', 0, 100, 0, '%'), p('flex', 'Flex', 0, 100, 0, '%'),
     p('vibrato', 'Vibrato', 0, 100, 0, '%'), p('transpose', 'Transpose', -12, 12, 0, 'st'), p('formant', 'Formant', -12, 12, 0, 'st'),
-    choice('voice', 'Voice', 0, ['Auto', 'Low male', 'Male', 'Female', 'Soprano'])],
+    choice('voice', 'Voice', 0, ['Auto', 'Low male', 'Male', 'Female', 'Soprano']),
+    p('amount', 'Amount', 0, 100, 100, '%'), choice('stabilizer', 'Stabilizer', 0, ['Off', 'Short', 'Mid', 'Long']), p('doubler', 'Doubler', 0, 100, 0, '%')],
   voice: [choice('mode', 'Mode', 0, ['Transpose', 'Quantize', 'Robot']), p('pitch', 'Pitch', -12, 12, 0, 'st'), p('formant', 'Formant', -12, 12, 0, 'st'),
     choice('link', 'Link', 0, ['Off', 'On']), p('drive', 'Drive', 0, 30, 0, 'dB'), p('out', 'Output', -24, 12, 0, 'dB')],
   // catalog.rs RIDER (order = rider::idx)

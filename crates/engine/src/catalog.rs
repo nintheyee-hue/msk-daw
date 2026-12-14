@@ -172,6 +172,12 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("formant", "Formant", -12.0, 12.0, 0.0, "st", false),
         // like Auto-Tune's input type: the pitch search range, so a loud harmonic can't be taken for the note
         choice("voice", "Voice", 0.0, &["Auto", "Low male", "Male", "Female", "Soprano"]),
+        // Infinite Tune: how much of the correction is applied (100 % = all of it)
+        p("amount", "Amount", 0.0, 100.0, 100.0, "%", false),
+        // holds the voice's pitch through short breathy or noisy moments so the shift doesn't warble
+        choice("stabilizer", "Stabilizer", 0.0, &["Off", "Short", "Mid", "Long"]),
+        // a second, slightly detuned and delayed copy of the tuned voice on the right side
+        p("doubler", "Doubler", 0.0, 100.0, 0.0, "%", false),
     ];
     const DENOISE: &[ParamDef] = &[
         p("reduction", "Reduction", 0.0, 40.0, 12.0, "dB", false),

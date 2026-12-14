@@ -6,7 +6,6 @@ import { PLUGIN_FORMAT_LABEL, unsafeReason, type Fx, type FxKind, type Id, type 
 import { sliderStep } from '../lib/pluginParam';
 import { clamp } from '../lib/format';
 import { lang, t, tName, type TranslationKey } from '../lib/i18n';
-import { NOTE_NAMES } from '../lib/pitch';
 import { knobVal, paramDefs, pFmt, pNorm, presetInfo, presetList } from '../lib/presets';
 import { noteName, stepBeats } from '../lib/beatDiv';
 import * as A from '../state/actions';
@@ -54,6 +53,7 @@ import { MasterHeader } from './fx/MasterHeader';
 import { PatinaViz } from './fx/patina';
 import { bloomGeom, bloomHit, BloomViz, cloudBack, cloudSt } from './fx/bloom';
 import { BloomPanel } from './fx/BloomPanel';
+import { TunePanel } from './fx/TunePanel';
 import { InfClipViz, InfFlangViz, InfLevelViz, InfLimitViz, InfMaxViz, InfMbViz, InfReverbViz } from './fx/infinite';
 import { InfBloodViz, InfFastDistViz, InfWsViz, wsDown, wsHover } from './fx/distort';
 import { HW } from './fxHardware';
@@ -211,7 +211,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               <Show when={!isVst()} fallback={<PluginBody id={fx().id} plugin={fx().plugin} />}>
                 {/* Infinite Compressor (update 30): FL's Fruity Compressor layout, the curve on the left, the knobs beside it */}
                 <Show when={fx().type === 'comp' && face()} fallback={<>
-                  <Show when={fx().type === 'eq'} fallback={<div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div>}>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'tune'} fallback={<TunePanel fx={fx()} />}><div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /><EqFooter /></div>
@@ -453,7 +453,8 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'c.fx.sec.output', items: [{ id: 'drive' }, { id: 'out' }] },
   ],
   tune: [
-    { title: 'c.fx.sec.correction', items: [{ id: 'retune', size: 'lg', ends: ['robot', 'natural'] }, { id: 'humanize' }, { id: 'flex' }, { id: 'vibrato' }] },
+    // Speed (retune), Sustain (humanize), Amount and Doubler live on the Loop above
+    { title: 'c.fx.sec.correction', items: [{ id: 'flex' }, { id: 'vibrato' }] },
     { title: 'c.fx.sec.shift', items: [{ id: 'transpose', size: 'sm' }, { id: 'formant', size: 'sm' }] },
   ],
   eq: [{ title: 'c.fx.sec.output', items: [{ id: 'out', size: 'sm' }] }],
@@ -763,7 +764,7 @@ function Sections(props: { fx: Fx }) {
     lay.forEach(s => walk(s.items));
     const known = new Set(defs.map(p => p.id));
     // the tuner's key/scale/voice have their own row; Warp's slots are picked on its slot strip
-    const rest = defs.filter(p => !placed.has(p.id) && !(props.fx.type === 'tune' && ['key', 'scale', 'voice'].includes(p.id)) && !(props.fx.type === 'warp' && ['tslot', 'vslot'].includes(p.id))
+    const rest = defs.filter(p => !placed.has(p.id) && !(props.fx.type === 'tune' && ['key', 'scale', 'voice', 'retune', 'humanize', 'amount', 'stabilizer', 'doubler'].includes(p.id)) && !(props.fx.type === 'warp' && ['tslot', 'vslot'].includes(p.id))
       && !(props.fx.type === 'multiband' && MB_THRESHOLDS.includes(p.id)));
     // drop layout items the engine does not define (older catalog), then sections left empty
     const keep = (xs: Item[]): Item[] => xs.flatMap((x): Item[] => {
@@ -818,31 +819,10 @@ function Body(props: { fx: Fx }): JSX.Element {
       <Show when={kind() === 'eq' && (props.fx.key != null || (props.fx.bands ?? []).some(b => b.dynamic))}>
         <div class="ctlrow"><div class="segp"><span class="lab">{t('c.sc.title').toUpperCase()}</span><KeyPicker fx={props.fx} /></div></div>
       </Show>
-      <Show when={kind() === 'tune'}><TuneHeader fx={props.fx} /></Show>
       <Show when={kind() === 'master'}><MasterHeader fx={props.fx} /></Show>
       <Show when={kind() === 'bloom'}><BloomPanel fx={props.fx} /></Show>
       <Show when={kind() !== 'eq' && kind() !== 'bloom'}><Sections fx={props.fx} /></Show>
     </>
-  );
-}
-
-/** Pitch Correct: key / scale / voice / auto-key row above the knobs. */
-function TuneHeader(props: { fx: Fx }) {
-  const color = FXMETA.tune.color;
-  return (
-    <div class="ctlrow">
-      <Show when={defOf(props.fx, 'key')}>{p => <ParamChoice fxId={props.fx.id} p={p()} color={color} labels={NOTE_NAMES} small />}</Show>
-      <Show when={defOf(props.fx, 'scale')}>{p => <ParamChoice fxId={props.fx.id} p={p()} color={color} small />}</Show>
-      <Show when={defOf(props.fx, 'voice')}>{p => <ParamChoice fxId={props.fx.id} p={p()} color={color} labels={[t('c.fx.voice.auto'), t('c.fx.voice.bass'), t('c.fx.voice.male'), t('c.fx.voice.female'), t('c.fx.voice.soprano')]} small />}</Show>
-      <div class="segp">
-        <span class="lab">AUTO-KEY</span>
-        <button class="smallbtn" style={{ height: '24px', padding: '0 10px' }} data-detect-key
-          title={t('c.fx.detectKeyTip')}
-          onClick={() => A.openMusicAnalysis({ fxId: props.fx.id })}>
-          {t('c.fx.detectKey')}
-        </button>
-      </div>
-    </div>
   );
 }
 

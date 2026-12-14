@@ -1,0 +1,44 @@
+/* Infinite Tune · The Loop */
+.itn{--lock:0;position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 22px 18px;border-radius:16px;margin:4px 0 8px;
+  background:radial-gradient(ellipse at 50% 42%,#1d1a14 0%,#0b0b0d 58%,#060607 100%);color:#ecebe8;font-family:'DM Sans',system-ui,sans-serif;overflow:hidden;user-select:none}
+.itn-lbl{font:500 10px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8b8e95}
+.itn-where{margin-top:3px;color:#b9b7b2;font-size:12.5px}
+.itn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:2}
+.itn-ab{display:flex;gap:7px}
+.itn-btn{padding:7px 13px;border:0;border-radius:8px;font:600 11.5px 'DM Sans',sans-serif;letter-spacing:.03em;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(180deg,#2b2d32,#17181b);box-shadow:inset 0 1px 0 #ffffff1c,0 3px 8px #0009;color:#b9b7b2}
+.itn-btn:hover{color:#fff}
+.itn-btn.on{background:linear-gradient(180deg,#f3cf8f,#c8954c);color:#2a1d0c;box-shadow:0 0 18px #e9b87266,inset 0 1px 0 #fff8}
+.itn-btn.ghost{background:none;box-shadow:none;color:#8b8e95;font-weight:500}
+.itn-stage{position:relative;height:330px;display:grid;place-items:center}
+.itn-ring{position:absolute;left:50%;top:50%;width:330px;height:330px;transform:translate(-50%,-52%);cursor:ns-resize;overflow:visible}
+.itn-track{stroke:#ffffff12;stroke-width:2}
+.itn-hit{stroke:transparent;stroke-width:28}
+.itn-logo{position:absolute;left:50%;top:38%;width:240px;transform:translate(-50%,-50%);pointer-events:none;transition:filter .12s linear;
+  filter:sepia(calc(.15 + .3*var(--lock))) saturate(calc(1 + .7*var(--lock))) hue-rotate(-8deg) brightness(calc(.82 + .3*var(--lock)))
+    drop-shadow(0 0 calc(2px + 8px*var(--lock)) rgba(233,184,114,calc(.25 + .7*var(--lock)))) drop-shadow(0 0 calc(30px*var(--lock)) rgba(233,184,114,calc(.6*var(--lock))))}
+.itn-bars{position:absolute;left:50%;top:57%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:3px;height:34px;pointer-events:none}
+.itn-bars i{display:block;width:3px;border-radius:2px;background:linear-gradient(180deg,#f6d9a2,#c47d3c);transition:height .08s linear}
+.itn-key{position:absolute;left:0;right:0;top:69%;text-align:center;z-index:2}
+.itn-big{all:unset;cursor:pointer;font:300 40px 'Fira Sans',sans-serif;letter-spacing:-.01em;color:#f2efe9;line-height:1.05}
+.itn-big:hover{color:#f6d9a2}
+.itn-key .itn-lbl{margin-top:6px}
+.itn-note{color:#e9b872}
+.itn-tip{position:absolute;right:6%;top:6%;font-size:10.5px;color:#6d7077}
+.itn-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;position:relative;z-index:2}
+.itn-left{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.itn-chips{display:flex;gap:14px;flex-wrap:wrap}
+.itn-chips button{all:unset;cursor:pointer;font-size:12.5px;color:#8b8e95}
+.itn-chips button:hover{color:#d6d3cd}
+.itn-chips button.on{color:#fff}
+.itn-right{display:flex;gap:22px;align-items:flex-end}
+.itn-k{text-align:center;min-width:56px}
+.itn-knob{width:52px;height:52px;margin:0 auto;border-radius:50%;position:relative;cursor:ns-resize;outline:none;
+  background:radial-gradient(circle at 38% 30%,#e9e9ea,#9a9ca2 35%,#4a4c52 70%,#1e1f23);box-shadow:0 10px 24px #000c,inset 0 2px 2px #fff8,inset 0 -3px 6px #0008}
+.itn-knob:focus-visible{box-shadow:0 0 0 2px #e9b872,0 10px 24px #000c}
+.itn-knob::after{content:'';position:absolute;left:calc(50% - 2px);top:8%;width:4px;height:24%;border-radius:2px;background:#1a1a1c;transform-origin:2px 175%;transform:rotate(var(--r,0deg))}
+.itn-k .itn-lbl{margin-top:8px}
+.itn-v{font-size:11px;color:#b9b7b2;margin-top:2px}
+.itn-stack{display:flex;flex-direction:column;gap:8px}
+.itn.off .itn-logo{filter:grayscale(1) brightness(.6)}
+.itn.off .itn-bars{opacity:.2}

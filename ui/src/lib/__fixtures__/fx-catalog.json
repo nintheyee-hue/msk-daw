@@ -6752,6 +6752,39 @@
             "Soprano"
           ],
           "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "stabilizer",
+          "label": "Stabilizer",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Short",
+            "Mid",
+            "Long"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "doubler",
+          "label": "Doubler",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
         }
       ]
     },
