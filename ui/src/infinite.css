@@ -1838,3 +1838,7 @@
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sprops { opacity: 1; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .rtport { opacity: .35; transition: opacity .12s; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .rtport, :root:root:root:root:root[data-skin="canvas"] .mixer .strip.sel .rtport { opacity: 1; }
+/* the Playlist as in drawing 2: no "MARKERS" word, the track lights quiet until hovered (names alone down the left) */
+:root:root:root:root:root[data-skin="canvas"] .plwrap .mkhead { color: transparent !important; }
+:root:root:root:root:root[data-skin="canvas"] .lane.inf-lane .laneled { opacity: .3; transition: opacity .12s; }
+:root:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .laneled, :root:root:root:root:root[data-skin="canvas"] .lane.inf-lane.dimmed .laneled { opacity: 1; }

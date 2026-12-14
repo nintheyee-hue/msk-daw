@@ -149,7 +149,7 @@ const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#1313
 /** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
 const calmColor = (c: string) => (isCanvasLook() ? mix(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
 /** Infinite Canvas look: a quiet warm-black grid, and each song section (marker to marker) a soft colour wash. */
-const CANVAS = { lane: '#0f1013', sep: '#15161a', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
+const CANVAS = { lane: '#0f1013', sep: '#121317', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
 export const SECTION_COLORS = ['#e9b872', '#8cc9a6', '#7eaedc', '#a99ae0', '#e9876b', '#e58fb3'];
 
 export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: null | { track: number; clipStart: number; seconds: number; peaks: Float32Array; nPeaks: number; pass?: number }) {
@@ -208,16 +208,17 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   const sr = snapRes(v.snap, bw), u = sr > 0 && sr < 1 ? sr : 0.25;
   const beatCol = cv ? CANVAS.beat : calm ? CALM.beat : T.gridBeat;
   const stepCol = sr > 0 && sr < 1 && sr * bw >= 6 ? beatCol : bw >= 36 ? beatCol : null;
-  if (stepCol) {
+  // Infinite Canvas (the drawings): no beat or step lines, only a faint line every 4 bars; the sections do the rest
+  if (stepCol && !cv) {
     g.fillStyle = stepCol;
     for (let k = Math.floor(b0 / u); k * u <= b1; k++) g.fillRect(Math.round(k * u * bw), y0, 1, gridBottom - y0);
   }
   g.fillStyle = beatCol;
-  for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
+  if (!cv) for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
   g.fillStyle = cv ? CANVAS.bar : calm ? CALM.bar : T.gridBar;
   // calm: every fourth bar a shade darker, as FL's bold bar numbers
   for (const { beat, bar } of barLines(map, b0, b1)) {
-    if (cv) g.fillStyle = bar % 4 === 0 ? CANVAS.bar4 : CANVAS.bar;
+    if (cv) { if (bar % 4 !== 0 && bw < 60) continue; g.fillStyle = bar % 4 === 0 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.018)'; }
     else if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
     g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
   }

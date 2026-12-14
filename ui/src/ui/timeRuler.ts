@@ -56,7 +56,8 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
       if (s % 4) g.fillRect(Math.round(s * sixteenthW), H - 4, 1, 4);
     }
   }
-  if (bw >= 3) {
+  // Infinite Canvas (the drawings): no tick on every beat at song zoom, the ruler stays quiet
+  if (bw >= 3 && (!cv || bw >= BEAT_LABEL_MIN_PX)) {
     g.font = BEAT_FONT;
     for (let b = Math.max(0, Math.floor(x0 / bw)); b * bw <= x1; b++) {
       const x = Math.round(b * bw);
@@ -71,13 +72,15 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
   }
   // one line per bar line of the map, decimated at zooms too dense to number every bar
   const barW = bw * barBeatsAt(sigs ?? [], (x0 + x1) / (2 * bw));
-  const barStep = barW < 4 ? 32 : barW < 9 ? 16 : barW < 16 ? 8 : barW < 36 ? 4 : barW < 64 ? 2 : 1;
+  const step0 = barW < 4 ? 32 : barW < 9 ? 16 : barW < 16 ? 8 : barW < 36 ? 4 : barW < 64 ? 2 : 1;
+  const barStep = cv && barW < 64 ? Math.max(step0 * 2, 4) : step0;
   for (const { beat, bar } of barLines(sigs ?? [], x0 / bw, x1 / bw + 1 / bw)) {
     if (bar % barStep) continue;
     const x = Math.round(beat * bw), big = bar % 4 === 0;
-    g.fillStyle = big ? RULER.bigLine : RULER.line; g.fillRect(x, 0, 1, H);
+    g.fillStyle = big ? RULER.bigLine : RULER.line; if (cv) g.fillRect(x, H - 7, 1, 7); else g.fillRect(x, 0, 1, H);
     g.font = big ? BAR_FONT_BIG : BAR_FONT;
-    g.fillStyle = big ? RULER.big : RULER.small; g.fillText(String(bar + 1), x + 3, H - 5);
+    g.fillStyle = big ? RULER.big : RULER.small; if (cv) g.globalAlpha = 0.55;
+    g.fillText(String(bar + 1), x + 3, H - 5); g.globalAlpha = 1;
   }
   if (loop) {
     g.fillStyle = loopCol; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
