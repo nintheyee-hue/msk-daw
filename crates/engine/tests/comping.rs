@@ -471,3 +471,23 @@ fn a_tempo_change_keeps_the_seconds_a_take_skips() {
     assert!(e.undo());
     assert!((e.project().comps[0].takes[0].offset - 2.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_take_plays_through_the_insert_of_the_track_it_sits_on() {
+    // recorded on a track still on the master, through an armed mixer insert with effects
+    let mut p = Project::routed();
+    let master = p.inserts[0].id;
+    p.tracks[0].insert = master;
+    p.inserts[2].arm = true;
+    let armed = p.inserts[2].id;
+    let next_id = p.clips.iter().map(|c| c.id).max().unwrap_or(0) + 9000;
+    wave_engine::comp::land_takes(&mut p, 0, &[(next_id, 0.0, 4.0, 0.0)]);
+    let ci = p.clips.iter().position(|c| c.source == next_id).expect("the take landed");
+    assert_eq!(p.clips[ci].insert, None, "the take is not pinned to an insert");
+    assert_eq!(p.tracks[0].insert, armed, "the track now plays through the armed insert");
+    assert_eq!(p.clip_insert(&p.clips[ci]), armed, "heard as it was while recording");
+    // moved to another track, it takes that track's insert and effects
+    p.clips[ci].track = 3;
+    assert_eq!(p.clip_insert(&p.clips[ci]), p.tracks[3].insert);
+    assert_ne!(p.tracks[3].insert, armed);
+}

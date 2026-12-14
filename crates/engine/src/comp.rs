@@ -151,18 +151,18 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
     let r0 = passes.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
     let r1 = passes.iter().map(|x| x.1 + x.2).fold(f64::NEG_INFINITY, f64::max);
     let overlaps = |c: &Clip| c.track == track && c.start < r1 - 1e-9 && c.start + c.len > r0 + 1e-9;
-    // FL Studio: a recording is an audio clip whose channel plays into the mixer track it was
-    // recorded on, wherever the clip is moved in the playlist. The take keeps that insert
-    // (its Auto-Tune and the rest), unless it was recorded straight on the master.
+    // A take plays through the insert of the playlist track it sits on, like every other clip:
+    // moved to another track it takes that track's effects instead of keeping the ones it was
+    // recorded through (the recording itself is always the dry input). An armed track still on
+    // the master, recorded through an armed mixer insert, is routed to that insert, so the
+    // take sounds the same right after recording.
     let master = p.inserts.first().map(|m| m.id);
-    // An armed playlist track still on the master, with a mixer insert armed (its Auto-Tune heard while
-    // recording): the take keeps that insert, so it sounds the same wherever it is moved.
-    let home = p
-        .tracks
-        .get(track as usize)
-        .map(|t| t.insert)
-        .filter(|&id| Some(id) != master)
-        .or_else(|| p.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id));
+    let armed = p.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id);
+    if let (Some(t), Some(ins)) = (p.tracks.get_mut(track as usize), armed) {
+        if Some(t.insert) == master {
+            t.insert = ins;
+        }
+    }
 
     // 1. recording over a comp: more takes for it
     let hit = p.clips.iter().position(|c| c.kind == ClipKind::Comp && overlaps(c) && p.comps.iter().any(|x| x.id == c.source));
@@ -247,7 +247,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
             resample: false,
             follow_tempo: true,
             pitch: 0.0,
-            insert: home,
+            insert: None,
             root: crate::model::CLIP_ROOT,
             warp: Vec::new(),
             polarity: false,
@@ -295,7 +295,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
         resample: false,
         follow_tempo: false,
         pitch: 0.0,
-        insert: home,
+        insert: None,
         root: crate::model::CLIP_ROOT,
         warp: Vec::new(),
         polarity: false,

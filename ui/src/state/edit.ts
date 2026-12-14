@@ -5,6 +5,7 @@ import { t as tl } from '../lib/i18n';
 // Every mutating call goes through one serial queue: Tauri runs async commands concurrently,
 // and begin_gesture / apply_ops / end_gesture must reach the engine in the order we sent them.
 import { be } from '../api/backend';
+import { resetProgramVolume } from './programVolume';
 import type { Clip, Op, StateDto } from '../api/types';
 import { setGestureProbe } from './peaks';
 import { armArrivedCcBindings, cancelCcLearn, ccBindings } from './ccArm';
@@ -55,6 +56,7 @@ export function install(dto: StateDto) {
   const landed = dto.replacedAt !== undefined && dto.replacedAt !== replacedAt;
   replacedAt = dto.replacedAt;
   if (landed) cancelCcLearn();
+  if (landed) resetProgramVolume(); // a new or opened project starts at the default main volume
   if (landed) clearLocate(); // a pulse raised under the replaced project would keep ringing a
   // control the new project may give another meaning — the signal set notifies every surface
   replaceState(dto);

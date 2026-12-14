@@ -1120,7 +1120,7 @@ function FreezeTip() {
   })));
   const pick = () => {
     const notes = (id: number) => S.project.patterns.reduce((n, p) => n + p.notes.filter(x => x.ch === id).length, 0);
-    const cands = S.project.channels.filter(c => c.kind !== 'sample' && !c.func?.frozen && !c.midiOut && notes(c.id) > 0);
+    const cands = (S.project.channels ?? []).filter(c => c.kind !== 'sample' && !c.func?.frozen && !c.midiOut && notes(c.id) > 0);
     return cands.sort((a, b) => Number(b.kind === 'plugin') - Number(a.kind === 'plugin') || notes(b.id) - notes(a.id))[0] ?? null;
   };
   return (

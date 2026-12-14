@@ -160,6 +160,10 @@ const plainAudio = (c: Clip) => c.kind === 'audio' && !c.rev && !c.norm && !c.po
 export function landTakes(p: Project, track: number, passes: ([Id, number, number] | [Id, number, number, number])[], alloc: () => Id) {
   if (!passes.length) return;
   const comps = p.comps ?? (p.comps = []);
+  // a take follows its track's insert; an armed track still on the master, recorded through an
+  // armed mixer insert, is routed to that insert (engine `land_takes`)
+  const tr = p.tracks[track], master = p.inserts[0]?.id, armed = p.inserts.slice(1).find(m => m.arm);
+  if (tr && armed && tr.insert === master) tr.insert = armed.id;
   const r0 = Math.min(...passes.map(x => x[1])), r1 = Math.max(...passes.map(x => x[1] + x[2]));
   const overlaps = (c: Clip) => c.track === track && c.start < r1 - EPS && c.start + c.len > r0 + EPS;
   const hit = p.clips.find(c => c.kind === 'comp' && overlaps(c) && comps.some(x => x.id === c.ref));

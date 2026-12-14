@@ -656,35 +656,7 @@ export function setSrcProp(clip: Clip, patch: { name?: string; color?: string })
 // ---------- tracks ----------
 export function trackOp(i: number, patch: Partial<Track>): Op | null {
   const t = S.project.tracks[i]; if (!t) return null;
-  if (patch.insert != null && patch.insert !== t.insert) carryLater(i, t.insert);
   return { op: 'putTrack', track: { ...plain(t), ...patch } };
-}
-/**
- * A vocal given to an empty insert keeps its sound: when a track is routed to an insert with no effects,
- * the insert its audio was recorded on (its clips' own insert, else the track's old one) lends a copy of
- * its chain (Auto-Tune, EQ…), and those clips then play through the new insert. Waits until the routing
- * settles (stepping through inserts with the wheel copies nothing on the way).
- */
-const carryWait = new Map<number, { from: Id; t: ReturnType<typeof setTimeout> }>();
-function carryLater(i: number, from: Id) {
-  const w = carryWait.get(i); if (w) clearTimeout(w.t);
-  const origin = w?.from ?? from;
-  carryWait.set(i, { from: origin, t: setTimeout(() => { carryWait.delete(i); void carryFx(i, origin); }, 700) });
-}
-async function carryFx(i: number, from: Id) {
-  const tr = S.project.tracks[i]; if (!tr) return;
-  const to = tr.insert, master = S.project.inserts[0]?.id;
-  const target = S.project.inserts.find(m => m.id === to);
-  if (!target || to === master || to === from || target.fx.length) return;
-  const clips = S.project.clips.filter(c => c.track === i && (c.kind === 'audio' || c.kind === 'comp'));
-  if (!clips.length) return;
-  const homeId = clips.find(c => c.insert != null && c.insert !== to)?.insert ?? from;
-  const home = S.project.inserts.find(m => m.id === homeId && m.id !== master);
-  if (!home?.fx.length) return;
-  await moveFxTo(home.fx.map(f => f.id), to, true);
-  const moved = S.project.clips.filter(c => c.track === i && c.insert === home.id).map(c => ({ ...plain(c), insert: to }));
-  if (moved.length) commit([{ op: 'putClips', clips: moved }], 'Route clips');
-  say(tr.name + ': took ' + insName(home) + '’s effects along to ' + insName(target));
 }
 export function setTrack(i: number, patch: Partial<Track>, label = t('d.act.track')) { const op = trackOp(i, patch); if (op) commit([op], label); }
 export function armTrack(i: number) {

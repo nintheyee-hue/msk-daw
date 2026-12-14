@@ -9,7 +9,7 @@ vi.mock('../api/backend', () => ({
 }));
 
 const { VOL_UNITY } = await import('../api/types');
-const { programVolume, setProgramVolume } = await import('./programVolume');
+const { loadProgramVolume, programVolume, resetProgramVolume, setProgramVolume } = await import('./programVolume');
 
 describe('program volume (the toolbar main volume)', () => {
   it('plays at once and is saved once, after the knob settles', () => {
@@ -29,6 +29,14 @@ describe('program volume (the toolbar main volume)', () => {
     setProgramVolume(7);
     expect(programVolume()).toBe(1);
     setProgramVolume(NaN);
+    expect(programVolume()).toBe(VOL_UNITY);
+  });
+
+  it('starts at 0 dB, not where a past session left it, and a project switch brings it back', () => {
+    loadProgramVolume();
+    expect(programVolume()).toBe(VOL_UNITY);
+    setProgramVolume(0);
+    resetProgramVolume();
     expect(programVolume()).toBe(VOL_UNITY);
   });
 });

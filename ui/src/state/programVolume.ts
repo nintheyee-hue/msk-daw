@@ -14,20 +14,25 @@ export const programVolume = vol;
 const SAVE_MS = 400;
 let loaded = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-/** Bumped on every local change: a load that answers after one does not overwrite it. */
-let gen = 0;
 
-/** Reads the saved main volume once (the engine already plays at it). */
+/** The main volume starts at its default (0 dB) when the app opens, never where a past session
+ *  left it: a knob turned down last time would make every new project sound silent. */
 export function loadProgramVolume() {
   if (loaded) return; loaded = true;
-  const g = gen;
-  be().programVolume().then(v => { if (g === gen && Number.isFinite(v)) setVol(v); }).catch(() => {});
+  resetProgramVolume();
+}
+
+/** Back to the default level (0 dB): on app start and whenever a project is opened or a new one made. */
+export function resetProgramVolume() {
+  try {
+    if (vol() === VOL_UNITY) { void be().setProgramVolume(VOL_UNITY, true).catch(() => {}); return; }
+    setProgramVolume(VOL_UNITY);
+  } catch { setVol(VOL_UNITY); } // no backend yet (tests, very early start): the knob still shows 0 dB
 }
 
 /** Sets the main volume at once (a fader position, `VOL_UNITY` = 0 dB); saved shortly after it settles. */
 export function setProgramVolume(v: number) {
   const c = Math.min(1, Math.max(0, Number.isFinite(v) ? v : VOL_UNITY));
-  gen++;
   setVol(c);
   void be().setProgramVolume(c, false).catch(() => {});
   clearTimeout(saveTimer);
