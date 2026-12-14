@@ -768,6 +768,21 @@ const filePad = (depth: number) => (depth ? 30 + (depth - 1) * TREE_INDENT : 10)
 
 const durText = (d: number) => (d < 10 ? d.toFixed(1) : String(Math.round(d))) + 's';
 
+/** A sound's outline under its name (drawing 2): the analysis's peak levels, mirrored round a centre line. */
+function Outline(props: { shape: number[]; color: string }) {
+  const d = () => {
+    const s = props.shape, n = Math.max(2, s.length);
+    let top = '', bot = '';
+    s.forEach((v, i) => {
+      const x = (i / (n - 1)) * 100, h = Math.max(0.25, (v / 255) * 5);
+      top += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (5 - h).toFixed(2) + ' ';
+      bot = 'L' + x.toFixed(1) + ' ' + (5 + h).toFixed(2) + ' ' + bot;
+    });
+    return top + bot + 'Z';
+  };
+  return <svg class="fshape" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d={d()} fill={props.color} /></svg>;
+}
+
 function FileRow(props: { f: LibFile; k: string; depth: number }) {
   const f = props.f, color = GROUP_COLOR.get(f.group);
   // a loop shows its tempo and key (from the background analysis) where a one-shot shows its note
@@ -794,6 +809,7 @@ function FileRow(props: { f: LibFile; k: string; depth: number }) {
       </Show>
       {/* MSK sound deck: every standard sound shows its length */}
       <Show when={factoryFile(f.path)}>{ff => <span class="fdur mono">{durText(ff().dur)}</span>}</Show>
+      <Show when={sampleInfo(f.path)?.shape?.length}><Outline shape={sampleInfo(f.path)?.shape ?? []} color={color ?? '#8b8e95'} /></Show>
     </div>
   );
 }

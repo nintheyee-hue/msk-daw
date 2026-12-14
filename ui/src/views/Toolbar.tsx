@@ -11,6 +11,8 @@ import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
 import { tempoLaneMenuItem } from '../state/tempoLaneView';
 import { createMemo, For, Show } from 'solid-js';
+import { focusName } from './crumb';
+import { trackViewOf } from './TrackView';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import { notify } from '../state/notice';
@@ -459,7 +461,7 @@ export function Toolbar() {
             {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
             {/* update 30: the logo opens the maker's Instagram; GUIDE opens the Infinite Audios guide site */}
             <Show when={!isCanvasLook()}>
-            <button type="button" class="mskmark mskmarkbtn" aria-label="Infinite Audios on Instagram" title="@dealinwitathug on Instagram"
+            <button type="button" class="mskmark mskmarkbtn" aria-label="Developer" title="Developer"
               onClick={() => void be().openInstagram().catch(e => notify(String(e)))}>
               <span class="mskskull" innerHTML={mskSkull('tb-')} />
               <span class="mskword">INFINITE<span>AUDIOS</span></span>
@@ -502,7 +504,12 @@ export function Toolbar() {
             <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
             <DnaLine />
           </div>
-          <span class="tbc inf-crumb" data-drag>Song</span>
+          {/* drawings 3 and 4: where you are, "Song / Hook / Lead vocal" */}
+          <span class="tbc inf-crumb" data-drag>
+            <span>Song</span>
+            <Show when={focusName()}>{n => <><i>/</i><span>{n()}</span></>}</Show>
+            <Show when={trackViewOf() != null && S.project.tracks[trackViewOf()!]}>{tr => <><i>/</i><b>{tr().name}</b></>}</Show>
+          </span>
           <button type="button" class="tbc inf-smart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>✦ Smart Session</button>
         </Show>
         <div class="tbc tbfill tbfill0" data-drag />
@@ -609,6 +616,9 @@ export function Toolbar() {
  * moving over another title switches to it in one step (dismissal of presses elsewhere is
  * handled at the document level — see ContextMenu — so nothing covers the bar).
  */
+/** The ∞ menu's marks for its menus (Project, Studio, Edit, Guide). */
+const MENU_GLYPH: Partial<Record<string, (typeof G)[keyof typeof G]>> = { 'a.mn.file': G.open, 'a.mn.view': G.windows, 'a.mn.edit': G.undo, 'a.mn.help': G.docs };
+
 function MenuBar() {
   const [open, setOpen] = createSignal(-1);
   effect(() => { if (!U.menu) setOpen(-1); });
@@ -778,10 +788,11 @@ function MenuBar() {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     closeMenu();
     openMenu(r.left, r.bottom + 6, [
-      ...menus.map(([key, items]) => ({ t: 'sub' as const, label: t(key), items: items() })),
+      // each menu with its own mark: Project a folder, Studio the windows, Edit undo, Guide the help book
+      ...menus.map(([key, items]) => ({ t: 'sub' as const, label: t(key), items: items(), glyph: MENU_GLYPH[key] })),
       { t: 'sep' as const },
-      { t: 'item' as const, label: t('a.tb.guide'), act: () => void be().openDocs().catch(err => notify(String(err))) },
-      { t: 'item' as const, label: '@dealinwitathug on Instagram', act: () => void be().openInstagram().catch(err => notify(String(err))) },
+      { t: 'item' as const, label: t('a.tb.guide'), glyph: G.docs, act: () => void be().openDocs().catch(err => notify(String(err))) },
+      { t: 'item' as const, label: 'Developer', glyph: G.about, act: () => void be().openInstagram().catch(err => notify(String(err))) },
     ], 280, 'appmenu');
   };
   return (

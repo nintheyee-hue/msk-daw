@@ -958,7 +958,7 @@ export type SampleOrigin = 'name' | 'audio';
 export interface SampleTempo { bpm: number; /** the file's length in beats at `bpm` */ beats: number; from: SampleOrigin }
 export interface SampleKey { /** pitch class, 0 = C */ root: number; minor: boolean; from: SampleOrigin }
 /** What a library file is (engine `sample_info::SampleInfo`): `tempo`/`key` only on loops; `feat` = timbre fingerprint. */
-export interface SampleInfo { dur: number; kind: 'loop' | 'oneShot'; tempo?: SampleTempo; key?: SampleKey; feat: number[] }
+export interface SampleInfo { dur: number; kind: 'loop' | 'oneShot'; tempo?: SampleTempo; key?: SampleKey; feat: number[]; /** the outline, 0..255 per column (Sound Vault rows) */ shape?: number[] }
 /** One file's analysis: `info`, or `error` when it could not be analysed. */
 export interface SampleAnalyzed { path: string; info?: SampleInfo; error?: string }
 /** `library-analysis`: files just analysed, and how many still wait. */

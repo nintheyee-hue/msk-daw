@@ -19,7 +19,7 @@ import { say, setU, U } from '../state/ui';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { CANVAS_THEMES, setTheme, themeMode } from '../ui/theme';
+import { CANVAS_THEMES, loadCanvasCustom, setCanvasCustom, setTheme, themeMode } from '../ui/theme';
 import { t } from '../lib/i18n';
 import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -289,7 +289,18 @@ function LookTab() {
                 style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 50%, ${th.swatch[1]} 50%)` }}
                 onClick={() => { setTheme(th.id); say('Colour: ' + th.name); }} />
             )}</For>
-            <span class="thname">{CANVAS_THEMES.find(x => x.id === themeMode())?.name ?? 'Gold'}</span>
+            <span class="thname">{themeMode() === 'canvas-custom' ? 'Custom' : CANVAS_THEMES.find(x => x.id === themeMode())?.name ?? 'Gold'}</span>
+          </div>
+        </Row>
+        <Row label="Your own colours" desc="Pick any accent and background: the buttons, the playhead and the highlights take the accent; the panels take the background. Choosing one switches the Colour to Custom."
+          changed={themeMode() === 'canvas-custom'} reset={() => setTheme('canvas')}>
+          <div class="thcustom">
+            <label title="Accent: buttons, playhead, highlights">Accent
+              <input type="color" value={loadCanvasCustom().acc} onInput={e => setCanvasCustom({ acc: e.currentTarget.value })} />
+            </label>
+            <label title="Background of the panels and the song">Background
+              <input type="color" value={loadCanvasCustom().bg} onInput={e => setCanvasCustom({ bg: e.currentTarget.value })} />
+            </label>
           </div>
         </Row>
       </Group>

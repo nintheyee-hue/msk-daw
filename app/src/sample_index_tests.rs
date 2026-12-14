@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use wave_engine::sample_info::SampleKind;
 
 fn info(feat: f32) -> SampleInfo {
-    SampleInfo { dur: 1.0, kind: SampleKind::OneShot, tempo: None, key: None, feat: vec![feat; sample_info::FEATURES] }
+    SampleInfo { dur: 1.0, kind: SampleKind::OneShot, tempo: None, key: None, feat: vec![feat; sample_info::FEATURES], shape: vec![] }
 }
 
 struct Fixture {

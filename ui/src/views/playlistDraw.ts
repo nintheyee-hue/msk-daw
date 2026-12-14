@@ -165,7 +165,8 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
     if (b < y0 || a > y1) return;
     g.fillStyle = t.arm && v.recArmedBg ? (cv ? CANVAS.arm : calm ? CALM.arm : T.laneArm) : cv ? CANVAS.lane : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
     // a custom background picture (View → Playlist background) shows through the lanes
-    if (bgOn) g.globalAlpha = 0.42;
+    // (lighter in the Infinite Canvas look, where the section washes already tint it)
+    if (bgOn) g.globalAlpha = cv ? 0.18 : 0.42;
     g.fillRect(x0, a, W, b - a - 1);
     g.globalAlpha = 1;
     const row = v.rows?.[i], lh = v.laneH ?? 30;

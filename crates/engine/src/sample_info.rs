@@ -20,7 +20,7 @@ use crate::music;
 use crate::sources::Audio;
 
 /// Bumped whenever the analysis changes what it answers, so cached answers are redone.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// Shorter than this is always a one-shot.
 const MIN_LOOP_SECONDS: f64 = 1.2;
@@ -95,6 +95,32 @@ pub struct SampleInfo {
     /// Timbre fingerprint ([`FEATURES`] values, raw: the browser normalises them over the
     /// files it compares).
     pub feat: Vec<f32>,
+    /// The sound's outline for the Sound Vault's rows: [`SHAPE_BINS`] peak levels, 0..255 of the
+    /// loudest. Empty in analyses cached by an older version.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shape: Vec<u8>,
+}
+
+/// How many columns a sound's outline has ([`SampleInfo::shape`]).
+pub const SHAPE_BINS: usize = 64;
+
+/// The outline of `mono`: the peak of each of [`SHAPE_BINS`] equal slices, scaled to the loudest.
+pub fn shape_of(mono: &[f32]) -> Vec<u8> {
+    if mono.is_empty() {
+        return vec![];
+    }
+    let n = SHAPE_BINS.min(mono.len());
+    let peaks: Vec<f32> = (0..n)
+        .map(|k| {
+            let (a, b) = (k * mono.len() / n, ((k + 1) * mono.len() / n).max(k * mono.len() / n + 1));
+            mono[a..b.min(mono.len())].iter().fold(0.0f32, |m, x| m.max(x.abs()))
+        })
+        .collect();
+    let top = peaks.iter().fold(0.0f32, |m, &x| m.max(x));
+    if top <= 1e-6 {
+        return vec![0; n];
+    }
+    peaks.iter().map(|&x| (x / top * 255.0).round().clamp(0.0, 255.0) as u8).collect()
 }
 
 // ---------------------------------------------------------------- names
@@ -484,6 +510,14 @@ pub fn fit_tempo(info: &SampleInfo) -> Option<f64> {
 
 /// [`analyze_mono`]; `detail` false leaves out the fingerprint (empty) and the key.
 fn classify(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>) -> SampleInfo {
+    let mut info = classify_sound(mono, sr, path, detail, whole);
+    if detail {
+        info.shape = shape_of(mono);
+    }
+    info
+}
+
+fn classify_sound(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>) -> SampleInfo {
     let dur = whole.unwrap_or(mono.len() as f64 / sr.max(1) as f64);
     // the pulse is heard in the first minute (no whole-beat loop is longer than 64 s anyway)
     let head = &mono[..mono.len().min((ANALYSE_SECONDS * sr as f64) as usize)];
@@ -498,7 +532,7 @@ fn classify(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>
     let hits = onsets(&env, fps);
     let onset_rate = if head_dur > 0.0 { hits.len() as f32 / head_dur as f32 } else { 0.0 };
     let feat = if detail { fingerprint(mono, sr, dur, onset_rate, &mut planner) } else { vec![] };
-    let one_shot = |feat: Vec<f32>| SampleInfo { dur, kind: SampleKind::OneShot, tempo: None, key: None, feat };
+    let one_shot = |feat: Vec<f32>| SampleInfo { dur, kind: SampleKind::OneShot, tempo: None, key: None, feat, shape: vec![] };
 
     if dur < MIN_LOOP_SECONDS || tags.kind == Some(SampleKind::OneShot) {
         return one_shot(feat);
@@ -550,7 +584,7 @@ fn classify(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>
             .filter(|k| k.confidence >= KEY_CONFIDENCE && k.tuning_cents.abs() <= KEY_TUNING_CENTS)
             .map(|k| SampleKey { root: k.root, minor: k.minor, from: Origin::Audio }),
     };
-    SampleInfo { dur, kind: SampleKind::Loop, tempo: Some(tempo), key, feat }
+    SampleInfo { dur, kind: SampleKind::Loop, tempo: Some(tempo), key, feat, shape: vec![] }
 }
 
 /// The tempo a loop of `bpm` plays at in a song of `song` BPM: the loop's own tempo, halved

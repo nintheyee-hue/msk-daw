@@ -1874,28 +1874,92 @@
   box-shadow: 0 4px 9px rgba(0, 0, 0, .8), 0 1px 2px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .35) !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .fader .cap > div { display: block !important; width: 16px !important; height: 1px !important; background: rgba(255, 236, 210, .55) !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .fader:hover .cap { filter: brightness(1.08); }
-/* Mixer look B (the owner's pick, templates-mixer-3-looks.png): clean strips on the canvas black, a coloured
-   hairline on top, effects by name with a ring each, a thin slot with the console cap, a thin meter in the
-   track's colour, the level in light numbers, M S as plain letters. Pan and width stay on every strip but only
-   show on the strip under the mouse and the selected one; the dB scale is hidden. Every control still works. */
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip { background: none !important; box-shadow: none !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip.on { background: linear-gradient(180deg, rgba(var(--ia-acc-rgb, 233, 184, 114), .08), rgba(var(--ia-acc-rgb, 233, 184, 114), 0) 70%) !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl .kn { opacity: 0; transition: opacity .12s; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sctl .kn, :root:root:root:root:root:root[data-skin="canvas"] .mixer .strip.on .sctl .kn { opacity: 1; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mscale { visibility: hidden; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .fader .tick { display: none; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .fader .fslot { width: 2px; left: 11px; background: #202227; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .meter { width: 3px; border-radius: 2px; background: #131417; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .meter .rms { background: var(--c, var(--ia-acc, #e9b872)) !important; opacity: .9; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .db { font: 300 13px 'Fira Sans', 'DM Sans', sans-serif !important; color: #d9d7d2 !important; letter-spacing: 0 !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { border: 0 !important; width: 14px !important; background: none !important; color: #55585e !important; font: 500 10px 'DM Sans', sans-serif !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn:hover { color: #d9d7d2 !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.solo { color: var(--ia-acc, #e9b872) !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.mute { color: #e5675f !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfxr { font: 400 11px 'DM Sans', sans-serif !important; color: #b9b7b2 !important; }
 /* drawing 2: track names alone (no coloured dot before them); the Sound Vault's filters as plain words */
 :root:root:root:root:root:root[data-skin="canvas"] .inf-lane-name::before { display: none !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button { height: 22px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; font: 400 12px 'DM Sans', sans-serif !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchips, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg { gap: 14px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 16px !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip.on, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button.on { color: var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip:hover, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button:hover { color: #d9d7d2 !important; }
+/* Channel Rack like drawing 6 (templates-mixer-rack.png): the title light and larger, the pattern, filter and
+   length as plain words (no chips), the channel names quiet small capitals; every button works as before */
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .wintitle { font: 300 18px 'Fira Sans', 'DM Sans', sans-serif !important; color: #f1efeb !important; letter-spacing: 0 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .chip, :root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .bars,
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .bars button { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: #8b8e95 !important; font: 400 12px 'DM Sans', sans-serif !important; padding: 0 4px !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .chip:hover, :root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .bars button:hover:not(:disabled) { color: #f1efeb !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .chip.on { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .bars .mono { font: 400 12px 'DM Sans', sans-serif !important; color: #d9d7d2 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd .iconbtn { background: none !important; border: 0 !important; color: #6c6f76 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname { font: 500 10.5px 'DM Sans', sans-serif !important; letter-spacing: .13em !important; color: #b9b7b2 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cvol { color: #6c6f76 !important; font: 300 11px 'Fira Sans', 'DM Sans', sans-serif !important; }
+/* Sound Vault rows like drawing 2: the name (and key or length) on top, the sound's outline under it */
+:root:root:root:root:root:root[data-skin="canvas"] .browser .fitem { position: relative; height: 34px !important; align-items: flex-start !important; padding-top: 4px !important; box-sizing: border-box; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .fitem .fshape { position: absolute; left: 24px; right: 12px; bottom: 4px; height: 10px; width: auto; opacity: .55; pointer-events: none; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .fitem:hover .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.sel .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.playing .fshape { opacity: .95; }
+/* inside a section (drawing 3): M S under each track's name, and each track's level at the section's end */
+.inf-lane-ms { display: flex; gap: 8px; margin-top: 3px; }
+.inf-lane-ms button { padding: 0; border: 0; background: none; color: #55585e; font: 500 9.5px 'DM Sans', sans-serif; cursor: pointer; }
+.inf-lane-ms button:hover { color: #d9d7d2; }
+.inf-lane-ms button.on:first-child { color: #e5675f; }
+.inf-lane-ms button.on:last-child { color: var(--ia-acc, #e9b872); }
+.inf-seclevel { position: absolute; z-index: 4; display: flex; align-items: center; gap: 6px; pointer-events: none; font: 300 11.5px 'Fira Sans', 'DM Sans', sans-serif; color: #b9b7b2; }
+.inf-seclevel i { width: 3px; height: 18px; border-radius: 2px; background: var(--tc, var(--ia-acc, #e9b872)); }
+/* inside a track (drawing 4): what plays drawn large, every take as its waveform with the parts in use lit,
+   swipe over a take to use that part; the chain zig-zags down to the bus */
+.tv-what { display: block; width: 100%; height: 90px; margin: 6px 0 4px; }
+.tv-take { display: grid !important; grid-template-columns: 64px minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px; height: 46px !important; border-bottom: 0 !important; padding: 0 !important; }
+.tv-tname { font: 400 11.5px 'DM Sans', sans-serif; color: #6c6f76; }
+.tv-take.used .tv-tname { color: #d9d7d2; }
+.tv-twave { display: block; width: 100%; height: 34px; cursor: crosshair; touch-action: none; }
+.tv-swipe { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tv-share { display: flex; gap: 4px; }
+.tv-share i { width: 5px; height: 5px; border-radius: 50%; background: #2a2c31; }
+.tv-share i.on { background: var(--ia-acc, #e9b872); }
+.tv-take .tv-mini { opacity: 0; transition: opacity .12s; }
+.tv-take:hover .tv-mini { opacity: 1; }
+.tv-hint { margin: 12px 0 0 76px; font-size: 11.5px; color: #55585e; }
+.tv-node { margin-left: calc(var(--off, 0) * 110px) !important; }
+/* the chain (drawing 4): fixed rows so the curve meets every ring; the old straight line goes */
+.tv-flow { gap: 0 !important; border-left: 0 !important; padding-left: 12px !important; }
+.tv-flow > .tv-node { height: 70px; box-sizing: border-box; padding-top: 6px; align-items: flex-start !important; position: relative; z-index: 1; }
+.tv-flow > .tv-node .tv-ring { width: 44px; height: 44px; flex: none; background: var(--ia-bg0, #0c0d10); border-radius: 50%; }
+.tv-line { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.tv-line path { fill: none; stroke-width: 1.6; opacity: .7; }
+/* drawing 3: the sections either side of the one you are in, their names faded at its edges */
+.inf-secside { position: absolute; z-index: 4; pointer-events: none; font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; color: rgba(233, 231, 227, .28); white-space: nowrap; }
+/* drawings 3 and 4: the breadcrumb, "Song / Hook / Lead vocal" */
+.inf-crumb { display: flex; align-items: center; gap: 8px; }
+.inf-crumb i { font-style: normal; color: #44474d; }
+.inf-crumb > span:not(:last-child), .inf-crumb > span:has(+ i) { color: #6c6f76; }
+.inf-crumb b { font-weight: 500; color: #f1efeb; }
+.tv-flow > .tv-out { margin-top: 0 !important; }
+/* Settings → Your own colours: two colour wells with their words */
+.thcustom { display: flex; gap: 18px; align-items: center; }
+.thcustom label { display: flex; align-items: center; gap: 8px; font: 400 12px 'DM Sans', sans-serif; color: #b9b7b2; cursor: pointer; }
+.thcustom input[type="color"] { width: 30px; height: 30px; padding: 0; border: 1px solid #26282d; border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.thcustom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.thcustom input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+/* the Playlist background picture: nothing in the canvas look may paint over it */
+:root:root:root:root:root:root[data-skin="canvas"] .plscroll.custombg, :root:root:root:root:root:root[data-skin="canvas"] .plscroll.custombg .gridArea { background: transparent !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .plbody > .inf-plbgpic { z-index: 0; }
+:root:root:root:root:root:root[data-skin="canvas"] .plbody > .plscroll.custombg { position: relative; z-index: 1; }
+/* Find any command (Ctrl+K), Infinite Canvas: a quiet sheet near the top, a big light search line, the
+   categories as plain words, rows with a muted mark, the name, and their keys; the chosen row a gold line */
+:root:root:root:root:root:root[data-skin="canvas"] .overlay.cmdover { background: rgba(5, 6, 8, .55) !important; backdrop-filter: blur(4px); align-items: flex-start !important; padding-top: 12vh !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .dialog.cmddlg { width: min(660px, 92vw) !important; max-height: 64vh !important; border-radius: 16px !important; border: 1px solid #1d1f24 !important; background: var(--ia-bg1, #0f1013) !important; box-shadow: 0 30px 80px rgba(0, 0, 0, .65) !important; padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdfind { display: flex; align-items: center; gap: 12px; padding: 18px 22px !important; border-bottom: 1px solid #17181c !important; background: none !important; color: #6c6f76; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdfind input { flex: 1; border: 0 !important; background: none !important; box-shadow: none !important; outline: none; font: 300 20px 'Fira Sans', 'DM Sans', sans-serif !important; color: #f1efeb !important; padding: 0 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdfind input::placeholder { color: #55585e; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg kbd { border: 0 !important; background: rgba(255, 255, 255, .05) !important; box-shadow: none !important; border-radius: 4px !important; padding: 1px 6px !important; font: 500 10.5px 'DM Sans', sans-serif !important; color: #8b8e95 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdcats { display: flex; flex-wrap: wrap; gap: 16px !important; padding: 10px 22px !important; border-bottom: 1px solid #17181c !important; background: none !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdcat { height: 22px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; font: 400 12px 'DM Sans', sans-serif !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdcat:hover { color: #d9d7d2 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdcat.on { color: #f1efeb !important; box-shadow: inset 0 -1px 0 var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdlist { padding: 6px 10px 12px !important; overflow-y: auto; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdsec { padding: 14px 12px 6px !important; font: 500 10px 'DM Sans', sans-serif !important; letter-spacing: .14em !important; text-transform: uppercase !important; color: #55585e !important; background: none !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd { height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 12px !important; border-radius: 8px !important; color: #b9b7b2 !important; font: 400 13px 'DM Sans', sans-serif !important; background: none !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd .gl { color: #55585e !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08) !important; color: #f1efeb !important; box-shadow: inset 2px 0 0 var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd.on .gl { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd .badge { background: none !important; border: 0 !important; color: #6c6f76 !important; font: 400 11px 'DM Sans', sans-serif !important; padding: 0 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd .keys { display: flex; gap: 4px; }
+:root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdnone { padding: 18px 12px !important; color: #6c6f76 !important; }

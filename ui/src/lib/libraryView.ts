@@ -7,7 +7,8 @@ import type { LibFile } from '../api/types';
 /** Groups of this many files or fewer start open; a longer list starts as closed group rows. */
 export const OPEN_UP_TO = 40;
 /** Row heights the list is laid out with (styles.css: `.fitem`, `.grow`). */
-export const ROW_H = 22;
+/** A sound's row: its name over its outline (drawing 2's Sound Vault). */
+export const ROW_H = 34;
 export const GHEAD_H = 26;
 /** How far each folder level of the tree is indented, px. */
 export const TREE_INDENT = 14;

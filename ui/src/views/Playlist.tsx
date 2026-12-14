@@ -4,6 +4,7 @@ import { prefs, setPref } from '../state/prefs';
 import { segmentHitsBox } from '../lib/segment';
 import { t as tl } from '../lib/i18n';
 import { createMemo, For, Show } from 'solid-js';
+import { setFocusName } from './crumb';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { InstIcon, laneAutoIcons, trackIcon } from '../ui/instIcons';
 import { type Automation, type AutoPoint, type Channel, type Clip, type Comp, type CurveShape, type Id, type Marker, type Op, type Take, type Track } from '../api/types';
@@ -12,7 +13,7 @@ import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import { clampMove, DEFAULT_TRACK_HEIGHT, markersAtTransients, MIN_CLIP_LEN, moveClips, moveWarp, newClip, newTrack, paintCells, pinWarp, quantizeWarp, snapWarpTime, placeClipCopy, removeWarp, resizeClip, resizeClips, sliceAcross, slipClips, slipRange, stackPatternClips, stretchClip, stretchClips, sharedSound, TOTAL, warpActive, warpDragBounds, warpedFrom } from '../lib/clipOps';
 import { be } from '../api/backend';
-import { clamp, fmtPos } from '../lib/format';
+import { clamp, fmtPos, volText } from '../lib/format';
 import { EDGE_MAGNET_PX, edgeIndex, magnetEdge, magnetMove, snapName, snapFloor, snapRes, snapRound } from '../lib/snap';
 import * as A from '../state/actions';
 import { insertBoxClick, insertBoxDown, wheelInsert, type InsertChoice } from '../ui/InsertPicker';
@@ -193,6 +194,16 @@ export function Playlist() {
   // ones beside it fade at the sides; any other zoom ends it
   const [focusSec, setFocusSec] = createSignal<{ a: number; b: number; bw: number } | null>(null);
   const focus = () => { const f = focusSec(); return f && Math.abs(U.bw - f.bw) < f.bw * 0.02 ? f : null; };
+  /** The sections before and after the focused one (drawing 3 shows their names faded at the sides). */
+  const focusNeighbours = () => {
+    const f = focus(), ms = [...(S.project.markers ?? [])].sort((x, y) => x.at - y.at);
+    if (!f || !ms.length) return null;
+    const k = ms.findIndex(m => Math.abs(m.at - f.a) < 1e-6);
+    const cur = k >= 0 ? ms[k] : null;
+    const tc = (raw: string) => (raw.length > 1 && raw === raw.toUpperCase() && /[A-Z]/.test(raw) ? raw[0] + raw.slice(1).toLowerCase() : raw);
+    return { name: cur ? tc(cur.name) : null, prev: k > 0 ? tc(ms[k - 1].name) : null, next: k >= 0 && k + 1 < ms.length ? tc(ms[k + 1].name) : null };
+  };
+  effect(() => setFocusName(focusNeighbours()?.name ?? null));
   // and the selected drum pattern's steps open right under its clip: click a dot to switch a step
   const stepClip = createMemo(() => {
     if (!isCanvasLook() || U.sel.length !== 1) return null;
@@ -2329,6 +2340,14 @@ export function Playlist() {
               <Show when={isCanvasLook() && focus()}>{f => <>
                 <div class="inf-secfade" style={{ left: '0px', width: Math.max(0, f().a * U.bw) + 'px', height: gridH() + 'px' }} />
                 <div class="inf-secfade" style={{ left: f().b * U.bw + 'px', width: Math.max(0, gridW() - f().b * U.bw) + 'px', height: gridH() + 'px' }} />
+                <Show when={focusNeighbours()?.prev}>{n => <span class="inf-secside l" style={{ right: gridW() - f().a * U.bw + 18 + 'px', top: scroll().y + 10 + 'px' }}>{n()}</span>}</Show>
+                <Show when={focusNeighbours()?.next}>{n => <span class="inf-secside r" style={{ left: f().b * U.bw + 18 + 'px', top: scroll().y + 10 + 'px' }}>{n()}</span>}</Show>
+                {/* drawing 3: each track's level at the end of the section, a short bar in its colour and the dB */}
+                <For each={S.project.tracks}>{(tr, i) => (
+                  <div class="inf-seclevel" style={{ left: f().b * U.bw + 8 + 'px', top: (tops()[i()] ?? 0) + Math.max(0, tr.h / 2 - 9) + 'px', '--tc': tr.color }}>
+                    <i /><span>{volText(tr.vol)}</span>
+                  </div>
+                )}</For>
               </>}</Show>
               <Show when={stepClip()}>{sc => {
                 const sw = () => U.bw / 4, top = () => (tops()[sc().c.track] ?? 0) + (S.project.tracks[sc().c.track]?.h ?? 40);
@@ -2471,6 +2490,12 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null }) {
       <div class="inf-lane-head">
         <span class="inf-lane-name" title={tl('a.pl.nameTip')}
           onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{t().name}</span>
+        <Show when={isCanvasLook()}>
+          <span class="inf-lane-ms" onPointerDown={e => e.stopPropagation()}>
+            <button type="button" class={{ on: !!t().muted }} title={tl('a.pl.mute')} onClick={() => A.toggleTrackMute(props.i)}>M</button>
+            <button type="button" class={{ on: !!t().solo }} title="Solo" onClick={e => A.toggleTrackSolo(props.i, e.ctrlKey || e.metaKey)}>S</button>
+          </span>
+        </Show>
         <div class="inf-lane-foot">
           <div class="inf-lane-extra">
             <Show when={icon()}>

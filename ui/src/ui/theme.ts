@@ -291,6 +291,31 @@ export const CANVAS_THEMES: ThemeDef[] = [
   canvasPalette('canvas-sage', 'Sage', '#8cc9a6', '#bfe2cd', ['#0b0e0c', '#0e120f', '#151a17']),
   canvasPalette('canvas-mono', 'Mono', '#e9e7e3', '#ffffff', ['#0c0c0d', '#101011', '#171718']),
 ];
+/** Your own colours (Settings → Colour → Custom): an accent and a background of your choosing, the look
+ *  itself unchanged. Saved on this computer under its own key; the theme id is 'canvas-custom'. */
+const CANVAS_CUSTOM_KEY = 'msk.theme.canvasCustom';
+export interface CanvasCustom { acc: string; bg: string }
+const CANVAS_CUSTOM_DEFAULT: CanvasCustom = { acc: '#e9b872', bg: '#0c0d10' };
+const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+export function loadCanvasCustom(): CanvasCustom {
+  try {
+    const v = JSON.parse(localStorage.getItem(CANVAS_CUSTOM_KEY) ?? 'null') as Partial<CanvasCustom> | null;
+    return { acc: isHex(v?.acc) ? v!.acc! : CANVAS_CUSTOM_DEFAULT.acc, bg: isHex(v?.bg) ? v!.bg! : CANVAS_CUSTOM_DEFAULT.bg };
+  } catch { return { ...CANVAS_CUSTOM_DEFAULT }; }
+}
+/** `hex` moved `t` (0..1) of the way to white. */
+const toward = (hex: string, t: number, to = 255) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, '0')).join('');
+function canvasCustomDef(): ThemeDef {
+  const c = loadCanvasCustom();
+  return canvasPalette('canvas-custom', 'Custom', c.acc, toward(c.acc, 0.45), [c.bg, toward(c.bg, 0.02), toward(c.bg, 0.05)]);
+}
+/** Save your own colours and switch to them. */
+export function setCanvasCustom(c: Partial<CanvasCustom>) {
+  const next = { ...loadCanvasCustom(), ...Object.fromEntries(Object.entries(c).filter(([, v]) => isHex(v))) } as CanvasCustom;
+  try { localStorage.setItem(CANVAS_CUSTOM_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  setTheme('canvas-custom');
+}
+
 /** The accent of the colour theme in use, for drawings (reactive: follows a theme change). */
 export const accentHex = () => { themeVersion(); return T.blue; };
 
@@ -381,6 +406,7 @@ let cssSet: string[] = [];
 
 function resolve(mode: ThemeMode): ThemeDef {
   if (mode === 'custom') return customDef(loadCustomTheme());
+  if (mode === 'canvas-custom') return canvasCustomDef();
   const id = mode === 'system' ? (mq?.matches ? 'light' : 'dark') : mode;
   return CANVAS_THEMES.find(t => t.id === id) ?? THEMES.find(t => t.id === id) ?? CANVAS_THEMES[0];
 }
@@ -409,7 +435,7 @@ function apply(def: ThemeDef) {
 /** Switch theme (persisted). Infinite Audios (Dec 13): the app has one look, Infinite Canvas;
  *  the old themes and the Classic layout are gone, so every request lands on it. */
 export function setTheme(want: ThemeMode) {
-  const mode: ThemeMode = CANVAS_THEMES.some(t => t.id === want) ? want : 'canvas';
+  const mode: ThemeMode = want === 'canvas-custom' || CANVAS_THEMES.some(t => t.id === want) ? want : 'canvas';
   try { localStorage.setItem(KEY, mode); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
@@ -435,7 +461,7 @@ export function initTheme() {
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
   // Infinite Audios (Dec 13): always the Infinite Canvas look, whatever theme was saved before
   let mode: ThemeMode = 'canvas';
-  try { const v = localStorage.getItem(KEY); if (v && CANVAS_THEMES.some(t => t.id === v)) mode = v; } catch { /* ignore */ }
+  try { const v = localStorage.getItem(KEY); if (v && (v === 'canvas-custom' || CANVAS_THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   try { localStorage.setItem(KEY, mode); localStorage.setItem(LOOK_ONCE, '1'); localStorage.removeItem(CLASSIC_KEY); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));

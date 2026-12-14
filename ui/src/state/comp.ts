@@ -85,6 +85,13 @@ export function useWholeTake(row: TakeRow, take: Take) {
   say('Comp = ' + take.name);
 }
 
+/** Inside a track (drawing 4): swiping over part of a take puts that part in what plays. */
+export function swipeTake(comp: Comp, take: Id, from: number, to: number) {
+  const a = Math.min(from, to), b = Math.max(from, to);
+  if (b - a < 1e-3) return;
+  putComp(withRegions(comp, writeRange(comp, take, a, b)), 'Comp');
+}
+
 export function renameTake(comp: Comp, id: Id, name: string) {
   putComp({ ...plain(comp), takes: comp.takes.map(t => (t.id === id ? { ...t, name } : t)) }, tl('a.cp.takeName'));
 }

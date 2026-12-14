@@ -70,7 +70,9 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
           const bars = Math.round((nx - b.x) / bw / 4);
           if (bars > 0) {
             g.font = '400 10.5px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.34);
-            g.fillText(bars + (bars === 1 ? ' bar' : ' bars'), x + 13, 44);
+            // zoomed into the section (it fills most of the view, drawing 3): which bars it spans
+            const first = Math.round(b.x / bw / 4) + 1, inside = nx - b.x > W * 0.6;
+            g.fillText(inside ? 'bars ' + first + ' – ' + (first + bars - 1) : bars + (bars === 1 ? ' bar' : ' bars'), x + 13, 44);
           }
         }
         g.restore(); g.font = MARKER_FONT;

@@ -719,7 +719,7 @@ export const en = {
   'a.tb.capPattern': 'Pattern',
   'a.tb.capRecord': 'Record',
   'a.tb.capVolume': 'Volume',
-  'a.tb.guide': 'GUIDE',
+  'a.tb.guide': 'How to use Infinite Audios',
   'a.pl.openClip': 'Open clip',
   'a.mk.inSongList': 'Markers in this song',
   'a.tb.guideTip': 'How to use Infinite Audios: the guide website',
