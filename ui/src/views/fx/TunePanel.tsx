@@ -212,6 +212,8 @@ export function TunePanel(props: { fx: Fx }) {
               title="Holds the note through breathy moments so the tuning doesn't warble">Stabilizer · {STAB[Math.round(P('stabilizer'))] ?? 'Off'}</button>
             <button class={['itn-btn', { on: Math.round(P('voice')) > 0 }]} onClick={() => cycle('voice', 5, VOICE, 'Voice')}
               title="The singer's range, so a loud harmonic can't be taken for the note">Voice · {tName(VOICE[Math.round(P('voice'))] ?? 'Auto')}</button>
+            <button class={['itn-btn', { on: P('lowlat') >= 0.5 }]} onClick={() => setNow(fxId, { lowlat: P('lowlat') >= 0.5 ? 0 : 1 }, P('lowlat') >= 0.5 ? 'Low latency off' : 'Low latency on')}
+              title="Less delay while you sing through it live (about 17 ms less); the tuning reacts a little later">Low latency</button>
           </div>
         </div>
       </div>

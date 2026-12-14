@@ -70,6 +70,11 @@ pub trait PluginFactory: Send + Sync {
     /// makes under its lock are quick. Called without the engine lock, before an edit or a
     /// project load that adds them; `instrument` per plugin. Default: nothing.
     fn vet(&self, _plugins: &[(Id, &PluginRef, bool)]) {}
+    /// Make the live instances of these plugins now, without the engine lock, and keep them
+    /// for the `create` / `create_instrument` the edit is about to make: a heavy plugin
+    /// (a big synth loading its sounds) then never holds the engine (and with it the whole
+    /// app) while it starts. Ids that are already live are skipped. Default: nothing.
+    fn prewarm(&self, _plugins: &[(Id, &PluginRef, bool)], _sample_rate: f32, _max_block: usize) {}
     /// The effect left the project (or the engine is rebuilding everything).
     fn release(&self, _fx_id: Id) {}
     /// Current opaque state of a live instance (base64), for saving.
@@ -1139,8 +1144,18 @@ impl Engine {
             .collect();
         if !added.is_empty() {
             self.factory.vet(&added);
+            self.prewarm(&added);
         }
         self.apply_locked(self.core.lock(), ops, transient, if_revision, label.map(str::to_owned))
+    }
+
+    /// [`PluginFactory::prewarm`] at the running device's rate and block size (the lock is
+    /// taken only to read them; nothing happens before the audio device is open).
+    fn prewarm(&self, plugins: &[(Id, &PluginRef, bool)]) {
+        let rate = self.core.lock().wires.as_ref().map(|w| (w.sr, w.max_block));
+        if let Some((sr, max_block)) = rate {
+            self.factory.prewarm(plugins, sr, max_block);
+        }
     }
 
     /// [`PluginFactory::vet`] for every hosted plugin of `p` (outside the lock).
@@ -1150,6 +1165,7 @@ impl Engine {
         let all: Vec<(Id, &PluginRef, bool)> = fx.chain(inst).collect();
         if !all.is_empty() {
             self.factory.vet(&all);
+            self.prewarm(&all);
         }
     }
 

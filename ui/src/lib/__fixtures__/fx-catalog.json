@@ -1,5 +1,6 @@
 {
   "latencyParams": [
+    "tune.lowlat",
     "gate.look",
     "rider.speed",
     "rider.look",
@@ -6635,7 +6636,7 @@
       ]
     },
     "tune": {
-      "name": "Pitch Correct",
+      "name": "Infinite Tune",
       "params": [
         {
           "def": 0.0,
@@ -6785,6 +6786,19 @@
           "max": 100.0,
           "min": 0.0,
           "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lowlat",
+          "label": "Low latency",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
         }
       ]
     },

@@ -178,6 +178,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         choice("stabilizer", "Stabilizer", 0.0, &["Off", "Short", "Mid", "Long"]),
         // a second, slightly detuned and delayed copy of the tuned voice on the right side
         p("doubler", "Doubler", 0.0, 100.0, 0.0, "%", false),
+        // less delay through the effect (for singing through it live); the tuning reacts a little later
+        choice("lowlat", "Low latency", 0.0, &["Off", "On"]),
     ];
     const DENOISE: &[ParamDef] = &[
         p("reduction", "Reduction", 0.0, 40.0, 12.0, "dB", false),
@@ -935,7 +937,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Limit => "Limiter",
         FxKind::Fet => "FET Compressor",
         FxKind::Deess => "De-esser",
-        FxKind::Tune => "Pitch Correct",
+        FxKind::Tune => "Infinite Tune",
         FxKind::Denoise => "Denoiser",
         FxKind::Voice => "Voice",
         FxKind::Rider => "Vocal Rider",
@@ -2692,6 +2694,7 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Ilimit => id == "latt",
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
+        FxKind::Tune => id == "lowlat",
         _ => false,
     }
 }
@@ -2707,7 +2710,8 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         return 0;
     }
     match fx.kind {
-        FxKind::Tune | FxKind::Voice => crate::vocal::tune_latency(sample_rate),
+        FxKind::Tune => crate::vocal::tune_latency_mode(sample_rate, fx.params.get("lowlat").copied().unwrap_or(0.0) >= 0.5),
+        FxKind::Voice => crate::vocal::tune_latency(sample_rate),
         FxKind::Sat => crate::dsp::saturator::latency_samples(fx.params.get("hq").copied().unwrap_or(0.0) >= 0.5),
         FxKind::Denoise => crate::denoise::latency(sample_rate),
         FxKind::Rider => crate::rider::latency_samples(

@@ -30,7 +30,7 @@ const FX_ALIASES_BASE: Omit<Record<BuiltinKind, readonly string[]>, 'ilimit' | '
   analyzer: ['SPAN', 'Voxengo SPAN', 'Youlean', 'Youlean Loudness Meter', 'Wave Candy', 'Spectrum', 'Insight', 'Loudness Meter', 'Spectrum Analyzer', 'Correlation Meter'],
   chorus: ['Chorus-Ensemble', 'Fruity Chorus', 'TAL-Chorus-LX', 'Juno Chorus', 'Dimension D', 'ValhallaUberMod', 'Choroboros', 'Ensemble'],
   phaser: ['Phaser-Flanger', 'Fruity Phaser', 'Fruity Flanger', 'Flanger', 'Phase 90', 'PhaseMistress', 'Flangus'],
-  tune: ['Auto-Tune', 'Autotune', 'Antares Auto-Tune', 'Auto-Tune Pro', 'Melodyne', 'NewTone', 'Pitcher', 'Graillon', 'Waves Tune', 'MetaTune', 'Pitch Correction', 'Flex Pitch'],
+  tune: ['Infinite Tune', 'Pitch Correct', 'Auto-Tune', 'Autotune', 'Antares Auto-Tune', 'Auto-Tune Pro', 'Melodyne', 'NewTone', 'Pitcher', 'Graillon', 'Waves Tune', 'MetaTune', 'Pitch Correction', 'Flex Pitch'],
   voice: ['Little AlterBoy', 'AlterBoy', 'VocalSynth', 'Graillon', 'Pitch Shifter', 'Pitcher', 'Vocoder', 'Fruity Vocoder', 'Transposer', 'Harmony Engine', 'Formant'],
   rider: ['Vocal Rider', 'Waves Vocal Rider', 'AutoRider', 'Level Rider', 'Vocal Leveler'],
   denoise: ['RX', 'iZotope RX', 'Voice De-noise', 'Dialogue Isolate', 'Clarity Vx', 'Goyo', 'NS1', 'X-Noise', 'Z-Noise', 'De-hum', 'Noise Reduction'],

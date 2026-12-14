@@ -447,6 +447,9 @@ pub struct Tune {
     unvoiced_t: f32,
     /// Doubler: level of a +9 cent copy (left) and the same copy 14 ms later (right)
     doubler: f32,
+    /// Low latency: the audio skips the alignment delay (about 17 ms less at any rate); the
+    /// correction then reacts to each note that much later
+    lowlat: bool,
     psola_d: Option<Psola>,
     dbl: Vec<f32>,
     dbl_w: usize,
@@ -492,6 +495,7 @@ impl Default for Tune {
             stab_hold: 0.0,
             unvoiced_t: 0.0,
             doubler: 0.0,
+            lowlat: false,
             psola_d: None,
             dbl: vec![],
             dbl_w: 0,
@@ -517,6 +521,15 @@ impl Default for Tune {
 /// Samples of delay the corrector adds at `sr` (reported for latency compensation).
 pub fn tune_latency(sr: f32) -> usize {
     Psola::new(sr).latency() + align_delay(sr)
+}
+
+/// [`tune_latency`] for Infinite Tune's Low latency setting: no alignment delay.
+pub fn tune_latency_mode(sr: f32, low: bool) -> usize {
+    if low {
+        Psola::new(sr).latency()
+    } else {
+        tune_latency(sr)
+    }
 }
 
 /// Detector window centre minus PSOLA's own look-back: the pitch estimate refers to
@@ -593,6 +606,13 @@ impl Processor for Tune {
             _ => 0.0,
         };
         self.doubler = (v[11] / 100.0).clamp(0.0, 1.0);
+        let low = v[12] >= 0.5;
+        if low != self.lowlat {
+            // the delay line starts empty either way (no allocation: it keeps its size)
+            self.align.fill(0.0);
+            self.align_w = 0;
+        }
+        self.lowlat = low;
         // input type → pitch search range
         let (lo, hi) = match v[8].round() as i32 {
             1 => (50.0, 260.0),
@@ -724,7 +744,7 @@ impl Processor for Tune {
             }
             let ratio = 2f32.powf((self.corr + self.transpose) / 12.0);
             let formant = 2f32.powf(self.formant / 12.0); // PSOLA keeps formants; this moves them on purpose
-            let n = self.align.len();
+            let n = if self.lowlat { 0 } else { self.align.len() };
             let xd = if n > 0 {
                 let d = self.align[self.align_w];
                 self.align[self.align_w] = x;

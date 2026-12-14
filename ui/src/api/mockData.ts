@@ -63,7 +63,8 @@ const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb'
     p('retune', 'Retune', 0, 400, 20, 'ms'), p('humanize', 'Humanize', 0, 100, 0, '%'), p('flex', 'Flex', 0, 100, 0, '%'),
     p('vibrato', 'Vibrato', 0, 100, 0, '%'), p('transpose', 'Transpose', -12, 12, 0, 'st'), p('formant', 'Formant', -12, 12, 0, 'st'),
     choice('voice', 'Voice', 0, ['Auto', 'Low male', 'Male', 'Female', 'Soprano']),
-    p('amount', 'Amount', 0, 100, 100, '%'), choice('stabilizer', 'Stabilizer', 0, ['Off', 'Short', 'Mid', 'Long']), p('doubler', 'Doubler', 0, 100, 0, '%')],
+    p('amount', 'Amount', 0, 100, 100, '%'), choice('stabilizer', 'Stabilizer', 0, ['Off', 'Short', 'Mid', 'Long']), p('doubler', 'Doubler', 0, 100, 0, '%'),
+    choice('lowlat', 'Low latency', 0, ['Off', 'On'])],
   voice: [choice('mode', 'Mode', 0, ['Transpose', 'Quantize', 'Robot']), p('pitch', 'Pitch', -12, 12, 0, 'st'), p('formant', 'Formant', -12, 12, 0, 'st'),
     choice('link', 'Link', 0, ['Off', 'On']), p('drive', 'Drive', 0, 30, 0, 'dB'), p('out', 'Output', -24, 12, 0, 'dB')],
   // catalog.rs RIDER (order = rider::idx)
@@ -156,7 +157,7 @@ const PARAMS_BASE: Omit<Record<AnyBuiltinKind, ParamDef[]>, 'ilimit' | 'ireverb'
 };
 const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = { ...PARAMS_BASE, ilimit: PARAMS_BASE.limit, ireverb: PARAMS_BASE.reverb, imax: PARAMS_BASE.multiband, iclip: PARAMS_BASE.sat, iflang: PARAMS_BASE.chorus, imb: PARAMS_BASE.multiband, idly1: PARAMS_BASE.delay, idly2: PARAMS_BASE.delay, idly3: PARAMS_BASE.delay, idbank: PARAMS_BASE.delay, iflanger: PARAMS_BASE.chorus, ichorus: PARAMS_BASE.chorus, iphaser: PARAMS_BASE.phaser, irevc: PARAMS_BASE.reverb, iblood: PARAMS_BASE.sat, ifdist: PARAMS_BASE.sat, iwshape: PARAMS_BASE.sat, ipeak: PARAMS_BASE.gate, ishaper: PARAMS_BASE.stereo, isqueeze: PARAMS_BASE.sat, ivocoder: PARAMS_BASE.voice, imaximus: PARAMS_BASE.multiband };
 const NAMES_BASE: Omit<Record<AnyBuiltinKind, string>, 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak' | 'ishaper' | 'isqueeze' | 'ivocoder' | 'imaximus'> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
-  fet: 'FET Compressor', deess: 'De-esser', tune: 'Pitch Correct', denoise: 'Denoiser', voice: 'Voice', rider: 'Vocal Rider', half: 'Half-Speed', warp: 'Warp', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
+  fet: 'FET Compressor', deess: 'De-esser', tune: 'Infinite Tune', denoise: 'Denoiser', voice: 'Voice', rider: 'Vocal Rider', half: 'Half-Speed', warp: 'Warp', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
   stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', master: 'Master' };
 const NAMES: Record<AnyBuiltinKind, string> = { ...NAMES_BASE, ilimit: NAMES_BASE.limit, ireverb: NAMES_BASE.reverb, imax: NAMES_BASE.multiband, iclip: NAMES_BASE.sat, iflang: NAMES_BASE.chorus, imb: NAMES_BASE.multiband, idly1: NAMES_BASE.delay, idly2: NAMES_BASE.delay, idly3: NAMES_BASE.delay, idbank: NAMES_BASE.delay, iflanger: NAMES_BASE.chorus, ichorus: NAMES_BASE.chorus, iphaser: NAMES_BASE.phaser, irevc: NAMES_BASE.reverb, iblood: NAMES_BASE.sat, ifdist: NAMES_BASE.sat, iwshape: NAMES_BASE.sat, ipeak: NAMES_BASE.gate, ishaper: NAMES_BASE.stereo, isqueeze: NAMES_BASE.sat, ivocoder: NAMES_BASE.voice, imaximus: NAMES_BASE.multiband };
 

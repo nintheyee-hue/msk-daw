@@ -17,25 +17,26 @@
 ; and 1 more for installMode "both", as each adds a page before the folder page.
 !define NEBULA_PAGES_TO_INSTALL 5
 
-; Palette, from the start-up screen (ui index.html, #msk-splash)
-!define NEBULA_BG 0x050608
-!define NEBULA_TEXT 0xEFE9DE
-!define NEBULA_MUTED 0xB9B4AB
-!define NEBULA_DIM 0x6E6A64
-!define NEBULA_TEAL 0x22D3B6
-; progress bar colours are COLORREF (0x00BBGGRR): #8f6bff and #161a22
-!define NEBULA_BAR 0x00FF6B8F
-!define NEBULA_BAR_BG 0x00221A16
+; Palette: the app's Infinite Canvas look (warm black, gold #e9b872), as on Infinite Tune
+!define NEBULA_BG 0x0B0A09
+!define NEBULA_TEXT 0xF2EFE9
+!define NEBULA_MUTED 0xB9B7B2
+!define NEBULA_DIM 0x6D7077
+; the accent: gold now (the name is kept)
+!define NEBULA_TEAL 0xE9B872
+; progress bar colours are COLORREF (0x00BBGGRR): gold #e9b872 on #1f1d1a
+!define NEBULA_BAR 0x0072B8E9
+!define NEBULA_BAR_BG 0x001A1D1F
 
 ; Modern UI colours for its own full-window pages (finish) and the header strip
 !ifndef MUI_BGCOLOR
-  !define MUI_BGCOLOR 050608
+  !define MUI_BGCOLOR 0B0A09
 !endif
 !ifndef MUI_TEXTCOLOR
   !define MUI_TEXTCOLOR EFE9DE
 !endif
 !ifndef MUI_INSTFILESPAGE_COLORS
-  !define MUI_INSTFILESPAGE_COLORS "EFE9DE 0B0D12"
+  !define MUI_INSTFILESPAGE_COLORS "F2EFE9 0B0A09"
 !endif
 !ifndef MUI_CUSTOMFUNCTION_GUIINIT
   !define MUI_CUSTOMFUNCTION_GUIINIT NebulaGuiInit
@@ -63,6 +64,7 @@ Var NebulaLinkFont
 Var NebulaSmallFont
 Var NebulaBigFont
 Var NebulaStatusFont
+Var NebulaWorking
 
 Page custom NebulaPageShow NebulaPageLeave
 
@@ -177,7 +179,7 @@ Function NebulaPageShow
   SendMessage $NebulaChange ${WM_SETFONT} $NebulaLinkFont 1
   ${NSD_OnClick} $NebulaChange NebulaChangeClick
 
-  ${NSD_CreateLabel} 0 -12u 100% 9u "B Y   M S K"
+  ${NSD_CreateLabel} 0 -12u 100% 9u "I N F I N I T E   A U D I O S     /     B Y   M S K"
   Pop $NebulaCredit
   ${NSD_AddStyle} $NebulaCredit ${NEBULA_SS_CENTER}
   SetCtlColors $NebulaCredit ${NEBULA_DIM} ${NEBULA_BG}
@@ -238,7 +240,7 @@ Function NebulaPageLeave
   Abort
 FunctionEnd
 
-; The install page: dark page and status text, purple progress bar. Inserted at the start of
+; The install page: dark page and status text, gold progress line. Inserted at the start of
 ; NSIS_HOOK_PREINSTALL, which runs while that page is showing (also for the in-app updater).
 !macro NEBULA_STYLE_INSTALL_PAGE
   ${IfNot} ${Silent}
@@ -267,20 +269,86 @@ Function NebulaStyleInstallPage
     ShowWindow $1 ${SW_HIDE}
     GetDlgItem $1 $0 1006
     ${If} $NebulaStatusFont == ""
-      CreateFont $NebulaStatusFont "Segoe UI" 10 600
+      CreateFont $NebulaStatusFont "Segoe UI" 10 400
     ${EndIf}
     SendMessage $1 ${WM_SETFONT} $NebulaStatusFont 1
-    SetCtlColors $1 ${NEBULA_TEAL} ${NEBULA_BG}
+    SetCtlColors $1 ${NEBULA_TEXT} ${NEBULA_BG}
     GetDlgItem $1 $HWNDPARENT 1035
     ShowWindow $1 ${SW_HIDE}
     GetDlgItem $1 $HWNDPARENT 1045
     ShowWindow $1 ${SW_HIDE}
     GetDlgItem $1 $HWNDPARENT 1036
     ShowWindow $1 ${SW_HIDE}
+    ${If} $NebulaWorking == ""
+      Call NebulaInstallLayout
+    ${EndIf}
     System::Call 'user32::InvalidateRect(p r0, p 0, i 1)'
   ${EndIf}
   Pop $1
   Pop $0
+FunctionEnd
+
+; The install page laid out like the start page: the glowing logo on top, the status line
+; centred under it and a thin gold line for the progress. $0 is the page.
+Function NebulaInstallLayout
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  Push $6
+  Push $7
+  ; the page's own scale (the in-app updater skips the start page, where it is worked out)
+  StrCpy $NebulaScale 100
+  StrCpy $1 96
+  System::Call 'user32::GetDpiForWindow(p $HWNDPARENT) i .r1'
+  ${If} $1 > 156
+    StrCpy $NebulaScale 200
+  ${ElseIf} $1 > 108
+    StrCpy $NebulaScale 150
+  ${EndIf}
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\nebula-working-100.bmp" "${__FILEDIR__}\nebula\working-100.bmp"
+  File "/oname=$PLUGINSDIR\nebula-working-150.bmp" "${__FILEDIR__}\nebula\working-150.bmp"
+  File "/oname=$PLUGINSDIR\nebula-working-200.bmp" "${__FILEDIR__}\nebula\working-200.bmp"
+  ; page size
+  System::Call '*(i 0, i 0, i 0, i 0) p .r2'
+  System::Call 'user32::GetClientRect(p r0, p r2)'
+  System::Call '*$2(i, i, i .r3, i .r4)'
+  System::Free $2
+  ; logo: 124 px tall at 100 %, centred across the page (its edges are the page colour)
+  IntOp $5 124 * $NebulaScale
+  IntOp $5 $5 / 100
+  System::Call 'user32::CreateWindowExW(i 0, w "STATIC", w "", i 0x5000020E, i 0, i 6, i r3, i r5, p r0, p 0, p 0, p 0) p .r6'
+  StrCpy $NebulaWorking $6
+  System::Call 'user32::LoadImageW(p 0, w "$PLUGINSDIR\nebula-working-$NebulaScale.bmp", i 0, i 0, i 0, i 0x10) p .r7'
+  SendMessage $6 0x172 0 $7
+  ; status line under it, centred
+  IntOp $5 $5 + 18
+  IntOp $7 26 * $NebulaScale
+  IntOp $7 $7 / 100
+  GetDlgItem $1 $0 1006
+  System::Call 'user32::SetWindowPos(p r1, p 0, i 0, i r5, i r3, i r7, i 0x14)'
+  System::Call 'user32::GetWindowLongW(p r1, i -16) i .r2'
+  IntOp $2 $2 | 1
+  System::Call 'user32::SetWindowLongW(p r1, i -16, i r2)'
+  ; the gold line: three quarters of the width, 4 px (scaled) high
+  IntOp $5 $5 + $7
+  IntOp $5 $5 + 8
+  IntOp $2 $3 / 8
+  IntOp $3 $3 * 3
+  IntOp $3 $3 / 4
+  IntOp $7 4 * $NebulaScale
+  IntOp $7 $7 / 100
+  GetDlgItem $1 $0 1004
+  System::Call 'user32::SetWindowPos(p r1, p 0, i r2, i r5, i r3, i r7, i 0x14)'
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
 FunctionEnd
 
 ; The finish page is dark (MUI_BGCOLOR), but themed checkboxes draw black text whatever their
@@ -306,7 +374,7 @@ Function NebulaFinishShow
       CreateFont $NebulaBigFont "Segoe UI" 16 700
     ${EndIf}
     SendMessage $1 ${WM_SETFONT} $NebulaBigFont 1
-    SendMessage $1 ${WM_SETTEXT} 0 "STR:You're all set"
+    SendMessage $1 ${WM_SETTEXT} 0 "STR:You're in."
     SetCtlColors $1 ${NEBULA_TEXT} ${NEBULA_BG}
   ${EndIf}
   GetDlgItem $1 $0 1202

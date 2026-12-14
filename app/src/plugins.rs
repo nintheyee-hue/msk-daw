@@ -136,6 +136,23 @@ pub struct Plugins {
     /// Where the live marker file is (`None`: nowhere â€” a machine without Synkopa's data
     /// folder, and every test).
     marker: Option<std::path::PathBuf>,
+    /// Instances made ahead, outside the engine lock (`PluginFactory::prewarm`), waiting for
+    /// the edit that adds them.
+    warm: Mutex<HashMap<Id, Warm>>,
+}
+
+/// A live instance made before the engine asked for it.
+struct Warm {
+    plugin: PluginRef,
+    sr: f32,
+    max_block: usize,
+    made: Made,
+    handle: Handle,
+}
+
+enum Made {
+    Fx(Box<dyn Processor>),
+    Inst(Box<dyn Instrument>),
 }
 
 /// A plugin to ask the user about: it was loaded when Synkopa last died without exiting.
@@ -167,11 +184,11 @@ fn write_marker_at(path: &std::path::Path, live: &[CrashSuspect]) {
 
 struct Factory(Arc<Plugins>);
 
-impl PluginFactory for Factory {
-    fn create(&self, fx_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Processor>, String> {
+impl Factory {
+    fn make_fx(&self, fx_id: Id, p: &PluginRef, sr: f32, max_block: usize) -> Result<(Box<dyn Processor>, Handle), String> {
         let state = p.state.as_deref().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok());
         self.0.safe(fx_id, p, false).map_err(|e| format!("{}: {e}", p.name))?;
-        let (proc, handle) = match p.format.as_str() {
+        Ok(match p.format.as_str() {
             PluginRef::LV2 => {
                 let (proc, h) =
                     wave_lv2::instantiate(&p.cid, state.as_deref(), sr, max_block).map_err(|e| format!("{} (LV2): {e}", p.name))?;
@@ -189,14 +206,17 @@ impl PluginFactory for Factory {
                 (proc, Handle::Vst2(h))
             }
             other => return Err(format!("{}: Infinite Audios does not host `{other}` plugins", p.name)),
-        };
-        if live {
-            self.0.handles.lock().insert(fx_id, handle);
-            self.0.live_loaded(fx_id, p);
-        }
-        Ok(proc)
+        })
     }
-    fn create_instrument(&self, chan_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Instrument>, String> {
+
+    fn make_instrument(
+        &self,
+        chan_id: Id,
+        p: &PluginRef,
+        sr: f32,
+        max_block: usize,
+        live: bool,
+    ) -> Result<(Box<dyn Instrument>, Handle), String> {
         if p.format != PluginRef::VST3 && p.format != PluginRef::VST2 {
             return Err(format!("{}: {} instruments are not supported (VST3 and VST2 only)", p.name, p.format_label()));
         }
@@ -205,20 +225,59 @@ impl PluginFactory for Factory {
         if p.format == PluginRef::VST2 {
             let (inst, h) = wave_vst2::instantiate_instrument(&p.path, &p.cid, state.as_deref(), sr, max_block)
                 .map_err(|e| format!("{} (VST2): {e}", p.name))?;
-            if live {
-                self.0.handles.lock().insert(chan_id, Handle::Vst2(h));
-                self.0.live_loaded(chan_id, p);
-            }
-            return Ok(inst);
+            return Ok((inst, Handle::Vst2(h)));
         }
         let path = self.0.vst3_path(p);
         let (inst, h) = wave_vst3::instantiate_instrument(&path, &p.cid, state.as_deref(), sr, max_block, !live)
             .map_err(|e| format!("{}: {e}", p.name))?;
+        Ok((inst, Handle::Vst3(h)))
+    }
+}
+
+impl PluginFactory for Factory {
+    fn create(&self, fx_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Processor>, String> {
+        // an instance `prewarm` made already (live only: an offline render makes its own)
+        let warm = if live { self.0.take_warm(fx_id, p, sr, max_block) } else { None };
+        let (proc, handle) = match warm {
+            Some((Made::Fx(proc), h)) => (proc, h),
+            _ => self.make_fx(fx_id, p, sr, max_block)?,
+        };
         if live {
-            self.0.handles.lock().insert(chan_id, Handle::Vst3(h));
+            self.0.handles.lock().insert(fx_id, handle);
+            self.0.live_loaded(fx_id, p);
+        }
+        Ok(proc)
+    }
+    fn create_instrument(&self, chan_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Instrument>, String> {
+        let warm = if live { self.0.take_warm(chan_id, p, sr, max_block) } else { None };
+        let (inst, handle) = match warm {
+            Some((Made::Inst(inst), h)) => (inst, h),
+            _ => self.make_instrument(chan_id, p, sr, max_block, live)?,
+        };
+        if live {
+            self.0.handles.lock().insert(chan_id, handle);
             self.0.live_loaded(chan_id, p);
         }
         Ok(inst)
+    }
+    fn prewarm(&self, plugins: &[(Id, &PluginRef, bool)], sr: f32, max_block: usize) {
+        // what an earlier edit made and never used (it was refused, or replaced) goes now
+        let stale: Vec<Warm> = self.0.warm.lock().drain().map(|(_, w)| w).collect();
+        drop(stale);
+        for &(id, p, instrument) in plugins {
+            if self.0.handles.lock().contains_key(&id) {
+                continue; // already live: the edit keeps that instance
+            }
+            let made = if instrument {
+                self.make_instrument(id, p, sr, max_block, true).map(|(i, h)| (Made::Inst(i), h))
+            } else {
+                self.make_fx(id, p, sr, max_block).map(|(f, h)| (Made::Fx(f), h))
+            };
+            // an error is left for `create`, which reports it where the user sees it
+            if let Ok((made, handle)) = made {
+                self.0.warm.lock().insert(id, Warm { plugin: p.clone(), sr, max_block, made, handle });
+            }
+        }
     }
     fn vet(&self, plugins: &[(Id, &PluginRef, bool)]) {
         // first-time safety checks, a few at once (a project opening with ten new plugins)
@@ -299,7 +358,15 @@ impl Plugins {
             crash_suspects: Mutex::new(crash_suspects),
             marker,
             safety: Arc::new(safety),
+            warm: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// The instance `prewarm` made for `id`, if it is this very plugin (class and saved state)
+    /// at this rate and block size; anything else made for `id` is dropped.
+    fn take_warm(&self, id: Id, p: &PluginRef, sr: f32, max_block: usize) -> Option<(Made, Handle)> {
+        let w = self.warm.lock().remove(&id)?;
+        (w.plugin.same_class(p) && w.plugin.state == p.state && w.sr == sr && w.max_block == max_block).then_some((w.made, w.handle))
     }
 
     /// A plugin loaded for real: it goes into the live marker, so a crash while it is
