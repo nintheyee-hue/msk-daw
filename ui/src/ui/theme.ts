@@ -270,6 +270,30 @@ const CANVAS: ThemeDef = {
   },
 };
 
+/** Infinite Canvas colour themes (Dec 13): the same layout, its accent and background swapped.
+ *  infinite.css reads `--ia-acc` (and its rgb), `--ia-bg0..2`; the canvases read `T.blue`. */
+const hexRgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ');
+function canvasPalette(id: string, name: string, acc: string, accHi: string, bg: [string, string, string]): ThemeDef {
+  return {
+    ...CANVAS, id, name, swatch: [bg[2], acc, accHi],
+    t: { ...CANVAS_T, blue: acc, blueHi: accHi, post: accHi, bg1: bg[0], bg2: bg[1], bg4: bg[2], grid: bg[1], rulerBg: bg[1], clipBody: bg[0], clipBase: bg[0], vizPanel: bg[1] },
+    css: { ...CANVAS.css, '--sel-ring': acc, '--mixer-bg': bg[0], '--dialog-bg': bg[2], '--ia-acc': acc, '--ia-acc-rgb': hexRgb(acc), '--ia-bg0': bg[0], '--ia-bg1': bg[1], '--ia-bg2': bg[2], '--inf-accent': acc },
+  };
+}
+/** The colour themes of the one look; 'canvas' (gold) is the default. Ids are saved, never rename them. */
+export const CANVAS_THEMES: ThemeDef[] = [
+  canvasPalette('canvas', 'Gold', '#e9b872', '#f3d29c', ['#0c0d10', '#0f1013', '#15171b']),
+  canvasPalette('canvas-teal', 'Teal', '#4fd1c5', '#9be7df', ['#0b0e10', '#0e1215', '#141a1d']),
+  canvasPalette('canvas-violet', 'Violet', '#a99ae0', '#cfc6f0', ['#0d0c11', '#100f15', '#17151d']),
+  canvasPalette('canvas-rose', 'Rose', '#e58fb3', '#f2bfd4', ['#100c0e', '#140f12', '#1b1518']),
+  canvasPalette('canvas-sky', 'Sky', '#7eaedc', '#b5d2ee', ['#0b0d11', '#0e1116', '#14181e']),
+  canvasPalette('canvas-ember', 'Ember', '#e9876b', '#f4b6a3', ['#100c0b', '#130f0d', '#1a1513']),
+  canvasPalette('canvas-sage', 'Sage', '#8cc9a6', '#bfe2cd', ['#0b0e0c', '#0e120f', '#151a17']),
+  canvasPalette('canvas-mono', 'Mono', '#e9e7e3', '#ffffff', ['#0c0c0d', '#101011', '#171718']),
+];
+/** The accent of the colour theme in use, for drawings (reactive: follows a theme change). */
+export const accentHex = () => { themeVersion(); return T.blue; };
+
 /** Every theme the settings offer. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
   CANVAS,
@@ -358,7 +382,7 @@ let cssSet: string[] = [];
 function resolve(mode: ThemeMode): ThemeDef {
   if (mode === 'custom') return customDef(loadCustomTheme());
   const id = mode === 'system' ? (mq?.matches ? 'light' : 'dark') : mode;
-  return THEMES.find(t => t.id === id) ?? THEMES[0];
+  return CANVAS_THEMES.find(t => t.id === id) ?? THEMES.find(t => t.id === id) ?? CANVAS_THEMES[0];
 }
 
 const VAR_TOKENS = ['bg0', 'bg1', 'bg2', 'bg3', 'bg4', 'bg5', 'bg6', 'bg7', 'line', 'line2', 'line3', 'fg', 'fgHi', 'fg2', 'fg3', 'fg4', 'fg5', 'fg6', 'blue', 'blueHi', 'green', 'amber', 'pan', 'red', 'onBg'] as const;
@@ -370,7 +394,7 @@ function apply(def: ThemeDef) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
-    root.dataset.skin = def.id; // lets styles.css give one theme its own shapes (Nebula's rounded cards)
+    root.dataset.skin = def.id.startsWith('canvas') ? 'canvas' : def.id; // lets styles.css give one theme its own shapes (Nebula's rounded cards)
     for (const k of cssSet) root.style.removeProperty(k);
     cssSet = [];
     if (def.id !== 'dark' && def.id !== 'light') {
@@ -384,8 +408,8 @@ function apply(def: ThemeDef) {
 
 /** Switch theme (persisted). Infinite Audios (Dec 13): the app has one look, Infinite Canvas;
  *  the old themes and the Classic layout are gone, so every request lands on it. */
-export function setTheme(_mode: ThemeMode) {
-  const mode: ThemeMode = 'canvas';
+export function setTheme(want: ThemeMode) {
+  const mode: ThemeMode = CANVAS_THEMES.some(t => t.id === want) ? want : 'canvas';
   try { localStorage.setItem(KEY, mode); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
@@ -410,7 +434,8 @@ export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
   // Infinite Audios (Dec 13): always the Infinite Canvas look, whatever theme was saved before
-  const mode: ThemeMode = 'canvas';
+  let mode: ThemeMode = 'canvas';
+  try { const v = localStorage.getItem(KEY); if (v && CANVAS_THEMES.some(t => t.id === v)) mode = v; } catch { /* ignore */ }
   try { localStorage.setItem(KEY, mode); localStorage.setItem(LOOK_ONCE, '1'); localStorage.removeItem(CLASSIC_KEY); } catch { /* private mode */ }
   setThemeModeSig(mode);
   apply(resolve(mode));

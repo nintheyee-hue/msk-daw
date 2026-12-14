@@ -9,7 +9,7 @@ import { S } from '../state/store';
 import { say } from '../state/ui';
 import * as A from '../state/actions';
 import * as CA from '../state/comp';
-import { isCanvasLook } from '../ui/theme';
+import { accentHex, isCanvasLook } from '../ui/theme';
 import { toggleSongMap } from './SongMap';
 import type { Fx } from '../api/types';
 
@@ -85,7 +85,7 @@ export function TrackView() {
                   <div class={['tv-node', { off: f.bypass }]} style={{ '--off': n() % 2 ? '1' : '0' }}>
                     <svg class="tv-ring" viewBox="0 0 44 44" role="button" aria-label={(f.bypass ? 'Turn on ' : 'Turn off ') + A.fxName(f)} onClick={() => A.toggleBypass(f.id)}>
                       <circle cx="22" cy="22" r="17" fill="none" stroke="#26282d" stroke-width="3" />
-                      <circle cx="22" cy="22" r="17" fill="none" stroke={f.bypass ? '#3a3c42' : '#e9b872'} stroke-width="3" stroke-linecap="round"
+                      <circle cx="22" cy="22" r="17" fill="none" stroke={f.bypass ? '#3a3c42' : accentHex()} stroke-width="3" stroke-linecap="round"
                         stroke-dasharray={`${RING * (f.bypass ? 0.05 : Math.max(0.05, f.mix ?? 1) * 0.75)} ${RING}`} transform="rotate(135 22 22)" />
                     </svg>
                     <button type="button" class="tv-fxname" onClick={() => A.openPlug(f.id)} title="Open this effect">{A.fxName(f)}<small>{f.bypass ? 'off' : (f.mix ?? 1) < 1 ? Math.round((f.mix ?? 1) * 100) + '% wet' : 'on'}</small></button>

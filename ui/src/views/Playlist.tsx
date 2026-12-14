@@ -48,7 +48,7 @@ import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automa
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
 import { openPattern, samplerFromClip } from '../state/pattern';
-import { isCanvasLook, rgba, T, theme } from '../ui/theme';
+import { accentHex, isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import * as MK from '../state/markers';
 import { closeSongMap, SongMap, songMapOpen, toggleSongMap } from './SongMap';
@@ -2250,7 +2250,7 @@ export function Playlist() {
       <Show when={isCanvasLook() && energyPath()}>
         <svg class="inf-energy" style={{ left: U.headW + 'px', width: cw() + 'px' }} width={cw()} height="44" aria-hidden="true">
           <text x="6" y="12">ENERGY</text>
-          <path d={energyPath()} fill="none" stroke="#e9b872" stroke-width="1.5" opacity=".75" />
+          <path d={energyPath()} fill="none" stroke={accentHex()} stroke-width="1.5" opacity=".75" />
         </svg>
       </Show>
       <TrackView />

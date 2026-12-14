@@ -668,7 +668,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   }
   g.restore();
   // ring
-  g.strokeStyle = cv ? (sel ? '#e9b872' : rgba(color, 0.07)) : sel ? T.ink : mix(color, 55, T.clipBase);
+  g.strokeStyle = cv ? (sel ? T.blue : rgba(color, 0.07)) : sel ? T.ink : mix(color, 55, T.clipBase);
   g.lineWidth = cv && sel ? 1.5 : 1;
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, rad); g.stroke();

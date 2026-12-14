@@ -19,7 +19,7 @@ import { say, setU, U } from '../state/ui';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { setTheme, themeMode } from '../ui/theme';
+import { CANVAS_THEMES, setTheme, themeMode } from '../ui/theme';
 import { t } from '../lib/i18n';
 import { checkUpdates, openUpdateDialog, setAutoUpdate, upd } from '../state/updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -282,8 +282,15 @@ function LookTab() {
   return (
     <>
       <Group tab="look" title={t('d.set.sec.theme')}>
-        <Row label="Look" desc="Infinite Audios has one look: Infinite Canvas (warm black, one gold accent, the transport along the bottom).">
-          <span class="setnote">Infinite Canvas</span>
+        <Row label="Colour" desc="The Infinite Canvas look in another colour: the accent (gold by default) and the background change, the layout stays the same." changed={themeMode() !== 'canvas'} reset={() => setTheme('canvas')}>
+          <div class="thchips" role="radiogroup" aria-label="Colour">
+            <For each={CANVAS_THEMES}>{th => (
+              <button class={['thchip', { on: themeMode() === th.id }]} role="radio" aria-checked={themeMode() === th.id ? 'true' : 'false'} aria-label={th.name} title={th.name}
+                style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 50%, ${th.swatch[1]} 50%)` }}
+                onClick={() => { setTheme(th.id); say('Colour: ' + th.name); }} />
+            )}</For>
+            <span class="thname">{CANVAS_THEMES.find(x => x.id === themeMode())?.name ?? 'Gold'}</span>
+          </div>
         </Row>
       </Group>
       <Group tab="look" title={t('d.set.sec.screen')}>

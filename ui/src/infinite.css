@@ -10,7 +10,7 @@
 :root:root:root:root {
   /* the boards' palette */
   --inf-page: #08090b;
-  --inf-bg: #0c0d10;
+  --inf-bg: var(--ia-bg0, #0c0d10);
   --inf-panel: #121418;
   --inf-panel2: #15171c;
   --inf-side: #101215;
@@ -1171,21 +1171,21 @@
 @font-face { font-family: 'Fira Sans'; src: url('/fonts/FiraSans-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root:root:root:root[data-skin="canvas"] {
-  --x-acc: #e9b872; --x-acc-hi: #f3d29c; --x-acc-bg: #2b2214; --x-acc-rgb: 233, 184, 114;
-  --inf-page: #08090b; --inf-bg: #0c0d10; --inf-panel: #0f1013; --inf-panel2: #131418; --inf-side: #0d0e11; --inf-chip: #1a1c20;
+  --x-acc: var(--ia-acc, #e9b872); --x-acc-hi: #f3d29c; --x-acc-bg: #2b2214; --x-acc-rgb: 233, 184, 114;
+  --inf-page: #08090b; --inf-bg: var(--ia-bg0, #0c0d10); --inf-panel: var(--ia-bg1, #0f1013); --inf-panel2: #131418; --inf-side: #0d0e11; --inf-chip: #1a1c20;
   --inf-line: #1b1d22; --inf-line2: #24262c; --inf-line3: #33363d;
   --inf-fg: #e9e7e3; --inf-fg2: #c9c6c0; --inf-dim: #8b8e95; --inf-dim2: #6c6f76; --inf-dim3: #55585e;
-  --inf-accent: #e9b872; --inf-accent-hi: #f3d29c; --inf-accent-bg: #2b2214; --inf-sel: #221c14; --inf-on-accent: #1b1206;
-  --inf-red: #e5675f; --inf-pink: #e58fb3; --inf-amber: #e9b872; --inf-blue: #7eaedc; --inf-violet: #a99ae0;
+  --inf-accent: var(--ia-acc, #e9b872); --inf-accent-hi: #f3d29c; --inf-accent-bg: #2b2214; --inf-sel: #221c14; --inf-on-accent: #1b1206;
+  --inf-red: #e5675f; --inf-pink: #e58fb3; --inf-amber: var(--ia-acc, #e9b872); --inf-blue: #7eaedc; --inf-violet: #a99ae0;
   --inf-shadow: 0 18px 44px rgba(0, 0, 0, .55);
   --inf-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
   --inf-num: 'Fira Sans', 'DM Sans', sans-serif;
   --sans: var(--inf-sans);
 }
-:root[data-skin="canvas"] body { background: #0c0d10; }
+:root[data-skin="canvas"] body { background: var(--ia-bg0, #0c0d10); }
 
 /* top bar: the transport sits straight on the bar (no capsule); numbers in a light face */
-:root:root:root:root[data-skin="canvas"] .toolbar { height: 52px; min-height: 52px; background: #0c0d10; border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .toolbar { height: 52px; min-height: 52px; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .toolbar .tbgrid { height: 52px; gap: 18px; }
 :root:root:root:root[data-skin="canvas"] .toolbar .tbmode, :root:root:root:root[data-skin="canvas"] .toolbar .tbtransport,
 :root:root:root:root[data-skin="canvas"] .toolbar .tbtempo, :root:root:root:root[data-skin="canvas"] .toolbar .tbtime {
@@ -1225,19 +1225,19 @@
 
 /* Sound Vault: same tabs, list and waveforms, without the cards (selected = a gold line on the left) */
 :root:root:root:root:root[data-skin="canvas"] .browser { --sv-bg: #0d0e11; --sv-card: transparent; --sv-card2: rgba(255, 255, 255, .035); --sv-line: rgba(255, 255, 255, .05);
-  --sv-fg: #e9e7e3; --sv-dim: #6c6f76; --sv-acc: #e9b872; --sv-vio: #a99ae0; background: var(--sv-bg); }
+  --sv-fg: #e9e7e3; --sv-dim: #6c6f76; --sv-acc: var(--ia-acc, #e9b872); --sv-vio: #a99ae0; background: var(--sv-bg); }
 :root:root:root:root:root[data-skin="canvas"] .browser .bbrand b { font: 500 12px var(--sans); letter-spacing: .2em; color: var(--sv-fg); }
 :root:root:root:root:root[data-skin="canvas"] .browser .btabs { display: flex; gap: 16px; margin: 2px 14px 10px; padding: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px var(--sv-line); }
 :root:root:root:root:root[data-skin="canvas"] .browser .btabs > button { flex: none; height: 30px; padding: 0 1px; border-radius: 0; background: none; color: var(--sv-dim); font: 500 12px var(--sans); }
 :root:root:root:root:root[data-skin="canvas"] .browser .btabs > button.on { background: none; color: var(--sv-fg); box-shadow: inset 0 -1.5px var(--sv-acc); }
 :root:root:root:root:root[data-skin="canvas"] .browser .bhead .linkbtn.add { background: none; color: var(--sv-acc); }
-:root:root:root:root:root[data-skin="canvas"] .browser .bhead .linkbtn.add:hover { background: rgba(233, 184, 114, .12); }
+:root:root:root:root:root[data-skin="canvas"] .browser .bhead .linkbtn.add:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); }
 :root:root:root:root:root[data-skin="canvas"] .browser .plist { gap: 0; padding: 0 0 8px; }
 :root:root:root:root:root[data-skin="canvas"] .browser .pitem, :root:root:root:root:root[data-skin="canvas"] .browser .sitem {
   margin: 0 !important; padding: 9px 14px 9px 12px; border-radius: 0; background: none; box-shadow: none; border-left: 2px solid transparent !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .pitem:hover, :root:root:root:root:root[data-skin="canvas"] .browser .sitem:hover { background: rgba(255, 255, 255, .03); }
 :root:root:root:root:root[data-skin="canvas"] .browser .pitem.on, :root:root:root:root:root[data-skin="canvas"] .browser .sitem.on {
-  background: linear-gradient(90deg, rgba(233, 184, 114, .09), transparent 80%); box-shadow: none; border-left-color: var(--c, var(--sv-acc)) !important; }
+  background: linear-gradient(90deg, rgba(var(--ia-acc-rgb, 233, 184, 114), .09), transparent 80%); box-shadow: none; border-left-color: var(--c, var(--sv-acc)) !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem.playing { box-shadow: none; border-left-color: var(--sv-acc) !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .pitem .nm, :root:root:root:root:root[data-skin="canvas"] .browser .sitem .ell { font: 500 12.5px var(--sans); }
 :root:root:root:root:root[data-skin="canvas"] .browser .pitem .meta { padding: 0; background: none; font: 400 11px var(--sans); color: var(--sv-dim); }
@@ -1248,7 +1248,7 @@
 :root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg { background: none; box-shadow: none; }
 :root:root:root:root:root[data-skin="canvas"] .browser .grow, :root:root:root:root:root[data-skin="canvas"] .browser .fitem,
 :root:root:root:root:root[data-skin="canvas"] .browser .folder, :root:root:root:root:root[data-skin="canvas"] .browser .kit { border-radius: 0; margin-left: 0; margin-right: 0; }
-:root:root:root:root:root[data-skin="canvas"] .browser .fitem.sel { background-color: rgba(233, 184, 114, .08); box-shadow: inset 2px 0 0 var(--sv-acc); }
+:root:root:root:root:root[data-skin="canvas"] .browser .fitem.sel { background-color: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); box-shadow: inset 2px 0 0 var(--sv-acc); }
 
 /* playlist track names: small spaced capitals, quiet grey (no cream desk labels) */
 :root:root:root:root[data-skin="canvas"] .inf-lane-name { font: 500 10.5px/1.2 var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim); }
@@ -1258,19 +1258,19 @@
 
 /* Infinite Canvas, part 2: the Playlist as in the drawings (warm black, hairlines, section washes drawn on the grid) */
 :root:root:root:root[data-skin="canvas"] .toolbar { padding-left: 16px; padding-right: 12px; }
-:root:root:root:root[data-skin="canvas"] .plwrap, :root:root:root:root[data-skin="canvas"] .plwrap .lanesCol { background: #0c0d10; }
-:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { height: 34px; background: #0c0d10; border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .plwrap, :root:root:root:root[data-skin="canvas"] .plwrap .lanesCol { background: var(--ia-bg0, #0c0d10); }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { height: 34px; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools .ov { background: #131418; border-color: var(--inf-line); border-radius: 4px; }
 :root:root:root:root[data-skin="canvas"] .inf-pltools { border-right-color: var(--inf-line); padding: 0 10px 0 14px; }
 :root:root:root:root[data-skin="canvas"] .inf-pladd { color: var(--inf-accent); }
-:root:root:root:root[data-skin="canvas"] .inf-pladd:hover { background: rgba(233, 184, 114, .12); }
+:root:root:root:root[data-skin="canvas"] .inf-pladd:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); }
 :root:root:root:root[data-skin="canvas"] .inf-plmode { color: var(--inf-dim2); font: 500 10.5px var(--inf-sans); letter-spacing: .1em; }
 :root:root:root:root[data-skin="canvas"] .inf-plmode:hover { color: var(--inf-fg); }
 :root:root:root:root[data-skin="canvas"] .inf-plmode.on { background: none; color: var(--inf-fg); box-shadow: inset 0 -1.5px var(--inf-accent); border-radius: 0; }
-:root:root:root:root[data-skin="canvas"] .plwrap .rulerRow .plhead { background: #0c0d10; }
-:root:root:root:root[data-skin="canvas"] .plwrap .plv { background: #0c0d10; border-left-color: var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .plwrap .rulerRow .plhead { background: var(--ia-bg0, #0c0d10); }
+:root:root:root:root[data-skin="canvas"] .plwrap .plv { background: var(--ia-bg0, #0c0d10); border-left-color: var(--inf-line); }
 /* track names: a colour dot, small spaced capitals; no boxes, no divider strip */
-:root:root:root:root[data-skin="canvas"] .lane.inf-lane { background: #0c0d10; border-bottom: 1px solid #15161a; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane { background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid #15161a; }
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover { background: #111215; }
 :root:root:root:root[data-skin="canvas"] .inf-lane-head { padding: 9px 10px 8px 16px; }
 :root:root:root:root[data-skin="canvas"] .inf-lane-name { display: flex; align-items: center; gap: 8px; color: #c9c6c0; }
@@ -1279,7 +1279,7 @@
 :root:root:root:root[data-skin="canvas"] .inf-lane-dots { color: var(--inf-dim3); }
 :root:root:root:root[data-skin="canvas"] .inf-lane-extra .cins.trk { background: none; color: var(--inf-dim); font-family: var(--inf-sans); }
 :root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light { width: 11px; height: 11px; border: 1.5px solid var(--inf-accent); background: transparent; }
-:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:hover { background: rgba(233, 184, 114, .2); }
+:root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .2); }
 :root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light:not(.on) { border-color: #3a3c42; background: transparent; }
 :root:root:root:root[data-skin="canvas"] .inf-lane .audibility-light.solo { background: var(--inf-accent); }
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane.armrec { background: #1f1416; }
@@ -1312,10 +1312,10 @@
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw svg { width: 17px; height: 17px; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw:hover { background: rgba(255, 255, 255, .05); }
 /* the marker row's label on the left of the big section names */
-:root:root:root:root[data-skin="canvas"] .plwrap .mkhead { display: flex; align-items: center; padding-left: 16px; font: 500 10.5px var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim2); background: #0c0d10; }
+:root:root:root:root[data-skin="canvas"] .plwrap .mkhead { display: flex; align-items: center; padding-left: 16px; font: 500 10.5px var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim2); background: var(--ia-bg0, #0c0d10); }
 /* the play button in the bottom bar is always the gold circle; lighter while playing */
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"] { background: var(--inf-accent); color: var(--inf-on-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"].play { background: var(--inf-accent-hi); box-shadow: 0 0 0 4px rgba(233, 184, 114, .18); }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"].play { background: var(--inf-accent-hi); box-shadow: 0 0 0 4px rgba(var(--ia-acc-rgb, 233, 184, 114), .18); }
 /* the song's name next to the menus */
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-proj { order: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; margin-left: 10px; padding-left: 18px; border-left: 1px solid var(--inf-line); min-width: 0; }
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-proj b { font: 500 14px var(--inf-sans); color: var(--inf-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
@@ -1324,32 +1324,32 @@
 /* Infinite Canvas, part 4: Channel Rack, Mixer, Piano Roll and the windows in the same calm style */
 /* windows: one warm-black surface, a hairline edge, soft corners, quiet title bars */
 :root:root:root:root[data-skin="canvas"] .win.mixwin, :root:root:root:root[data-skin="canvas"] .mixdock, :root:root:root:root[data-skin="canvas"] .mixview,
-:root:root:root:root[data-skin="canvas"] .win.rackwin, :root:root:root:root[data-skin="canvas"] .win.rollwin { background: #0f1013; border-color: var(--inf-line2); }
+:root:root:root:root[data-skin="canvas"] .win.rackwin, :root:root:root:root[data-skin="canvas"] .win.rollwin { background: var(--ia-bg1, #0f1013); border-color: var(--inf-line2); }
 :root:root:root:root[data-skin="canvas"] .win.mixwin > .winhd, :root:root:root:root[data-skin="canvas"] .winhd.mixhd,
-:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd, :root:root:root:root[data-skin="canvas"] .win.rollwin > .winhd { background: #0f1013; border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .win.rackwin > .winhd, :root:root:root:root[data-skin="canvas"] .win.rollwin > .winhd { background: var(--ia-bg1, #0f1013); border-bottom: 1px solid var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .win .wintitle { font: 500 14px var(--inf-sans); color: var(--inf-fg); letter-spacing: 0; }
 /* Channel Rack: rows sit on the background, the name is a soft pill with the channel colour as a dot */
-:root:root:root:root[data-skin="canvas"] .rack, :root:root:root:root[data-skin="canvas"] .rackbody, :root:root:root:root[data-skin="canvas"] .rackleft { background: #0f1013; }
+:root:root:root:root[data-skin="canvas"] .rack, :root:root:root:root[data-skin="canvas"] .rackbody, :root:root:root:root[data-skin="canvas"] .rackleft { background: var(--ia-bg1, #0f1013); }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow { background: none; margin: 0 4px; border-radius: 8px; }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow:hover { background: rgba(255, 255, 255, .03); }
-:root:root:root:root[data-skin="canvas"] .rackwin .crow.sel { background: rgba(233, 184, 114, .06); box-shadow: none; }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow.sel { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .06); box-shadow: none; }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cname { border: 0; border-left: 0; border-radius: 6px; background: rgba(255, 255, 255, .04); color: var(--inf-fg); font: 500 12px var(--inf-sans); box-shadow: none; }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cname::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--inf-accent)); }
-:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname.sel { background: rgba(233, 184, 114, .1); box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .5); }
+:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname.sel { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .1); box-shadow: inset 0 0 0 1px rgba(var(--ia-acc-rgb, 233, 184, 114), .5); }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cled { box-shadow: none; }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cstrip { width: 2px; opacity: .6; }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cins { border: 0; background: none; color: var(--inf-dim); font-family: var(--inf-sans); }
 :root:root:root:root[data-skin="canvas"] .rackwin .crow .cins:hover { color: var(--inf-accent); }
 /* Mixer: flat strips on warm black, a thin colour line on top, soft round-cornered fader caps, gold-to-green meters */
-:root:root:root:root[data-skin="canvas"] .mixer { background: #0c0d10; }
-:root:root:root:root[data-skin="canvas"] .strip { background: #0f1013; border: 0; border-right: 1px solid #16171b; border-radius: 0; margin: 0; }
-:root:root:root:root[data-skin="canvas"] .strip.on { background: #15171b; box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .55); }
+:root:root:root:root[data-skin="canvas"] .mixer { background: var(--ia-bg0, #0c0d10); }
+:root:root:root:root[data-skin="canvas"] .strip { background: var(--ia-bg1, #0f1013); border: 0; border-right: 1px solid #16171b; border-radius: 0; margin: 0; }
+:root:root:root:root[data-skin="canvas"] .strip.on { background: var(--ia-bg2, #15171b); box-shadow: inset 0 0 0 1px rgba(var(--ia-acc-rgb, 233, 184, 114), .55); }
 :root:root:root:root[data-skin="canvas"] .strip .nmrow { background: none; }
 :root:root:root:root[data-skin="canvas"] .fader .fslot { background: #1d1f24; width: 3px; border-radius: 2px; }
 :root:root:root:root[data-skin="canvas"] .fader .cap { border-radius: 7px; background: #e9e7e3; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
 :root:root:root:root[data-skin="canvas"] .fader .cap > div { background: rgba(0, 0, 0, .25); }
-:root:root:root:root[data-skin="canvas"] .meter > .rms { background: linear-gradient(0deg, #5fae86, #8cc9a6 55%, #e9b872 84%, #e9876b 89.5%, var(--meter-clip) 90.9%) !important; }
-:root:root:root:root[data-skin="canvas"] .fxchain { background: #0f1013; border-left-color: var(--inf-line); }
+:root:root:root:root[data-skin="canvas"] .meter > .rms { background: linear-gradient(0deg, #5fae86, #8cc9a6 55%, var(--ia-acc, #e9b872) 84%, #e9876b 89.5%, var(--meter-clip) 90.9%) !important; }
+:root:root:root:root[data-skin="canvas"] .fxchain { background: var(--ia-bg1, #0f1013); border-left-color: var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .fxchain .slot { border-radius: 8px; }
 /* the clip window's pitch mode switch beside the Pitch knob */
 .smp-pmode { align-self: center; height: 24px; padding: 0 10px; border-radius: 12px; font-weight: 600; }
@@ -1357,9 +1357,9 @@
 
 /* Infinite Canvas: the opening screen ("What are we making tonight?") over the empty new song */
 .st-screen { position: fixed; inset: 52px 0 68px 0; z-index: 65; display: flex; flex-direction: column; align-items: center; padding-top: 9vh; gap: 0;
-  background: radial-gradient(120% 90% at 50% 30%, #15171b 0, #0c0d10 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; overflow: auto; }
+  background: radial-gradient(120% 90% at 50% 30%, var(--ia-bg2, #15171b) 0, var(--ia-bg0, #0c0d10) 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; overflow: auto; }
 .st-head { text-align: center; }
-.st-mark { font: 200 60px 'Fira Sans', 'DM Sans', sans-serif; color: #e9b872; letter-spacing: -.05em; line-height: 1; }
+.st-mark { font: 200 60px 'Fira Sans', 'DM Sans', sans-serif; color: var(--ia-acc, #e9b872); letter-spacing: -.05em; line-height: 1; }
 .st-head h1 { margin: 10px 0 0; font: 300 42px 'Fira Sans', 'DM Sans', sans-serif; letter-spacing: -.02em; color: #f1efeb; }
 .st-head p { margin: 12px 0 0; font-size: 14px; color: #6c6f76; }
 .st-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); gap: 52px; margin-top: 52px; }
@@ -1374,25 +1374,25 @@
 .st-sub { color: #6c6f76; margin-left: 8px; }
 .st-chip { height: 26px; padding: 0 9px; border: 0; border-radius: 13px; background: none; color: #b9bbc0; font: 500 13px 'DM Sans', sans-serif; cursor: pointer; }
 .st-chip:hover:not(:disabled) { color: #f1efeb; background: rgba(255, 255, 255, .05); }
-.st-chip.on { color: #e9b872; box-shadow: inset 0 -1.5px #e9b872; border-radius: 0; }
+.st-chip.on { color: var(--ia-acc, #e9b872); box-shadow: inset 0 -1.5px var(--ia-acc, #e9b872); border-radius: 0; }
 .st-chip:disabled { opacity: .35; cursor: default; }
-.st-sel { height: 28px; padding: 0 8px; border: 1px solid #24262c; border-radius: 6px; background: #0f1013; color: #e9e7e3; font: 500 13px 'DM Sans', sans-serif; }
+.st-sel { height: 28px; padding: 0 8px; border: 1px solid #24262c; border-radius: 6px; background: var(--ia-bg1, #0f1013); color: #e9e7e3; font: 500 13px 'DM Sans', sans-serif; }
 .st-song { display: flex; flex-direction: column; gap: 7px; padding: 0; border: 0; background: none; color: #b9bbc0; font: 500 13px 'DM Sans', sans-serif; cursor: pointer; text-align: left; margin-right: 18px; }
 .st-song:hover { color: #f1efeb; }
 .st-bars { display: flex; gap: 2px; width: 140px; height: 4px; }
-.st-bars i { flex: 2; border-radius: 2px; background: #e9b872; opacity: .7; }
+.st-bars i { flex: 2; border-radius: 2px; background: var(--ia-acc, #e9b872); opacity: .7; }
 .st-bars i:nth-child(2) { flex: 4; background: #8cc9a6; } .st-bars i:nth-child(3) { flex: 4; background: #7eaedc; } .st-bars i:nth-child(4) { flex: 2; background: #a99ae0; } .st-bars i:nth-child(5) { background: #e9876b; }
 .st-empty { margin-left: auto; height: 30px; padding: 0 14px; border: 1px solid #2a2c31; border-radius: 15px; background: none; color: #c9c6c0; font: 500 13px 'DM Sans', sans-serif; cursor: pointer; }
-.st-empty:hover { border-color: #e9b872; color: #e9b872; }
+.st-empty:hover { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
 
 /* Infinite Canvas: the song map (the Playlist zoomed all the way out) */
 .sm-map { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; padding: 18px 22px 14px; gap: 14px; overflow: auto;
-  background: radial-gradient(120% 90% at 55% 30%, #15171b 0, #0c0d10 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
+  background: radial-gradient(120% 90% at 55% 30%, var(--ia-bg2, #15171b) 0, var(--ia-bg0, #0c0d10) 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
 .sm-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: #6c6f76; }
 .sm-head b { font: 300 26px 'Fira Sans', 'DM Sans', sans-serif; color: #f1efeb; }
 .sm-tip { color: #8b8e95; }
 .sm-close { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid #2a2c31; border-radius: 14px; background: none; color: #c9c6c0; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
-.sm-close:hover { border-color: #e9b872; color: #e9b872; }
+.sm-close:hover { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
 .sm-tiles { display: flex; gap: 10px; align-items: stretch; min-height: 0; flex: 1; }
 .sm-tile { min-width: 120px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 14px 12px 12px; border: 0; border-left: 1px solid rgba(255, 255, 255, .06);
   background: linear-gradient(color-mix(in srgb, var(--sc) 16%, transparent), transparent 70%); color: inherit; text-align: left; cursor: pointer; font: inherit; border-radius: 4px; }
@@ -1411,23 +1411,23 @@
 .sm-acts { position: absolute; top: 10px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
 .sm-tile:hover .sm-acts, .sm-tile:focus-within .sm-acts { opacity: 1; }
 .sm-acts button { height: 24px; padding: 0 8px; border: 1px solid #2a2c31; border-radius: 12px; background: #131418; color: #c9c6c0; font: 500 11px 'DM Sans', sans-serif; cursor: pointer; }
-.sm-acts button:hover:not(:disabled) { border-color: #e9b872; color: #e9b872; }
+.sm-acts button:hover:not(:disabled) { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
 .sm-acts button:disabled { opacity: .3; cursor: default; }
 
 /* Infinite Canvas: inside a track (picture 4) */
 .inf-lane-open { margin-left: auto; margin-right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: none; color: #6c6f76; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; opacity: 0; }
 .lane.inf-lane:hover .inf-lane-open { opacity: 1; }
-.inf-lane-open:hover { color: #e9b872; background: rgba(233, 184, 114, .12); }
+.inf-lane-open:hover { color: var(--ia-acc, #e9b872); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); }
 .tv-view { position: absolute; inset: 0; z-index: 31; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px; overflow: auto;
-  background: linear-gradient(90deg, rgba(229, 143, 179, .07), transparent 60%), radial-gradient(120% 90% at 55% 30%, #15171b 0, #0c0d10 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
+  background: linear-gradient(90deg, rgba(229, 143, 179, .07), transparent 60%), radial-gradient(120% 90% at 55% 30%, var(--ia-bg2, #15171b) 0, var(--ia-bg0, #0c0d10) 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
 .tv-head { display: flex; align-items: center; }
 .tv-crumb { font-size: 13px; color: #6c6f76; display: flex; align-items: center; gap: 8px; }
 .tv-crumb button { border: 0; background: none; color: #8b8e95; font: inherit; cursor: pointer; padding: 0; }
-.tv-crumb button:hover { color: #e9b872; }
+.tv-crumb button:hover { color: var(--ia-acc, #e9b872); }
 .tv-crumb i { font-style: normal; color: #3c3f45; }
 .tv-crumb b { color: #e9e7e3; font-weight: 500; }
 .tv-close { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid #2a2c31; border-radius: 14px; background: none; color: #c9c6c0; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
-.tv-close:hover { border-color: #e9b872; color: #e9b872; }
+.tv-close:hover { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
 .tv-title { display: flex; align-items: baseline; gap: 14px; }
 .tv-title h2 { margin: 0; font: 300 38px 'Fira Sans', 'DM Sans', sans-serif; color: #f1efeb; }
 .tv-title > span:last-child { font-size: 12.5px; color: #6c6f76; }
@@ -1442,11 +1442,11 @@
 .tv-tdot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .tv-tmeta { font-size: 11.5px; color: #6c6f76; margin-right: auto; }
 .tv-mini { height: 24px; padding: 0 9px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .04); color: #b9bbc0; font: 500 11.5px 'DM Sans', sans-serif; cursor: pointer; }
-.tv-mini:hover { color: #e9b872; background: rgba(233, 184, 114, .12); }
+.tv-mini:hover { color: var(--ia-acc, #e9b872); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); }
 .tv-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .tv-btn { height: 30px; padding: 0 14px; border: 1px solid #2a2c31; border-radius: 15px; background: none; color: #c9c6c0; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
-.tv-btn:hover { border-color: #e9b872; color: #e9b872; }
-.tv-btn.ac { background: #e9b872; border-color: #e9b872; color: #1b1206; }
+.tv-btn:hover { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
+.tv-btn.ac { background: var(--ia-acc, #e9b872); border-color: var(--ia-acc, #e9b872); color: #1b1206; }
 .tv-empty p, .tv-emptyfx { font-size: 13px; color: #6c6f76; line-height: 1.6; max-width: 440px; margin: 0 0 12px; }
 .tv-flow { position: relative; display: flex; flex-direction: column; gap: 6px; padding-left: 12px; border-left: 2px solid rgba(229, 143, 179, .5); }
 .tv-node { display: flex; align-items: center; gap: 12px; margin-left: calc(var(--off, 0) * 60px); }
@@ -1454,7 +1454,7 @@
 .tv-ring { width: 44px; height: 44px; flex: none; cursor: pointer; }
 .tv-fxname { display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 0; color: #e9e7e3; font: 500 13.5px 'DM Sans', sans-serif; cursor: pointer; text-align: left; }
 .tv-fxname small { font-size: 11px; color: #6c6f76; font-weight: 400; }
-.tv-fxname:hover { color: #e9b872; }
+.tv-fxname:hover { color: var(--ia-acc, #e9b872); }
 .tv-out { margin-top: 10px; gap: 10px; font-size: 13px; color: #c9c6c0; }
 .tv-out b { font-weight: 500; }
 .tv-outdot { width: 10px; height: 10px; border-radius: 50%; background: #e58fb3; }
@@ -1463,12 +1463,12 @@
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools .inf-pltools { width: auto !important; min-width: max-content; overflow: visible; flex: none; gap: 8px; }
 :root:root:root:root[data-skin="canvas"] .inf-plmode { letter-spacing: .06em; padding: 0 4px; }
 :root:root:root:root[data-skin="canvas"] .inf-plmode.map { color: var(--inf-accent); }
-.st-continue { margin-top: 34px; height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: #e9b872; color: #1b1206; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+.st-continue { margin-top: 34px; height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: var(--ia-acc, #e9b872); color: #1b1206; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
 .st-continue b { font-weight: 700; }
 .st-continue:hover { background: #f3d29c; }
 /* the track's ↗ is always there (faint), not only on hover: easy to find */
 :root:root:root:root[data-skin="canvas"] .inf-lane-open { opacity: .6; border: 1px solid #2a2c31; }
-:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .inf-lane-open { opacity: 1; border-color: #e9b872; color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .inf-lane-open { opacity: 1; border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
 
 /* Infinite Canvas: Session DNA under the song's name, and its editor */
 .dna-line { display: flex; align-items: center; gap: 6px; max-width: 520px; height: 16px; padding: 0; border: 0; background: none; color: #8b8e95; font: 400 11.5px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; }
@@ -1477,48 +1477,48 @@
 .dna-line span:first-of-type { color: #c9c6c0; }
 .dna-line em { font-style: normal; color: #6c6f76; overflow: hidden; text-overflow: ellipsis; }
 .dna-back { position: fixed; inset: 0; z-index: 85; }
-.dna-pop { position: fixed; z-index: 86; width: 400px; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: #15171b; border: 1px solid #26282e;
+.dna-pop { position: fixed; z-index: 86; width: 400px; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--ia-bg2, #15171b); border: 1px solid #26282e;
   box-shadow: 0 20px 50px rgba(0, 0, 0, .6); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; }
 .dna-h { font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .dna-h small { font: 400 11.5px 'DM Sans', sans-serif; color: #6c6f76; }
 .dna-pop label { font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .13em; text-transform: uppercase; color: #8b8e95; margin-top: 6px; }
-.dna-pop input, .dna-pop textarea { box-sizing: border-box; width: 100%; padding: 7px 10px; border: 1px solid #26282e; border-radius: 8px; background: #0f1013; color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; resize: vertical; user-select: text; }
-.dna-pop input:focus, .dna-pop textarea:focus { outline: none; border-color: #e9b872; }
+.dna-pop input, .dna-pop textarea { box-sizing: border-box; width: 100%; padding: 7px 10px; border: 1px solid #26282e; border-radius: 8px; background: var(--ia-bg1, #0f1013); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; resize: vertical; user-select: text; }
+.dna-pop input:focus, .dna-pop textarea:focus { outline: none; border-color: var(--ia-acc, #e9b872); }
 .dna-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .dna-chips button { height: 24px; padding: 0 9px; border: 1px solid #26282e; border-radius: 12px; background: none; color: #b9bbc0; font: 500 12px 'DM Sans', sans-serif; cursor: pointer; }
-.dna-chips button.on { background: #e9b872; border-color: #e9b872; color: #1b1206; }
+.dna-chips button.on { background: var(--ia-acc, #e9b872); border-color: var(--ia-acc, #e9b872); color: #1b1206; }
 .dna-meta { font-size: 11.5px; color: #6c6f76; margin-top: 4px; }
 .dna-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .dna-ghost { height: 30px; padding: 0 12px; border: 1px solid #2a2c31; border-radius: 15px; background: none; color: #c9c6c0; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
-.dna-ghost:hover { border-color: #e9b872; color: #e9b872; }
-.dna-save { height: 30px; padding: 0 18px; border: 0; border-radius: 15px; background: #e9b872; color: #1b1206; font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.dna-ghost:hover { border-color: var(--ia-acc, #e9b872); color: var(--ia-acc, #e9b872); }
+.dna-save { height: 30px; padding: 0 18px; border: 0; border-radius: 15px; background: var(--ia-acc, #e9b872); color: #1b1206; font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
 
 /* Infinite Canvas: Signal flow */
 .sf-view { position: absolute; inset: 0; z-index: 32; display: flex; flex-direction: column; gap: 12px; padding: 18px 22px 14px;
-  background: radial-gradient(120% 90% at 55% 30%, #15171b 0, #0c0d10 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
+  background: radial-gradient(120% 90% at 55% 30%, var(--ia-bg2, #15171b) 0, var(--ia-bg0, #0c0d10) 70%); color: #e9e7e3; font-family: 'DM Sans', Inter, sans-serif; }
 .sf-box { flex: 1; min-height: 0; overflow: auto; }
 .sf-canvas { position: relative; width: 1160px; }
 .sf-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .sf-col-l { position: absolute; top: 4px; font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .13em; text-transform: uppercase; color: #6c6f76; }
 .sf-node { position: absolute; height: 40px; display: grid; grid-template-columns: 10px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-content: center; padding: 0 12px;
-  border: 1px solid #26282e; border-radius: 10px; background: #15171b; color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; box-sizing: border-box; }
-.sf-node i { grid-row: 1 / 3; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--nc, #e9b872); }
+  border: 1px solid #26282e; border-radius: 10px; background: var(--ia-bg2, #15171b); color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; box-sizing: border-box; }
+.sf-node i { grid-row: 1 / 3; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--nc, var(--ia-acc, #e9b872)); }
 .sf-node b { font-weight: 500; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-node small { font-size: 10.5px; color: #6c6f76; white-space: nowrap; }
 .sf-track { width: 180px; cursor: grab; touch-action: none; }
 .sf-ins { width: 200px; }
 .sf-node:hover { border-color: #3a3c42; }
-.sf-node.over { border-color: #e9b872; box-shadow: 0 0 0 2px rgba(233, 184, 114, .35); }
+.sf-node.over { border-color: var(--ia-acc, #e9b872); box-shadow: 0 0 0 2px rgba(var(--ia-acc-rgb, 233, 184, 114), .35); }
 .sf-master { width: 130px; grid-template-columns: 1fr; border-color: #e9e7e3; }
 .sf-master b { letter-spacing: .12em; }
 .sf-out { position: absolute; font-size: 12px; color: #8b8e95; }
 
 /* Infinite Canvas: Smart Session (top bar button, opening screen button, and its window) */
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 1; height: 28px; padding: 0 12px; margin-left: 10px; border: 1px solid #2a2c31; border-radius: 14px; background: none; color: var(--inf-accent); font: 500 12px var(--inf-sans); cursor: pointer; white-space: nowrap; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { border-color: var(--inf-accent); background: rgba(233, 184, 114, .08); }
-.st-smart { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid #e9b872; border-radius: 14px; background: none; color: #e9b872; font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
-.st-smart:hover { background: rgba(233, 184, 114, .1); }
-.ss-pop { position: fixed; z-index: 86; left: 50%; top: 12vh; transform: translateX(-50%); width: min(820px, calc(100vw - 40px)); display: flex; flex-direction: column; border-radius: 14px; background: #15171b; border: 1px solid #26282e;
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { border-color: var(--inf-accent); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
+.st-smart { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid var(--ia-acc, #e9b872); border-radius: 14px; background: none; color: var(--ia-acc, #e9b872); font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.st-smart:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .1); }
+.ss-pop { position: fixed; z-index: 86; left: 50%; top: 12vh; transform: translateX(-50%); width: min(820px, calc(100vw - 40px)); display: flex; flex-direction: column; border-radius: 14px; background: var(--ia-bg2, #15171b); border: 1px solid #26282e;
   box-shadow: 0 24px 60px rgba(0, 0, 0, .65); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; overflow: hidden; }
 .ss-head { display: flex; align-items: baseline; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #1d1f24; }
 .ss-head b { font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; color: #f1efeb; }
@@ -1529,13 +1529,13 @@
 .ss-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .03); color: #e9e7e3; text-align: left; font: inherit; cursor: pointer; }
 .ss-item b { font-weight: 600; font-size: 13px; }
 .ss-item small { color: #6c6f76; font-size: 11.5px; line-height: 1.4; }
-.ss-item.on { border-color: #e9b872; background: rgba(233, 184, 114, .08); }
-.ss-item.on b { color: #e9b872; }
+.ss-item.on { border-color: var(--ia-acc, #e9b872); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
+.ss-item.on b { color: var(--ia-acc, #e9b872); }
 .ss-prev { padding: 14px 18px; }
 .ss-row { display: flex; align-items: center; gap: 9px; height: 28px; border-bottom: 1px solid #1b1d22; }
 .ss-row i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .ss-row em { margin-left: auto; font-style: normal; color: #6c6f76; font-size: 12px; }
-.ss-dna { margin-top: 14px; padding: 9px 11px; border-radius: 8px; background: #0f1013; color: #8b8e95; font-size: 12px; }
+.ss-dna { margin-top: 14px; padding: 9px 11px; border-radius: 8px; background: var(--ia-bg1, #0f1013); color: #8b8e95; font-size: 12px; }
 .ss-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #1d1f24; }
 
 /* Infinite Canvas: a calmer Mixer: light numbers on a colour line, quiet names, round soft caps,
@@ -1544,20 +1544,20 @@
 :root:root:root:root[data-skin="canvas"] .strip .nmrow { height: 30px; display: flex; align-items: center; justify-content: center; border-top: 2px solid var(--c, #33363d); background: none; color: #c9c6c0; font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 :root:root:root:root[data-skin="canvas"] .strip.on .nmrow { color: #f1efeb; }
 :root:root:root:root[data-skin="canvas"] .strip .vname { font: 500 11px 'DM Sans', sans-serif; color: #8b8e95; letter-spacing: .04em; }
-:root:root:root:root[data-skin="canvas"] .strip.on .vname { color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .strip.on .vname { color: var(--ia-acc, #e9b872); }
 :root:root:root:root[data-skin="canvas"] .strip .meter { width: 4px; border-radius: 2px; background: #15161a; }
 :root:root:root:root[data-skin="canvas"] .strip .meter .rms { border-radius: 2px; }
 :root:root:root:root[data-skin="canvas"] .fader .cap { width: 16px; height: 16px; left: 4px; margin-top: -1px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #cfccc6); box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
 :root:root:root:root[data-skin="canvas"] .fader .cap > div { display: none; }
-:root:root:root:root[data-skin="canvas"] .strip.on { background: #16171b; box-shadow: inset 0 0 0 1px rgba(233, 184, 114, .5), 0 10px 26px rgba(0, 0, 0, .35); border-radius: 10px; }
+:root:root:root:root[data-skin="canvas"] .strip.on { background: #16171b; box-shadow: inset 0 0 0 1px rgba(var(--ia-acc-rgb, 233, 184, 114), .5), 0 10px 26px rgba(0, 0, 0, .35); border-radius: 10px; }
 /* Signal flow, round 2: a legend, ports to drag from, ✕ to unhook a line */
 .sf-help { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 12px; color: #8b8e95; margin-top: -4px; }
-.sf-help b { color: #e9b872; margin-right: 4px; }
+.sf-help b { color: var(--ia-acc, #e9b872); margin-right: 4px; }
 .sf-all { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8b8e95; cursor: pointer; }
-.sf-port { position: absolute; right: -7px; top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: #e9b872; border: 2px solid #15171b; cursor: crosshair; box-shadow: 0 0 0 1px #e9b872; }
+.sf-port { position: absolute; right: -7px; top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--ia-acc, #e9b872); border: 2px solid var(--ia-bg2, #15171b); cursor: crosshair; box-shadow: 0 0 0 1px var(--ia-acc, #e9b872); }
 .sf-port:hover { transform: scale(1.25); }
 .sf-node { overflow: visible; }
-.sf-cut { position: absolute; width: 18px; height: 18px; padding: 0; border: 1px solid #2a2c31; border-radius: 50%; background: #15171b; color: #6c6f76; font: 600 10px 'DM Sans', sans-serif; line-height: 1; cursor: pointer; opacity: .55; z-index: 2; }
+.sf-cut { position: absolute; width: 18px; height: 18px; padding: 0; border: 1px solid #2a2c31; border-radius: 50%; background: var(--ia-bg2, #15171b); color: #6c6f76; font: 600 10px 'DM Sans', sans-serif; line-height: 1; cursor: pointer; opacity: .55; z-index: 2; }
 .sf-cut:hover { opacity: 1; color: #e5675f; border-color: #e5675f; }
 /* Infinite Audios (Dec 13): FL feel. Hover, press and highlight changes land on the next frame,
    with no fades: the app answers the mouse at once instead of easing after it */
@@ -1568,7 +1568,7 @@
 :root:root:root:root[data-skin="canvas"] .mixer::before { content: ''; position: absolute; left: 50%; top: 5px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2a2c31; pointer-events: none; z-index: 3; }
 :root:root:root:root[data-skin="canvas"] .strip .sfxr { background: none; height: 19px; gap: 5px; padding: 0 2px; border-radius: 6px; font: 400 10.5px 'DM Sans', sans-serif; color: #b9b7b2; }
 :root:root:root:root[data-skin="canvas"] .strip .sfxr:hover { background: rgba(255, 255, 255, .04); color: #f1efeb; }
-:root:root:root:root[data-skin="canvas"] .strip .sfxr.on { box-shadow: none; color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .strip .sfxr.on { box-shadow: none; color: var(--ia-acc, #e9b872); }
 :root:root:root:root[data-skin="canvas"] .strip .sfxr.off { color: #55585e; text-decoration: none; }
 :root:root:root:root[data-skin="canvas"] .strip .sfxr .sfxled { opacity: 0; }
 :root:root:root:root[data-skin="canvas"] .strip .sfxr:hover .sfxled { opacity: 1; }
@@ -1578,13 +1578,13 @@
 :root:root:root:root[data-skin="canvas"] .fxchain .slot:hover { background: rgba(255, 255, 255, .03); }
 
 /* Vocal Suite: sounds on the left, the chain as eight rings flowing into the insert */
-.vs-pop { position: fixed; z-index: 86; left: 50%; top: 10vh; transform: translateX(-50%); width: min(980px, calc(100vw - 40px)); max-height: 80vh; display: flex; flex-direction: column; border-radius: 14px; background: #15171b; border: 1px solid #26282e;
+.vs-pop { position: fixed; z-index: 86; left: 50%; top: 10vh; transform: translateX(-50%); width: min(980px, calc(100vw - 40px)); max-height: 80vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--ia-bg2, #15171b); border: 1px solid #26282e;
   box-shadow: 0 24px 60px rgba(0, 0, 0, .65); color: #e9e7e3; font: 400 13px 'DM Sans', sans-serif; overflow: hidden; }
 .vs-pop .ss-head { align-items: center; }
-.vs-ins { height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid #2a2c31; background: #0f1013; color: #e9e7e3; font: 500 12.5px 'DM Sans', sans-serif; }
-.vs-ab { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 9px; background: #0f1013; }
+.vs-ins { height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid #2a2c31; background: var(--ia-bg1, #0f1013); color: #e9e7e3; font: 500 12.5px 'DM Sans', sans-serif; }
+.vs-ab { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 9px; background: var(--ia-bg1, #0f1013); }
 .vs-ab button { width: 30px; height: 24px; border: 0; border-radius: 7px; background: none; color: #8b8e95; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
-.vs-ab button.on { background: #e9b872; color: #15171b; }
+.vs-ab button.on { background: var(--ia-acc, #e9b872); color: var(--ia-bg2, #15171b); }
 .vs-pop .vs-ab + .ss-x { margin-left: 12px; }
 .vs-body { display: grid; grid-template-columns: 230px 1fr; grid-template-rows: 1fr auto; min-height: 0; overflow: auto; }
 .vs-sounds { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid #1d1f24; }
@@ -1592,7 +1592,7 @@
 .vs-sound b { font-weight: 600; font-size: 12.5px; }
 .vs-sound small { color: #6c6f76; font-size: 11.5px; }
 .vs-sound:hover { background: rgba(255, 255, 255, .03); }
-.vs-sound.on { border-color: rgba(233, 184, 114, .5); background: rgba(233, 184, 114, .07); }
+.vs-sound.on { border-color: rgba(var(--ia-acc-rgb, 233, 184, 114), .5); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .07); }
 .vs-chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 12px; padding: 24px 22px 8px; align-content: start; }
 .vs-step { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .vs-ring { width: 64px; height: 64px; cursor: ns-resize; touch-action: none; }
@@ -1613,45 +1613,45 @@
   height: min(46vh, 500px) !important; border: 0; border-top: 1px solid #26282d; border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .55); animation: inf-drawer-up .18s cubic-bezier(.2, .8, .2, 1); }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked).closing { animation: inf-drawer-down .16s ease-in forwards; }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .resizer { display: none; }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .winhd { position: relative; height: 34px; background: #0f1013; border-bottom: 1px solid #1a1b1f; border-radius: 16px 16px 0 0; }
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .winhd { position: relative; height: 34px; background: var(--ia-bg1, #0f1013); border-bottom: 1px solid #1a1b1f; border-radius: 16px 16px 0 0; }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .winhd::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2f3136; }
 @keyframes inf-drawer-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes inf-drawer-down { from { transform: none; } to { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) { animation: none; } }
 
 /* Infinite Canvas polish: menus. Warm black, no borders inside, gold for what is on */
-:root:root:root:root[data-skin="canvas"] .menu { background: #15171b; border: 1px solid #26282e; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .6); padding: 6px; font-family: 'DM Sans', sans-serif; backdrop-filter: none; }
-:root:root:root:root[data-skin="canvas"] .menu.appmenu { background: #15171b; border-color: #26282e; }
+:root:root:root:root[data-skin="canvas"] .menu { background: var(--ia-bg2, #15171b); border: 1px solid #26282e; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .6); padding: 6px; font-family: 'DM Sans', sans-serif; backdrop-filter: none; }
+:root:root:root:root[data-skin="canvas"] .menu.appmenu { background: var(--ia-bg2, #15171b); border-color: #26282e; }
 :root:root:root:root[data-skin="canvas"] .menu .mt { color: #6c6f76; font: 500 11px 'DM Sans', sans-serif; letter-spacing: 0; text-transform: none; }
 :root:root:root:root[data-skin="canvas"] .menu .mi { height: 28px; border-radius: 8px; color: #d9d7d2; font: 400 12.5px 'DM Sans', sans-serif; }
 :root:root:root:root[data-skin="canvas"] .menu .mi:hover { background: rgba(255, 255, 255, .05); color: #f1efeb; }
 :root:root:root:root[data-skin="canvas"] .menu .ms { background: #1f2126; margin: 4px 6px; }
-:root:root:root:root[data-skin="canvas"] .menubar .mbtn.on { box-shadow: none; background: rgba(233, 184, 114, .1); color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .menubar .mbtn.on { box-shadow: none; background: rgba(var(--ia-acc-rgb, 233, 184, 114), .1); color: var(--ia-acc, #e9b872); }
 
 /* Settings: a calm sheet, tabs as a quiet column, gold switches */
-:root:root:root:root[data-skin="canvas"] .setdlg { background: #15171b; border-color: #26282e; border-radius: 14px; font-family: 'DM Sans', sans-serif; }
-:root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs { background: #0f1013; border-right: 1px solid #1d1f24; }
+:root:root:root:root[data-skin="canvas"] .setdlg { background: var(--ia-bg2, #15171b); border-color: #26282e; border-radius: 14px; font-family: 'DM Sans', sans-serif; }
+:root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs { background: var(--ia-bg1, #0f1013); border-right: 1px solid #1d1f24; }
 :root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs button { color: #6c6f76; font-family: 'DM Sans', sans-serif; }
 :root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs button:hover { background: rgba(255, 255, 255, .04); color: #d9d7d2; }
-:root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs button.on { background: rgba(233, 184, 114, .1); color: #e9b872; box-shadow: none; }
+:root:root:root:root[data-skin="canvas"] .setdlg.cmd .settabs button.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .1); color: var(--ia-acc, #e9b872); box-shadow: none; }
 :root:root:root:root[data-skin="canvas"] .setdlg.cmd .setmain .setph h2 { font: 300 22px 'Fira Sans', 'DM Sans', sans-serif; color: #f1efeb; }
 :root:root:root:root[data-skin="canvas"] .setdlg.cmd .setmain .setph p { color: #6c6f76; }
 :root:root:root:root[data-skin="canvas"] .setdlg .setsection { border-color: #1d1f24; }
-:root:root:root:root[data-skin="canvas"] .setdlg.cmd .setswitch { border-radius: 11px; border-color: #2a2c31; background: #0f1013; color: #8b8e95; }
-:root:root:root:root[data-skin="canvas"] .setdlg.cmd .setswitch[aria-checked="true"] { background: rgba(233, 184, 114, .14); color: #e9b872; border-color: rgba(233, 184, 114, .55); }
-:root:root:root:root[data-skin="canvas"] .setdlg select.sel, :root:root:root:root[data-skin="canvas"] .setdlg .textin { border-radius: 8px; border-color: #2a2c31; background: #0f1013; color: #e9e7e3; }
+:root:root:root:root[data-skin="canvas"] .setdlg.cmd .setswitch { border-radius: 11px; border-color: #2a2c31; background: var(--ia-bg1, #0f1013); color: #8b8e95; }
+:root:root:root:root[data-skin="canvas"] .setdlg.cmd .setswitch[aria-checked="true"] { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .14); color: var(--ia-acc, #e9b872); border-color: rgba(var(--ia-acc-rgb, 233, 184, 114), .55); }
+:root:root:root:root[data-skin="canvas"] .setdlg select.sel, :root:root:root:root[data-skin="canvas"] .setdlg .textin { border-radius: 8px; border-color: #2a2c31; background: var(--ia-bg1, #0f1013); color: #e9e7e3; }
 
 /* Piano roll toolbar: no boxes, quiet labels, gold when on */
-:root:root:root:root[data-skin="canvas"] .rollwin .ptools { background: #0f1013; border-color: #1a1b1f; gap: 8px; }
+:root:root:root:root[data-skin="canvas"] .rollwin .ptools { background: var(--ia-bg1, #0f1013); border-color: #1a1b1f; gap: 8px; }
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .chip, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .scalechip, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .slidetog,
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .smallbtn { border: 0; border-radius: 8px; background: none; color: #8b8e95; font-family: 'DM Sans', sans-serif; box-shadow: none; }
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .chip:hover, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .scalechip:hover, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .smallbtn:hover { background: rgba(255, 255, 255, .05); color: #f1efeb; }
-:root:root:root:root[data-skin="canvas"] .rollwin .ptools .chip.on, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .scalechip.on, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .slidetog.on { background: rgba(233, 184, 114, .12); color: #e9b872; }
-:root:root:root:root[data-skin="canvas"] .rollwin .ptools .sel { border-radius: 8px; border-color: #24262b; background: #0f1013; color: #d9d7d2; }
+:root:root:root:root[data-skin="canvas"] .rollwin .ptools .chip.on, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .scalechip.on, :root:root:root:root[data-skin="canvas"] .rollwin .ptools .slidetog.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); color: var(--ia-acc, #e9b872); }
+:root:root:root:root[data-skin="canvas"] .rollwin .ptools .sel { border-radius: 8px; border-color: #24262b; background: var(--ia-bg1, #0f1013); color: #d9d7d2; }
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .seg.tools { background: none; gap: 2px; }
 :root:root:root:root[data-skin="canvas"] .rollwin .ptools .vsep { background: #1d1f24; }
 :root:root:root:root[data-skin="canvas"] .rollwin .inf-rm-tool { border-radius: 8px; color: #8b8e95; }
-:root:root:root:root[data-skin="canvas"] .rollwin .inf-rm-tool.on { background: rgba(233, 184, 114, .12); color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .rollwin .inf-rm-tool.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12); color: var(--ia-acc, #e9b872); }
 /* Infinite Canvas, closer to the drawings: the Sound Vault without its category tile rail (the
    library list and the search do the job), quiet knob labels in the Mixer */
 :root:root:root:root:root[data-skin="canvas"] .browser .brail { display: none; }
@@ -1661,13 +1661,13 @@
 /* Infinite Canvas, the drawings' header: the ∞ mark holds the menus, the window buttons are thin
    icons, the Playlist's tool row folds into a hairline that opens when the pointer reaches it */
 .inf-mark { display: grid; place-items: center; width: 40px; height: 32px; margin-left: 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
-.inf-mark:hover { background: rgba(233, 184, 114, .08); }
+.inf-mark:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none; }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { width: 30px; height: 30px; padding: 0; justify-content: center; border: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76; }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb; }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: var(--ia-acc, #e9b872); }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip { gap: 4px; background: none; border: 0; }
-:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { max-height: 7px; min-height: 7px; height: 7px; overflow: hidden; opacity: .0; position: relative; background: #0c0d10; border-bottom: 1px solid #16171b; }
+:root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { max-height: 7px; min-height: 7px; height: 7px; overflow: hidden; opacity: .0; position: relative; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid #16171b; }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:hover, :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:focus-within { max-height: 40px; height: 32px; opacity: 1; overflow: visible; }
 :root:root:root:root[data-skin="canvas"] .plwrap:hover .ovrow.tools:not(:hover) { opacity: .6; }
 /* track names as in the drawings: the name alone; its buttons show when the pointer is on the track */
@@ -1681,7 +1681,7 @@
    waveform under it; the picked one gold with a line on its left */
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem, :root:root:root:root:root[data-skin="canvas"] .browser .pitem { background: none !important; box-shadow: none !important; border-radius: 0; margin: 0 !important; padding: 9px 14px 9px 12px; border-left: 2px solid transparent !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem:hover, :root:root:root:root:root[data-skin="canvas"] .browser .pitem:hover { background: rgba(255, 255, 255, .025) !important; }
-:root:root:root:root:root[data-skin="canvas"] .browser .sitem.on, :root:root:root:root:root[data-skin="canvas"] .browser .pitem.on { border-left-color: #e9b872 !important; background: rgba(233, 184, 114, .05) !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .sitem.on, :root:root:root:root:root[data-skin="canvas"] .browser .pitem.on { border-left-color: var(--ia-acc, #e9b872) !important; background: rgba(var(--ia-acc-rgb, 233, 184, 114), .05) !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem .picon { display: none; }
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem .ell, :root:root:root:root:root[data-skin="canvas"] .browser .pitem .nm { font: 400 12px 'DM Sans', sans-serif !important; color: #d9d7d2; }
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem .mono { font: 400 10.5px 'Fira Sans', sans-serif !important; color: #6c6f76 !important; }
@@ -1713,7 +1713,7 @@
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 400 9.5px 'DM Sans', sans-serif; color: #6c6f76; white-space: nowrap; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after { content: 'click'; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { content: '1 bar in'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.on::after { color: #e9b872; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.on::after { color: var(--ia-acc, #e9b872); }
 /* the zoom meter at the right end */
 .tbzoom { margin-left: auto; display: flex; align-items: flex-end; gap: 12px; padding-right: 8px; }
 .tbzoom-l { display: flex; flex-direction: column; align-items: flex-end; font: 400 11.5px 'DM Sans', sans-serif; color: #d9d7d2; line-height: 1.25; }
@@ -1721,19 +1721,19 @@
 .tbzoom-m { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
 .tbzoom-m i { width: 2px; border-radius: 1px; background: #3a3c42; cursor: pointer; }
 .tbzoom-m i:hover { background: #8b8e95; }
-.tbzoom-m i.on { background: #e9b872; height: 22px !important; }
+.tbzoom-m i.on { background: var(--ia-acc, #e9b872); height: 22px !important; }
 /* the drawings' header: the song (name and DNA line) beside the ∞, "Song" as where you are, the cpu at the right */
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-crumb { order: 1; align-self: center; margin-left: 26px; font: 400 12px 'DM Sans', sans-serif; color: #d9d7d2; }
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu { order: 13; align-self: center; margin: 0 10px; font: 400 11px 'DM Sans', sans-serif; color: #6c6f76; cursor: pointer; white-space: nowrap; }
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu.hot { color: #e5675f; }
 :root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 12; margin-left: auto; border: 0; background: none; color: #8b8e95; font: 400 12px 'DM Sans', sans-serif; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { color: #e9b872; background: none; }
+:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { color: var(--ia-acc, #e9b872); background: none; }
 /* the drawings' transport: start, loop, follow as thin icons with a word under each */
 .inf-tpx { display: flex; gap: 14px; align-items: center; margin-left: 10px; }
 .inf-tpb { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #8b8e95; cursor: pointer; }
 .inf-tpb small { font: 400 9.5px 'DM Sans', sans-serif; color: #6c6f76; }
 .inf-tpb:hover { color: #f1efeb; }
-.inf-tpb.on, .inf-tpb.on small { color: #e9b872; }
+.inf-tpb.on, .inf-tpb.on small { color: var(--ia-acc, #e9b872); }
 /* inside a section (the drawings, picture 3): the sections beside it fade; a drum pattern's steps under its clip */
 .inf-secfade { position: absolute; top: 0; pointer-events: none; z-index: 3; background: rgba(10, 11, 13, .62); }
 .inf-steps { position: absolute; z-index: 6; padding: 6px 0 4px; background: rgba(15, 16, 19, .94); border-top: 1px solid #1d1f24; border-bottom: 1px solid #1d1f24; }
@@ -1742,4 +1742,68 @@
 .inf-steprow i { position: absolute; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #24262b; cursor: pointer; }
 .inf-steprow i:hover { background: #3a3c42; }
 .inf-steprow i.on { background: #e9876b; }
-.setnote { font: 500 12.5px 'DM Sans', sans-serif; color: #e9b872; }
+.setnote { font: 500 12.5px 'DM Sans', sans-serif; color: var(--ia-acc, #e9b872); }
+
+/* ======================================================================================
+   Infinite Canvas · the inner windows (Channel Rack, Mixer, Piano roll) in the drawings' style:
+   no boxes or pills, thin lines, light type, the accent only for what is on.
+   (5 × :root so these win over every earlier skin rule)
+   ====================================================================================== */
+/* -- window frames: one flat panel, a thin edge, a quiet title -- */
+:root:root:root:root:root[data-skin="canvas"] .win.patwin { background: var(--ia-bg1, #0f1013) !important; border: 1px solid #1d1f24 !important; border-radius: 14px !important; box-shadow: 0 24px 60px rgba(0, 0, 0, .55) !important; }
+:root:root:root:root:root[data-skin="canvas"] .win.patwin > .winhd, :root:root:root:root:root[data-skin="canvas"] .win.mixwin > .winhd { min-height: 36px !important; height: 36px; background: var(--ia-bg1, #0f1013) !important; border-bottom: 1px solid #1a1b1f !important; }
+:root:root:root:root:root[data-skin="canvas"] .win .wintitle { font: 400 13px 'DM Sans', sans-serif !important; color: #f1efeb !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .win .winhd .iconbtn, :root:root:root:root:root[data-skin="canvas"] .win .winhd .closebtn { background: none !important; border: 0 !important; color: #6c6f76 !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .win .winhd .iconbtn:hover, :root:root:root:root:root[data-skin="canvas"] .win .winhd .closebtn:hover { color: #f1efeb !important; }
+
+/* -- Channel Rack: rows are a colour dot, a name and quiet controls; steps are round dots -- */
+:root:root:root:root:root[data-skin="canvas"] .rackwin .winhd .groupchip, :root:root:root:root:root[data-skin="canvas"] .rackwin .winhd .chip, :root:root:root:root:root[data-skin="canvas"] .rackwin .racksel { height: 26px !important; padding: 0 8px !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #b9b7b2 !important; font: 400 12px 'DM Sans', sans-serif !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .winhd .groupchip:hover, :root:root:root:root:root[data-skin="canvas"] .rackwin .racksel:hover { background: rgba(255, 255, 255, .04) !important; color: #f1efeb !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbody, :root:root:root:root:root[data-skin="canvas"] .rackwin .rackleft, :root:root:root:root:root[data-skin="canvas"] .rackwin .rackgrid { background: var(--ia-bg1, #0f1013) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow { margin: 0 !important; height: 30px !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; border-bottom: 1px solid #16171b !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow:hover { background: rgba(255, 255, 255, .02) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow.sel { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .05) !important; box-shadow: inset 2px 0 0 var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cstrip { width: 6px !important; height: 6px; align-self: center !important; margin: 0 4px 0 8px !important; border-radius: 50% !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname { width: 110px !important; border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 4px !important; font: 500 11px 'DM Sans', sans-serif !important; letter-spacing: .1em !important; text-transform: uppercase; color: #b9b7b2 !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname:hover { color: #f1efeb !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cname.sel { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cins { min-width: 18px !important; border: 0 !important; background: none !important; color: #55585e !important; font: 400 10.5px 'Fira Sans', sans-serif !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .cvol, :root:root:root:root:root[data-skin="canvas"] .rackwin .crow .mono { color: #55585e !important; font-family: 'Fira Sans', sans-serif !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow .mknob { background: none !important; padding: 0 !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .crow.addrow, :root:root:root:root:root[data-skin="canvas"] .rackwin .addch { background: none !important; border: 0 !important; box-shadow: none !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar { background: var(--ia-bg1, #0f1013) !important; border-top: 1px solid #1a1b1f !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rkbtn { height: 26px !important; padding: 0 10px !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #8b8e95 !important; font: 400 12px 'DM Sans', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rkbtn:hover:not(:disabled) { background: rgba(255, 255, 255, .04) !important; color: #f1efeb !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rkbtn.rkdel:hover:not(:disabled) { color: #e5675f !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rkswing, :root:root:root:root:root[data-skin="canvas"] .rackwin .rkswv { color: #8b8e95 !important; font-family: 'DM Sans', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+
+/* -- Mixer: strips without boxes, quiet numbers and names, round M / S, the accent only when on -- */
+:root:root:root:root:root[data-skin="canvas"] .mixer { background: var(--ia-bg0, #0c0d10) !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip { background: none !important; border: 0 !important; border-right: 1px solid #16171b !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .04) !important; box-shadow: inset 0 2px 0 var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .nmrow .num { background: none !important; border: 0 !important; color: #8b8e95 !important; font: 400 11px 'Fira Sans', sans-serif !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .vname { font: 400 10.5px 'DM Sans', sans-serif !important; letter-spacing: .04em !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { width: 18px !important; height: 18px !important; padding: 0 !important; border: 1px solid #26282d !important; border-radius: 50% !important; background: none !important; color: #6c6f76 !important; font: 500 9px 'DM Sans', sans-serif !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.mute { border-color: #e5675f !important; color: #e5675f !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.solo { border-color: var(--ia-acc, #e9b872) !important; color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .armbtn { background: none !important; border: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled { opacity: .7; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mono, :root:root:root:root:root[data-skin="canvas"] .mixer .strip .pantxt { font-family: 'Fira Sans', sans-serif !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fader .fslot { width: 2px !important; background: #1d1f24 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fader .cap { width: 14px !important; height: 14px !important; border-radius: 50% !important; background: #e9e7e3 !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .6) !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fader .cap > div { display: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .meter { background: #131418 !important; border: 0 !important; border-radius: 1px !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fxchain { background: var(--ia-bg1, #0f1013) !important; border-left: 1px solid #1a1b1f !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fxchain .slot { background: none !important; border: 0 !important; border-bottom: 1px solid #16171b !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .fxchain .slot.emptyslot, :root:root:root:root:root[data-skin="canvas"] .mixer .fxchain .slot.addslot { border: 0 !important; color: #55585e !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .iorow .iolbl, :root:root:root:root:root[data-skin="canvas"] .mixer .mvcrumb { font: 400 11px 'DM Sans', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .sel, :root:root:root:root:root[data-skin="canvas"] .mixer select { border-radius: 8px !important; border: 1px solid #24262b !important; background: var(--ia-bg0, #0c0d10) !important; color: #d9d7d2 !important; }
+
+/* -- Piano roll: keys and grid quiet, the panel flat (its notes keep the channel's colour) -- */
+:root:root:root:root:root[data-skin="canvas"] .rollwin .roll, :root:root:root:root:root[data-skin="canvas"] .rollwin .parea { background: var(--ia-bg1, #0f1013) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .ptools { border-top: 1px solid #1a1b1f !important; border-bottom: 1px solid #1a1b1f !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .patname, :root:root:root:root:root[data-skin="canvas"] .rollwin .plab, :root:root:root:root:root[data-skin="canvas"] .rollwin .pstatus { font-family: 'DM Sans', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: #8b8e95 !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .lanerow { border-top: 1px solid #1a1b1f !important; background: var(--ia-bg0, #0c0d10) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn, :root:root:root:root:root[data-skin="canvas"] .rollwin .humbtn { border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #8b8e95 !important; font: 400 12px 'DM Sans', sans-serif !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn:hover, :root:root:root:root:root[data-skin="canvas"] .rollwin .humbtn:hover { background: rgba(255, 255, 255, .04) !important; color: #f1efeb !important; }
+:root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn.primary { color: var(--ia-acc, #e9b872) !important; }

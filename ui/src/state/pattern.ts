@@ -979,3 +979,60 @@ function keepOnScreen() {
   const mw = U.mixWin;
   { const x = cx(mw.x, mw.w), y = cy(mw.y); if (x !== mw.x || y !== mw.y) setU('mixWin', v => ({ ...v, x, y })); }
 }
+
+// ---------------------------------------------------------------- FL Studio instruments
+/**
+ * FL Studio's stock instruments as Infinite ones (Dec 13): a channel plugin in a dragged FL
+ * preset or project loads the closest Infinite instrument instead of "FL only". The synths are
+ * the built-in synth with a starting patch in the FL instrument's character (from FL's manual:
+ * 3x Osc's stacked oscillators, TS404's resonant acid filter and glide, DX10's FM bell…); FL Keys
+ * is the sampled grand; the kick makers play the project's kick sample. FL's saved settings for
+ * these are not decoded yet, so each one starts from this patch.
+ */
+const FL_SYNTHS: [RegExp, string, Record<string, number>][] = [
+  [/^3x ?osc$/i, '3x Osc (Infinite)', { o1_wave: 0, o1_level: 80, o2_wave: 0, o2_level: 40, o2_coarse: -12, flt_cutoff: 20000, flt_res: 0, amp_a: 2, amp_d: 300, amp_s: 100, amp_r: 150 }],
+  [/^simsynth/i, 'SimSynth (Infinite)', { o1_wave: 2, o2_wave: 2, o2_level: 60, o2_fine: 8, flt_cutoff: 2500, flt_res: 20, flt_env: 3, mod_d: 400, mod_s: 0, amp_r: 200 }],
+  [/^wasp( xt)?$/i, 'Wasp (Infinite)', { o1_wave: 2, o2_wave: 3, o2_level: 70, o2_fine: -6, flt_cutoff: 1800, flt_res: 35, flt_env: 3.5, mod_d: 300, mod_s: 0, amp_d: 400, amp_s: 70 }],
+  [/^boobass$/i, 'BooBass (Infinite)', { o1_wave: 2, o1_level: 70, sub_level: 60, flt_cutoff: 700, flt_res: 10, flt_env: 2, mod_d: 180, mod_s: 0, amp_a: 1, amp_d: 600, amp_s: 30, amp_r: 120 }],
+  [/^ts ?404/i, 'TS404 (Infinite)', { o1_wave: 2, flt_cutoff: 400, flt_res: 75, flt_env: 5, mod_d: 200, mod_s: 0, amp_d: 300, amp_s: 60, amp_r: 60, v_glide: 60 }],
+  [/dx ?10/i, 'DX10 (Infinite)', { o1_wave: 0, o1_warp: 4, o1_wamt: 45, o2_wave: 0, o2_level: 0, o2_coarse: 12, flt_cutoff: 20000, flt_res: 0, amp_a: 1, amp_d: 900, amp_s: 20, amp_r: 400 }],
+  [/^plucked!?$/i, 'Plucked! (Infinite)', { o1_wave: 2, o1_level: 80, o2_wave: 1, o2_level: 30, o2_coarse: 12, flt_cutoff: 3000, flt_res: 5, flt_env: 3, mod_d: 150, mod_s: 0, amp_a: 1, amp_d: 700, amp_s: 0, amp_r: 300 }],
+  [/^gms$/i, 'GMS (Infinite)', { o1_wave: 2, o2_wave: 2, o2_level: 70, o2_fine: 10, uni_detune: 40, flt_cutoff: 3500, flt_res: 15, amp_a: 300, amp_d: 800, amp_s: 80, amp_r: 900, fx_chorus: 30, fx_reverb: 25 }],
+  [/^(sytrus|harmor|harmless|flex|toxic biohazard|poizone|morphine|ogun|sakura|transistor bass|3xosc)$/i, '', {}],
+];
+const FL_KEYS = /^(fl keys|fruity keys)$/i;
+const FL_KICKS = /^(fruit kick|fruity kick|bassdrum|bass drum|fruity drumsynth live|drumsynth live)$/i;
+const FL_SAMPLERS = /^(fpc|drumpad|fruity slicer|slicex|fruity granulizer|directwave|autogun|fruity drumpad)$/i;
+
+/**
+ * Loads FL instrument `internal` (FL's internal plugin name) as a new Infinite channel. Returns
+ * what happened in a few words, or null when it is not one of FL's stock instruments.
+ */
+/** FL's stock instrument names (they become channels, never effects on an insert). */
+export const isFlInstrument = (internal: string) => { const n = internal.trim(); return FL_SYNTHS.some(([re]) => re.test(n)) || FL_KEYS.test(n) || FL_KICKS.test(n) || FL_SAMPLERS.test(n); };
+export function addFlInstrument(internal: string): string | null {
+  const name = internal.trim();
+  const syn = FL_SYNTHS.find(([re]) => re.test(name));
+  if (syn && syn[1]) {
+    const cat = S.catalog?.synth; if (!cat) return null;
+    const c = newSynthChannel(cat, allocId(), null, freshColor());
+    const ch: Channel = { ...c, name: syn[1], kind: 'synth', synth: { preset: null, params: { ...(c.kind === 'synth' ? c.synth.params : {}), ...syn[2] } } } as Channel;
+    commit(addChannelOps([ch]), 'FL instrument: ' + syn[1]);
+    return syn[1];
+  }
+  if (FL_KEYS.test(name)) {
+    commit(addChannelOps([keysChannel(allocId())]), 'FL Keys (Infinite Grand)');
+    return 'FL Keys → Infinite Grand';
+  }
+  if (FL_KICKS.test(name)) {
+    const kick = channels().find(c => c.kind === 'sample' && /kick/i.test(c.name));
+    if (kick && kick.kind === 'sample') {
+      commit(addChannelOps([samplerChannel(allocId(), { id: kick.source, name: name + ' (Infinite)', color: kick.color }, kick.root)]), 'FL instrument: ' + name);
+      return name + ' → your kick sample';
+    }
+    return name + ': add a kick sample first (the kick makers play it)';
+  }
+  if (FL_SAMPLERS.test(name)) return name + ': a sampler, load your sample in an Infinite sampler channel';
+  if (syn) return name + ': no Infinite version yet';
+  return null;
+}

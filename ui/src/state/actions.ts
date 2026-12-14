@@ -23,7 +23,7 @@ import { acceptReply, commit, endWheelGestures, enqueue, inGesture, projectRevis
 import { flushNotebook } from './notebook';
 import { openStart } from './startScreen';
 import { clearPeaks } from './peaks';
-import { forgetAuditioned, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
+import { addFlInstrument, forgetAuditioned, isFlInstrument, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, S, setTransport } from './store';
 import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { notify } from './notice';
@@ -914,12 +914,17 @@ export async function importFlPreset(path: string, insId: Id) {
   const cleared = new Set<Id>();
   for (const p of sorted) {
     const to = target(p.insert);
-    if (to == null || cleared.has(to)) continue;
+    if (to == null || cleared.has(to) || isFlInstrument(p.internal)) continue;
     cleared.add(to);
     for (const f of S.project.inserts.find(m => m.id === to)?.fx ?? []) ops.push({ op: 'removeFx', fxId: f.id });
   }
   for (const p of sorted) {
     const shown = p.name || p.vstName || p.internal;
+    // FL's stock instruments (3x Osc, TS404, FL Keys…) load an Infinite instrument as a new channel
+    if (!/^fruity wrapper$/i.test(p.internal)) {
+      const gen = addFlInstrument(p.internal);
+      if (gen) { loaded.push(gen); continue; }
+    }
     const to = target(p.insert);
     if (to == null) {
       // a channel's plugin (an instrument) in a project: not a mixer effect

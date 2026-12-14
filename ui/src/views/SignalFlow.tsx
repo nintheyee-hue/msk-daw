@@ -13,7 +13,7 @@ import { say } from '../state/ui';
 import * as A from '../state/actions';
 import { showMixer } from '../state/mixView';
 import { routingError, sendsOf, toMaster } from '../lib/routing';
-import { isCanvasLook } from '../ui/theme';
+import { accentHex, isCanvasLook } from '../ui/theme';
 import { openTrackView } from './TrackView';
 import type { Id, Insert } from '../api/types';
 
@@ -139,7 +139,7 @@ export function SignalFlow() {
             <svg class="sf-lines" width="1160" height={height()}>
               <For each={edges()}>{e => <path d={curve(e)} stroke={e.color} stroke-width={e.w} stroke-dasharray={e.dash ? '5 4' : undefined} fill="none" opacity=".75" />}</For>
               <path d={`M${COL.master + 140} ${y(0) + NODE_H / 2} L${COL.master + 170} ${y(0) + NODE_H / 2}`} stroke="#f1efeb" stroke-width="4" />
-              <Show when={drag()}>{d => <path d={curve({ x1: d().x0, y1: d().y0, x2: d().x, y2: d().y })} stroke="#e9b872" stroke-width="2" stroke-dasharray="5 4" fill="none" />}</Show>
+              <Show when={drag()}>{d => <path d={curve({ x1: d().x0, y1: d().y0, x2: d().x, y2: d().y })} stroke={accentHex()} stroke-width="2" stroke-dasharray="5 4" fill="none" />}</Show>
             </svg>
             <For each={edges()}>{e => (
               <button type="button" class="sf-cut" style={{ left: (e.x1 + e.x2) / 2 - 9 + 'px', top: (e.y1 + e.y2) / 2 - 9 + 'px' }} title={'Unhook: ' + e.label} onClick={e.cut}>✕</button>

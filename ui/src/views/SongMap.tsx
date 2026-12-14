@@ -9,7 +9,7 @@ import { commit } from '../state/edit';
 import { TOTAL } from '../lib/clipOps';
 import { copySection, swapSections } from '../lib/sectionOps';
 import { say } from '../state/ui';
-import { isCanvasLook } from '../ui/theme';
+import { accentHex, isCanvasLook } from '../ui/theme';
 import { SECTION_COLORS } from './playlistDraw';
 
 const [open, setOpen] = createSignal(false);
@@ -97,7 +97,7 @@ export function SongMap(props: { zoomTo: (a: number, b: number) => void }) {
           )}</For>
         </div>
         <svg class="sm-energy" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
-          <path d={energy()} fill="none" stroke="#e9b872" stroke-width="2" vector-effect="non-scaling-stroke" />
+          <path d={energy()} fill="none" stroke={accentHex()} stroke-width="2" vector-effect="non-scaling-stroke" />
         </svg>
         <div class="sm-elab">ENERGY · how many tracks play in each section</div>
       </div>
