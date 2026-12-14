@@ -669,6 +669,15 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'VOICE', items: [{ id: 'formant' }, { id: 'att' }, { id: 'dec' }, { stack: [{ id: 'swap', small: true }] }] },
     { title: 'MIX', items: [{ id: 'wet' }, { id: 'mod' }, { id: 'car' }, { id: 'gain' }] },
   ],
+  // FL Maximus: the bands' crossovers and mix, then Low, Mid, High and Master (mode, pre, threshold,
+  // ceiling, attack, release, post)
+  imaximus: [
+    { title: 'BANDS', items: [{ id: 'lowf' }, { id: 'highf' }, { id: 'lmhmix' }] },
+    { title: 'LOW', items: [{ stack: [{ id: 'lo_mode', small: true }] }, { id: 'lo_pre' }, { id: 'lo_thres' }, { id: 'lo_ceil' }, { id: 'lo_att' }, { id: 'lo_rel' }, { id: 'lo_post' }] },
+    { title: 'MID', items: [{ stack: [{ id: 'mid_mode', small: true }] }, { id: 'mid_pre' }, { id: 'mid_thres' }, { id: 'mid_ceil' }, { id: 'mid_att' }, { id: 'mid_rel' }, { id: 'mid_post' }] },
+    { title: 'HIGH', items: [{ stack: [{ id: 'hi_mode', small: true }] }, { id: 'hi_pre' }, { id: 'hi_thres' }, { id: 'hi_ceil' }, { id: 'hi_att' }, { id: 'hi_rel' }, { id: 'hi_post' }] },
+    { title: 'MASTER', items: [{ stack: [{ id: 'm_mode', small: true }] }, { id: 'm_pre' }, { id: 'm_thres' }, { id: 'm_ceil' }, { id: 'm_att' }, { id: 'm_rel' }, { id: 'm_post' }] },
+  ],
   // Fruity Stereo Shaper: the side mix, the side delay, the polarity, the output
   ishaper: [
     { title: 'MIX', items: [{ id: 'll' }, { id: 'rl' }, { id: 'lr' }, { id: 'rr' }] },

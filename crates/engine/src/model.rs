@@ -487,6 +487,9 @@ pub enum FxKind {
     Isqueeze,
     /// Infinite Vocoder: Fruity Vocoder's controls, left = voice, right = carrier (`dsp::infinite_fx2`).
     Ivocoder,
+    /// Infinite Maximus: FL Maximus's controls, three bands and a master, each a compressor with a
+    /// threshold and a ceiling (`dsp::infinite_maximus`).
+    Imaximus,
     /// Infinite Patcher: parallel rows of built-in effects, summed; its rows are `Fx::rack`
     /// (`dsp::patcher`).
     Ipatch,

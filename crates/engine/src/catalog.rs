@@ -568,6 +568,41 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("gain", "Gain", -24.0, 12.0, 0.0, "dB", false),
     ];
     // order = dsp::infinite_fx2::vocoder_idx (Fruity Vocoder's controls)
+    // order = dsp::infinite_maximus::maximus_idx (FL Maximus's controls): crossovers, LMH mix, then the
+    // Low, Mid, High and Master strips (the bands start Off, the Master On)
+    const IMAXIMUS: &[ParamDef] = &[
+        p("lowf", "Low freq", 20.0, 2000.0, 120.0, "Hz", true),
+        p("highf", "High freq", 500.0, 16000.0, 5000.0, "Hz", true),
+        p("lmhmix", "LMH mix", 0.0, 100.0, 100.0, "%", false),
+        choice("lo_mode", "Low", 3.0, &["On", "Comp off", "Muted", "Off"]),
+        p("lo_pre", "Low pre", -24.0, 24.0, 0.0, "dB", false),
+        p("lo_post", "Low post", -24.0, 24.0, 0.0, "dB", false),
+        p("lo_thres", "Low threshold", -60.0, 0.0, 0.0, "dB", false),
+        p("lo_ceil", "Low ceiling", -24.0, 0.0, 0.0, "dB", false),
+        p("lo_att", "Low attack", 0.1, 100.0, 1.0, "ms", true),
+        p("lo_rel", "Low release", 5.0, 2000.0, 100.0, "ms", true),
+        choice("mid_mode", "Mid", 3.0, &["On", "Comp off", "Muted", "Off"]),
+        p("mid_pre", "Mid pre", -24.0, 24.0, 0.0, "dB", false),
+        p("mid_post", "Mid post", -24.0, 24.0, 0.0, "dB", false),
+        p("mid_thres", "Mid threshold", -60.0, 0.0, 0.0, "dB", false),
+        p("mid_ceil", "Mid ceiling", -24.0, 0.0, 0.0, "dB", false),
+        p("mid_att", "Mid attack", 0.1, 100.0, 1.0, "ms", true),
+        p("mid_rel", "Mid release", 5.0, 2000.0, 100.0, "ms", true),
+        choice("hi_mode", "High", 3.0, &["On", "Comp off", "Muted", "Off"]),
+        p("hi_pre", "High pre", -24.0, 24.0, 0.0, "dB", false),
+        p("hi_post", "High post", -24.0, 24.0, 0.0, "dB", false),
+        p("hi_thres", "High threshold", -60.0, 0.0, 0.0, "dB", false),
+        p("hi_ceil", "High ceiling", -24.0, 0.0, 0.0, "dB", false),
+        p("hi_att", "High attack", 0.1, 100.0, 1.0, "ms", true),
+        p("hi_rel", "High release", 5.0, 2000.0, 100.0, "ms", true),
+        choice("m_mode", "Master", 0.0, &["On", "Comp off", "Muted", "Off"]),
+        p("m_pre", "Master pre", -24.0, 24.0, 0.0, "dB", false),
+        p("m_post", "Master post", -24.0, 24.0, 0.0, "dB", false),
+        p("m_thres", "Master threshold", -60.0, 0.0, 0.0, "dB", false),
+        p("m_ceil", "Master ceiling", -24.0, 0.0, 0.0, "dB", false),
+        p("m_att", "Master attack", 0.1, 100.0, 1.0, "ms", true),
+        p("m_rel", "Master release", 5.0, 2000.0, 100.0, "ms", true),
+    ];
     const IVOCODER: &[ParamDef] = &[
         p("bands", "Bands", 4.0, 128.0, 32.0, "", false),
         p("min", "Min", 20.0, 2000.0, 80.0, "Hz", true),
@@ -824,6 +859,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Ishaper => ISHAPER,
         FxKind::Isqueeze => ISQUEEZE,
         FxKind::Ivocoder => IVOCODER,
+        FxKind::Imaximus => IMAXIMUS,
         // the Patcher's controls are its rows (`Fx::rack`); macro knobs come later
         FxKind::Ipatch => &[],
         FxKind::Iflang => IFLANG,
@@ -884,6 +920,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Ishaper => "Infinite Stereo Shaper",
         FxKind::Isqueeze => "Infinite Squeeze",
         FxKind::Ivocoder => "Infinite Vocoder",
+        FxKind::Imaximus => "Infinite Maximus",
         FxKind::Ipatch => "Infinite Patcher",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
@@ -912,7 +949,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 45] = [
+pub const BUILTIN: [FxKind; 46] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -957,6 +994,7 @@ pub const BUILTIN: [FxKind; 45] = [
     FxKind::Imax,
     FxKind::Master,
     FxKind::Ivocoder,
+    FxKind::Imaximus,
     FxKind::Analyzer,
 ];
 
@@ -2437,6 +2475,27 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
             pr(
                 "Telephone glitch",
                 &[("square", 70.0), ("preserve", 12.0), ("impact", 3.0), ("amount", 5.0), ("freq", 2500.0), ("res", 40.0)],
+            ),
+        ],
+        FxKind::Imaximus => vec![
+            pr("Default", &[]),
+            pr("Master: loud", &[("m_pre", 6.0), ("m_thres", -6.0), ("m_ceil", -0.3)]),
+            pr("Master: gentle glue", &[("m_thres", -10.0), ("m_att", 10.0), ("m_rel", 250.0), ("m_ceil", -0.5)]),
+            pr(
+                "Tight low end",
+                &[("lo_mode", 0.0), ("lo_thres", -12.0), ("lo_att", 5.0), ("lo_rel", 120.0), ("mid_mode", 1.0), ("hi_mode", 1.0)],
+            ),
+            pr(
+                "Bright and loud",
+                &[
+                    ("lo_mode", 1.0),
+                    ("mid_mode", 1.0),
+                    ("hi_mode", 1.0),
+                    ("hi_post", 2.0),
+                    ("m_pre", 4.0),
+                    ("m_thres", -4.0),
+                    ("m_ceil", -0.3),
+                ],
             ),
         ],
         FxKind::Ivocoder => vec![

@@ -737,6 +737,16 @@ export function Playlist() {
     const bw = clamp(v.bw * (e.deltaY < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
     queueView(bw, beat * bw - mx, v.y);
   };
+  /** FL: the plain wheel over the timeline (the section names and the bar numbers) zooms around the pointer. */
+  const onTimelineWheel = (e: WheelEvent) => {
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0;
+    const r = scrollEl.getBoundingClientRect(), mx = e.clientX - r.left - U.headW;
+    if (!d || mx < 0) return;
+    e.preventDefault(); e.stopPropagation(); holdFollow();
+    const v = viewNow(), beat = (v.x + mx) / v.bw;
+    const bw = clamp(v.bw * (d < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
+    queueView(bw, beat * bw - mx, v.y);
+  };
 
   // ---------- view navigation: pan, edge auto-scroll, zoom ----------
   /** The clip area on screen (client px): the view without the track headers, the ruler and the scrollbar. */
@@ -1178,6 +1188,8 @@ export function Playlist() {
     const others = U.sel.includes(o.id) ? S.project.clips.filter(c => c.id !== o.id && U.sel.includes(c.id)).map(plain) : [];
     // the edge sticks to the edges of the clips that do not change, on its track
     const edges = edgeIndex(S.project.clips.filter(c => c.track === o.track && c.id !== o.id && !others.some(x => x.id === c.id)));
+    const pat0Raw = o.kind === 'pat' ? S.project.patterns.find(x => x.id === o.ref) : undefined;
+    const pat0 = pat0Raw ? plain(pat0Raw) : null, patBar = pat0?.bar ?? 4;
     let last = [o, ...others].map(c => c.start + ':' + c.len).join('|'), moved = false;
     trackEdge(ev => {
       if (!moved && Math.abs(ev.clientX - sx) < 3) return; // a click on an edge is not a trim
@@ -1186,11 +1198,15 @@ export function Playlist() {
       const minL = minOf(ev.altKey);
       const mag = ev.altKey ? null : magnetEdge(edge0 + raw, o.track, edges, EDGE_MAGNET_PX / U.bw);
       const target = mag ?? snapAt(edge0 + raw, ev.altKey);
-      const nc = resizeClip(o, edge, target, minL, srcLenOf(o));
+      // FL: dragging one pattern clip's end past the pattern's end makes the pattern longer, a bar at a time
+      // (the new bars are empty, as with the Channel Rack's Length +); back inside, it returns to its length
+      const grow = pat0 && edge === 'r' && !others.length ? Math.max(pat0.len, Math.ceil((target - o.start + o.offset - 1e-9) / patBar) * patBar) : null;
+      const nc = resizeClip(o, edge, target, minL, grow ?? srcLenOf(o));
       const delta = (edge === 'r' ? nc.start + nc.len : nc.start) - edge0;
       const all = [nc, ...resizeClips(others, edge, delta, minL, srcLenOf)];
+      const patOps: Op[] = pat0 && grow != null ? [{ op: 'putPattern', pattern: { ...pat0, len: grow, ...(grow > pat0.len ? { minLen: grow } : {}) } }] : [];
       // a pattern clip's edge held at the pattern's end (or start), not at the song's: say why it stops
-      const held = o.kind === 'pat' && (edge === 'r'
+      const held = grow == null && o.kind === 'pat' && (edge === 'r'
         ? target > nc.start + nc.len + 1e-9 && nc.start + nc.len < TOTAL - 1e-9
         : target < nc.start - 1e-9 && nc.start > 1e-9);
       const butted = mag != null && Math.abs((edge === 'r' ? nc.start + nc.len : nc.start) - mag) < 1e-9;
@@ -1199,8 +1215,8 @@ export function Playlist() {
       const key = all.map(c => c.start + ':' + c.len).join('|');
       if (key === last) { if (held) say(text); return; }
       last = key;
-      g.update([{ op: 'putClips', clips: all }]);
-      say(text);
+      g.update([...patOps, { op: 'putClips', clips: all }]);
+      say(grow != null && pat0 && grow > pat0.len ? tl('a.pl.startLen', { pos: fmtPos(nc.start, sigShown()), len: nc.len.toFixed(2), name: pat0.name }) + ' · pattern ' + (grow / patBar) + ' bars' : text);
     }, () => g.end(), 'ew-resize', { x: true });
   }
 
@@ -2300,8 +2316,8 @@ export function Playlist() {
       <div ref={scrollEl} class={['plscroll', { custombg: plBgShown() }]} onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
-          <div class="rulerRow" style={{ height: rowH() + 'px' }}>
-            <div class="plhead" style={{ width: U.headW + 'px', ...(leftWash() ? { background: rgba(leftWash()!, 0.17) } : {}) }}>
+          <div class="rulerRow" style={{ height: rowH() + 'px' }} onWheel={onTimelineWheel}>
+            <div class="plhead" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.17)}), var(--ia-bg0, #0c0d10)` } : {}) }}>
               <Show when={mkH()}><div class="mkhead" style={{ height: markerH() + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
                 <div class="tphead" style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}>
@@ -2327,7 +2343,7 @@ export function Playlist() {
           </div>
           <div style={{ display: 'flex', position: 'relative' }}>
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
-            <div class="lanesCol" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(180deg, ${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.08)} 50%, ${rgba(leftWash()!, 0.04)})` } : {}) }}>
+            <div class="lanesCol" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(180deg, ${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.08)} 50%, ${rgba(leftWash()!, 0.04)}), var(--ia-bg0, #0c0d10)` } : {}) }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} /><TakeHeaders i={i()} /></div>}</For>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>

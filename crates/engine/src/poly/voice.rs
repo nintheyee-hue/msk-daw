@@ -447,6 +447,7 @@ pub struct Voice {
     uni_row: usize,
     wave1: u8,
     wave2: u8,
+    wave3: u8,
     warp1: u8,
     warp2: u8,
     ftype: u8,
@@ -463,6 +464,7 @@ pub struct Voice {
     drive_on: bool,
     ph1: [f32; MAX_UNI],
     ph2: [f32; MAX_UNI],
+    ph3: [f32; MAX_UNI],
     /// Last output of each unison copy of each oscillator (the FM modulator).
     last1: [f32; MAX_UNI],
     last2: [f32; MAX_UNI],
@@ -504,6 +506,7 @@ impl Default for Voice {
             uni_row: 0,
             wave1: SAW,
             wave2: SAW,
+            wave3: SINE,
             warp1: warp::OFF,
             warp2: warp::OFF,
             ftype: LP12,
@@ -516,6 +519,7 @@ impl Default for Voice {
             drive_on: false,
             ph1: [0.0; MAX_UNI],
             ph2: [0.0; MAX_UNI],
+            ph3: [0.0; MAX_UNI],
             last1: [0.0; MAX_UNI],
             last2: [0.0; MAX_UNI],
             ph_sub: 0.0,
@@ -651,6 +655,7 @@ impl Voice {
             uni_row: row,
             wave1: p[ix::O1_WAVE] as u8,
             wave2: p[ix::O2_WAVE] as u8,
+            wave3: p[ix::O3_WAVE] as u8,
             warp1: p[ix::O1_WARP] as u8,
             warp2: p[ix::O2_WARP] as u8,
             ftype: p[ix::FLT_TYPE] as u8,
@@ -666,6 +671,7 @@ impl Voice {
             for k in 0..n_uni {
                 self.ph1[k] = xorshift(&mut rng) * 0.5 + 0.5;
                 self.ph2[k] = xorshift(&mut rng) * 0.5 + 0.5;
+                self.ph3[k] = xorshift(&mut rng) * 0.5 + 0.5;
             }
         } else if self.wave2 != SINE && self.wave2 != tables::TRI && self.warp1 != warp::FM {
             // a single osc 1 starts at phase 0 (a clean, repeatable attack, 808s); osc 2 at a
@@ -766,6 +772,7 @@ impl Voice {
         let dt_a4 = 440.0 * inv_sr;
         let lvl1 = p[ix::O1_LEVEL] * 0.01;
         let lvl2 = p[ix::O2_LEVEL] * 0.01;
+        let lvl3 = p[ix::O3_LEVEL] * 0.01;
         // analog character: this voice card's fixed offsets (Variance) and the slow wander
         // (Drift), both constant over the chunk
         let var = p[ix::AN_VAR] * 0.01;
@@ -779,6 +786,7 @@ impl Voice {
         let sh2 = p[ix::O2_SHAPE] * 0.01 + sh_var;
         let c1 = p[ix::O1_COARSE] + var * VAR_ST * cd[0] + drift * DRIFT_ST * self.drift[0];
         let c2 = p[ix::O2_COARSE] + p[ix::O2_FINE] * 0.01 + var * VAR_ST * cd[1] + drift * DRIFT_ST * self.drift[1];
+        let c3 = p[ix::O3_COARSE] + p[ix::O3_FINE] * 0.01 + var * VAR_ST * cd[1] - drift * DRIFT_ST * self.drift[1];
         let (amp_c, menv_c) = if var > 0.0 {
             let s = (cd[3] * var * VAR_TIME_OCT).exp2();
             (
@@ -937,6 +945,25 @@ impl Voice {
             let g1 = (lvl1 + d[dst::LVL1]).clamp(0.0, 1.0);
             xl += a1l * g1;
             xr += a1r * g1;
+            // osc 3: a plain wave (no warp) mixed in at its level, unison like the others
+            if lvl3 > 0.0 {
+                let dt3 = dt_note * (c3 / 12.0).exp2();
+                let o3 = Osc::new(b, self.wave3, 0.0, dt3 * rmax);
+                let (mut a3l, mut a3r) = (0.0, 0.0);
+                for k in 0..n {
+                    let ph = self.ph3[k];
+                    let s = o3.sample(ph);
+                    a3l += s * gl[k];
+                    a3r += s * gr[k];
+                    let mut ph = ph + dt3 * ratio[k];
+                    if ph >= 1.0 {
+                        ph -= 1.0;
+                    }
+                    self.ph3[k] = ph;
+                }
+                xl += a3l * lvl3;
+                xr += a3r * lvl3;
+            }
             if sub > 0.0 {
                 let s = tables::read(sine, self.ph_sub) * sub;
                 self.ph_sub += dt_note * self.sub_div;

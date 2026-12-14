@@ -40,7 +40,7 @@ type Ctx = {
 const WT_FIRST = 8, SAW = 2, SQUARE = 3;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 // board 8's colours: sources teal and blue, the filter amber, envelopes teal, movement violet
-const C_OSC = '#2fd6b5', C_OSC1 = C_OSC, C_OSC2 = '#7aa7ff', C_FLT = '#e7b45a', C_ENV = '#2fd6b5', C_LFO = '#c38bff', C_FX = '#ff7a8a', C_SMP = '#5fb8a8';
+const C_OSC = '#2fd6b5', C_OSC1 = C_OSC, C_OSC2 = '#7aa7ff', C_OSC3 = '#a99ae0', C_FLT = '#e7b45a', C_ENV = '#2fd6b5', C_LFO = '#c38bff', C_FX = '#ff7a8a', C_SMP = '#5fb8a8';
 type Tab = 'osc' | 'mod' | 'fx';
 const [lastTab, setLastTab] = createSignal<Tab>('osc');
 const [browsing, setBrowsing] = createSignal(false);
@@ -247,6 +247,14 @@ function OscTab(props: { ctx: Ctx; side?: JSX.Element }) {
       <div class="inf-syn-col">
         <Osc ctx={c} n={1} />
         <Osc ctx={c} n={2} />
+        {/* osc 3 (FL's 3x Osc has three): a plain wave mixed in at its level */}
+        <Card title="Osc 3" color={C_OSC3} class="osc3" head={<Choice ctx={c} id="o3_wave" select />} dim={c.v('o3_level') <= 0}>
+          <div class="inf-syn-cells">
+            <K ctx={c} id="o3_level" label={t('b.sp.level')} color={C_OSC3} cell />
+            <K ctx={c} id="o3_coarse" label={t('b.sp.coarse')} color={C_OSC3} cell />
+            <K ctx={c} id="o3_fine" label="Fine" color={C_OSC3} cell />
+          </div>
+        </Card>
         <Card title={t('b.sp.subNoise')} color={C_OSC} class="sub">
           <div class="inf-syn-cells">
             <K ctx={c} id="sub_level" label="Sub" color={C_OSC} cell />

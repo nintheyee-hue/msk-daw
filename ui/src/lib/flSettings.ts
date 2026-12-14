@@ -269,6 +269,43 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       ...(name === 'fruity stereo enhancer' && ints.length >= 6 ? { invl: ints[5] === 1 ? 1 : 0, invr: ints[5] === 2 ? 1 : 0 } : {}),
     };
     fx.preset = null;
+  } else if (name === 'maximus' && fx.type === 'imaximus' && ints.length >= 61 && ints[0] === 983043) {
+    // Maximus (FL 21+ layout, version word 0x000F0003): one block of 13 words per strip, Low at
+    // word 9, then Mid, High, Master. Measured from presets saved in FL: a gain word is
+    // 1000 + 50 per dB (Pre +6.3 dB saved as 1316, Ceiling -3 dB as 852); Pre is the block's first
+    // word, Post its second, Ceiling its fifth. The rest (threshold, attack, release, the
+    // band modes) are not mapped yet and keep the defaults
+    const db = (w: number, lo: number, hi: number) => Math.round(clamp((w - 1000) / 50, lo, hi) * 10) / 10;
+    const next = { ...fx.params };
+    (['lo', 'mid', 'hi', 'm'] as const).forEach((b, k) => {
+      const at = 9 + 13 * k;
+      next[b + '_pre'] = db(ints[at], -24, 24);
+      next[b + '_post'] = db(ints[at + 1], -24, 24);
+      next[b + '_ceil'] = db(ints[at + 4], -24, 0);
+    });
+    fx.params = next;
+    fx.preset = null;
+  } else if (name === 'fruity stereo shaper' && fx.type === 'ishaper' && ints.length >= 4) {
+    // Stereo Shaper's mixer matrix, read from its saved words (100 % = 12800; FL's default saves
+    // [0, 0, 12800, 12800]): right into left, left into right, left, right. The delay, phase and
+    // pre/post words are not mapped yet (their scales are unconfirmed), so they keep our defaults
+    const pc = (v: number) => Math.round(clamp(v / 128, -100, 100));
+    // FL's default runs the delay and phase after the matrix (POST lit in its window)
+    fx.params = { ...fx.params, rl: pc(ints[0]), lr: pc(ints[1]), ll: pc(ints[2]), rr: pc(ints[3]), pre: 1 };
+    fx.preset = null;
+  } else if (name === 'pitcher' && fx.type === 'tune' && ints.length >= 39) {
+    // Pitcher's twelve note switches (C..B, one byte each, at bytes 144-155 of its saved state): the
+    // scale they make becomes Tune's key and scale; any other set (or all twelve) stays chromatic
+    const notes: boolean[] = [];
+    for (let w = 36; w < 39; w++) for (let k = 0; k < 4; k++) notes.push(((ints[w] >>> (8 * k)) & 0xff) !== 0);
+    const on = notes.map((x, i) => (x ? i : -1)).filter(i => i >= 0);
+    const SHAPES: [number, number[]][] = [[1, [0, 2, 4, 5, 7, 9, 11]], [3, [0, 2, 4, 7, 9]], [5, [0, 2, 3, 5, 7, 8, 11]]];
+    let found: { key: number; scale: number } | null = on.length === 12 ? { key: 0, scale: 0 } : null;
+    for (const [scale, iv] of SHAPES) for (let k = 0; k < 12 && !found; k++) {
+      const set = iv.map(x => (x + k) % 12).sort((a, b) => a - b);
+      if (set.length === on.length && set.every((x, i) => x === on[i])) found = { key: k, scale };
+    }
+    if (found) { fx.params = { ...fx.params, key: found.key, scale: found.scale }; fx.preset = null; }
   } else if (name === 'fruity chorus' && fx.type === 'ichorus' && ints.length >= 13) {
     // [version, delay, depth, stereo, 3 LFO rates, 3 LFO waves, cross type, cross cutoff, wet only]
     // (fileformats.org); FL's own defaults (0.5, 0.45, 0.333, 0.3 / 0.5 / 0.7, 0.5) are 512, 2250,

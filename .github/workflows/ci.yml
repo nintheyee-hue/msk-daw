@@ -220,3 +220,33 @@ jobs:
       - name: Test project file association
         shell: pwsh
         run: ./scripts/test-project-association.ps1
+
+  # Performance: the engine benchmark (crates/perf, `wave-perf`) on small and medium synthetic
+  # projects, so every push has numbers to compare (audio-thread time per block, allocations on
+  # the audio thread, project load and save, edits). Shared runners are noisy: compare runs with
+  # each other, not with a real studio PC. It never fails the build.
+  perf:
+    name: Performance benchmark (wave-perf)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries (ALSA)
+        run: bash .github/scripts/apt-install.sh libasound2-dev
+      - name: Benchmark
+        run: cargo run --release -p wave-perf -- bench --quick --sizes small,medium --out perf-result.json
+      - name: Results on the run's summary page
+        if: always()
+        run: |
+          echo '### wave-perf results' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          head -c 60000 perf-result.json >> "$GITHUB_STEP_SUMMARY" || echo 'no results' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-result
+          path: perf-result.json
+          if-no-files-found: warn

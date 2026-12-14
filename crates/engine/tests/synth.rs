@@ -216,7 +216,10 @@ fn the_catalog_lists_sections_and_complete_presets() {
     let ids: Vec<&str> = cat.synth.sections.iter().map(|s| s.id).collect();
     assert_eq!(
         ids,
-        ["osc1", "osc2", "subnoise", "unison", "analog", "filter", "ampenv", "modenv", "lfo1", "lfo2", "matrix", "voice", "fx", "macros"]
+        [
+            "osc1", "osc2", "osc3", "subnoise", "unison", "analog", "filter", "ampenv", "modenv", "lfo1", "lfo2", "matrix", "voice", "fx",
+            "macros"
+        ]
     );
     assert!(cat.synth.presets.len() >= 30);
     let mut names: Vec<&str> = cat.synth.presets.iter().map(|p| p.name).collect();

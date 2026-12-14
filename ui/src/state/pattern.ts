@@ -990,7 +990,8 @@ function keepOnScreen() {
  * these are not decoded yet, so each one starts from this patch.
  */
 const FL_SYNTHS: [RegExp, string, Record<string, number>][] = [
-  [/^3x ?osc$/i, '3x Osc (Infinite)', { o1_wave: 0, o1_level: 80, o2_wave: 0, o2_level: 40, o2_coarse: -12, flt_cutoff: 20000, flt_res: 0, amp_a: 2, amp_d: 300, amp_s: 100, amp_r: 150 }],
+  // three oscillators, mixed FL's way (osc 2 and 3 take their share from the ones before them)
+  [/^3x ?osc$/i, '3x Osc (Infinite)', { o1_wave: 0, o1_level: 50, o2_wave: 0, o2_level: 25, o2_coarse: -12, o3_wave: 0, o3_level: 25, o3_coarse: -24, flt_cutoff: 20000, flt_res: 0, amp_a: 2, amp_d: 300, amp_s: 100, amp_r: 150 }],
   [/^simsynth/i, 'SimSynth (Infinite)', { o1_wave: 2, o2_wave: 2, o2_level: 60, o2_fine: 8, flt_cutoff: 2500, flt_res: 20, flt_env: 3, mod_d: 400, mod_s: 0, amp_r: 200 }],
   [/^wasp( xt)?$/i, 'Wasp (Infinite)', { o1_wave: 2, o2_wave: 3, o2_level: 70, o2_fine: -6, flt_cutoff: 1800, flt_res: 35, flt_env: 3.5, mod_d: 300, mod_s: 0, amp_d: 400, amp_s: 70 }],
   [/^boobass$/i, 'BooBass (Infinite)', { o1_wave: 2, o1_level: 70, sub_level: 60, flt_cutoff: 700, flt_res: 10, flt_env: 2, mod_d: 180, mod_s: 0, amp_a: 1, amp_d: 600, amp_s: 30, amp_r: 120 }],

@@ -105,6 +105,11 @@ params! {
     O2_FINE = p("o2_fine", "Fine", -100.0, 100.0, 0.0, "ct", false);
     O2_WARP = choice("o2_warp", "Warp", 0.0, WARPS2);
     O2_WAMT = p("o2_wamt", "Warp amount", 0.0, 100.0, 0.0, "%", false);
+    // osc 3 (FL's 3x Osc has three): a plain wave, its level, coarse and fine; off by default
+    O3_WAVE = choice("o3_wave", "Wave", 0.0, WAVES);
+    O3_LEVEL = p("o3_level", "Level", 0.0, 100.0, 0.0, "%", false);
+    O3_COARSE = p("o3_coarse", "Coarse", -24.0, 24.0, 0.0, "st", false);
+    O3_FINE = p("o3_fine", "Fine", -100.0, 100.0, 0.0, "ct", false);
     SUB_LEVEL = p("sub_level", "Sub", 0.0, 100.0, 0.0, "%", false);
     SUB_OCT = choice("sub_oct", "Sub octave", 0.0, &["-1 oct", "-2 oct"]);
     NOISE_LEVEL = p("noise_level", "Noise", 0.0, 100.0, 0.0, "%", false);
@@ -200,9 +205,10 @@ pub struct SectionDef {
 }
 
 /// (id, name, first param, last param + 1): the layout of the synth panel.
-const SECTIONS: [(&str, &str, usize, usize); 15] = [
+const SECTIONS: [(&str, &str, usize, usize); 16] = [
     ("osc1", "Osc 1", ix::O1_WAVE, ix::O2_WAVE),
-    ("osc2", "Osc 2", ix::O2_WAVE, ix::SUB_LEVEL),
+    ("osc2", "Osc 2", ix::O2_WAVE, ix::O3_WAVE),
+    ("osc3", "Osc 3", ix::O3_WAVE, ix::SUB_LEVEL),
     ("subnoise", "Sub / Noise", ix::SUB_LEVEL, ix::UNI_VOICES),
     ("unison", "Unison", ix::UNI_VOICES, ix::AN_DRIFT),
     ("analog", "Analog", ix::AN_DRIFT, ix::FLT_TYPE),
