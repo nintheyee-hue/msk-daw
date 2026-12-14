@@ -4,7 +4,8 @@
 // (click it to change), scales and Detect key on the left, Amount / Sustain / Doubler and the
 // Stabilizer / Voice buttons on the right, A/B at the top. Flex, Vibrato and the shifts stay as
 // knobs under the loop.
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import { createSignal, onCleanup, onMount } from '../../lib/reactive';
 import type { Fx, Id, ParamDef } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
