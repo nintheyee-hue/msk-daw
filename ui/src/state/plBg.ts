@@ -52,8 +52,9 @@ export function clearPlBg() { apply(null); }
 
 /** How the picture sits behind the Playlist (board 1's panel): fade, blur, fill or fit, and whether it stays while recording. */
 export type PlBgLook = { fade: number; blur: number; fit: 'fill' | 'fit'; keepRec: boolean };
-const LOOK_KEY = 'inf.plBgLook';
-const LOOK_DEFAULT: PlBgLook = { fade: 0.3, blur: 1, fit: 'fill', keepRec: true };
+// v2: brighter defaults (the picture was too faded to stand out); older saved looks start fresh
+const LOOK_KEY = 'inf.plBgLook2';
+const LOOK_DEFAULT: PlBgLook = { fade: 0.1, blur: 0, fit: 'fill', keepRec: true };
 /** Blur steps: Off, Low, Medium, High (px). */
 export const PLBG_BLUR = [0, 2, 6, 12] as const;
 

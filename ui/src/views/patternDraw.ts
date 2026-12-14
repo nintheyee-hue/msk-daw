@@ -23,6 +23,9 @@ function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
+/** Piano roll "Gold light" (Infinite Canvas look): the gold and the warm black. */
+const GOLD = '#e9b872', GOLD_HI = '#f6d9a2', GOLD_LO = '#c8954c', GOLD_BG = '#0b0a09';
+
 /**
  * Step-grid geometry: cell width, scroll offsets (px), row height, rows, `end` = the pattern's
  * steps and `steps` = the steps shown (the pattern plus one greyed bar: a click there extends it).
@@ -262,7 +265,7 @@ export function drawLane(g: CanvasRenderingContext2D, W: number, H: number, o: {
 /** The colour of the Piano roll lane's handles: one per target, so the lane says what it edits. */
 /** What the Piano roll's lane edits: the notes' velocity, their own pan, or their fine pitch. */
 export type RollLaneMode = 'vel' | 'pan' | 'fine';
-export const laneColor = (mode: RollLaneMode) => (mode === 'pan' ? T.pan : mode === 'fine' ? T.green : T.blue);
+export const laneColor = (mode: RollLaneMode) => (mode === 'pan' ? T.pan : mode === 'fine' ? T.green : isCanvasLook() ? GOLD : T.blue);
 
 /**
  * The Piano roll's lane (FL's event editor): one handle per note of the channel — a stem from the
@@ -278,9 +281,10 @@ export function drawRollLane(g: CanvasRenderingContext2D, W: number, H: number, 
   // pan and fine pitch grow both ways from a centre line
   const top = 7, bh = H - top - 5, pan = o.mode !== 'vel';
   const endX = Math.min(W, o.x0 + o.steps * o.pps - o.sx);
-  g.fillStyle = T.vizPanel; g.fillRect(0, 0, W, H);
-  g.fillStyle = T.viz; g.fillRect(o.x0, 0, endX - o.x0, H);
-  g.fillStyle = T.vizGrid2;
+  const gold = isCanvasLook();
+  g.fillStyle = gold ? GOLD_BG : T.vizPanel; g.fillRect(0, 0, W, H);
+  g.fillStyle = gold ? '#080807' : T.viz; g.fillRect(o.x0, 0, endX - o.x0, H);
+  g.fillStyle = gold ? 'rgba(255,255,255,0.035)' : T.vizGrid2;
   for (const f of [0.25, 0.5, 0.75]) if (!(pan && f === 0.5)) g.fillRect(o.x0, Math.round(top + bh * (1 - f)) + 0.5, endX - o.x0, 1);
   g.fillStyle = T.vizAxis; g.fillRect(o.x0, top, endX - o.x0, 1);
   const base = pan ? Math.round(top + bh / 2) + 0.5 : top + bh;
@@ -371,7 +375,64 @@ export function rollPalette() {
   };
 }
 
+/**
+ * Piano roll "Gold light" (the Infinite Canvas look): warm black, the rows of the song's key lit
+ * softly gold (the root a little more), hairline beats and bars, a cream-and-black keyboard.
+ */
+function rollBgGold(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, root: number, mask: number, grid: number, spb = 16) {
+  const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
+  const keyed = root >= 0;
+  g.fillStyle = GOLD_BG; g.fillRect(0, 0, W, H);
+  for (let k = k0; k <= k1; k++) {
+    const y = rollY(G, k);
+    if (isBlack(k)) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+    if (!keyed) continue;
+    const isRoot = (((k - root) % 12) + 12) % 12 === 0;
+    if (isRoot) { g.fillStyle = rgba(GOLD, 0.09); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+    else if (inScale(k, root, mask)) { g.fillStyle = rgba(GOLD, 0.045); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+  }
+  const s0 = Math.max(0, Math.floor(G.sx / G.pps)), s1 = Math.ceil((G.sx + W - G.kw) / G.pps);
+  for (let k = k0; k <= k1; k++) {
+    if (k % 12 === 0) continue;
+    g.fillStyle = 'rgba(255,255,255,0.022)'; g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
+  }
+  const u = grid > 0 && grid < 4 ? grid : 1;
+  if (u * G.pps >= 7) {
+    g.fillStyle = 'rgba(255,255,255,0.022)';
+    for (let i = Math.floor(s0 / u); i * u <= s1; i++) {
+      const s = i * u;
+      if (Math.abs(s / 4 - Math.round(s / 4)) < 1e-6) continue;
+      g.fillRect(Math.round(rollX(G, s)), 0, 1, H);
+    }
+  }
+  for (let s = Math.ceil(s0 / 4) * 4; s <= s1; s += 4) {
+    g.fillStyle = s % spb === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.05)';
+    g.fillRect(Math.round(rollX(G, s)), 0, 1, H);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let k = Math.ceil(k0 / 12) * 12; k <= k1; k += 12) g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
+  const endX = rollX(G, G.steps);
+  if (endX < W) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(Math.max(G.kw, endX), 0, W - Math.max(G.kw, endX), H); }
+  // keyboard: cream and near-black keys with rounded ends; the root's keys warm gold
+  g.fillStyle = GOLD_BG; g.fillRect(0, 0, G.kw, H);
+  for (let k = k0; k <= k1; k++) {
+    const y = rollY(G, k), b = isBlack(k), kw = b ? G.kw * 0.62 : G.kw - 2;
+    const inKey = keyed && inScale(k, root, mask), isRoot = keyed && (((k - root) % 12) + 12) % 12 === 0;
+    g.fillStyle = isRoot ? (b ? '#7a5a2e' : '#ecd3a6') : b ? '#17181b' : '#d9d6cf';
+    g.beginPath(); rr(g, 0, y + 0.5, kw, G.rowH - 1, Math.min(2, G.rowH / 4)); g.fill();
+    if (k % 12 === 0 && G.rowH >= 9) {
+      g.fillStyle = '#55524d'; g.font = MONO9; g.textBaseline = 'middle'; g.textAlign = 'right';
+      g.fillText(noteName(k), G.kw - 5, y + G.rowH / 2 + 0.5);
+    } else if (G.rowH >= 11 && inKey) {
+      g.fillStyle = b ? 'rgba(233,184,114,0.8)' : 'rgba(85,82,77,0.8)'; g.font = MONO8; g.textBaseline = 'middle'; g.textAlign = 'right';
+      g.fillText(noteName(k).replace(/-?\d+$/, ''), (b ? G.kw * 0.62 : G.kw) - 5, y + G.rowH / 2 + 0.5);
+    }
+  }
+  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(G.kw - 1, 0, 1, H);
+}
+
 function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, root: number, mask: number, grid: number, spb = 16) {
+  if (isCanvasLook()) { rollBgGold(g, W, H, G, root, mask, grid, spb); return; }
   const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
   // root < 0: no key to show (none is known, or the highlight is off in Settings)
   const P = rollPalette(), keyed = root >= 0, scaled = keyed && mask !== 0xfff;
@@ -451,7 +512,8 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   stampGhost?: { s: number; len: number; pitches: number[] } | null;
 }) {
   g.clearRect(0, 0, W, H);
-  const bg = layer.get(W, H, ['roll', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|'), (gg, w, h) => rollBg(gg, w, h, G, o.root, o.mask, o.grid, o.spb));
+  const gold = isCanvasLook();
+  const bg = layer.get(W, H, ['roll', gold ? 'gold' : 'std', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|'), (gg, w, h) => rollBg(gg, w, h, G, o.root, o.mask, o.grid, o.spb));
   g.drawImage(bg, 0, 0, W, H);
   g.save();
   g.beginPath(); g.rect(G.kw, 0, W - G.kw, H); g.clip();
@@ -461,7 +523,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     const c = o.chans.get(n.ch); if (!c) continue;
     const x = rollX(G, n.step), y = rollY(G, keyOf(n, c)), w = noteWidth(n, G.pps);
     if (x > W || x + w < G.kw || y > H || y + G.rowH < 0) continue;
-    g.fillStyle = rgba(c.color, 0.16); g.fillRect(x, y + 1, w, G.rowH - 2);
+    g.fillStyle = rgba(c.color, gold ? 0.12 : 0.16); g.fillRect(x, y + 1, w, G.rowH - 2);
   }
   // this channel's loop (FL 20.1's channel looping): its cell repeats, faint like the
   // other ghosts — what actually sounds past the step you are editing
@@ -483,6 +545,8 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     }
   }
   g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+  // the glow costs a blur per note: dense patterns draw the bars without it
+  const glow = gold && o.pt.notes.length <= 600;
   o.pt.notes.forEach((n, i) => {
     if (n.ch !== o.ch.id) return;
     const k = keyOf(n, o.ch), x = rollX(G, n.step), y = rollY(G, k), w = noteWidth(n, G.pps);
@@ -509,6 +573,21 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.fillStyle = sel ? T.fgHi : mix(o.ch.color, 70, '#ffffff');
       g.beginPath(); g.moveTo(x + 2, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5 - th); g.closePath(); g.fill();
       if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(noteName(k), x + 5 + tw, y + G.rowH / 2 + 0.5); }
+      return;
+    }
+    if (gold) {
+      // Gold light: a glowing gold bar, louder = brighter; a selected note is lit near-white
+      const r = Math.min(4, (G.rowH - 1) / 2), a = 0.45 + 0.55 * v;
+      g.save();
+      if (glow) { g.shadowColor = rgba(GOLD, sel ? 0.9 : 0.55 * a); g.shadowBlur = sel ? 12 : 8; }
+      const grd = g.createLinearGradient(0, y, 0, y + G.rowH);
+      grd.addColorStop(0, sel ? '#fff4dc' : GOLD_HI); grd.addColorStop(1, sel ? GOLD_HI : GOLD_LO);
+      g.globalAlpha = sel ? 1 : a; g.fillStyle = grd;
+      g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, r); g.fill();
+      g.restore();
+      if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, r); g.stroke(); }
+      if (n.trig || w > 10) { g.fillStyle = 'rgba(42,29,12,0.35)'; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
+      if (w > 26 && G.rowH >= 11) { g.fillStyle = '#2a1d0c'; g.fillText(noteName(k), x + 5, y + G.rowH / 2 + 0.5); }
       return;
     }
     g.fillStyle = sel ? mix(o.ch.color, 55, theme.light ? '#000000' : '#ffffff') : mix(o.ch.color, Math.round(45 + 55 * v), T.viz);
@@ -546,7 +625,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   for (const k of o.hoverKey != null ? [o.hoverKey, ...(o.lit ?? [])] : o.lit ?? []) {
     const y = rollY(G, k);
     if (y > H || y + G.rowH < 0) continue;
-    g.fillStyle = rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
+    g.fillStyle = gold ? rgba(GOLD, 0.85) : rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
   }
 }
 

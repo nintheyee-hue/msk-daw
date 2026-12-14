@@ -166,7 +166,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
     g.fillStyle = t.arm && v.recArmedBg ? (cv ? CANVAS.arm : calm ? CALM.arm : T.laneArm) : cv ? CANVAS.lane : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
     // a custom background picture (View → Playlist background) shows through the lanes
     // (lighter in the Infinite Canvas look, where the section washes already tint it)
-    if (bgOn) g.globalAlpha = cv ? 0.18 : 0.42;
+    if (bgOn) g.globalAlpha = cv ? 0.07 : 0.3;
     g.fillRect(x0, a, W, b - a - 1);
     g.globalAlpha = 1;
     const row = v.rows?.[i], lh = v.laneH ?? 30;
@@ -186,7 +186,8 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       const xa = m.at * bw, xb = (p.markers![k + 1]?.at ?? Math.max(b1Of(x1, bw), m.at + 16)) * bw;
       if (xb < x0 || xa > x1) return;
       const col = SECTION_COLORS[k % SECTION_COLORS.length], gr = g.createLinearGradient(0, top, 0, fade);
-      gr.addColorStop(0, rgba(col, 0.17)); gr.addColorStop(0.5, rgba(col, 0.08)); gr.addColorStop(1, rgba(col, 0.04));
+      const w = bgOn ? 0.45 : 1; // over a picture the washes stay light, so the picture shows
+      gr.addColorStop(0, rgba(col, 0.17 * w)); gr.addColorStop(0.5, rgba(col, 0.08 * w)); gr.addColorStop(1, rgba(col, 0.04 * w));
       g.fillStyle = gr; g.fillRect(xa, top, xb - xa, fade - top);
       g.fillStyle = rgba('#ffffff', 0.05); g.fillRect(Math.round(xa), top, 1, bot - top);
     });

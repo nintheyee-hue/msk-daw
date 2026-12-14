@@ -1963,3 +1963,35 @@
 :root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd .badge { background: none !important; border: 0 !important; color: #6c6f76 !important; font: 400 11px 'DM Sans', sans-serif !important; padding: 0 !important; }
 :root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmd .keys { display: flex; gap: 4px; }
 :root:root:root:root:root:root[data-skin="canvas"] .cmddlg .cmdnone { padding: 18px 12px !important; color: #6c6f76 !important; }
+
+/* Piano roll "Gold light": the playhead in gold */
+:root:root:root:root:root:root[data-skin="canvas"] .pphead { background: #f6d9a2; box-shadow: 0 0 6px rgba(233,184,114,.7); }
+
+/* Infinite Producer (Ask it): warm black, gold, the Loop's buttons */
+:root:root:root:root .menu.inf-prodmenu::before { display: none; }
+:root:root:root:root .menu.inf-prodmenu { width: 660px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 18px 20px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.07); background: radial-gradient(ellipse at 50% 0%, #1d1a14 0%, #0b0b0d 60%, #060607 100%); box-shadow: 0 24px 60px rgba(0,0,0,.6); color: #ecebe8; }
+.inf-prod { display: flex; flex-direction: column; gap: 10px; font-family: 'DM Sans', system-ui, sans-serif; }
+.inf-prod-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.inf-prod-lbl { font: 500 10px 'DM Sans', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #8b8e95; }
+.inf-prod-sub { margin-top: 3px; color: #b9b7b2; font-size: 12.5px; }
+.inf-prod-tabs { display: flex; gap: 6px; }
+.inf-prod-tabs button, .inf-prod-btn { border: 0; cursor: pointer; padding: 7px 14px; border-radius: 8px; font: 600 12px 'DM Sans', sans-serif; color: #b9b7b2; background: linear-gradient(180deg, #2b2d32, #17181b); box-shadow: inset 0 1px 0 rgba(255,255,255,.11), 0 3px 8px rgba(0,0,0,.55); }
+.inf-prod-tabs button.on, .inf-prod-btn.gold { background: linear-gradient(180deg, #f3cf8f, #c8954c); color: #2a1d0c; box-shadow: 0 0 16px rgba(233,184,114,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+.inf-prod-btn.gold { letter-spacing: .05em; font-weight: 700; padding: 9px 20px; }
+.inf-prod-btn:disabled { opacity: .6; cursor: default; }
+.inf-prod-ask { width: 100%; box-sizing: border-box; resize: none; padding: 12px 14px; border-radius: 12px; border: 0; outline: none; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(233,184,114,.25); color: #f2efe9; font: 400 15px 'DM Sans', sans-serif; line-height: 1.4; }
+.inf-prod-ask:focus { box-shadow: inset 0 0 0 1px rgba(233,184,114,.6); }
+.inf-prod-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.inf-prod-chips span { font-size: 11px; padding: 4px 9px; border-radius: 10px; background: rgba(255,255,255,.06); color: #e9d6b4; }
+.inf-prod-parts { display: flex; flex-direction: column; gap: 7px; }
+.inf-prod-part { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.025); cursor: pointer; }
+.inf-prod-part.off { opacity: .4; }
+.inf-prod-part input { accent-color: #e9b872; width: 15px; height: 15px; margin: 0; }
+.inf-prod-name { width: 150px; flex: none; font-weight: 600; font-size: 12.5px; }
+.inf-prod-name small { display: block; margin-top: 2px; color: #8b8e95; font-weight: 400; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inf-prod-mini { flex: 1; min-width: 0; height: 40px; }
+.inf-prod-snd { flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; padding: 4px 9px; border-radius: 10px; background: rgba(255,255,255,.06); color: #d6d3cd; }
+.inf-prod-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.inf-prod-note { font-size: 11px; color: #6d7077; }
+.inf-prod-soon { display: flex; flex-direction: column; gap: 6px; padding: 26px 18px; border-radius: 12px; border: 1.5px dashed rgba(233,184,114,.35); background: rgba(233,184,114,.04); color: #b9b7b2; font-size: 12.5px; line-height: 1.5; }
+.inf-prod-soon b { color: #f2efe9; font-size: 14px; }

@@ -21,7 +21,10 @@ import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { fitOnScreen, rackFitWidth } from '../lib/rack';
 import { dockKeyAction } from '../lib/layout';
 import { commit, enqueue, resync } from './edit';
-import { newTrack } from '../lib/clipOps';
+import { newClip, newTrack } from '../lib/clipOps';
+import { factoryFile, libPath } from '../lib/factory';
+import { freeTrack } from '../lib/recTarget';
+import type { Part } from '../lib/producer';
 import { planMoveNotes } from '../lib/moveNotes';
 import { allocId, plain, plainNotes, rawOf, S } from './store';
 import { curBeat, tele } from './telemetry';
@@ -1036,4 +1039,58 @@ export function addFlInstrument(internal: string): string | null {
   if (FL_SAMPLERS.test(name)) return name + ': a sampler, load your sample in an Infinite sampler channel';
   if (syn) return name + ': no Infinite version yet';
   return null;
+}
+
+/**
+ * Infinite Producer ("Ask it"): the parts become channels (standard-library samples and synth
+ * presets), one pattern each, placed on free Playlist tracks from the bar of the song position —
+ * all one undo step. `song`: also set the song's tempo and key (an empty song). Returns the
+ * number of patterns added.
+ */
+export async function addProducerParts(parts: Part[], o: { bpm: number; key: number; minor: boolean; bars: number; label: string; song: boolean }): Promise<number> {
+  if (!parts.length) return 0;
+  const cat = S.catalog?.synth;
+  // the library files first: a sampler channel needs its source in the project
+  const files = [...new Set(parts.flatMap(p => p.sounds.flatMap(x => (x.sample ? [x.sample] : []))))];
+  if (files.length) {
+    const missing = files.filter(f => !S.project.sources.some(x => x.path === libPath(f)));
+    if (missing.length) await importSources(missing.map(f => ({ path: libPath(f) })));
+  }
+  const colors = channels().map(c => c.color);
+  const made: Channel[] = [], ops: Op[] = [];
+  const end = o.bars * 4, start = Math.max(0, Math.floor(U.start / 4) * 4);
+  const tracks = [...S.project.tracks], clips = [...S.project.clips];
+  let placed = 0;
+  for (const part of parts) {
+    const chOf = new Map<string, Id>();
+    for (const snd of part.sounds) {
+      const color = nextChannelColor(colors); colors.push(color);
+      let c: Channel | null = null;
+      if (snd.sample) {
+        const src = [...S.project.sources].reverse().find(x => x.path === libPath(snd.sample!));
+        if (src) c = { ...samplerChannel(allocId(), { id: src.id, name: snd.name, color }, factoryFile(libPath(snd.sample))?.root ?? SAMPLE_ROOT), name: snd.name };
+      } else if (cat) c = { ...newSynthChannel(cat, allocId(), snd.synth ?? null, color), name: snd.name };
+      if (!c) continue;
+      made.push(c); chOf.set(snd.part, c.id);
+    }
+    const notes: Note[] = part.notes.flatMap(n => {
+      const ch = chOf.get(n.part); if (ch == null) return [];
+      return [{ ch, step: n.step, len: n.len, v: n.v, ...(n.p != null ? { p: n.p } : {}), ...(n.slide ? { slide: true } : {}) }];
+    });
+    if (!notes.length) continue;
+    const n = S.project.patterns.length + placed;
+    const pt: Pattern = { id: allocId(), name: freshName(part.name + ' · ' + o.label), color: PCOLORS[n % PCOLORS.length], len: end, minLen: end, bar: 4, notes };
+    ops.push({ op: 'putPattern', pattern: pt });
+    // a free track at the song position, or a new one at the bottom
+    let tr = freeTrack({ ...S.project, tracks, clips } as Project, start, start + end);
+    if (tr < 0) { const t0 = newTrack(allocId(), tracks.length); tracks.push(t0); ops.push({ op: 'putTrack', track: t0 }); tr = tracks.length - 1; }
+    const clip = newClip(allocId(), tr, start, end, 'pat', pt.id);
+    clips.push(clip); ops.push({ op: 'putClips', clips: [clip] });
+    placed++;
+  }
+  if (!placed) return 0;
+  const songOps: Op[] = o.song ? [{ op: 'setBpm', bpm: o.bpm }, { op: 'setKey', key: o.key, scale: o.minor ? 2 : 1 }] : [];
+  commit([...songOps, ...addChannelOps(made), ...ops], 'Infinite Producer: ' + o.label);
+  if (made.length) selectChannel(made[0].id);
+  return placed;
 }

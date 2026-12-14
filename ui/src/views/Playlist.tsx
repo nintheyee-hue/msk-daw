@@ -491,7 +491,10 @@ export function Playlist() {
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
-    g.fillStyle = T.grid; g.fillRect(r.x, r.y, r.w, r.h);
+    // with a background picture the grid stays see-through, so the picture behind it shows (a
+    // solid fill here covered it completely)
+    if (plBgShown()) g.clearRect(r.x, r.y, r.w, r.h);
+    else { g.fillStyle = T.grid; g.fillRect(r.x, r.y, r.w, r.h); }
     drawGrid(g, { ...at(v, t, r), orgX: t.x, orgY: t.y, dpr }, rawOf(S.project), rec);
     g.restore();
   };
@@ -2310,7 +2313,8 @@ export function Playlist() {
       <Show when={plBgShown()}>
         <div class={['inf-plbgpic', plBgLook().fit]} aria-hidden="true" style={{
           left: U.headW + 'px', 'background-image': `url(${plBg()})`, opacity: String(1 - plBgLook().fade),
-          filter: PLBG_BLUR[plBgLook().blur] ? `blur(${PLBG_BLUR[plBgLook().blur]}px)` : undefined,
+          // a touch more colour and contrast so the picture stands out behind the clips
+          filter: (PLBG_BLUR[plBgLook().blur] ? `blur(${PLBG_BLUR[plBgLook().blur]}px) ` : '') + 'saturate(1.15) contrast(1.06)',
         }} />
       </Show>
       <div ref={scrollEl} class={['plscroll', { custombg: plBgShown() }]} onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}

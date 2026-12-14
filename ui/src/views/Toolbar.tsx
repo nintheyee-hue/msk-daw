@@ -45,6 +45,7 @@ import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
 import { knobDown } from '../ui/Knob';
 import { plBg } from '../state/plBg';
 import { openPlBgPanel } from './PlBgPanel';
+import { openProducer } from './ProducerPanel';
 import { UpdateChip } from './Updates';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
@@ -766,6 +767,8 @@ function MenuBar() {
       { t: 'item', label: t('a.mb.del'), glyph: G.del, kbd: 'Del', danger: !none(), disabled: none(), act: () => A.delIds([...U.sel]) },
       { t: 'sec', label: t('a.mb.song') },
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
+      // type what you want, get drums, 808, chords and a melody as patterns
+      { t: 'item', label: 'Infinite Producer…', act: () => setTimeout(openProducer, 0) },
     ]],
     ['a.mn.help', () => [
       { t: 'item', label: t('a.mb.search'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
