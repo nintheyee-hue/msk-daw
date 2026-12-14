@@ -602,7 +602,12 @@ pub fn export_in_place(
 }
 
 /// *Freeze*: the channel rendered to audio on a new track and its plugin put to sleep (no CPU).
-pub fn freeze_channel(app: &dyn Host, chan: u64, cancel: &std::sync::atomic::AtomicBool, progress: &mut dyn FnMut(wave_engine::RenderProgress)) -> R<Value> {
+pub fn freeze_channel(
+    app: &dyn Host,
+    chan: u64,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &mut dyn FnMut(wave_engine::RenderProgress),
+) -> R<Value> {
     app.wait_keys()?;
     let r = app.engine().freeze_channel(chan, IN_PLACE_RATE, cancel, progress).map_err(|x| x.to_string())?;
     Ok(json!({ "sourceId": r.source_id, "clipId": r.clip_id, "track": r.track, "revision": app.engine().revision() }))

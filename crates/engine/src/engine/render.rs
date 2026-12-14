@@ -626,7 +626,13 @@ impl Engine {
     /// [`Self::export_in_place`], and the channel marked frozen: its plugin stops processing (no
     /// CPU) while the audio plays in its place. The pattern clips keep playing the other
     /// channels. Unfreeze = clear `func.frozen` and remove the frozen track. One undo step.
-    pub fn freeze_channel(&self, chan: Id, sample_rate: u32, cancel: &AtomicBool, progress: &mut dyn FnMut(RenderProgress)) -> Result<InPlace, EngineError> {
+    pub fn freeze_channel(
+        &self,
+        chan: Id,
+        sample_rate: u32,
+        cancel: &AtomicBool,
+        progress: &mut dyn FnMut(RenderProgress),
+    ) -> Result<InPlace, EngineError> {
         self.in_place(&[], None, Some(chan), sample_rate, cancel, progress)
     }
 

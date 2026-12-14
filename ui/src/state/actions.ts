@@ -656,7 +656,35 @@ export function setSrcProp(clip: Clip, patch: { name?: string; color?: string })
 // ---------- tracks ----------
 export function trackOp(i: number, patch: Partial<Track>): Op | null {
   const t = S.project.tracks[i]; if (!t) return null;
+  if (patch.insert != null && patch.insert !== t.insert) carryLater(i, t.insert);
   return { op: 'putTrack', track: { ...plain(t), ...patch } };
+}
+/**
+ * A vocal given to an empty insert keeps its sound: when a track is routed to an insert with no effects,
+ * the insert its audio was recorded on (its clips' own insert, else the track's old one) lends a copy of
+ * its chain (Auto-Tune, EQ…), and those clips then play through the new insert. Waits until the routing
+ * settles (stepping through inserts with the wheel copies nothing on the way).
+ */
+const carryWait = new Map<number, { from: Id; t: ReturnType<typeof setTimeout> }>();
+function carryLater(i: number, from: Id) {
+  const w = carryWait.get(i); if (w) clearTimeout(w.t);
+  const origin = w?.from ?? from;
+  carryWait.set(i, { from: origin, t: setTimeout(() => { carryWait.delete(i); void carryFx(i, origin); }, 700) });
+}
+async function carryFx(i: number, from: Id) {
+  const tr = S.project.tracks[i]; if (!tr) return;
+  const to = tr.insert, master = S.project.inserts[0]?.id;
+  const target = S.project.inserts.find(m => m.id === to);
+  if (!target || to === master || to === from || target.fx.length) return;
+  const clips = S.project.clips.filter(c => c.track === i && (c.kind === 'audio' || c.kind === 'comp'));
+  if (!clips.length) return;
+  const homeId = clips.find(c => c.insert != null && c.insert !== to)?.insert ?? from;
+  const home = S.project.inserts.find(m => m.id === homeId && m.id !== master);
+  if (!home?.fx.length) return;
+  await moveFxTo(home.fx.map(f => f.id), to, true);
+  const moved = S.project.clips.filter(c => c.track === i && c.insert === home.id).map(c => ({ ...plain(c), insert: to }));
+  if (moved.length) commit([{ op: 'putClips', clips: moved }], 'Route clips');
+  say(tr.name + ': took ' + insName(home) + '’s effects along to ' + insName(target));
 }
 export function setTrack(i: number, patch: Partial<Track>, label = t('d.act.track')) { const op = trackOp(i, patch); if (op) commit([op], label); }
 export function armTrack(i: number) {
@@ -898,7 +926,7 @@ export async function importFlPreset(path: string, insId: Id) {
     try { scan = await Promise.race([requestPluginScan(false), new Promise<typeof none>(r => setTimeout(() => r(none), 8000))]); } catch { scan = none; }
   }
   if (!S.catalog) return;
-  const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [];
+  const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [], plainDefaults: string[] = [];
   let firstId: Id | null = null;
   // FL inserts → ours: the first FL insert goes on the insert it was dropped on, the next ones on the
   // inserts after it (a mixer-track preset is one insert; a whole project can be several)
@@ -939,13 +967,19 @@ export async function importFlPreset(path: string, insId: Id) {
     };
     if (/^fruity wrapper$/i.test(p.internal)) {
       const want = plugKey(p.vstName || p.name || '');
+      const vend = plugKey(p.vstVendor ?? '');
+      const keys = [p.vstName, p.name, (p.vstPath ?? '').split(/[\\/]/).pop()].filter((x): x is string => !!x).map(plugKey)
+        .flatMap(k => vend && k.startsWith(vend) && k.length > vend.length + 2 ? [k, k.slice(vend.length)] : [k]).filter(k => k.length > 1);
       const guid = p.vstGuid?.toUpperCase();
       const live = scan.plugins.filter(q => !q.unsupported);
       // the class id first (exact, and tells a Waves shell's plugins apart), then the name
       const hit = (guid ? live.find(q => q.cid?.toUpperCase() === guid || q.cid?.toUpperCase() === swapped(guid)) : undefined)
         ?? (/waveshell/i.test(p.vstName ?? '') && p.name ? live.find(q => plugKey(q.name) === plugKey(p.name!)) : undefined)
         ?? live.find(q => plugKey(q.name) === want)
-        ?? live.find(q => want.length > 3 && (plugKey(q.name).includes(want) || want.includes(plugKey(q.name))));
+        // someone else's preset: their copy may be a VST2 and yours a VST3, named with or without the
+        // maker ("FabFilter Pro-Q 3" / "Pro-Q 3") or only by its file: every one of those names is tried
+        ?? live.find(q => { const k = plugKey(q.name), kv = plugKey((q.vendor ?? '') + q.name); return keys.some(w => w === k || w === kv); })
+        ?? live.find(q => { const k = plugKey(q.name); return k.length > 3 && keys.some(w => w.length > 3 && (k.includes(w) || w.includes(k))); });
       if (hit) {
         const state = hit.format === 'vst3' && p.vstState ? p.vstState : undefined;
         const f: Fx = wrap({ id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: hit.format, path: hit.path, cid: hit.cid, name: hit.name, vendor: hit.vendor, ...(state ? { state } : {}) } });
@@ -960,9 +994,13 @@ export async function importFlPreset(path: string, insId: Id) {
     const swap = FL_SWAP.find(([re]) => re.test(p.internal.trim()));
     if (swap) {
       const f = wrap(newFx(S.catalog, allocId(), swap[1], S.project.bpm));
+      const before = JSON.stringify([f.params, f.bands, f.preset]);
       applyFlSettings(f, p.internal, p.ints);
       ops.push({ op: 'putFx', insertId: to, fx: f }); firstId ??= f.id;
-      loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + p.internal + ')');
+      // its settings came over, or it starts at our default (that FL plugin's saved settings can't be read yet)
+      const read = JSON.stringify([f.params, f.bands, f.preset]) !== before;
+      if (!read) plainDefaults.push(p.internal);
+      loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + p.internal + (read ? ', with its settings' : ', default settings') + ')');
     } else {
       missing.push({ name: shown, why: 'FL Studio only (' + p.internal + ') — no Infinite version yet' });
     }
@@ -981,8 +1019,9 @@ export async function importFlPreset(path: string, insId: Id) {
   if (ops.length) {
     commit(ops, 'FL preset: ' + file);
     setU({ mixSel: insId, fxSel: firstId });
-    say('FL preset ' + file + ': ' + loaded.length + ' loaded' + (missing.length ? ', ' + missing.length + ' missing' : ''));
-  }
+    say('FL preset ' + file + ': ' + loaded.length + ' loaded' + (missing.length ? ', ' + missing.length + ' missing' : '')
+      + (plainDefaults.length ? ' · ' + [...new Set(plainDefaults)].join(', ') + ': settings not read yet, starts at the default sound' : ''));
+  } else if (!missing.length) say('FL preset ' + file + ': nothing in it that loads here');
   if (missing.length) showMissingPlugins(file, loaded, missing);
 }
 

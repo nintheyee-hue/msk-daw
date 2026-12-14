@@ -10,9 +10,9 @@ pub mod gate;
 pub mod halftime;
 pub mod infinite;
 pub mod infinite_dist;
-pub mod infinite_peak;
 pub mod infinite_fx;
 pub mod infinite_fx2;
+pub mod infinite_peak;
 pub mod infinite_shaper;
 pub mod limiter_v2;
 pub mod loudness;
@@ -460,7 +460,11 @@ impl Eq {
                 return q;
             }
             let bw = 1.0 / (2.0 * ((2 * k + 1) as f32 * PI / (4 * n) as f32).cos());
-            if k == n - 1 { bw * q / std::f32::consts::FRAC_1_SQRT_2 } else { bw }
+            if k == n - 1 {
+                bw * q / std::f32::consts::FRAC_1_SQRT_2
+            } else {
+                bw
+            }
         };
         let set_all = |f: &mut [Biquad; EQ_STAGES], t: FilterType, q: f32, gain: f32, n: usize| {
             for (k, x) in f.iter_mut().enumerate() {

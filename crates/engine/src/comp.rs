@@ -155,7 +155,14 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
     // recorded on, wherever the clip is moved in the playlist. The take keeps that insert
     // (its Auto-Tune and the rest), unless it was recorded straight on the master.
     let master = p.inserts.first().map(|m| m.id);
-    let home = p.tracks.get(track as usize).map(|t| t.insert).filter(|&id| Some(id) != master);
+    // An armed playlist track still on the master, with a mixer insert armed (its Auto-Tune heard while
+    // recording): the take keeps that insert, so it sounds the same wherever it is moved.
+    let home = p
+        .tracks
+        .get(track as usize)
+        .map(|t| t.insert)
+        .filter(|&id| Some(id) != master)
+        .or_else(|| p.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id));
 
     // 1. recording over a comp: more takes for it
     let hit = p.clips.iter().position(|c| c.kind == ClipKind::Comp && overlaps(c) && p.comps.iter().any(|x| x.id == c.source));

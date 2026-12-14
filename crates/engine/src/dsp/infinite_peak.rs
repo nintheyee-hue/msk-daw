@@ -95,10 +95,16 @@ impl InfPeak {
     fn lfo(&mut self) -> f32 {
         let ph = (self.phase + self.p[k::PHASE] / 360.0).fract();
         match self.p[k::SHAPE].round() as i32 {
-            1 => 1.0 - (2.0 * ph - 1.0).abs(),          // triangle
-            2 => if ph < 0.5 { 1.0 } else { 0.0 },       // square
-            3 => ph,                                      // saw
-            4 => self.rnd,                                // random (held for a cycle)
+            1 => 1.0 - (2.0 * ph - 1.0).abs(), // triangle
+            2 => {
+                if ph < 0.5 {
+                    1.0
+                } else {
+                    0.0
+                }
+            } // square
+            3 => ph,                           // saw
+            4 => self.rnd,                     // random (held for a cycle)
             _ => 0.5 - 0.5 * (ph * std::f32::consts::TAU).cos(), // sine
         }
     }

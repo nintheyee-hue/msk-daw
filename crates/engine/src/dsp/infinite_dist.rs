@@ -168,7 +168,15 @@ pub struct InfBlood {
 }
 impl Default for InfBlood {
     fn default() -> Self {
-        Self { sr: 0.0, p: [0.0, 50.0, 0.0, 0.0, 0.0, 100.0], band: [Bq::default(); 2], post: [Bq::default(); 2], os: [Os2::default(); 2], dc: [Dc::default(); 2], dirty: true }
+        Self {
+            sr: 0.0,
+            p: [0.0, 50.0, 0.0, 0.0, 0.0, 100.0],
+            band: [Bq::default(); 2],
+            post: [Bq::default(); 2],
+            os: [Os2::default(); 2],
+            dc: [Dc::default(); 2],
+            dirty: true,
+        }
     }
 }
 impl InfBlood {
@@ -263,7 +271,11 @@ pub fn fast_dist(x: f32, t: f32, b: bool) -> f32 {
     let knee = 0.04 + 0.6 * t; // where the steep part ends
     let y = if b {
         // B: linear to the knee, hard corner, then a gentle rising slope
-        if a <= knee { a / knee * 0.75 } else { 0.75 + (a - knee) * 0.25 / (1.0 - knee).max(0.05) }
+        if a <= knee {
+            a / knee * 0.75
+        } else {
+            0.75 + (a - knee) * 0.25 / (1.0 - knee).max(0.05)
+        }
     } else {
         // A: a smooth steep rise (atan) into the same gentle slope
         let k = 1.0 / knee;
@@ -347,7 +359,15 @@ pub struct InfWaveShaper {
 }
 impl Default for InfWaveShaper {
     fn default() -> Self {
-        let mut s = Self { sr: 0.0, p: [0.0, 100.0, 0.0, 0.0, 2.0, 1.0], lut: Box::new([0.0; WS_LUT + 1]), maps: None, bipolar_built: false, os: [Os2::default(); 2], dc: [Dc::default(); 2] };
+        let mut s = Self {
+            sr: 0.0,
+            p: [0.0, 100.0, 0.0, 0.0, 2.0, 1.0],
+            lut: Box::new([0.0; WS_LUT + 1]),
+            maps: None,
+            bipolar_built: false,
+            os: [Os2::default(); 2],
+            dc: [Dc::default(); 2],
+        };
         s.build();
         s
     }
@@ -523,7 +543,8 @@ mod tests {
         let y = run(&mut w, 0.5);
         assert!((peak(&y) - 0.5).abs() < 0.01, "{}", peak(&y));
         // a hard limiter curve: (0,0) (0.25,1) (1,1)
-        let slot = WarpSlot { name: String::new(), points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(0.25, 1.0), AutoPoint::at(1.0, 1.0)] };
+        let slot =
+            WarpSlot { name: String::new(), points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(0.25, 1.0), AutoPoint::at(1.0, 1.0)] };
         let maps = WarpMaps { time: vec![], vol: vec![slot] };
         let _ = w.swap_data(Box::new(maps));
         let y = run(&mut w, 0.5);

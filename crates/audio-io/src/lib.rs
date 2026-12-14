@@ -268,7 +268,9 @@ fn check_asio_output_with(
 /// picked by themselves when the chosen interface is missing.
 fn generic_asio(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
-    ["asio4all", "flexasio", "realtek", "voicemeeter", "generic low latency", "asio2wasapi", "fl studio asio", "asio link"].iter().any(|g| n.contains(g))
+    ["asio4all", "flexasio", "realtek", "voicemeeter", "generic low latency", "asio2wasapi", "fl studio asio", "asio link"]
+        .iter()
+        .any(|g| n.contains(g))
 }
 
 /// Opens the configured output; when that interface is not there (unplugged, another one plugged

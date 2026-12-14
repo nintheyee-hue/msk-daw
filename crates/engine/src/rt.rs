@@ -3510,7 +3510,9 @@ impl Rt {
                     // the pool's threads take this level's chains one by one. A chain with a
                     // watched effect writes the analysis taps: this thread runs it.
                     let shared = &*self.shared;
-                    let watched = |ins: &InsertRt| !watch.is_empty() && (watch.contains(&(INSERT_TAP | ins.id)) || ins.fx.iter().any(|s| watch.contains(&s.id)));
+                    let watched = |ins: &InsertRt| {
+                        !watch.is_empty() && (watch.contains(&(INSERT_TAP | ins.id)) || ins.fx.iter().any(|s| watch.contains(&s.id)))
+                    };
                     pool.for_each_mut(&mut g.inserts[1..], &|j, ins| {
                         if ins.level == lv && !watched(ins) {
                             // allocation-free: run_chain pushes taps only for ids found in the
@@ -4810,7 +4812,13 @@ fn apply_cc(
         // the time is how long the glide takes to land (about 5 time constants), not one constant
         let peak = crate::dsp::infinite_peak::is_peak_cc(cc);
         // a Peak Controller follows the audio: a short declick, not the knob glide
-        let t = if m.binding.time_ms > 0 { m.binding.time_ms as f32 / 5000.0 } else if peak { 0.002 } else { CC_GLIDE_S };
+        let t = if m.binding.time_ms > 0 {
+            m.binding.time_ms as f32 / 5000.0
+        } else if peak {
+            0.002
+        } else {
+            CC_GLIDE_S
+        };
         let k = 1.0 - (-(n as f32) / (sr * t)).exp();
         st.glide += (st.target - st.glide) * k;
         if (st.target - st.glide).abs() < 2e-3 {

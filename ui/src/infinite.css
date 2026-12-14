@@ -1831,3 +1831,10 @@
 :root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 7; margin-left: 0; }
 :root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 8; opacity: .8; }
 :root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 9; margin-left: auto; }
+/* the mixer strip like the drawing: the effects listed by name at the top (the fader gives up the room instead of
+   "+4 more"), the small icon row and the route arrows quiet until the strip is hovered */
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfx { flex-shrink: 0 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sprops { opacity: .25; transition: opacity .12s; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sprops { opacity: 1; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .rtport { opacity: .35; transition: opacity .12s; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .rtport, :root:root:root:root:root[data-skin="canvas"] .mixer .strip.sel .rtport { opacity: 1; }

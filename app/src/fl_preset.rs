@@ -159,6 +159,22 @@ fn vst_info(d: &[u8], p: &mut FlPlugin) {
 
 /// The plugins in an FL preset or project, in the order they appear.
 pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
+    read_at(bytes, 0)
+}
+
+/// Where an FL file starts inside a plugin's data (Patcher keeps its whole patch as one).
+fn find_flhd(d: &[u8]) -> Option<usize> {
+    d.windows(4).position(|w| w == b"FLhd")
+}
+
+/// A VST's name from its file when the wrapper did not store one ("C:\\VST\\Pro-Q 3.dll" → "Pro-Q 3").
+fn name_from_path(path: &str) -> Option<String> {
+    let file = path.rsplit(|c: char| c == '\\' || c == '/').next()?;
+    let stem = file.rsplit_once('.').map_or(file, |(a, _)| a).trim();
+    Some(stem.to_string()).filter(|s| !s.is_empty())
+}
+
+fn read_at(bytes: &[u8], depth: u32) -> Result<Vec<FlPlugin>, String> {
     if bytes.len() < 22 || &bytes[0..4] != b"FLhd" {
         return Err("this is not an FL Studio preset (.fst) or project (.flp)".into());
     }
@@ -220,6 +236,25 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
                 if let Some(p) = out.last_mut() {
                     if p.internal.eq_ignore_ascii_case("fruity wrapper") {
                         vst_info(v, p);
+                        if p.vst_name.is_none() {
+                            p.vst_name = p.vst_path.as_deref().and_then(name_from_path);
+                        }
+                    } else if let (true, Some(at)) = (depth < 3 && p.ints.is_none(), find_flhd(v)) {
+                        // a Patcher (or any plugin holding an FL patch): the plugins inside it, on the
+                        // Patcher's own insert and slot, in place of the Patcher
+                        let (ins, slot, mix, on) = (p.insert, p.slot, p.mix, p.enabled);
+                        if let Ok(inner) = read_at(&v[at..], depth + 1) {
+                            if !inner.is_empty() {
+                                out.pop();
+                                out.extend(inner.into_iter().map(|q| FlPlugin {
+                                    insert: ins,
+                                    slot,
+                                    mix: q.mix.or(mix),
+                                    enabled: q.enabled.or(on),
+                                    ..q
+                                }));
+                            }
+                        }
                     } else if p.ints.is_none() {
                         p.ints = Some(v.chunks_exact(4).take(MAX_INTS).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
                     }
@@ -238,17 +273,19 @@ pub fn read(bytes: &[u8]) -> Result<Vec<FlPlugin>, String> {
 /// plus insert × 64 plus slot. 0 slot on, 1 slot mix (12800 = 100%), 192 fader (12800 = 0 dB),
 /// 193 pan (±6400), 208..210 and 216..218 the insert EQ's gains and frequencies (PyFLP).
 fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
-    let recs: Vec<(u8, u16, i32)> = m
-        .chunks_exact(12)
-        .map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]])))
-        .collect();
+    let recs: Vec<(u8, u16, i32)> =
+        m.chunks_exact(12).map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]]))).collect();
     // the base: the lowest insert's fader; a mixer-track preset without fader records still has
     // its slots' records, whose lowest `where` rounds down to the same base
-    let Some(base) = recs.iter().filter(|r| r.0 == 192).map(|r| r.1 & !63).min().or_else(|| recs.iter().filter(|r| r.0 <= 1).map(|r| r.1 & !63).min()) else {
+    let Some(base) =
+        recs.iter().filter(|r| r.0 == 192).map(|r| r.1 & !63).min().or_else(|| recs.iter().filter(|r| r.0 <= 1).map(|r| r.1 & !63).min())
+    else {
         return;
     };
     let at = |pid: u8, ins: u32, slot: u32| {
-        recs.iter().find(|r| r.0 == pid && r.1 >= base && ((r.1 - base) >> 6) as u32 == ins && ((r.1 - base) & 63) as u32 == slot).map(|r| r.2)
+        recs.iter()
+            .find(|r| r.0 == pid && r.1 >= base && ((r.1 - base) >> 6) as u32 == ins && ((r.1 - base) & 63) as u32 == slot)
+            .map(|r| r.2)
     };
     // a mixer-track preset (.fst) can hold its slots without the insert marker (236): they are the
     // one insert in the file

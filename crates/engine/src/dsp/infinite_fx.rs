@@ -7,9 +7,9 @@
 
 use std::f32::consts::PI;
 
+use super::db_to_gain;
 use super::infinite::InfReverb;
 use super::xover::Lr4;
-use super::db_to_gain;
 use crate::processor::{ParamBlock, ProcessCtx, Processor};
 
 // ------------------------------------------------------------------ shared parts
@@ -696,7 +696,14 @@ pub struct InfFlanger {
 }
 impl Default for InfFlanger {
     fn default() -> Self {
-        Self { sr: 0.0, p: [2.5, 1.0, 0.3, 90.0, 0.0, 0.0, 60.0, 0.0, 0.0, 0.0, 0.0, -60.0], line: Default::default(), damp: [Lp1::default(); 2], fbz: [0.0; 2], ph: 0.0 }
+        Self {
+            sr: 0.0,
+            p: [2.5, 1.0, 0.3, 90.0, 0.0, 0.0, 60.0, 0.0, 0.0, 0.0, 0.0, -60.0],
+            line: Default::default(),
+            damp: [Lp1::default(); 2],
+            fbz: [0.0; 2],
+            ph: 0.0,
+        }
     }
 }
 fn lfo_shape(ph: f32, shape: f32) -> f32 {
@@ -778,7 +785,13 @@ pub struct InfChorus {
 }
 impl Default for InfChorus {
     fn default() -> Self {
-        Self { sr: 0.0, p: [15.0, 5.0, 90.0, 0.4, 0.7, 1.1, 2.0, 2.0, 2.0, 1.0, 20.0, 0.0], line: Default::default(), xo: [Lr4::default(); 2], ph: [0.0, 2.1, 4.2] }
+        Self {
+            sr: 0.0,
+            p: [15.0, 5.0, 90.0, 0.4, 0.7, 1.1, 2.0, 2.0, 2.0, 1.0, 20.0, 0.0],
+            line: Default::default(),
+            xo: [Lr4::default(); 2],
+            ph: [0.0, 2.1, 4.2],
+        }
     }
 }
 fn wave(ph: f32, kind: i32) -> f32 {
@@ -786,7 +799,11 @@ fn wave(ph: f32, kind: i32) -> f32 {
     match kind {
         1 => {
             let u = (ph / (2.0 * PI)).rem_euclid(1.0);
-            if u < 0.5 { u * 2.0 } else { 2.0 - u * 2.0 }
+            if u < 0.5 {
+                u * 2.0
+            } else {
+                2.0 - u * 2.0
+            }
         }
         2 => 0.5 + 0.5 * (0.75 * ph.sin() + 0.25 * (3.0 * ph).sin()),
         _ => 0.5 + 0.5 * ph.sin(),
@@ -1051,7 +1068,13 @@ mod tests {
         let mut list: Vec<(Box<dyn Processor>, Vec<f32>)> = vec![
             (Box::new(InfDelay1::default()), vec![100.0, 90.0, 3000.0, 0.0, 3.0, 2.0]),
             (Box::new(InfDelay2::default()), vec![-50.0, 80.0, 2.0, 90.0, 4000.0, 3.0, 40.0, 100.0]),
-            (Box::new(InfDelay3::default()), vec![100.0, 1.0, 300.0, 3.0, 0.0, 30.0, 20.0, 2.0, 100.0, 110.0, 2000.0, 80.0, 0.0, 12000.0, 10.0, 2.0, 40.0, 50.0, 60.0, 50.0, 1.0, 50.0, 50.0, 30.0, 70.0, -40.0, 100.0]),
+            (
+                Box::new(InfDelay3::default()),
+                vec![
+                    100.0, 1.0, 300.0, 3.0, 0.0, 30.0, 20.0, 2.0, 100.0, 110.0, 2000.0, 80.0, 0.0, 12000.0, 10.0, 2.0, 40.0, 50.0, 60.0,
+                    50.0, 1.0, 50.0, 50.0, 30.0, 70.0, -40.0, 100.0,
+                ],
+            ),
             (Box::new(InfFlanger::default()), vec![2.5, 2.0, 0.5, 90.0, 20.0, 50.0, 90.0, 1.0, 1.0, 0.0, 0.0, -6.0]),
             (Box::new(InfChorus::default()), vec![20.0, 8.0, 90.0, 0.5, 0.8, 1.3, 0.0, 1.0, 2.0, 1.0, 300.0, 0.0]),
             (Box::new(InfPhaser::default()), vec![50.0, 200.0, 5000.0, 1.0, 90.0, 23.0, 95.0, 50.0, 6.0]),
