@@ -1810,6 +1810,16 @@ impl Engine {
         Some(crate::slices::onsets(&audio))
     }
 
+    /// The note an 808 or bass one-shot plays (the 808 tuner, [`crate::bass_pitch`]); the outer
+    /// None = no such source, the inner = no clear note. The lock is held only to take the audio.
+    pub fn source_bass_pitch(&self, id: Id) -> Option<Option<crate::bass_pitch::BassPitch>> {
+        let audio = {
+            let mut c = self.core.lock();
+            c.sources.variant(id, false, false)?
+        };
+        Some(crate::bass_pitch::bass_pitch(&audio))
+    }
+
     /// Waveform detail of a source finer than its 100/s overview (`Audio::wave_tile`): one tile
     /// of [min,max] pairs at `level`. Computed after the lock is let go.
     pub fn source_wave_tile(&self, id: Id, norm: bool, rev: bool, level: u32, tile: usize) -> Option<Vec<f32>> {

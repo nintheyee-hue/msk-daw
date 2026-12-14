@@ -2,6 +2,7 @@
 
 pub mod audio_midi;
 pub mod autovocal;
+pub mod bass_pitch;
 pub mod catalog;
 pub mod chanfunc;
 pub mod chords;

@@ -123,6 +123,8 @@ export interface Backend {
   sourceWaveTile(id: Id, norm: boolean, rev: boolean, level: number, tile: number): Promise<Float32Array>;
   /** Candidate slice points of a source (the sampler's slice mode): [position 0..1, strength 0..1] pairs. */
   sourceOnsets(id: Id): Promise<Float32Array>;
+  /** The note an 808 or bass sample plays (engine `bass_pitch`), or null when it has no clear one. */
+  sourceBassPitch(id: Id): Promise<{ hz: number; midi: number; confidence: number } | null>;
   /** Like sourcePeaks, but of what the clip actually plays (norm/rev/pitch edits applied); whole source length. */
   clipPeaks(clipId: Id): Promise<Float32Array>;
   /** Pitch curve, levels and note segmentation of an audio clip's source (seconds of the source). */
@@ -569,6 +571,7 @@ export function tauriBackend(): Backend {
     sourcePeaks: async (id, norm, rev) => toF32(await invoke('source_peaks', { id, norm: !!norm, rev: !!rev })),
     sourceWaveTile: async (id, norm, rev, level, tile) => toF32(await invoke('source_wave_tile', { id, norm, rev, level, tile })),
     sourceOnsets: async id => toF32(await invoke('source_onsets', { id })),
+    sourceBassPitch: id => invoke('source_bass_pitch', { id }),
     clipPeaks: async clipId => toF32(await invoke('clip_peaks', { clipId })),
     pitchAnalyze: clipId => invoke('pitch_analyze', { clipId }),
     pitchTarget: (clipId, reference) => invoke('pitch_target', { clipId, reference: reference ?? null }),

@@ -46,6 +46,7 @@ import { knobDown } from '../ui/Knob';
 import { plBg } from '../state/plBg';
 import { openPlBgPanel } from './PlBgPanel';
 import { openProducer } from './ProducerPanel';
+import { openMixDoctor } from './MixDoctorPanel';
 import { UpdateChip } from './Updates';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
@@ -525,6 +526,7 @@ export function Toolbar() {
         {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
         {/* Infinite Audios: the main volume sits on the lower row, before the window buttons */}
         <Show when={isCanvasLook()}><InfCpu /></Show>
+        <FreezeTip />
         <div class="tbc tbvol" data-cap={t('a.tb.capVolume')}><ChipBoundary name={t('d.ui.pn.menus')}><MainVolume /></ChipBoundary></div>
         <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
           <ChipBoundary name={t('d.ui.pn.panels')}>
@@ -769,6 +771,8 @@ function MenuBar() {
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
       // type what you want, get drums, 808, chords and a melody as patterns
       { t: 'item', label: 'Infinite Producer…', act: () => setTimeout(openProducer, 0) },
+      // plays a few seconds, lists mix problems in plain words with a one-click fix each
+      { t: 'item', label: 'Mix Doctor…', act: () => setTimeout(openMixDoctor, 0) },
     ]],
     ['a.mn.help', () => [
       { t: 'item', label: t('a.mb.search'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
@@ -1096,6 +1100,37 @@ export function OutDeck() {
     <div class="outdeck" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
       <Show when={prefs().cpuMeter}><CpuMeter /></Show>
     </div>
+  );
+}
+
+/**
+ * Freeze tip: when the engine stays over 80 % for 3 s while playing, a chip offers to freeze an
+ * instrument channel (plugins first, then the one with the most notes). The engine does not report
+ * CPU per plugin, so this is a guess at the heaviest; × hides the tip until the app restarts.
+ */
+function FreezeTip() {
+  const [hotFor, setHotFor] = createSignal(0);
+  const [hidden, setHidden] = createSignal(false);
+  let at = 0;
+  onMount(() => onCleanup(addFrameTask(now => {
+    if (now - at < 500) return;
+    const dt = at ? now - at : 0; at = now;
+    const hot = (tele.frame.playing || tele.frame.patBeat >= 0) && (tele.frame.cpu || 0) >= 0.8;
+    setHotFor(h => (hot ? h + dt : 0));
+  })));
+  const pick = () => {
+    const notes = (id: number) => S.project.patterns.reduce((n, p) => n + p.notes.filter(x => x.ch === id).length, 0);
+    const cands = S.project.channels.filter(c => c.kind !== 'sample' && !c.func?.frozen && !c.midiOut && notes(c.id) > 0);
+    return cands.sort((a, b) => Number(b.kind === 'plugin') - Number(a.kind === 'plugin') || notes(b.id) - notes(a.id))[0] ?? null;
+  };
+  return (
+    <Show when={!hidden() && hotFor() >= 3000 && pick()}>{c => (
+      <span class="tbc inf-freezetip" title="The engine is close to its limit and may crackle. Freezing renders a channel to audio and puts its plugin to sleep.">
+        <span>CPU {Math.round((tele.frame.cpu || 0) * 100)} %</span>
+        <button type="button" onClick={() => { setHotFor(0); void A.freezeChannel(c()); }}>❄ Freeze {c().name}</button>
+        <button type="button" class="x" aria-label="Hide" onClick={() => setHidden(true)}>×</button>
+      </span>
+    )}</Show>
   );
 }
 

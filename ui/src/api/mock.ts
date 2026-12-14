@@ -1080,6 +1080,12 @@ export class MockBackend implements Backend {
       inp.click();
     });
   }
+  /** engine `source_bass_pitch`: the mock has no audio, so every sample is an 808 in E1, 38 cents sharp. */
+  async sourceBassPitch(_id: Id) {
+    await delay(5);
+    const midi = 28.38;
+    return { hz: 440 * Math.pow(2, (midi - 69) / 12), midi, confidence: 0.95 };
+  }
   /** engine `source_onsets`: the mock finds them in the peak envelope (lib/slicer `onsetsFromPeaks`). */
   async sourceOnsets(id: Id) {
     const o = onsetsFromPeaks(await this.sourcePeaks(id));

@@ -664,7 +664,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
     toggleChannelWindow(c().id);
   };
   return (
-    <div class={['crow', { sel: sel(), muted: !audible() }]} data-ch={c().id} style={{ height: RACK_ROW + 'px', '--cc': c().color }}
+    <div class={['crow', { sel: sel(), muted: !audible(), frozen: !!c().func?.frozen, hasfz: c().kind !== 'sample' }]} data-ch={c().id} style={{ height: RACK_ROW + 'px', '--cc': c().color }}
       onPointerDown={e => { if (e.button === 0 && !e.shiftKey) selectChannel(c().id); }}
       onContextMenu={e => props.onMenu(c(), e)}>
       <span class="cstrip" style={{ color: c().color }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />
@@ -693,6 +693,18 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
             and only a plugin that failed to load is flagged */}
         <Show when={S.fxErrors[c().id]}><span class="ckind err" aria-label={t('c.fx.instNotLoaded', { e: S.fxErrors[c().id] })}>!</span></Show>
       </button>
+      {/* Freeze: an instrument rendered to audio, its plugin asleep (no CPU); samples cost little, so they get no button */}
+      <Show when={c().kind !== 'sample'}>
+        <button type="button" class={['cfreeze', { on: !!c().func?.frozen }]}
+          title={c().func?.frozen ? `${c().name} is frozen: it plays from audio and its plugin is asleep. Click to unfreeze and edit it again.` : `Freeze ${c().name}: render it to audio and put its plugin to sleep (no CPU, no lag)`}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={() => {
+            const ch = live();
+            if (ch.func?.frozen) A.unfreezeChannel(ch);
+            else if (!S.project.patterns.some(p => p.notes.some(n => n.ch === ch.id))) say(`${ch.name} has no notes to freeze yet`);
+            else void A.freezeChannel(ch);
+          }}>❄</button>
+      </Show>
     </div>
   );
 }

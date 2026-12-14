@@ -70,8 +70,13 @@ export function onFxFrame(id: number, cb: (a: FxFrame, at: number) => void): () 
   return () => { s!.delete(cb); };
 }
 
+/** Whole-frame listeners (Mix Doctor): called once per decoded frame. */
+const frameTaps = new Set<(f: typeof tele.frame) => void>();
+export function onFrameTap(cb: (f: typeof tele.frame) => void): () => void { frameTaps.add(cb); return () => { frameTaps.delete(cb); }; }
+
 function onFrame() {
   const f = tele.frame;
+  for (const cb of frameTaps) { try { cb(f); } catch (e) { console.error(e); } }
   teleClock.frames++; teleClock.lastAt = performance.now();
   for (const id of f.fxIds) {
     const ls = fxListeners.get(id), a = tele.fx.get(id);

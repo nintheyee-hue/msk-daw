@@ -1995,3 +1995,40 @@
 .inf-prod-note { font-size: 11px; color: #6d7077; }
 .inf-prod-soon { display: flex; flex-direction: column; gap: 6px; padding: 26px 18px; border-radius: 12px; border: 1.5px dashed rgba(233,184,114,.35); background: rgba(233,184,114,.04); color: #b9b7b2; font-size: 12.5px; line-height: 1.5; }
 .inf-prod-soon b { color: #f2efe9; font-size: 14px; }
+
+/* Mix Doctor: the Producer card, a list of problems with a fix button each */
+.inf-doc-intro { display: flex; flex-direction: column; gap: 8px; color: #b9b7b2; font-size: 13px; line-height: 1.45; }
+.inf-doc-listen { display: flex; flex-direction: column; gap: 10px; padding: 18px 0 8px; color: #e9d6b4; }
+.inf-doc-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.07); overflow: hidden; }
+.inf-doc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c8954c, #f3cf8f); box-shadow: 0 0 10px rgba(233,184,114,.6); transition: width .1s linear; }
+.inf-doc-ok { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: rgba(233,184,114,.07); color: #e9d6b4; font-size: 13px; }
+.inf-doc-list { display: flex; flex-direction: column; gap: 7px; max-height: 52vh; overflow-y: auto; }
+.inf-doc-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,.025); }
+.inf-doc-item.done { opacity: .5; }
+.inf-doc-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #e9b872; box-shadow: 0 0 8px rgba(233,184,114,.7); }
+.inf-doc-item.bad .inf-doc-dot { background: #ff6a55; box-shadow: 0 0 8px rgba(255,106,85,.7); }
+.inf-doc-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; min-width: 0; }
+.inf-doc-txt small { color: #8b8e95; font-size: 11.5px; line-height: 1.35; }
+.inf-doc-item .inf-prod-btn { flex: none; white-space: nowrap; }
+
+/* Freeze: a snowflake on each instrument row; frozen rows turn icy; the high-CPU tip in the top bar */
+:root:root:root:root .crow.hasfz { position: relative; }
+:root:root:root:root .crow.hasfz .cname { padding-right: 24px; }
+:root:root:root:root .crow .cfreeze { position: absolute; right: 14px; top: 50%; margin-top: -10px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #4a4e56; font-size: 12px; line-height: 20px; cursor: pointer; }
+:root:root:root:root .crow .cfreeze:hover { background: #22262d; color: #9fd4ff; }
+:root:root:root:root .crow .cfreeze.on { color: #9fd4ff; background: rgba(159,212,255,.12); }
+:root:root:root:root .crow.frozen { background: linear-gradient(90deg, rgba(159,212,255,.07), transparent 70%); }
+:root:root:root:root .crow.frozen .cname { color: #9fd4ff; }
+:root:root:root:root .toolbar .inf-freezetip { order: 13; align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 0 6px; padding: 3px 4px 3px 10px; border-radius: 8px; background: #2a1e10; color: #e9d6b4; font: 400 11px 'DM Sans', sans-serif; white-space: nowrap; }
+:root:root:root:root .toolbar .inf-freezetip button { border: 0; cursor: pointer; border-radius: 6px; padding: 3px 9px; font: 600 11px 'DM Sans', sans-serif; background: #e3b06a; color: #2a1d0c; }
+:root:root:root:root .toolbar .inf-freezetip button.x { background: transparent; color: #8b8e95; padding: 3px 6px; }
+
+/* 808 tuner: the Producer card, the sample's note next to the target */
+.inf-t808-msg { padding: 14px 0 6px; color: #b9b7b2; font-size: 13px; }
+.inf-t808-row { display: flex; align-items: center; gap: 16px; padding: 6px 0; }
+.inf-t808-box { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; }
+.inf-t808-box small { color: #8b8e95; font-size: 11px; }
+.inf-t808-box b { font: 600 24px 'DM Sans', sans-serif; color: #ecebe8; }
+.inf-t808-box b.off { color: #ff6a55; }
+.inf-t808-box b.gold { color: #e9b872; font-size: 20px; }
+.inf-t808-arrow { color: #8b8e95; font-size: 18px; }

@@ -402,6 +402,13 @@ async fn source_onsets(app: St<'_>, id: u64) -> R<Response> {
     Ok(Response::new(b))
 }
 
+/// The note an 808 or bass sample plays (the 808 tuner): {hz, midi, confidence} or null.
+#[tauri::command]
+async fn source_bass_pitch(app: St<'_>, id: u64) -> R<Option<wave_engine::bass_pitch::BassPitch>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.source_bass_pitch(id)).await.map_err(es)?.ok_or_else(|| "no such source".to_string())
+}
+
 /// Waveform detail finer than the 100/s overview: one tile of [min,max] pairs (`Audio::wave_tile`).
 #[tauri::command]
 async fn source_wave_tile(app: St<'_>, id: u64, norm: bool, rev: bool, level: u32, tile: usize) -> R<Response> {
@@ -2119,6 +2126,7 @@ pub fn run(project_arg: Option<&str>) {
             source_peaks,
             source_wave_tile,
             source_onsets,
+            source_bass_pitch,
             clip_peaks,
             pitch_analyze,
             pitch_target,
