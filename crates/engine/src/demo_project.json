@@ -6949,7 +6949,44 @@
  ],
  "key": 3,
  "loop": null,
- "nextId": 1878,
+ "markers": [
+  {
+   "at": 0.0,
+   "id": 1878,
+   "name": "Intro"
+  },
+  {
+   "at": 16.0,
+   "id": 1879,
+   "name": "Hook"
+  },
+  {
+   "at": 48.0,
+   "id": 1880,
+   "name": "Verse"
+  },
+  {
+   "at": 80.0,
+   "id": 1881,
+   "name": "Pre"
+  },
+  {
+   "at": 96.0,
+   "id": 1882,
+   "name": "Hook"
+  },
+  {
+   "at": 128.0,
+   "id": 1883,
+   "name": "Bridge"
+  },
+  {
+   "at": 144.0,
+   "id": 1884,
+   "name": "Outro"
+  }
+ ],
+ "nextId": 1885,
  "notebook": {
   "pages": [
    {

@@ -710,6 +710,7 @@ function MenuBar() {
         { t: 'sep' },
         { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
         { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
+        { t: 'item', label: 'Open the demo song (sections like the drawings)', act: () => void A.projectNew(true) },
         { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
         { t: 'item', label: 'Vocal Suite (one-knob vocal chain)', act: () => openVocalSuite() },
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },

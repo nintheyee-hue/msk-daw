@@ -1867,3 +1867,35 @@
 :root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 10; margin-left: auto; }
 /* the start button beside play is just the icon (drawing 2), its word only on hover */
 :root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(1) small { display: none; }
+/* the fader cap like a real console (the owner's FL picture): a tall tan cap with ridges and a dark centre line,
+   a hard shadow under it; the mixer's and the channels' faders alike */
+:root:root:root:root:root:root[data-skin="canvas"] .fader .cap { width: 22px !important; height: 30px !important; left: 1px !important; margin-top: -8px !important; border-radius: 3px !important;
+  background: linear-gradient(180deg, #e2d2bd 0%, #c4ab90 14%, #6e5a47 16%, #d2bea6 19%, #b9a084 40%, #3b2f25 46%, #2c231b 50%, #3b2f25 54%, #b9a084 60%, #d2bea6 81%, #6e5a47 84%, #c4ab90 86%, #8e7860 100%) !important;
+  box-shadow: 0 4px 9px rgba(0, 0, 0, .8), 0 1px 2px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .35) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .fader .cap > div { display: block !important; width: 16px !important; height: 1px !important; background: rgba(255, 236, 210, .55) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .fader:hover .cap { filter: brightness(1.08); }
+/* Mixer look B (the owner's pick, templates-mixer-3-looks.png): clean strips on the canvas black, a coloured
+   hairline on top, effects by name with a ring each, a thin slot with the console cap, a thin meter in the
+   track's colour, the level in light numbers, M S as plain letters. Pan and width stay on every strip but only
+   show on the strip under the mouse and the selected one; the dB scale is hidden. Every control still works. */
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip { background: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip.on { background: linear-gradient(180deg, rgba(var(--ia-acc-rgb, 233, 184, 114), .08), rgba(var(--ia-acc-rgb, 233, 184, 114), 0) 70%) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl .kn { opacity: 0; transition: opacity .12s; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sctl .kn, :root:root:root:root:root:root[data-skin="canvas"] .mixer .strip.on .sctl .kn { opacity: 1; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mscale { visibility: hidden; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .fader .tick { display: none; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .fader .fslot { width: 2px; left: 11px; background: #202227; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .meter { width: 3px; border-radius: 2px; background: #131417; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .meter .rms { background: var(--c, var(--ia-acc, #e9b872)) !important; opacity: .9; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .db { font: 300 13px 'Fira Sans', 'DM Sans', sans-serif !important; color: #d9d7d2 !important; letter-spacing: 0 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { border: 0 !important; width: 14px !important; background: none !important; color: #55585e !important; font: 500 10px 'DM Sans', sans-serif !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn:hover { color: #d9d7d2 !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.solo { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.mute { color: #e5675f !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfxr { font: 400 11px 'DM Sans', sans-serif !important; color: #b9b7b2 !important; }
+/* drawing 2: track names alone (no coloured dot before them); the Sound Vault's filters as plain words */
+:root:root:root:root:root:root[data-skin="canvas"] .inf-lane-name::before { display: none !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button { height: 22px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; font: 400 12px 'DM Sans', sans-serif !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchips, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg { gap: 14px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 16px !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip.on, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button.on { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .browser .inf-fchip:hover, :root:root:root:root:root:root[data-skin="canvas"] .browser .inf-kseg button:hover { color: #d9d7d2 !important; }

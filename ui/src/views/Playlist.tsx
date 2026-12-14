@@ -272,6 +272,17 @@ export function Playlist() {
   // the marker strip shows above the ruler while the song has markers; the tempo lane sits
   // between them when the user shows it, or while the song has a tempo map (lib/tempoLane)
   const mkH = () => (S.project.markers?.length ? markerH() : 0);
+  /** Infinite Canvas (drawing 2): the track names sit inside the song, on the colour of the section at the
+   *  left edge of the view (it follows the scroll), so the names column and the lanes read as one */
+  const leftWash = () => {
+    const ms = S.project.markers;
+    if (!isCanvasLook() || !ms?.length || !(U.bw > 0)) return null;
+    const b = scroll().x / U.bw;
+    // the colour index is the marker's place in the list, as the lanes' washes are drawn (playlistDraw)
+    let k = -1, at = -Infinity;
+    ms.forEach((m, i) => { if (m.at <= b + 1e-6 && m.at >= at) { k = i; at = m.at; } });
+    return k < 0 ? null : SECTION_COLORS[k % SECTION_COLORS.length];
+  };
   const tpH = () => (tpOn() ? TEMPO_H : 0);
   // a strip that leaves (its last point deleted, the setting off) gets no pointerleave: drop its hover
   watch(tpOn, on => { if (!on) setTpHover(null); }, { defer: true });
@@ -2279,7 +2290,7 @@ export function Playlist() {
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>
-            <div class="plhead" style={{ width: U.headW + 'px' }}>
+            <div class="plhead" style={{ width: U.headW + 'px', ...(leftWash() ? { background: rgba(leftWash()!, 0.17) } : {}) }}>
               <Show when={mkH()}><div class="mkhead" style={{ height: markerH() + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
                 <div class="tphead" style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}>
@@ -2305,7 +2316,7 @@ export function Playlist() {
           </div>
           <div style={{ display: 'flex', position: 'relative' }}>
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
-            <div class="lanesCol" style={{ width: U.headW + 'px' }}>
+            <div class="lanesCol" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(180deg, ${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.08)} 50%, ${rgba(leftWash()!, 0.04)})` } : {}) }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} /><TakeHeaders i={i()} /></div>}</For>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>
