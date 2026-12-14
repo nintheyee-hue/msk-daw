@@ -33,7 +33,7 @@ import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
 import { barsText, setStep } from '../lib/pattern';
 import { addFrameTask, fitCanvas, fonts, shiftCanvas } from '../ui/frameLoop';
-import { CLIP_MENU_W, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, type View } from './playlistDraw';
+import { CLIP_MENU_W, SECTION_COLORS, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, type View } from './playlistDraw';
 import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
 import { drawRuler, drawSigChips, rulerCursor, rulerDown as rulerPress, sigHit, RULER_H, type RulerHost } from '../ui/timeRuler';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
@@ -613,6 +613,18 @@ export function Playlist() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawRuler(g, t.x, t.w, U.bw, S.project.loop, U.start, RULER_H, sigShown());
     const ms = shownMarkers();
+    // Infinite Canvas (drawing 2): the ruler carries each section's colour, so the big names, the
+    // ruler and the lanes read as one wash from the top down
+    const sm = ms ?? [];
+    if (isCanvasLook() && sm.length) {
+      g.save(); g.translate(-t.x, 0);
+      sm.forEach((m, k) => {
+        const xa = m.at * U.bw, xb = (sm[k + 1]?.at ?? m.at + 100000) * U.bw;
+        if (xb < t.x || xa > t.x + t.w) return;
+        g.fillStyle = rgba(SECTION_COLORS[k % SECTION_COLORS.length], 0.15); g.fillRect(xa, 0, xb - xa, RULER_H);
+      });
+      g.restore();
+    }
     drawMarkerTicks(g, t.x, t.w, ms, U.bw, RULER_H);
     drawSigChips(g, t.x, t.w, U.bw, sigShown(), sigHover());
     rulerCv.style.width = t.w + 'px';

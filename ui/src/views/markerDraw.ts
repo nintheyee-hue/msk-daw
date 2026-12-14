@@ -8,7 +8,7 @@ import { SECTION_COLORS } from './playlistDraw';
 /** Strip height (px). */
 export const MARKER_H = 18;
 /** The strip's height in the current look: the Infinite Canvas look writes each section's name large. */
-export const markerH = () => (isCanvasLook() ? 40 : MARKER_H);
+export const markerH = () => (isCanvasLook() ? 54 : MARKER_H);
 export const MARKER_FONT = '500 11px "Geist Variable", "Geist", system-ui, sans-serif';
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -54,8 +54,8 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
     const on = b.id === focus, x = Math.round(b.x);
     if (cv) {
       // Infinite Canvas: the section's colour washes down from the top, its name large and light
-      const col = SECTION_COLORS[k % SECTION_COLORS.length], next = boxes[k + 1]?.x ?? offX + W + 4000, my = (H - 1) / 2;
-      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, rgba(col, 0.16)); gr.addColorStop(1, rgba(col, 0.11));
+      const col = SECTION_COLORS[k % SECTION_COLORS.length], next = boxes[k + 1]?.x ?? offX + W + 4000;
+      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, rgba(col, 0.2)); gr.addColorStop(1, rgba(col, 0.15));
       g.fillStyle = gr; g.fillRect(x, 0, next - x, H);
       g.fillStyle = rgba('#ffffff', on ? 0.25 : 0.06); g.fillRect(x, 0, 1, H);
       // an all-caps name ("INTRO") is shown the way the drawings set it: "Intro"
@@ -63,15 +63,14 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
       if (name) {
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
         g.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
-        g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 10, my + 1);
-        // how long the section is, quiet, after its name (the drawings: "Hook · 8 bars")
+        g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 12, 22);
+        // how long the section is, quiet, under its name (drawing 2: "Hook" over "8 bars")
         const nx = boxes[k + 1]?.x;
         if (bw > 0 && nx != null) {
           const bars = Math.round((nx - b.x) / bw / 4);
           if (bars > 0) {
-            const w = g.measureText(name).width;
-            g.font = '400 11px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.32);
-            g.fillText(bars + (bars === 1 ? ' bar' : ' bars'), x + 18 + w, my + 3);
+            g.font = '400 10.5px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.34);
+            g.fillText(bars + (bars === 1 ? ' bar' : ' bars'), x + 13, 44);
           }
         }
         g.restore(); g.font = MARKER_FONT;

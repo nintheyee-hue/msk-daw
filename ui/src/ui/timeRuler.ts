@@ -80,7 +80,7 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.fillStyle = big ? RULER.bigLine : RULER.line; if (cv) g.fillRect(x, H - 7, 1, 7); else g.fillRect(x, 0, 1, H);
     g.font = big ? BAR_FONT_BIG : BAR_FONT;
     g.fillStyle = big ? RULER.big : RULER.small; if (cv) g.globalAlpha = 0.55;
-    g.fillText(String(bar + 1), x + 3, H - 5); g.globalAlpha = 1;
+    if (!cv || barW >= 36) g.fillText(String(bar + 1), x + 3, H - 5); g.globalAlpha = 1;
   }
   if (loop) {
     g.fillStyle = loopCol; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
@@ -90,7 +90,7 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.fillStyle = loopCol; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
   }
   g.restore();
-  g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1);
+  if (!cv) { g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1); }
 }
 
 /** Chip size of a signature label, and the hit radius around it. */

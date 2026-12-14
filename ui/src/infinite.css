@@ -1842,3 +1842,28 @@
 :root:root:root:root:root[data-skin="canvas"] .plwrap .mkhead { color: transparent !important; }
 :root:root:root:root:root[data-skin="canvas"] .lane.inf-lane .laneled { opacity: .3; transition: opacity .12s; }
 :root:root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .laneled, :root:root:root:root:root[data-skin="canvas"] .lane.inf-lane.dimmed .laneled { opacity: 1; }
+/* drawing 2, the Sound Vault: a small quiet "Sound vault" label (no big logo), the tabs as plain words with a
+   thin underline, no icons */
+:root:root:root:root:root[data-skin="canvas"] .browser .bbrand { height: auto !important; padding: 14px 16px 6px !important; background: none !important; border: 0 !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .bbrand .bskull, :root:root:root:root:root[data-skin="canvas"] .browser .bbrand b { display: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .bbrand span { font: 500 10px 'DM Sans', sans-serif !important; letter-spacing: .14em !important; text-transform: uppercase; color: #6c6f76 !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .btabs { gap: 14px !important; padding: 2px 16px 8px !important; background: none !important; border: 0 !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .btabs button { height: 22px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; font: 400 12px 'DM Sans', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .btabs button svg { display: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .btabs button.on { color: #f1efeb !important; box-shadow: inset 0 -1px 0 var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .browser .btabs button span { text-transform: none !important; letter-spacing: 0 !important; }
+/* drawing 2, the top bar: thin grey line icons, no coloured tiles; the open window is just lighter */
+:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn { background: none !important; border: 0 !important; box-shadow: none !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn:hover { color: #d9d7d2 !important; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn.on { color: #e9e7e3 !important; background: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn .cnt { color: inherit !important; background: none !important; }
+/* drawing 2's bottom bar order: ⏮ ▶ ■ ● · time · tempo · key · pattern · loop, click, 1 bar in, follow · … zoom */
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx { display: contents !important; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(1) { order: 0; margin-right: -10px; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(2) { order: 6; margin-left: 10px; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 7; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(3) { order: 8; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 9; margin-left: 18px; }
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 10; margin-left: auto; }
+/* the start button beside play is just the icon (drawing 2), its word only on hover */
+:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(1) small { display: none; }
