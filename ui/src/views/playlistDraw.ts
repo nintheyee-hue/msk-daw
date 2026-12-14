@@ -180,12 +180,12 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   });
   // Infinite Canvas: each section (one marker to the next) is a soft wash of its colour, strongest at the top
   if (cv && p.markers?.length) {
-    const top = tops[0] ?? 0, bot = tops[tops.length - 1] ?? y1, fade = top + Math.max(240, (bot - top) * 0.6);
+    const top = tops[0] ?? 0, bot = Math.max(tops[tops.length - 1] ?? y1, y1), fade = bot;
     p.markers.forEach((m, k) => {
       const xa = m.at * bw, xb = (p.markers![k + 1]?.at ?? Math.max(b1Of(x1, bw), m.at + 16)) * bw;
       if (xb < x0 || xa > x1) return;
       const col = SECTION_COLORS[k % SECTION_COLORS.length], gr = g.createLinearGradient(0, top, 0, fade);
-      gr.addColorStop(0, rgba(col, 0.11)); gr.addColorStop(1, rgba(col, 0));
+      gr.addColorStop(0, rgba(col, 0.17)); gr.addColorStop(0.5, rgba(col, 0.08)); gr.addColorStop(1, rgba(col, 0.04));
       g.fillStyle = gr; g.fillRect(xa, top, xb - xa, fade - top);
       g.fillStyle = rgba('#ffffff', 0.05); g.fillRect(Math.round(xa), top, 1, bot - top);
     });

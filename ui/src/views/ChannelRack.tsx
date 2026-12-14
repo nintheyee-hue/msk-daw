@@ -606,7 +606,7 @@ function Rack(props: { z: number; docked?: boolean }) {
           <button class={['rktr', { on: S.transport.metro }]} title={t('a.tb.metroTip')} onClick={() => void A.setTransportFlag('metro', !S.transport.metro)}><Icon d="M9 3h6l4 18H5z M12 16l6-9" size={12} /></button>
           <div class="rkgrow" />
           <label class="rkswing" title={t('b.pe.swingTitle')}>
-            <span>SWING</span>
+            <span>Swing</span>
             <input type="range" min="0" max="100" step="1" value={swingNow()}
               onPointerDown={() => applySwing(swingNow(), 'begin')}
               onInput={e => { const v = +e.currentTarget.value; applySwing(v, swingG.g ? 'move' : 'set'); }}

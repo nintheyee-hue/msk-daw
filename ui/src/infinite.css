@@ -1807,3 +1807,27 @@
 :root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn, :root:root:root:root:root[data-skin="canvas"] .rollwin .humbtn { border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #8b8e95 !important; font: 400 12px 'DM Sans', sans-serif !important; }
 :root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn:hover, :root:root:root:root:root[data-skin="canvas"] .rollwin .humbtn:hover { background: rgba(255, 255, 255, .04) !important; color: #f1efeb !important; }
 :root:root:root:root:root[data-skin="canvas"] .rollwin .smallbtn.primary { color: var(--ia-acc, #e9b872) !important; }
+
+/* Look fix-ups (from the owner's screenshots): rack transport without boxes, mixer lights as small dots,
+   empty effect slots only on hover, quieter knob labels */
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr { width: 30px !important; height: 30px !important; border: 0 !important; border-radius: 50% !important; background: none !important; box-shadow: none !important; color: #8b8e95 !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr:hover { background: rgba(255, 255, 255, .05) !important; color: #f1efeb !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr.play { width: 34px !important; height: 34px !important; background: rgba(var(--ia-acc-rgb, 233, 184, 114), .12) !important; color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr.on { color: var(--ia-acc, #e9b872) !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr.play.on { background: var(--ia-acc, #e9b872) !important; color: #111 !important; }
+:root:root:root:root:root[data-skin="canvas"] .rackwin .rkswing > span:first-child { font-size: 12px !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled { width: 8px !important; height: 8px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; overflow: hidden; margin: 0 6px; opacity: .85; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfxr.add { border-color: transparent !important; opacity: 0; transition: opacity .12s; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sfxr.add { opacity: 1; border-color: #26282d !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl .kn[data-k]::before { color: #44474d !important; }
+/* the bottom bar in the drawing's order: play buttons, the big time, tempo, key, pattern, then loop/click/follow,
+   and the zoom meter alone at the right end (key, start/loop/follow and zoom were landing before the play button) */
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtransport { order: 1; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime { order: 2; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo { order: 3; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbkey { order: 4; border-left: 1px solid var(--inf-line); padding-left: 22px; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpat { order: 5; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx { order: 6; border-left: 1px solid var(--inf-line); padding-left: 22px; gap: 14px; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 7; margin-left: 0; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 8; opacity: .8; }
+:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 9; margin-left: auto; }
