@@ -13,6 +13,11 @@ INFINITE_CPAL_PATCHED=1 so audio-io knows at compile time that the filter is the
 If anything does not match, it changes nothing and the build goes on with the old
 behaviour (audio-io then keeps refusing opens that would walk through the Focusrite).
 
+It also makes asio-sys build against Steinberg's ASIO SDK 2.3.5 (2026-12-10) and later: their
+headers include each other by paths from the SDK's top folder ("host/pc/asiolist.h"), which
+asio-sys 0.4.0 does not put on the compiler's include path. A copy in crates/vendor/asio-sys
+adds that folder (for the C++ library and for bindgen); older SDKs build as before.
+
 Run after `cargo fetch`, from the repository root, on the Windows build only.
 """
 
@@ -31,13 +36,67 @@ def warn(msg):
     sys.exit(0)
 
 
-def cpal_version():
+def locked_version(name):
     lock = open(os.path.join(ROOT, "Cargo.lock"), encoding="utf-8").read()
-    m = re.search(r'name = "cpal"\nversion = "([^"]+)"\nsource = "registry', lock)
+    m = re.search(r'name = "' + re.escape(name) + r'"\nversion = "([^"]+)"\nsource = "registry', lock)
     return m.group(1) if m else None
 
 
+def cpal_version():
+    return locked_version("cpal")
+
+
+def registry_src(name, ver):
+    home = os.environ.get("CARGO_HOME") or os.path.join(os.path.expanduser("~"), ".cargo")
+    found = sorted(glob.glob(os.path.join(home, "registry", "src", "*", f"{name}-{ver}")))
+    return found[0] if found else None
+
+
+def add_patch(name, comment):
+    """Point [patch.crates-io] at crates/vendor/<name> (once)."""
+    entry = f'{name} = {{ path = "crates/vendor/{name}" }}'
+    toml_path = os.path.join(ROOT, "Cargo.toml")
+    toml = open(toml_path, encoding="utf-8").read()
+    if entry in toml:
+        return
+    line = f"# {comment} (scripts/patch-cpal-asio.py)\n{entry}\n"
+    if "[patch.crates-io]\n" in toml:
+        toml = toml.replace("[patch.crates-io]\n", "[patch.crates-io]\n" + line, 1)
+    else:
+        toml = toml.rstrip("\n") + "\n\n[patch.crates-io]\n" + line
+    with open(toml_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(toml)
+
+
+def patch_asio_sys():
+    """Put the ASIO SDK's top folder on asio-sys's include paths (SDK 2.3.5 needs it)."""
+    ver = locked_version("asio-sys")
+    src = registry_src("asio-sys", ver) if ver else None
+    if not src:
+        print(f"::warning::patch-cpal-asio: asio-sys {ver} source not found; ASIO SDK 2.3.5 will not build")
+        return
+    build_rs = os.path.join(src, "build.rs")
+    text = open(build_rs, encoding="utf-8").read()
+    lib_old = '.include(format!("{}/{}", cpal_asio_dir.display(), "host"))'
+    gen_old = '.clang_arg(format!("-I{}/{}", cpal_asio_dir.display(), "host/pc"))'
+    if text.count(lib_old) != 1 or text.count(gen_old) != 1:
+        print("::warning::patch-cpal-asio: asio-sys build.rs changed; its include paths were left alone")
+        return
+    text = text.replace(lib_old, '.include(cpal_asio_dir)\n        ' + lib_old)
+    text = text.replace(gen_old, '.clang_arg(format!("-I{}", cpal_asio_dir.display()))\n        ' + gen_old)
+    dest = os.path.join(ROOT, "crates", "vendor", "asio-sys")
+    if os.path.exists(dest):
+        shutil.rmtree(dest)
+    shutil.copytree(src, dest)
+    with open(os.path.join(dest, "build.rs"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    add_patch("asio-sys", "ASIO SDK 2.3.5+: the SDK's top folder on the include path")
+    print(f"patch-cpal-asio: asio-sys {ver} patched (SDK top folder on the include path)")
+
+
 def main():
+    # first, and on its own: without it the ASIO build fails, whatever happens to the cpal patch
+    patch_asio_sys()
     ver = cpal_version()
     if not ver:
         warn("cpal not found in Cargo.lock")
