@@ -873,6 +873,10 @@ export interface AudioConfig {
   mirror?: boolean;
   /** The Windows output for that copy; null = the Windows default device. */
   mirrorOutput?: string | null;
+  /** Windows audio only: open the output and the mic in WASAPI exclusive mode, at the devices' own
+   *  period (about 3 ms on USB mics) instead of the Windows mixer's fixed 10 ms. Other apps go
+   *  quiet on those devices while it is on. */
+  exclusive?: boolean;
 }
 export interface AudioStatus extends AudioConfig {
   /** The Windows output the master is being copied to right now (null: not running). */
@@ -880,6 +884,10 @@ export interface AudioStatus extends AudioConfig {
   running: boolean; actualRate: number; actualBuffer: number; latencyMs: number;
   /** The buffer sizes the driver accepts (frames); the same number twice = only its own panel changes it. */
   bufferMin?: number | null; bufferMax?: number | null;
+  /** The output (and the mic) really run in exclusive mode: `exclusive` was asked and Windows agreed. */
+  exclusiveActive?: boolean; inputExclusive?: boolean;
+  /** The recording input open right now (null: none). */
+  actualInput?: string | null;
   inputChannels: number; error: string | null; note: string | null; asioCompiled: boolean;
   /** Unavailable output or driver that prevents the configured output from opening. */
   unavailableOutput: string | null;

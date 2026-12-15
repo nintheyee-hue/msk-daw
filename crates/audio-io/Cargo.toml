@@ -22,6 +22,20 @@ log.workspace = true
 [target.'cfg(windows)'.dependencies]
 asio-sys = { version = "0.4", optional = true }
 windows-sys = { version = "0.61", optional = true, features = ["Win32_Devices_DeviceAndDriverInstallation"] }
+# WASAPI exclusive mode (the low-latency path for USB microphones without ASIO): the same
+# `windows` crate cpal already builds, with the audio and COM APIs it needs.
+windows = { version = "0.62", features = [
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Performance",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
 
 # Linux: the JACK host (libjack is loaded at run time, so a system without JACK or
 # PipeWire's JACK library still starts on ALSA) and real-time priority for the ALSA

@@ -106,7 +106,11 @@ pub(crate) fn same_streams(a: &AudioConfig, b: &AudioConfig) -> bool {
 
 /// The same output stream: only the input side (device, channel) or the offset differ.
 pub(crate) fn same_output(a: &AudioConfig, b: &AudioConfig) -> bool {
-    a.host == b.host && a.output == b.output && a.sample_rate == b.sample_rate && a.buffer_size == b.buffer_size
+    a.host == b.host
+        && a.output == b.output
+        && a.sample_rate == b.sample_rate
+        && a.buffer_size == b.buffer_size
+        && a.exclusive == b.exclusive
 }
 
 fn finish_interrupted_audio(engine: &Engine) {

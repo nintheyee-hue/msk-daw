@@ -323,6 +323,20 @@ fn choosing_another_input_does_not_reopen_the_output() {
 }
 
 #[test]
+fn switching_low_latency_reopens_the_output_and_input() {
+    let (rig, io, _rx) = rig();
+    io.start(wasapi());
+    io.set_input(true);
+    // exclusive mode is a different way of holding both devices: the output (and with it the
+    // engine and the microphone) is opened again, and switching back does the same
+    let st = io.start(AudioConfig { exclusive: true, ..wasapi() });
+    assert_eq!(rig.opens.load(SeqCst), 2, "turning low latency on reopened the output");
+    assert!(st.config.exclusive);
+    io.start(AudioConfig { exclusive: false, ..st.config });
+    assert_eq!(rig.opens.load(SeqCst), 3, "turning it off reopened the output again");
+}
+
+#[test]
 fn choosing_the_same_devices_again_retries_a_fallback_and_nothing_else() {
     let (rig, io, _rx) = rig();
     io.start(wasapi());

@@ -2320,10 +2320,18 @@ export class MockBackend implements Backend {
       ? cfg.output || 'Focusrite USB ASIO' : null;
     const error = cfg.host === 'wasapi' && !this.wasapiOutputPresent ? 'no output device' : null;
     const running = !unavailableOutput && !error;
+    // like the engine: Windows audio through its mixer always runs at its 10 ms period; exclusive
+    // mode runs at the asked size, never below the device's smallest period (3 ms on a USB mic)
+    const rate = cfg.sampleRate ?? 48000;
+    const exclusiveActive = running && cfg.host === 'wasapi' && !!cfg.exclusive;
+    const minPeriod = Math.round(rate * 0.003);
+    const buffer = cfg.host === 'wasapi' ? (exclusiveActive ? Math.max(cfg.bufferSize ?? 0, minPeriod) : rate / 100) : cfg.bufferSize ?? 480;
     this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null,
-      actualRate: running ? cfg.sampleRate ?? 48000 : 0, actualBuffer: running ? cfg.bufferSize ?? 480 : 0,
-      latencyMs: running ? Math.round(((cfg.bufferSize ?? 480) * 2 / (cfg.sampleRate ?? 48000)) * 10000) / 10 : 0,
-      inputChannels: running ? 2 : 0 };
+      actualRate: running ? rate : 0, actualBuffer: running ? buffer : 0,
+      latencyMs: running ? Math.round((buffer * 2 / rate) * 10000) / 10 : 0,
+      inputChannels: running ? 2 : 0, exclusiveActive, inputExclusive: exclusiveActive,
+      bufferMin: exclusiveActive ? minPeriod : cfg.host === 'wasapi' ? null : this.audio.bufferMin,
+      bufferMax: exclusiveActive ? 4096 : cfg.host === 'wasapi' ? null : this.audio.bufferMax };
     this.emit('audio-status', { ...this.audio });
     return { ...this.audio };
   }

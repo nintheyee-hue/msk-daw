@@ -34,8 +34,10 @@ const RATES = [44100, 48000, 88200, 96000];
 const BUFFERS = [32, 64, 128, 256, 512, 1024, 2048];
 /** An ASIO driver that runs at one size only (UA's Apollo driver: the size set in UA Console). */
 const asioLocked = (s: AudioStatus) => s.host === 'asio' && (s.bufferMin == null || s.bufferMin === s.bufferMax);
-/** The sizes the driver takes: all of them, or (ASIO) the ones inside the range it reports. */
-const bufChoices = (s: AudioStatus) => s.host === 'asio' && s.bufferMin != null && s.bufferMax != null
+/** Windows audio through its mixer: every buffer runs at the mixer's fixed period (10 ms). */
+const wasapiShared = (s: AudioStatus) => s.host === 'wasapi' && !s.exclusiveActive;
+/** The sizes the driver takes: all of them, or (ASIO, exclusive Windows audio) the ones inside the range it reports. */
+const bufChoices = (s: AudioStatus) => (s.host === 'asio' || s.exclusiveActive) && s.bufferMin != null && s.bufferMax != null
   ? BUFFERS.filter(b => b >= s.bufferMin! && b <= s.bufferMax!) : BUFFERS;
 
 export function Settings() {
@@ -334,7 +336,7 @@ function LookTab() {
 const applyAudio = async (patch: Partial<AudioConfig>) => {
   const s = audioStatus(); if (!s) return;
   if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
-  const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, ...patch };
+  const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, exclusive: s.exclusive ?? false, ...patch };
   if (cfg.host !== s.host) { cfg.output = null; cfg.input = null; }
   return applyAudioConfig(cfg);
 };
@@ -452,7 +454,7 @@ function AudioTab() {
                 <span><b>{underruns()} dropout{underruns() === 1 ? '' : 's'} at {s().actualBuffer} samples</b> — the heavy plugins in this song need a little more headroom at this size.
                   To keep {s().actualBuffer}, freeze the heaviest track (right-click it in the Channel rack › Freeze). Or step up one size.</span>
                 {/* ASIO: the driver's panel sets the size (asking an Apollo for another one crashed it) */}
-                <Show when={!serverFixed(s().host) && !asioLocked(s()) && bufChoices(s()).some(b => b > s().actualBuffer)} fallback={<Show when={asioLocked(s())}><span>Change it in your interface's own panel (UA Console for an Apollo).</span></Show>}>
+                <Show when={!serverFixed(s().host) && !asioLocked(s()) && !wasapiShared(s()) && bufChoices(s()).some(b => b > s().actualBuffer)} fallback={<Show when={asioLocked(s())}><span>Change it in your interface's own panel (UA Console for an Apollo).</span></Show>}>
                   <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: bufChoices(s()).find(b => b > s().actualBuffer)! })}>Try {bufChoices(s()).find(b => b > s().actualBuffer)}</button>
                 </Show>
               </div>
@@ -463,9 +465,16 @@ function AudioTab() {
                 <For each={RATES}>{r => <option value={String(r)}>{r} Hz</option>}</For>
               </select>
             </Row>
-            <Row label={t('d.set.buffer')} desc={t('d.set.r.buffer.tip')}>
-              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || asioLocked(s())} title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
-                <option value="">{t('d.set.auto')}</option>
+            {/* Windows audio: the mixer runs at 10 ms whatever the buffer; exclusive mode runs at the devices' own period */}
+            <Show when={s().host === 'wasapi'}>
+              <Row label={t('d.set.excl')} desc={!s().exclusive ? t('d.set.excl.off') : !s().exclusiveActive ? t('d.set.excl.refused')
+                : s().actualInput && !s().inputExclusive ? t('d.set.excl.micshared') : t('d.set.excl.on')}>
+                <OnOff label={t('d.set.excl')} on={() => !!s().exclusive} disabled={busy()} set={v => void applyAudio({ exclusive: v })} />
+              </Row>
+            </Show>
+            <Row label={t('d.set.buffer')} desc={wasapiShared(s()) ? t('d.set.buf.shared') : t('d.set.r.buffer.tip')}>
+              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || asioLocked(s()) || wasapiShared(s())} title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : wasapiShared(s()) ? t('d.set.buf.shared') : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
+                <option value="">{s().exclusiveActive && s().bufferMin ? t('d.set.buf.smallest', { n: s().bufferMin! }) : t('d.set.auto')}</option>
                 <For each={bufChoices(s())}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
               </select>
             </Row>

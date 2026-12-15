@@ -16,6 +16,8 @@ mod asio;
 mod control;
 mod jitter;
 mod probe;
+#[cfg(windows)]
+mod wasapi_excl;
 
 pub use control::AudioIo;
 use control::{Backend, Device};
@@ -59,6 +61,11 @@ pub struct AudioConfig {
     /// The Windows output the copy plays on (`None`: the Windows default device).
     #[serde(default)]
     pub mirror_output: Option<String>,
+    /// Windows audio only: open the output and the microphone in WASAPI exclusive mode, at the
+    /// device's own period (about 3 ms on USB microphones) instead of the Windows mixer's
+    /// 10 ms. Other apps go quiet on those devices while it is on.
+    #[serde(default)]
+    pub exclusive: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -99,6 +106,10 @@ pub struct AudioStatus {
     /// same number twice: that size can only be changed in the driver's own panel.
     pub buffer_min: Option<u32>,
     pub buffer_max: Option<u32>,
+    /// The output runs in WASAPI exclusive mode (the low-latency switch took effect).
+    pub exclusive_active: bool,
+    /// The recording input runs in WASAPI exclusive mode.
+    pub input_exclusive: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -351,11 +362,33 @@ fn open_checked_one(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, r
 }
 
 /// Field order is drop order: the output stops before the input it reads from.
+/// A stream held open: one of cpal's, or (Windows) an exclusive-mode WASAPI stream, which is
+/// already running once built. Dropping it stops the device.
+enum Held {
+    Cpal(cpal::Stream),
+    #[cfg(windows)]
+    Excl(#[allow(dead_code)] wasapi_excl::Stream), // held: dropping it stops the device
+}
+
+impl Held {
+    fn play(&self) -> Result<(), String> {
+        match self {
+            Held::Cpal(s) => s.play().map_err(|e| e.to_string()),
+            #[cfg(windows)]
+            Held::Excl(_) => Ok(()),
+        }
+    }
+
+    fn exclusive(&self) -> bool {
+        !matches!(self, Held::Cpal(_))
+    }
+}
+
 struct Running {
-    _out: cpal::Stream,
+    _out: Held,
     /// Send to Windows audio: the WASAPI stream the master's copy plays on (dropped with the output).
     _mirror: Option<cpal::Stream>,
-    inp: Option<cpal::Stream>,
+    inp: Option<Held>,
     /// An input is feeding the output (an on-demand stream, or ASIO's own inputs).
     input_open: bool,
     asio: bool,
@@ -484,10 +517,26 @@ impl Device for Running {
             self.input_open = false;
             st.actual_input = None;
             st.input_channels = 0;
+            st.input_exclusive = false;
             return;
         }
-        match open_input(&self.host, cfg.input.as_deref(), cfg, self.rate, self.buffer, self.in_error.clone(), self.stats.clone()) {
+        let mut note = None;
+        let opened = open_any_input(
+            &self.host,
+            cfg.input.as_deref(),
+            cfg,
+            self.rate,
+            self.buffer,
+            self.in_error.clone(),
+            self.stats.clone(),
+            &mut note,
+        );
+        if note.is_some() {
+            st.note = note;
+        }
+        match opened {
             Ok(Some(o)) => {
+                st.input_exclusive = o.stream.exclusive();
                 if self.swap.push(Some(o.side)).is_err() {
                     st.note = Some("Recording input could not start (the output is not running).".into());
                     return;
@@ -516,7 +565,7 @@ fn find(devs: Result<impl Iterator<Item = cpal::Device>, cpal::Error>, name: &st
 }
 
 struct OpenedInput {
-    stream: cpal::Stream,
+    stream: Held,
     side: InputSet,
     name: Option<String>,
     channels: u16,
@@ -598,7 +647,7 @@ fn build_device_input(
     let stream = build_input(d, &isc, ic.sample_format(), err, captures, stats)?;
     let bufs = (0..lanes_n).map(|_| vec![0f32; MAX_CALLBACK]).collect();
     let set = InputSet { lanes, bufs, primary, spare_stats: Arc::new(IoStats::default()) };
-    Ok(OpenedInput { stream, side: set, name: dev_name(d), channels: ich })
+    Ok(OpenedInput { stream: Held::Cpal(stream), side: set, name: dev_name(d), channels: ich })
 }
 
 fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Running, AudioStatus), OpenError> {
@@ -672,7 +721,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     };
     let sc = cpal::StreamConfig { channels, sample_rate: rate, buffer_size: buffer };
     OUT_BLOCK.store(0, Relaxed);
-    let nominal = match buffer {
+    let (mut rate, mut buffer, mut range) = (rate, buffer, range);
+    let mut nominal = match buffer {
         cpal::BufferSize::Fixed(b) => b,
         // the ASIO driver's own size: what was asked for is the best guess of what it runs at
         _ if is_asio => range.filter(|r| r.0 == r.1).map(|r| r.0).or(want_buffer.filter(|&b| b > 0)).unwrap_or(512),
@@ -691,6 +741,55 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     let (back_tx, back_rx) = rtrb::RingBuffer::<Box<Probe>>::new(4);
     let offset_ms = Arc::new(AtomicU32::new(cfg.rec_offset_ms.unwrap_or(0.0).to_bits()));
     let stats = Arc::new(IoStats::default());
+    let crashed = Arc::new(AtomicBool::new(false));
+    let mut wires = Some(OutWires {
+        shared: engine.shared(),
+        swap: swap_rx,
+        trash: trash_tx,
+        probe: probe_rx,
+        back: back_tx,
+        offset_ms: offset_ms.clone(),
+        stats: stats.clone(),
+        shared_clock,
+        buffer: nominal,
+        crashed: crashed.clone(),
+        mirror: None,
+    });
+
+    // ---- Windows exclusive mode (the low-latency switch). The output opens first: it settles the
+    // rate the engine and the microphone run at. Refused (device busy, format, policy): shared mode.
+    #[cfg(windows)]
+    let excl_out = if exclusive_wanted(cfg, &host_name) {
+        // exclusive mode does not convert rates and the engine runs at one: with no rate chosen, the
+        // output follows the microphone's (a USB mic that only takes 48 kHz then opens exclusive too)
+        let want_rate =
+            cfg.sample_rate.or_else(|| if cfg.input.as_deref() == Some("") { None } else { wasapi_excl::input_rate(cfg.input.as_deref()) });
+        let opened = wasapi_excl::open_output(Some(&out_name), want_rate, cfg.buffer_size.unwrap_or(0), error.clone(), |info| {
+            let mut w = wires.take().expect("the output wires are taken once");
+            w.buffer = info.period;
+            let mut rt = engine.create_rt(info.rate as f32, (info.period as usize).clamp(64, 2048));
+            rt.set_instant_start(Some(0.7));
+            excl_render(info, rt, w)
+        });
+        match opened {
+            Ok((stream, info)) => {
+                rate = info.rate;
+                nominal = info.period;
+                buffer = cpal::BufferSize::Fixed(info.period);
+                range = Some((info.min_period, wasapi_excl::MAX_PERIOD.max(info.min_period)));
+                Some(stream)
+            }
+            Err(e) if wires.is_some() => {
+                note = Some(format!("Low latency could not take {out_name} ({e}). Playing through the Windows mixer at its 10 ms period."));
+                None
+            }
+            Err(e) => return Err(OpenError::Failed(format!("{out_name}: {e}"))),
+        }
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let excl_out: Option<Held> = None;
 
     // ---- input (same host). ASIO inputs live on the same driver and cost nothing; elsewhere
     // the mic is opened on demand (and can be opened later without touching the output)
@@ -703,13 +802,13 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
             Ok(None)
         }
     } else if want_input {
-        open_input(&host, cfg.input.as_deref(), cfg, rate, buffer, in_error.clone(), stats.clone())
+        open_any_input(&host, cfg.input.as_deref(), cfg, rate, buffer, in_error.clone(), stats.clone(), &mut note)
     } else {
         Ok(None)
     };
     let mut in_name = None;
     let mut in_ch = 0u16;
-    let mut inp = None;
+    let mut inp: Option<Held> = None;
     match input {
         Ok(Some(o)) => {
             in_name = o.name;
@@ -737,24 +836,19 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     } else {
         (None, None)
     };
-    let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
-    // after Play the music is heard at once, not after the plugin delay compensation
-    rt.set_instant_start(Some(0.7));
-    let crashed = Arc::new(AtomicBool::new(false));
-    let wires = OutWires {
-        shared: engine.shared(),
-        swap: swap_rx,
-        trash: trash_tx,
-        probe: probe_rx,
-        back: back_tx,
-        offset_ms: offset_ms.clone(),
-        stats: stats.clone(),
-        shared_clock,
-        buffer: nominal,
-        crashed: crashed.clone(),
-        mirror: mirror_tx,
+    let exclusive_active = excl_out.is_some();
+    let out = match (excl_out, wires.take()) {
+        #[cfg(windows)]
+        (Some(s), _) => Held::Excl(s),
+        (_, Some(mut wires)) => {
+            wires.mirror = mirror_tx;
+            let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
+            // after Play the music is heard at once, not after the plugin delay compensation
+            rt.set_instant_start(Some(0.7));
+            Held::Cpal(build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?)
+        }
+        _ => return Err(OpenError::Failed(format!("{out_name}: the output could not start"))),
     };
-    let out = build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?;
     out.play().map_err(|e| format!("{out_name}: {e}"))?;
     if let Some(s) = &inp {
         if let Err(e) = s.play() {
@@ -768,6 +862,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         }
     }
     let input_open = inp.is_some();
+    let input_exclusive = inp.as_ref().is_some_and(Held::exclusive);
     let status = AudioStatus {
         config: cfg.clone(),
         running: true,
@@ -785,6 +880,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         mirror_active: mirror_name,
         buffer_min: range.map(|r| r.0),
         buffer_max: range.map(|r| r.1),
+        exclusive_active,
+        input_exclusive,
         ..Default::default()
     };
     let run = Running {
@@ -1034,16 +1131,221 @@ struct OutWires {
     mirror: Option<rtrb::Producer<f32>>,
 }
 
+/// The low-latency switch is on and the host is Windows audio (ASIO is low latency already).
+#[cfg(windows)]
+fn exclusive_wanted(cfg: &AudioConfig, host: &str) -> bool {
+    cfg.exclusive && host.eq_ignore_ascii_case("wasapi")
+}
+
+/// Opens the recording input: in exclusive mode when the low-latency switch is on (falling back
+/// to shared mode, with `note` saying so), else through cpal.
+#[allow(clippy::too_many_arguments)]
+fn open_any_input(
+    host: &cpal::Host,
+    name: Option<&str>,
+    cfg: &AudioConfig,
+    rate: u32,
+    buffer: cpal::BufferSize,
+    err: Arc<std::sync::Mutex<Option<String>>>,
+    stats: Arc<IoStats>,
+    note: &mut Option<String>,
+) -> Result<Option<OpenedInput>, String> {
+    #[cfg(windows)]
+    if exclusive_wanted(cfg, host.id().name()) {
+        let want = match buffer {
+            cpal::BufferSize::Fixed(b) => b,
+            cpal::BufferSize::Default => 0,
+        };
+        match open_excl_input(name, cfg, rate, want, err.clone(), stats.clone()) {
+            Ok(o) => return Ok(o),
+            Err(e) => {
+                // exclusive mode does not convert rates: say which rate the two devices can share
+                let fix = match wasapi_excl::input_rate(name) {
+                    Some(r) if r != rate => format!(
+                        " The microphone runs at {r} Hz and the output at {rate} Hz: set the output to {r} Hz too (Windows Sound settings, or the interface's own panel)."
+                    ),
+                    _ => String::new(),
+                };
+                return match open_input(host, name, cfg, rate, buffer, err, stats) {
+                    Ok(o) => {
+                        *note = Some(format!(
+                            "The microphone could not open in low-latency mode ({e}). It records through the Windows mixer, about 10 ms later.{fix}"
+                        ));
+                        Ok(o)
+                    }
+                    // the mixer refused too: the rate is the one thing to fix
+                    Err(shared) if fix.is_empty() => Err(shared),
+                    Err(_) => Err(format!("{e}.{}", fix.trim_end_matches('.'))),
+                };
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = note;
+    open_input(host, name, cfg, rate, buffer, err, stats)
+}
+
+/// The microphone in WASAPI exclusive mode at the engine's `rate`, every channel on its own lane
+/// like the shared path. `name`: `None` = the Windows default, `Some("")` = no input.
+#[cfg(windows)]
+fn open_excl_input(
+    name: Option<&str>,
+    cfg: &AudioConfig,
+    rate: u32,
+    want: u32,
+    err: Arc<std::sync::Mutex<Option<String>>>,
+    stats: Arc<IoStats>,
+) -> Result<Option<OpenedInput>, String> {
+    if name == Some("") {
+        return Ok(None);
+    }
+    let mut side = None;
+    let (stream, info) = wasapi_excl::open_input(name, rate, want, err, |info| {
+        let ch = info.channels.max(1) as usize;
+        let lanes_n = ch.min(MAX_LANES);
+        let primary = (cfg.input_channel.unwrap_or(0) as usize).min(lanes_n - 1);
+        let mut captures = Vec::with_capacity(lanes_n);
+        let mut lanes = Vec::with_capacity(lanes_n);
+        for _ in 0..lanes_n {
+            let (tx, rx) = rtrb::RingBuffer::new(rate as usize);
+            let clock = Arc::new(InClock::new("wasapi"));
+            captures.push(InputCapture::new(tx, clock.clone(), rate));
+            lanes.push(InputSide { ring: rx, clock, jb: JitterBuf::new(rate, 2) });
+        }
+        let bufs = (0..lanes_n).map(|_| vec![0f32; MAX_CALLBACK]).collect();
+        side = Some(InputSet { lanes, bufs, primary, spare_stats: Arc::new(IoStats::default()) });
+        Box::new(move |data: &[f32], frames: usize, capture_ns: f64, lat: u32, gap: bool| {
+            if gap {
+                // one device glitch, counted once, marked on every lane
+                if let Some((first, rest)) = captures.split_first() {
+                    first.clock.capture_xrun(&stats);
+                    for c in rest {
+                        c.clock.discontinuity.store(true, Relaxed);
+                    }
+                }
+            }
+            for (k, capture) in captures.iter_mut().enumerate() {
+                capture.clock.lat.store(lat, Relaxed);
+                capture.push(capture_ns, data.chunks_exact(ch).take(frames).map(|f| f[k]));
+            }
+        })
+    })?;
+    let side = side.ok_or("the microphone opened without its lanes")?;
+    Ok(Some(OpenedInput { stream: Held::Excl(stream), side, name: Some(info.name), channels: info.channels }))
+}
+
+/// The exclusive output's processing: the engine's render, written interleaved for the device.
+#[cfg(windows)]
+fn excl_render(info: &wasapi_excl::Info, rt: wave_engine::Rt, w: OutWires) -> wasapi_excl::RenderFn {
+    let ch = info.channels.max(1) as usize;
+    let crashed = w.crashed.clone();
+    let mut render = make_render(info.rate, rt, w);
+    Box::new(move |buf: &mut [f32], frames: usize, out_lat: u32, now_ns: f64| {
+        // after a crash the engine's state is unknown: silence until the stream is reopened
+        if crashed.load(Relaxed) {
+            buf.fill(0.0);
+            return;
+        }
+        OUT_BLOCK.store(frames as u32, Relaxed);
+        let ok = guarded(&crashed, || {
+            render(frames, out_lat, now_ns, &mut |i, a, b| {
+                let base = i * ch;
+                buf[base] = a;
+                if ch > 1 {
+                    buf[base + 1] = b;
+                    for k in 2..ch {
+                        buf[base + k] = 0.0;
+                    }
+                }
+            })
+        });
+        if !ok {
+            buf.fill(0.0);
+        }
+    })
+}
+
 fn build_output(
     dev: &cpal::Device,
     sc: &cpal::StreamConfig,
     fmt: cpal::SampleFormat,
-    mut rt: wave_engine::Rt,
+    rt: wave_engine::Rt,
     err: Arc<std::sync::Mutex<Option<String>>>,
-    mut w: OutWires,
+    w: OutWires,
 ) -> Result<cpal::Stream, String> {
     let ch = sc.channels as usize;
     let rate = sc.sample_rate;
+    let crashed = w.crashed.clone();
+    let xruns = w.shared.clone();
+    let mut render = make_render(rate, rt, w);
+    let on_err = move |e: cpal::Error| {
+        // An xrun is a glitch, not a lost stream: cpal keeps it running (and may report it
+        // from the audio thread), so it is only counted, lock-free, for the underrun meter.
+        if is_xrun(&e) {
+            xruns.add_underrun();
+            return;
+        }
+        if let Ok(mut g) = err.lock() {
+            *g = Some(e.to_string());
+        }
+    };
+    macro_rules! stream {
+        ($t:ty, $conv:expr) => {
+            dev.build_output_stream(
+                *sc,
+                move |data: &mut [$t], info: &cpal::OutputCallbackInfo| {
+                    // after a crash the engine's state is unknown: silence until the audio
+                    // thread reopens the stream with a fresh one
+                    if crashed.load(Relaxed) {
+                        data.fill($conv(0.0));
+                        return;
+                    }
+                    let frames = data.len() / ch;
+                    OUT_BLOCK.store(frames as u32, Relaxed);
+                    let ts = info.timestamp();
+                    let out_lat = frames_of(ts.playback.duration_since(ts.callback), rate);
+                    let ok = guarded(&crashed, || {
+                        render(frames, out_lat, ts.callback.as_nanos() as f64, &mut |i, a, b| {
+                            let base = i * ch;
+                            data[base] = $conv(a);
+                            if ch > 1 {
+                                data[base + 1] = $conv(b);
+                                for k in 2..ch {
+                                    data[base + k] = $conv(0.0);
+                                }
+                            }
+                        })
+                    });
+                    if !ok {
+                        data.fill($conv(0.0));
+                    }
+                },
+                on_err,
+                None,
+            )
+        };
+    }
+    let s = match fmt {
+        // Clipped at full scale like every fixed-point export: a float device would pass overs on to
+        // the OS mixer, whose own limiter (WASAPI shared mode) hides distortion the bounce has.
+        cpal::SampleFormat::F32 => stream!(f32, |x: f32| x.clamp(-1.0, 1.0)),
+        cpal::SampleFormat::I16 => stream!(i16, |x: f32| (x.clamp(-1.0, 1.0) * 32767.0) as i16),
+        cpal::SampleFormat::I32 => stream!(i32, |x: f32| (x.clamp(-1.0, 1.0) as f64 * 2147483647.0) as i32),
+        cpal::SampleFormat::U16 => stream!(u16, |x: f32| ((x.clamp(-1.0, 1.0) * 32767.0) as i32 + 32768) as u16),
+        f => return Err(format!("unsupported sample format {f:?}")),
+    };
+    s.map_err(|e| e.to_string())
+}
+
+/// The output callback's work, independent of the driver API: `render(frames, out_lat, now_ns,
+/// write)` runs the engine for `frames` frames (`out_lat`: frames until they are heard; `now_ns`:
+/// the callback instant on the shared clock) and hands each frame to `write(index, left, right)`.
+#[allow(clippy::type_complexity)]
+fn make_render(
+    rate: u32,
+    mut rt: wave_engine::Rt,
+    mut w: OutWires,
+) -> impl FnMut(usize, u32, f64, &mut dyn FnMut(usize, f32, f32)) + Send + 'static {
     let mut est = Estimator::new(rate);
     let mut input: Option<InputSet> = None;
     let mut probe: Option<Box<Probe>> = None;
@@ -1055,9 +1357,7 @@ fn build_output(
     let mut il = vec![0f32; MAX_CALLBACK];
     let mut ir = vec![0f32; MAX_CALLBACK];
     let shared_clock = w.shared_clock;
-    let crashed = w.crashed.clone();
-    let xruns = w.shared.clone();
-    let mut render = move |frames: usize, out_lat: u32, now_ns: f64, write: &mut dyn FnMut(usize, f32, f32)| {
+    move |frames: usize, out_lat: u32, now_ns: f64, write: &mut dyn FnMut(usize, f32, f32)| {
         while let Ok(next) = w.swap.pop() {
             if let Some(old) = std::mem::replace(&mut input, next) {
                 // freed by the control thread (if its trash were ever full, it drops here)
@@ -1142,64 +1442,7 @@ fn build_output(
                 let _ = w.back.push(p);
             }
         }
-    };
-    let on_err = move |e: cpal::Error| {
-        // An xrun is a glitch, not a lost stream: cpal keeps it running (and may report it
-        // from the audio thread), so it is only counted, lock-free, for the underrun meter.
-        if is_xrun(&e) {
-            xruns.add_underrun();
-            return;
-        }
-        if let Ok(mut g) = err.lock() {
-            *g = Some(e.to_string());
-        }
-    };
-    macro_rules! stream {
-        ($t:ty, $conv:expr) => {
-            dev.build_output_stream(
-                *sc,
-                move |data: &mut [$t], info: &cpal::OutputCallbackInfo| {
-                    // after a crash the engine's state is unknown: silence until the audio
-                    // thread reopens the stream with a fresh one
-                    if crashed.load(Relaxed) {
-                        data.fill($conv(0.0));
-                        return;
-                    }
-                    let frames = data.len() / ch;
-                    OUT_BLOCK.store(frames as u32, Relaxed);
-                    let ts = info.timestamp();
-                    let out_lat = frames_of(ts.playback.duration_since(ts.callback), rate);
-                    let ok = guarded(&crashed, || {
-                        render(frames, out_lat, ts.callback.as_nanos() as f64, &mut |i, a, b| {
-                            let base = i * ch;
-                            data[base] = $conv(a);
-                            if ch > 1 {
-                                data[base + 1] = $conv(b);
-                                for k in 2..ch {
-                                    data[base + k] = $conv(0.0);
-                                }
-                            }
-                        })
-                    });
-                    if !ok {
-                        data.fill($conv(0.0));
-                    }
-                },
-                on_err,
-                None,
-            )
-        };
     }
-    let s = match fmt {
-        // Clipped at full scale like every fixed-point export: a float device would pass overs on to
-        // the OS mixer, whose own limiter (WASAPI shared mode) hides distortion the bounce has.
-        cpal::SampleFormat::F32 => stream!(f32, |x: f32| x.clamp(-1.0, 1.0)),
-        cpal::SampleFormat::I16 => stream!(i16, |x: f32| (x.clamp(-1.0, 1.0) * 32767.0) as i16),
-        cpal::SampleFormat::I32 => stream!(i32, |x: f32| (x.clamp(-1.0, 1.0) as f64 * 2147483647.0) as i32),
-        cpal::SampleFormat::U16 => stream!(u16, |x: f32| ((x.clamp(-1.0, 1.0) * 32767.0) as i32 + 32768) as u16),
-        f => return Err(format!("unsupported sample format {f:?}")),
-    };
-    s.map_err(|e| e.to_string())
 }
 
 // ------------------------------------------------------------------ Send to Windows audio
