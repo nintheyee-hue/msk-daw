@@ -2090,3 +2090,27 @@
 .sc-card.on .sc-use { display: inline-block; }
 .sc-empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: #6c6f76; }
 @media (prefers-reduced-motion: reduce) { .sc-card, .sc-play { transition: none; } }
+/* MSK Channel rack: pattern tabs in the title bar (the current one raised, its colour on top), the tools in a thin row under them */
+:root:root:root:root:root:root:root:root .win.rackwin > .winhd { background: #0c0d10 !important; align-items: stretch !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+:root:root:root:root:root:root:root:root .win.rackwin > .winhd > * { align-self: center; }
+:root:root:root:root:root:root:root:root .win.rackwin > .winhd .wintitle { border-bottom: 0 !important; margin-right: 8px; }
+:root:root:root:root:root:root:root:root .win.rackwin > .winhd .wintitle::after { display: none; }
+:root:root:root:root:root:root:root:root .win.rackwin > .winhd > .pattabs { align-self: stretch; }
+.pattabs { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 2px; }
+.pattabstrip { min-width: 0; display: flex; align-items: flex-end; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pattabstrip::-webkit-scrollbar { display: none; }
+.pattab { flex: none; max-width: 150px; height: 32px; padding: 0 14px; border: 0; border-top: 2px solid transparent; border-radius: 8px 8px 0 0; background: none; color: #6c6f76; font: 400 12px 'DM Sans', var(--sans); cursor: pointer; display: flex; align-items: center; }
+.pattab:hover { color: #f1efeb; background: #131418; }
+.pattab.on { background: #0f1013; color: #f1efeb; border-top-color: var(--pc); }
+.pattab.add { padding: 0 10px; font-size: 15px; }
+.rackwin .racktools { flex: none; display: flex; align-items: center; gap: 16px; height: 30px; padding: 0 12px 0 16px; background: #0f1013; border-bottom: 1px solid #1d1e22; color: #6c6f76; font: 400 12px 'DM Sans', var(--sans); }
+:root:root:root:root:root:root:root:root .rackwin .racktools .groupchip { height: 24px !important; padding: 0 6px !important; border: 0 !important; border-radius: 6px !important; background: none !important; box-shadow: none !important; color: #8b8e95 !important; font: 400 12px 'DM Sans', var(--sans) !important; display: inline-flex; align-items: center; gap: 6px; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .groupchip:hover, :root:root:root:root:root:root:root:root .rackwin .racktools .groupchip.on { color: #f1efeb !important; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars { display: inline-flex; align-items: center; gap: 4px; border: 0 !important; background: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars .barslab { display: none; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars .mono { font: 400 12px 'DM Sans', var(--sans) !important; color: #8b8e95; padding: 0 4px; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars button { width: 20px; height: 20px; padding: 0 !important; border: 0 !important; border-radius: 5px !important; background: none !important; color: #f1efeb !important; font-size: 14px; cursor: pointer; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars button:hover:not(:disabled) { background: #1d1e23 !important; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .bars button:disabled { color: #3a3b40 !important; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn { width: 24px; height: 24px; border: 0 !important; background: none !important; color: #6c6f76 !important; box-shadow: none !important; }
+:root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn:hover, :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn.on { color: #f1efeb !important; }

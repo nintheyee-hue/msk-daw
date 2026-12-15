@@ -84,3 +84,25 @@ describe('channel rack icons', () => {
     prefsMod.resetPrefs();
   });
 });
+
+describe('pattern tabs', () => {
+  it('shows a tab per pattern, the current one lit; a click switches and + adds a fresh pattern', async () => {
+    const { ChannelRack } = await import('./ChannelRack');
+    const pat = await import('../state/pattern');
+    ui.setU('rackWin', { x: 10, y: 60, w: 700, h: 400, z: 3 });
+    render(() => <ChannelRack z={3} />);
+    settle();
+    const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.pattab:not(.add)')];
+    expect(tabs().length).toBe(store.S.project.patterns.length);
+    expect(tabs().filter(b => b.classList.contains('on')).map(b => b.textContent)).toEqual([pat.curPat().name]);
+    const before = store.S.project.patterns.length;
+    document.querySelector<HTMLButtonElement>('.pattab.add')!.click();
+    settle();
+    expect(store.S.project.patterns.length).toBe(before + 1);
+    expect(tabs().find(b => b.classList.contains('on'))!.textContent).toBe(pat.curPat().name);
+    tabs()[0].click();
+    settle();
+    expect(pat.curPat().id).toBe(store.S.project.patterns[0].id);
+    expect(tabs()[0].classList.contains('on')).toBe(true);
+  });
+});

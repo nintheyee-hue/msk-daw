@@ -8,9 +8,9 @@ import { motionOK, rowPreview } from '../ui/reorderMotion';
 // edit is an op and one undo step.
 import { createMemo, For, Show, untrack } from 'solid-js';
 import { EqPanel } from './StripEq';
-import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
+import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { TOTAL_BEATS, VOL_UNITY, type Channel } from '../api/types';
+import { TOTAL_BEATS, VOL_UNITY, type Channel, type Id } from '../api/types';
 import { clamp, panText, volText } from '../lib/format';
 import { barsText, cellsBetween, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, stepAt, stepX, stepsIn, isRollRow, keyOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf, type ChannelClip } from '../lib/pattern';
 import { moveIndex, rackMoveIndex, rackSnapWidth } from '../lib/rack';
@@ -21,7 +21,7 @@ import { commit, Gesture } from '../state/edit';
 import {
   addBar, RACK_MIN_W, stepPad, stepW, audition, chanById, chanKindLabel, chanOp, channels, closeRack, curPat, openRoll, patOp, playStep, putNotes, RACK_LEFT, RACK_FRAME_X, RACK_ROW, RACK_SEL_W,
   rackFront, rackPlaceFor, removeBar, selChan, selectChannel, selectChannelRange, toggleChannelSelected, isChannelSelected, scrollPattern, chanAudible,
-  rackChannels, rackFilter, setRackFilter, selectedChannels, deleteSelectedChannels,
+  rackChannels, rackFilter, setRackFilter, selectedChannels, deleteSelectedChannels, newPattern, setCurPattern,
 } from '../state/pattern';
 import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
@@ -43,7 +43,7 @@ import { prefs } from '../state/prefs';
 import { insertBoxClick, insertBoxDown, wheelInsert } from '../ui/InsertPicker';
 import { ChannelLed, toggleChannelWindow } from './ChannelWindow';
 import { drawKeyGraph, drawLane, drawRack, drawRackHead, type RackGeo, laneColor } from './patternDraw';
-import { addChannelMenu, chanMenu, chanInsertChoice, insertMenu, insLabel, insTitle, patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
+import { addChannelMenu, chanMenu, chanInsertChoice, insertMenu, insLabel, insTitle, patGeom, patternItemMenu, useDataVersion, useSize } from './patternShared';
 
 const GRAPH_H = 92;
 const GRAPH_ICON = 'M4 20V10 M9 20V4 M14 20v-7 M19 20V8';
@@ -525,7 +525,11 @@ function Rack(props: { z: number; docked?: boolean }) {
       controls={<WinControls dock={paneDock('rack')} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
         <span class="wintitle">Channel rack</span>
-        <PatternChip pat={pt()} />
+        <PatTabs cur={pt().id} />
+      </>}>
+      <div class="rack">
+        {/* MSK: the rack's tools in a thin row under the pattern tabs */}
+        <div class="racktools">
         <button class={['chip groupchip', { on: rackFilter() != null }]} title={t('b.rk.groupTip')} aria-haspopup="menu"
           onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); groupFilterMenu(r.left, r.bottom + 4); }}>
           <Icon d="M3 5h18l-7 8v6l-4 2v-8z" size={11} />
@@ -538,11 +542,10 @@ function Rack(props: { z: number; docked?: boolean }) {
           <span class="mono">{barsText(pt().len / barOf(pt()))}</span>
           <button onClick={() => addBar(pt())} title={t('b.pm.addBarTitle')}>+</button>
         </div>
+        <div style={{ flex: 1 }} />
         <button class={['iconbtn', { on: !!graph() }]} title={t('b.rk.graphTitle')} onClick={toggleGraph}><Icon d={GRAPH_ICON} size={13} /></button>
-        {/* MSK: no channel / note count up here (the help keeps the hint as its tooltip) */}
         <button class="iconbtn rackhelp" title={t('b.rk.hintShort') + ' · ' + t('a.mn.shortcuts')} aria-label={t('a.mn.shortcuts')} onClick={() => setU('help', true)}>?</button>
-      </>}>
-      <div class="rack">
+        </div>
         <div class="rackbody" onWheel={wheel}>
           <div class="rackleft" style={{ width: RACK_LEFT + 'px' }}>
             <div style={{ transform: `translateY(${-scroll().y}px)` }}>
@@ -705,6 +708,30 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
             else void A.freezeChannel(ch);
           }}>❄</button>
       </Show>
+    </div>
+  );
+}
+
+/**
+ * The pattern tabs in the Channel rack's title bar: one per pattern, the current one raised with its
+ * colour on top. Click = show it, right-click = its menu, wheel = scroll the tabs, + = a fresh pattern.
+ */
+function PatTabs(props: { cur: Id }) {
+  let strip!: HTMLDivElement;
+  // the current tab stays in view when it changes (a pattern picked elsewhere, a new one)
+  watch(() => props.cur, () => queueMicrotask(() => strip?.querySelector('.pattab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })));
+  return (
+    <div class="pattabs" role="tablist" aria-label={t('b.rk.patTitle')}>
+      <div class="pattabstrip" ref={strip} onWheel={e => { if (e.shiftKey) return; e.preventDefault(); e.stopPropagation(); strip.scrollLeft += e.deltaY || e.deltaX; }}>
+        <For each={S.project.patterns}>{p => (
+          <button role="tab" class={['pattab', { on: p.id === props.cur }]} aria-selected={p.id === props.cur ? 'true' : 'false'} style={{ '--pc': p.color }}
+            title={p.name} onClick={() => setCurPattern(p.id)}
+            onContextMenu={e => { e.preventDefault(); e.stopPropagation(); patternItemMenu(p, e.clientX, e.clientY); }}>
+            <span class="ell">{p.name}</span>
+          </button>
+        )}</For>
+      </div>
+      <button class="pattab add" title={t('b.pat.new')} aria-label={t('b.pat.new')} onClick={newPattern}>+</button>
     </div>
   );
 }
