@@ -16,7 +16,8 @@ behaviour (audio-io then keeps refusing opens that would walk through the Focusr
 It also makes asio-sys build against Steinberg's ASIO SDK 2.3.5 (2026-12-10) and later: their
 headers include each other by paths from the SDK's top folder ("host/pc/asiolist.h"), which
 asio-sys 0.4.0 does not put on the compiler's include path. A copy in crates/vendor/asio-sys
-adds that folder (for the C++ library and for bindgen); older SDKs build as before.
+adds that folder (for the C++ library and for bindgen); older SDKs build as before. It also
+lets bindgen read a newer MSVC standard library than its clang knows (GitHub's VS 2026 image).
 
 Run after `cargo fetch`, from the repository root, on the Windows build only.
 """
@@ -83,7 +84,13 @@ def patch_asio_sys():
         print("::warning::patch-cpal-asio: asio-sys build.rs changed; its include paths were left alone")
         return
     text = text.replace(lib_old, '.include(cpal_asio_dir)\n        ' + lib_old)
-    text = text.replace(gen_old, '.clang_arg(format!("-I{}", cpal_asio_dir.display()))\n        ' + gen_old)
+    # bindgen's clang is older than the MSVC standard library on GitHub's VS 2026 image, whose headers
+    # stop it (STL1000 "expected Clang 22 or newer"); bindgen only reads declarations, so skip the check
+    text = text.replace(
+        gen_old,
+        '.clang_arg(format!("-I{}", cpal_asio_dir.display()))\n'
+        '        .clang_arg("-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")\n        ' + gen_old,
+    )
     dest = os.path.join(ROOT, "crates", "vendor", "asio-sys")
     if os.path.exists(dest):
         shutil.rmtree(dest)
