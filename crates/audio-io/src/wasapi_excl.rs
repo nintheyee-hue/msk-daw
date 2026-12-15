@@ -13,6 +13,10 @@
 //! not convert), reports what it got, receives the processing closure and only then starts.
 //! The loop allocates nothing, takes no lock and does no I/O; a fatal error is stored once and
 //! the thread ends (the control layer reopens the device).
+//!
+//! The same thread also runs a microphone in shared mode with Windows' own sample-rate converter
+//! ([`Mode::Converted`]): cpal opens shared capture only at the device's own rate, so a USB mic
+//! that runs at 48 kHz could not record while the output (and so the engine) ran at 44.1 kHz.
 
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc;
@@ -24,8 +28,9 @@ use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
     eCapture, eConsole, eRender, EDataFlow, IAudioCaptureClient, IAudioClient, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator,
-    MMDeviceEnumerator, AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED, AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-    DEVICE_STATE_ACTIVE, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, WAVEFORMATEXTENSIBLE_0,
+    MMDeviceEnumerator, AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED, AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE,
+    WAVEFORMATEX, WAVEFORMATEXTENSIBLE, WAVEFORMATEXTENSIBLE_0,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ};
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
@@ -44,6 +49,20 @@ const FLAG_SILENT: u32 = 0x2;
 pub(crate) const MAX_PERIOD: u32 = 4096;
 /// No wake-up for this long means the device stopped (unplugged, taken by a driver reset).
 const STALL_MS: u32 = 2_000;
+
+/// How a stream holds its device.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// This app alone, at the device's own period and native format.
+    Exclusive,
+    /// Shared with other apps through the Windows mixer, which converts the device's rate to the
+    /// one asked for (capture only). The period is the mixer's (10 ms).
+    Converted,
+}
+
+/// How much a converted capture stream may hold before Windows drops frames (100-ns units):
+/// several mixer periods, so a late wake-up loses nothing.
+const CONVERTED_BUFFER_HNS: i64 = 500_000;
 
 /// A sample format a device may take natively in exclusive mode, in the order tried.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,19 +210,21 @@ pub(crate) fn open_output(
     err: Arc<Mutex<Option<String>>>,
     make: impl FnOnce(&Info) -> RenderFn,
 ) -> Result<(Stream, Info), String> {
-    open(eRender, name, rate, want, err, |i| Work::Render(make(i)))
+    open(eRender, name, rate, want, Mode::Exclusive, err, |i| Work::Render(make(i)))
 }
 
-/// Opens the input `name` (`None`: the default) in exclusive mode at exactly `rate` (the
-/// output's: there is one engine rate), with periods of `want` frames (0: the smallest).
+/// Opens the input `name` (`None`: the default) at exactly `rate` (the output's: there is one
+/// engine rate): in exclusive mode with periods of `want` frames (0: the smallest), or shared
+/// with Windows converting the rate (`want` is ignored).
 pub(crate) fn open_input(
     name: Option<&str>,
     rate: u32,
     want: u32,
+    mode: Mode,
     err: Arc<Mutex<Option<String>>>,
     make: impl FnOnce(&Info) -> CaptureFn,
 ) -> Result<(Stream, Info), String> {
-    open(eCapture, name, Some(rate), want, err, |i| Work::Capture(make(i)))
+    open(eCapture, name, Some(rate), want, mode, err, |i| Work::Capture(make(i)))
 }
 
 fn open(
@@ -211,6 +232,7 @@ fn open(
     name: Option<&str>,
     rate: Option<u32>,
     want: u32,
+    mode: Mode,
     err: Arc<Mutex<Option<String>>>,
     make: impl FnOnce(&Info) -> Work,
 ) -> Result<(Stream, Info), String> {
@@ -224,7 +246,7 @@ fn open(
         .name(label.into())
         .spawn(move || {
             // SAFETY: every COM object is made, used and released on this thread.
-            unsafe { run(flow, name, rate, want, err, st, info_tx, work_rx) }
+            unsafe { run(flow, name, rate, want, mode, err, st, info_tx, work_rx) }
         })
         .map_err(|e| e.to_string())?;
     let mut stream = Stream { stop, thread: Some(thread) };
@@ -323,13 +345,17 @@ unsafe fn run(
     name: Option<String>,
     rate: Option<u32>,
     want: u32,
+    mode: Mode,
     err: Arc<Mutex<Option<String>>>,
     stop: Arc<AtomicBool>,
     info_tx: mpsc::Sender<Result<Info, String>>,
     work_rx: mpsc::Receiver<Option<Work>>,
 ) {
     let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    let opened = setup(flow, name.as_deref(), rate, want);
+    let opened = match mode {
+        Mode::Exclusive => setup(flow, name.as_deref(), rate, want),
+        Mode::Converted => setup_converted(name.as_deref(), rate.unwrap_or(48_000)),
+    };
     let (client, event, sample, info) = match opened {
         Ok(o) => o,
         Err(e) => {
@@ -355,8 +381,10 @@ unsafe fn run(
     let ch = info.channels as usize;
     let frames = info.period as usize;
     let bytes = sample.bytes();
+    // the largest packet: one period in exclusive mode, up to the whole buffer when shared
+    let most = (client.GetBufferSize().unwrap_or(0) as usize).max(frames);
     // the one allocation, before the loop
-    let mut buf = vec![0f32; frames * ch];
+    let mut buf = vec![0f32; most * ch];
     match work {
         Work::Render(mut render) => match client.GetService::<IAudioRenderClient>() {
             Ok(rc) => {
@@ -377,7 +405,7 @@ unsafe fn run(
                             break;
                         }
                         let now = qpc_ns(freq);
-                        render(&mut buf, frames, out_lat, now);
+                        render(&mut buf[..frames * ch], frames, out_lat, now);
                         let p = match rc.GetBuffer(frames as u32) {
                             Ok(p) => p,
                             Err(e) => {
@@ -387,7 +415,7 @@ unsafe fn run(
                         };
                         // SAFETY: Windows hands out exactly `frames` frames of `nBlockAlign` bytes.
                         let dst = std::slice::from_raw_parts_mut(p, frames * ch * bytes);
-                        for (k, x) in buf.iter().enumerate() {
+                        for (k, x) in buf[..frames * ch].iter().enumerate() {
                             sample.write(&mut dst[k * bytes..], *x);
                         }
                         if let Err(e) = rc.ReleaseBuffer(frames as u32, 0) {
@@ -424,7 +452,7 @@ unsafe fn run(
                                 let _ = cc.ReleaseBuffer(0);
                                 break;
                             }
-                            let got = (n as usize).min(frames);
+                            let got = (n as usize).min(most);
                             if flags & FLAG_SILENT != 0 || data.is_null() {
                                 buf[..got * ch].fill(0.0);
                             } else {
@@ -461,6 +489,30 @@ fn rate_f(i: &Info) -> f64 {
 }
 
 /// Opens, negotiates and initializes the device; the client is ready to start.
+/// Opens a microphone shared, as 32-bit float at `rate` in its own channel count, with Windows
+/// converting from the device's rate (`AUTOCONVERTPCM` with its default-quality resampler).
+unsafe fn setup_converted(name: Option<&str>, rate: u32) -> Result<(IAudioClient, HANDLE, Sample, Info), String> {
+    let dev = find_device(eCapture, name)?;
+    let dev_label = friendly_name(&dev);
+    let client: IAudioClient = dev.Activate(CLSCTX_ALL, None).map_err(hr)?;
+    let mix = client.GetMixFormat().map_err(hr)?;
+    let channels = (*mix).nChannels.clamp(1, 8);
+    CoTaskMemFree(Some(mix as *const _));
+    let f = format(rate, channels, Sample::F32);
+    let flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+    client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, CONVERTED_BUFFER_HNS, 0, &f.Format, None).map_err(hr)?;
+    let event = CreateEventW(None, false, false, None).map_err(hr)?;
+    if let Err(e) = client.SetEventHandle(event) {
+        let _ = CloseHandle(event);
+        return Err(hr(e));
+    }
+    let (mut def_hns, mut min_hns) = (0i64, 0i64);
+    let _ = client.GetDevicePeriod(Some(&mut def_hns), Some(&mut min_hns));
+    let period = ((def_hns.max(1) as f64 * rate as f64 / 1e7).round() as u32).max(1);
+    let latency = client.GetStreamLatency().map(|l| (l as f64 * rate as f64 / 1e7).round() as u32).unwrap_or(0);
+    Ok((client, event, Sample::F32, Info { name: dev_label, channels, rate, period, min_period: period, latency }))
+}
+
 unsafe fn setup(flow: EDataFlow, name: Option<&str>, rate: Option<u32>, want: u32) -> Result<(IAudioClient, HANDLE, Sample, Info), String> {
     let dev = find_device(flow, name)?;
     let dev_label = friendly_name(&dev);
@@ -592,7 +644,8 @@ mod hardware {
             let (c, f, pk) = (calls.clone(), frames.clone(), peak.clone());
             let err = Arc::new(Mutex::new(None));
             let rate = std::env::var("EXCL_RATE").ok().and_then(|v| v.parse().ok()).unwrap_or(48_000);
-            match open_input(name.as_deref(), rate, want, err.clone(), move |_| {
+            let mode = if std::env::var("EXCL_CONVERT").is_ok() { Mode::Converted } else { Mode::Exclusive };
+            match open_input(name.as_deref(), rate, want, mode, err.clone(), move |_| {
                 Box::new(move |buf: &[f32], n: usize, _cap: f64, _lat: u32, _gap: bool| {
                     c.fetch_add(1, SeqCst);
                     f.fetch_add(n as u64, SeqCst);

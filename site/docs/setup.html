@@ -213,7 +213,7 @@
           </ol>
           <ul>
             <li>While it is on, other apps (a browser, Discord) go quiet on those devices. Turn it off to share them again.</li>
-            <li>The output and the microphone must run at the same sample rate. Most USB microphones only take 48000 Hz: if Settings says the microphone could not open in low-latency mode, set your output to 48000 Hz in Windows Sound settings (or in your interface&apos;s own panel, such as UA Console) and the microphone joins.</li>
+            <li>With Low latency off, a microphone at a different sample rate than the output still records: Windows converts its rate. With it on, the output and the microphone must run at the same sample rate. Most USB microphones only take 48000 Hz: if Settings says the microphone could not open in low-latency mode, set your output to 48000 Hz in Windows Sound settings (or in your interface&apos;s own panel, such as UA Console) and the microphone joins.</li>
             <li>If Windows refuses (another app holds the device, or exclusive mode is switched off for it under <strong>Sound settings → Device properties → Additional device properties → Advanced</strong>), Synkopa keeps playing through the Windows mixer and says why under the settings.</li>
             <li>About 3 ms is the floor for USB microphones on Windows. For around 1 ms, use an audio interface with an <strong>ASIO</strong> driver at 32 or 64 samples.</li>
           </ul>

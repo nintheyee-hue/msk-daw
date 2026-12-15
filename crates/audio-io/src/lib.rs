@@ -362,12 +362,18 @@ fn open_checked_one(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, r
 }
 
 /// Field order is drop order: the output stops before the input it reads from.
-/// A stream held open: one of cpal's, or (Windows) an exclusive-mode WASAPI stream, which is
-/// already running once built. Dropping it stops the device.
+/// A stream held open: one of cpal's, or (Windows) one of this crate's own WASAPI streams
+/// (exclusive, or a microphone shared with Windows converting its rate), already running once
+/// built. Dropping it stops the device.
 enum Held {
     Cpal(cpal::Stream),
     #[cfg(windows)]
-    Excl(#[allow(dead_code)] wasapi_excl::Stream), // held: dropping it stops the device
+    Win {
+        /// Held: dropping it stops the device.
+        #[allow(dead_code)]
+        stream: wasapi_excl::Stream,
+        exclusive: bool,
+    },
 }
 
 impl Held {
@@ -375,12 +381,16 @@ impl Held {
         match self {
             Held::Cpal(s) => s.play().map_err(|e| e.to_string()),
             #[cfg(windows)]
-            Held::Excl(_) => Ok(()),
+            Held::Win { .. } => Ok(()),
         }
     }
 
     fn exclusive(&self) -> bool {
-        !matches!(self, Held::Cpal(_))
+        match self {
+            Held::Cpal(_) => false,
+            #[cfg(windows)]
+            Held::Win { exclusive, .. } => *exclusive,
+        }
     }
 }
 
@@ -599,6 +609,17 @@ fn open_input(
         None => host.default_input_device(),
     };
     let Some(d) = dev else { return Ok(None) };
+    // Windows audio captures only at the microphone's own rate (cpal asks for exactly the engine's):
+    // a mic at another rate (a 48 kHz-only USB mic while the output runs at 44.1 kHz) is opened
+    // with Windows converting its rate instead of failing.
+    #[cfg(windows)]
+    if host.id().name().eq_ignore_ascii_case("wasapi") {
+        let own = d.default_input_config().ok().map(|c| c.sample_rate());
+        if own.is_some_and(|r| r != rate) {
+            let name = dev_name(&d);
+            return open_win_input(name.as_deref(), cfg, rate, 0, wasapi_excl::Mode::Converted, err, stats);
+        }
+    }
     build_device_input(&d, cfg, rate, buffer, err, stats, host.id().name()).map(Some)
 }
 
@@ -839,7 +860,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     let exclusive_active = excl_out.is_some();
     let out = match (excl_out, wires.take()) {
         #[cfg(windows)]
-        (Some(s), _) => Held::Excl(s),
+        (Some(stream), _) => Held::Win { stream, exclusive: true },
         (_, Some(mut wires)) => {
             wires.mirror = mirror_tx;
             let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
@@ -1156,7 +1177,7 @@ fn open_any_input(
             cpal::BufferSize::Fixed(b) => b,
             cpal::BufferSize::Default => 0,
         };
-        match open_excl_input(name, cfg, rate, want, err.clone(), stats.clone()) {
+        match open_win_input(name, cfg, rate, want, wasapi_excl::Mode::Exclusive, err.clone(), stats.clone()) {
             Ok(o) => return Ok(o),
             Err(e) => {
                 // exclusive mode does not convert rates: say which rate the two devices can share
@@ -1185,14 +1206,17 @@ fn open_any_input(
     open_input(host, name, cfg, rate, buffer, err, stats)
 }
 
-/// The microphone in WASAPI exclusive mode at the engine's `rate`, every channel on its own lane
-/// like the shared path. `name`: `None` = the Windows default, `Some("")` = no input.
+/// The microphone through this crate's WASAPI thread at the engine's `rate` (exclusive, or shared
+/// with Windows converting the rate), every channel on its own lane like the cpal path.
+/// `name`: `None` = the Windows default, `Some("")` = no input.
 #[cfg(windows)]
-fn open_excl_input(
+#[allow(clippy::too_many_arguments)]
+fn open_win_input(
     name: Option<&str>,
     cfg: &AudioConfig,
     rate: u32,
     want: u32,
+    mode: wasapi_excl::Mode,
     err: Arc<std::sync::Mutex<Option<String>>>,
     stats: Arc<IoStats>,
 ) -> Result<Option<OpenedInput>, String> {
@@ -1200,7 +1224,7 @@ fn open_excl_input(
         return Ok(None);
     }
     let mut side = None;
-    let (stream, info) = wasapi_excl::open_input(name, rate, want, err, |info| {
+    let (stream, info) = wasapi_excl::open_input(name, rate, want, mode, err, |info| {
         let ch = info.channels.max(1) as usize;
         let lanes_n = ch.min(MAX_LANES);
         let primary = (cfg.input_channel.unwrap_or(0) as usize).min(lanes_n - 1);
@@ -1231,7 +1255,8 @@ fn open_excl_input(
         })
     })?;
     let side = side.ok_or("the microphone opened without its lanes")?;
-    Ok(Some(OpenedInput { stream: Held::Excl(stream), side, name: Some(info.name), channels: info.channels }))
+    let exclusive = mode == wasapi_excl::Mode::Exclusive;
+    Ok(Some(OpenedInput { stream: Held::Win { stream, exclusive }, side, name: Some(info.name), channels: info.channels }))
 }
 
 /// The exclusive output's processing: the engine's render, written interleaved for the device.
