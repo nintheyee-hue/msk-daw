@@ -11,7 +11,7 @@
       "id": "grand-piano",
       "kit": "salamander-piano",
       "license": "CC-BY-3.0",
-      "name": "Grand Piano",
+      "name": "Infinite Grand",
       "range": [
         21,
         108
@@ -31,7 +31,7 @@
       "id": "upright-piano",
       "kit": "upright-piano",
       "license": "CC0-1.0",
-      "name": "Upright Piano",
+      "name": "Infinite Upright",
       "range": [
         21,
         108
@@ -51,7 +51,7 @@
       "id": "wurlitzer",
       "kit": "e-pianos",
       "license": "CC-BY-3.0",
-      "name": "Wurlitzer EP200",
+      "name": "Infinite Reed EP",
       "range": [
         33,
         96
@@ -71,7 +71,7 @@
       "id": "cp80",
       "kit": "e-pianos",
       "license": "CC-BY-3.0",
-      "name": "Electric Grand CP80",
+      "name": "Infinite Electric Grand",
       "range": [
         21,
         108
@@ -91,7 +91,7 @@
       "id": "pianet",
       "kit": "e-pianos",
       "license": "CC-BY-3.0",
-      "name": "Pianet T",
+      "name": "Infinite Pluck Keys",
       "range": [
         29,
         88
@@ -111,7 +111,7 @@
       "id": "fm-piano",
       "kit": "fm-piano",
       "license": "CC0-1.0",
-      "name": "FM Electric Piano",
+      "name": "Infinite FM Keys",
       "range": [
         24,
         96
@@ -152,7 +152,7 @@
       "id": "strings",
       "kit": "string-section",
       "license": "CC0-1.0",
-      "name": "String Section",
+      "name": "Infinite Strings",
       "range": [
         33,
         93
@@ -193,7 +193,7 @@
       "id": "solo-violin",
       "kit": "solo-violin",
       "license": "CC0-1.0",
-      "name": "Solo Violin",
+      "name": "Infinite Violin",
       "range": [
         55,
         103
@@ -213,7 +213,7 @@
       "id": "harp",
       "kit": "harp",
       "license": "CC0-1.0",
-      "name": "Concert Harp",
+      "name": "Infinite Harp",
       "range": [
         21,
         105
@@ -250,7 +250,7 @@
       "id": "flute",
       "kit": "flute",
       "license": "CC0-1.0",
-      "name": "Flute",
+      "name": "Infinite Flute",
       "range": [
         59,
         98
@@ -283,7 +283,7 @@
       "id": "hollow-body-guitar",
       "kit": "hollow-body-guitar",
       "license": "CC0-1.0",
-      "name": "Hollow Body Guitar",
+      "name": "Infinite Hollow Guitar",
       "range": [
         40,
         86
@@ -323,7 +323,7 @@
       "id": "jazz-guitar",
       "kit": "jazz-guitar",
       "license": "CC0-1.0",
-      "name": "Jazz Club Guitar",
+      "name": "Infinite Jazz Guitar",
       "range": [
         40,
         86
@@ -350,7 +350,7 @@
       "id": "vibraphone",
       "kit": "vibraphone",
       "license": "CC0-1.0",
-      "name": "Vibraphone",
+      "name": "Infinite Vibes",
       "range": [
         48,
         91
@@ -370,7 +370,7 @@
       "id": "marimba",
       "kit": "marimba-keys",
       "license": "CC0-1.0",
-      "name": "Marimba",
+      "name": "Infinite Wood Mallet",
       "range": [
         36,
         96
@@ -390,7 +390,7 @@
       "id": "glockenspiel",
       "kit": "glockenspiel-keys",
       "license": "CC0-1.0",
-      "name": "Glockenspiel",
+      "name": "Infinite Glass Bells",
       "range": [
         77,
         108
@@ -410,7 +410,7 @@
       "id": "tubular-bells",
       "kit": "tubular-bells",
       "license": "CC0-1.0",
-      "name": "Tubular Bells",
+      "name": "Infinite Chimes",
       "range": [
         55,
         82
@@ -430,7 +430,7 @@
       "id": "kalimba",
       "kit": "kalimba",
       "license": "CC0-1.0",
-      "name": "Kalimba",
+      "name": "Infinite Thumb Harp",
       "range": [
         43,
         100

@@ -74,7 +74,7 @@ const into = () => U.midiWin?.into ?? null;
     const b = p.becomes;
     if (into()) return t('d.midi.intoCh', { name: S.project.channels?.find(c => c.id === into()!.ch)?.name ?? '?' });
     if (b.kind === 'drums') return t('d.midi.drums', { list: b.drums.map(d => d.name).join(', ') });
-    if (b.kind === 'keys') return keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano';
+    if (b.kind === 'keys') return keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand';
     return tName(b.preset);
   };
   const fileName = () => (U.midiWin?.path.split(/[\\/]/).pop() ?? '');

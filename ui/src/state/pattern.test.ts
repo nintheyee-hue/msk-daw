@@ -376,13 +376,13 @@ describe('Synkopa Instruments instruments', () => {
     const id = keysChan().id;
     P.setKeysInstrument(id, 'strings');
     await sync();
-    expect(keysChan().name).toBe('String Section');
+    expect(keysChan().name).toBe('Infinite Strings');
     P.setKeysArticulation(id, 26);
     await sync();
     expect(keysChan().keys).toMatchObject({ instrument: 'strings', articulation: 26 });
     P.setKeysInstrument(id, 'harp');
     await sync();
-    expect(keysChan().name).toBe('Concert Harp');
+    expect(keysChan().name).toBe('Infinite Harp');
     expect(keysChan().keys.articulation).toBeUndefined();
     expect(keysChan().keys.release).toBeUndefined();
   });

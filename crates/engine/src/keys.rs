@@ -115,7 +115,7 @@ pub const FRETS: u8 = 22;
 pub const CATALOG: &[InstrumentInfo] = &[
     InstrumentInfo {
         id: "grand-piano",
-        name: "Grand Piano",
+        name: "Infinite Grand",
         category: Category::Piano,
         description: "Yamaha C5 concert grand: four dynamic layers, key-release noises",
         kit: KIT_ID,
@@ -130,7 +130,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "upright-piano",
-        name: "Upright Piano",
+        name: "Infinite Upright",
         category: Category::Piano,
         description: "Intimate upright with felt and wood: three dynamics, two round robins",
         kit: "upright-piano",
@@ -145,7 +145,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "wurlitzer",
-        name: "Wurlitzer EP200",
+        name: "Infinite Reed EP",
         category: Category::Electric,
         description: "Reedy, barking electric piano of soul and pop records",
         kit: "e-pianos",
@@ -160,7 +160,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "cp80",
-        name: "Electric Grand CP80",
+        name: "Infinite Electric Grand",
         category: Category::Electric,
         description: "Yamaha's stringed electric grand: bright, glassy 80s ballads",
         kit: "e-pianos",
@@ -175,7 +175,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "pianet",
-        name: "Pianet T",
+        name: "Infinite Pluck Keys",
         category: Category::Electric,
         description: "Hohner's plucked-reed piano: soft, woody, short",
         kit: "e-pianos",
@@ -190,7 +190,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "fm-piano",
-        name: "FM Electric Piano",
+        name: "Infinite FM Keys",
         category: Category::Electric,
         description: "Glassy digital electric piano of 80s ballads and R&B: three dynamics",
         kit: "fm-piano",
@@ -205,7 +205,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "strings",
-        name: "String Section",
+        name: "Infinite Strings",
         category: Category::Strings,
         description: "Violins, violas and cellos sustaining with vibrato, blended across the keyboard",
         kit: "string-section",
@@ -220,7 +220,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "solo-violin",
-        name: "Solo Violin",
+        name: "Infinite Violin",
         category: Category::Strings,
         description: "One violin for melodies and runs: arco with vibrato, tremolo, pizzicato, spiccato",
         kit: "solo-violin",
@@ -235,7 +235,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "harp",
-        name: "Concert Harp",
+        name: "Infinite Harp",
         category: Category::Strings,
         description: "Plucked concert harp for arpeggios and glissandi",
         kit: "harp",
@@ -250,7 +250,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "flute",
-        name: "Flute",
+        name: "Infinite Flute",
         category: Category::Winds,
         description: "Concert flute for melodies and counter-lines: sustain, vibrato, staccato",
         kit: "flute",
@@ -265,7 +265,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "hollow-body-guitar",
-        name: "Hollow Body Guitar",
+        name: "Infinite Hollow Guitar",
         category: Category::Guitar,
         description: "Gretsch Anniversary hollow body, clean: chords, rhythm and lines; staccato for short notes",
         kit: "hollow-body-guitar",
@@ -280,7 +280,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "jazz-guitar",
-        name: "Jazz Club Guitar",
+        name: "Infinite Jazz Guitar",
         category: Category::Guitar,
         description: "Höfner Club archtop, warm and round: jazz comping and mellow melodies",
         kit: "jazz-guitar",
@@ -295,7 +295,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "vibraphone",
-        name: "Vibraphone",
+        name: "Infinite Vibes",
         category: Category::Mallets,
         description: "Soft-mallet vibraphone with the motor off: two dynamics",
         kit: "vibraphone",
@@ -310,7 +310,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "marimba",
-        name: "Marimba",
+        name: "Infinite Wood Mallet",
         category: Category::Mallets,
         description: "Warm wooden bars with a round, short tone: three dynamics",
         kit: "marimba-keys",
@@ -325,7 +325,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "glockenspiel",
-        name: "Glockenspiel",
+        name: "Infinite Glass Bells",
         category: Category::Mallets,
         description: "Bright steel bars for high, sparkling melodies: three dynamics",
         kit: "glockenspiel-keys",
@@ -340,7 +340,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "tubular-bells",
-        name: "Tubular Bells",
+        name: "Infinite Chimes",
         category: Category::Mallets,
         description: "Orchestral chimes with a long, dark ring, best one note at a time: two dynamics",
         kit: "tubular-bells",
@@ -355,7 +355,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
     },
     InstrumentInfo {
         id: "kalimba",
-        name: "Kalimba",
+        name: "Infinite Thumb Harp",
         category: Category::Mallets,
         description: "Thumb piano from Tanzania: plucked metal tines, soft and woody",
         kit: "kalimba",

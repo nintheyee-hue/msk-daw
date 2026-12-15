@@ -759,7 +759,7 @@ export const en = {
   'b.st.emptySound': 'empty sound',
   'b.st.synthSay': 'Synth: {name} — click the channel name = edit the sound',
   'b.st.addKeys': 'Add Infinite Instruments',
-  'b.st.keysSay': 'Grand Piano added — click the name = its window (pick another instrument there), double-click = piano roll',
+  'b.st.keysSay': 'Infinite Grand added — click the name = its window (pick another instrument there), double-click = piano roll',
   'b.st.addPlugin': 'Add plugin instrument',
   'b.st.pluginSay': '{name}: VST3 instrument — click the name = editor and parameters, double-click = piano roll',
   'b.st.addSampler': 'Add sampler',

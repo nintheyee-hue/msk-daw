@@ -523,11 +523,11 @@ export function addHybrid(name: string | null) {
   const c = newHybridChannel(hybridView(cat.synth, cat.hybrid), allocId(), name, freshColor());
   commit(addChannelOps([c]), t('b.st.addHybrid'));
   selectChannel(c.id);
-  say(t('b.st.hybridSay', { name: name ? soundName(name) : keysInstrument(HYBRID_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano' }));
+  say(t('b.st.hybridSay', { name: name ? soundName(name) : keysInstrument(HYBRID_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand' }));
 }
 /** A new channel's colour: one the rack uses least, so its steps and notes stand apart. */
 const freshColor = () => nextChannelColor(channels().map(c => c.color));
-const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
+const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
 /** A new Music Box channel: the modeled tine instrument. */
 const musicBoxChannel = (id: Id): Channel => ({
   id, name: 'Infinite Tine', color: '#cf8e52', kind: 'musicbox',

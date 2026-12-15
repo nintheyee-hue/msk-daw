@@ -42,7 +42,7 @@ const cardNamed = (name: string) => cards().find(c => c.querySelector('.nm')?.te
 
 describe('Synkopa Instruments window', () => {
   it('names a new channel after its instrument, not the product', () => {
-    expect(keysChan().name).toBe('Grand Piano');
+    expect(keysChan().name).toBe('Infinite Grand');
   });
 
   it('the library lists every instrument as a card; a click makes the channel play it and stays in the library', async () => {
@@ -50,16 +50,16 @@ describe('Synkopa Instruments window', () => {
     fireEvent.click(screen.getByRole('button', { name: /Instruments/ }));
     settle();
     const names = cards().map(c => c.querySelector('.nm')!.textContent);
-    expect(names).toContain('Hollow Body Guitar');
-    expect(names).toContain('Jazz Club Guitar');
-    expect(cardNamed('Grand Piano').getAttribute('aria-selected')).toBe('true');
+    expect(names).toContain('Infinite Hollow Guitar');
+    expect(names).toContain('Infinite Jazz Guitar');
+    expect(cardNamed('Infinite Grand').getAttribute('aria-selected')).toBe('true');
     // a downloadable instrument offers its download on the card
-    expect(cardNamed('Hollow Body Guitar').querySelector('.kcard-dl')?.textContent).toMatch(/MB/);
-    fireEvent.click(cardNamed('Hollow Body Guitar'));
+    expect(cardNamed('Infinite Hollow Guitar').querySelector('.kcard-dl')?.textContent).toMatch(/MB/);
+    fireEvent.click(cardNamed('Infinite Hollow Guitar'));
     settle();
     expect(keysChan().keys.instrument).toBe('hollow-body-guitar');
     // still named after its instrument
-    expect(keysChan().name).toBe('Hollow Body Guitar');
+    expect(keysChan().name).toBe('Infinite Hollow Guitar');
     // the edit reaches the engine (the mock answers on a later task)
     for (let i = 0; i < 10 && (await engineInst()) !== 'hollow-body-guitar'; i++) await new Promise(r => setTimeout(r, 20));
     expect(await engineInst()).toBe('hollow-body-guitar');
@@ -72,7 +72,7 @@ describe('Synkopa Instruments window', () => {
     settle();
     fireEvent.click(screen.getByRole('radio', { name: /Guitars/ }));
     settle();
-    expect(cards().map(c => c.querySelector('.nm')!.textContent)).toEqual(['Hollow Body Guitar', 'Jazz Club Guitar']);
+    expect(cards().map(c => c.querySelector('.nm')!.textContent)).toEqual(['Infinite Hollow Guitar', 'Infinite Jazz Guitar']);
     fireEvent.click(screen.getByRole('radio', { name: /All/ }));
     settle();
   });
@@ -83,7 +83,7 @@ describe('Synkopa Instruments window', () => {
     settle();
     await Promise.resolve();
     const grid = document.querySelector('.kgrid')!;
-    expect(document.activeElement).toBe(cardNamed(keysChan().keys.instrument === 'grand-piano' ? 'Grand Piano' : 'Hollow Body Guitar'));
+    expect(document.activeElement).toBe(cardNamed(keysChan().keys.instrument === 'grand-piano' ? 'Infinite Grand' : 'Infinite Hollow Guitar'));
     const from = cards().indexOf(document.activeElement as HTMLElement);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
     expect(cards().indexOf(document.activeElement as HTMLElement)).toBe(from + 1);
