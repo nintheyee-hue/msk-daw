@@ -46,11 +46,12 @@ pub fn analyze(mono: &[f32], sr: u32) -> Option<BassPitch> {
     let x: Vec<f32> = mono[start..end].chunks(d).map(|c| c.iter().sum::<f32>() / c.len() as f32).collect();
     let fs = sr as f32 / d as f32;
     let (lag_min, lag_max) = ((fs / HI_HZ).floor().max(2.0) as usize, (fs / LO_HZ).ceil() as usize);
-    // at least two periods of the lowest note
-    if x.len() < lag_max * 2 {
+    // at least two periods of the lowest note; the curve is read one lag past lag_max (for the
+    // peak test), so every product stays inside x up to lag_max + 1
+    if x.len() < lag_max * 2 + 1 {
         return None;
     }
-    let n = x.len() - lag_max;
+    let n = x.len() - lag_max - 1;
     let nsdf = |lag: usize| {
         let (mut r, mut e) = (0.0f64, 0.0f64);
         for i in 0..n {
@@ -110,5 +111,19 @@ mod tests {
     fn silence_and_tiny_files_have_no_note() {
         assert_eq!(analyze(&vec![0.0; 44100], 44100), None);
         assert_eq!(analyze(&[0.5; 100], 44100), None);
+    }
+
+    /// A crash report: a sample cut short so the 400 ms body was 1604 decimated samples read one past
+    /// its end. Every length around it must analyse without panicking.
+    #[test]
+    fn a_short_body_never_reads_past_its_end() {
+        let sr = 44100;
+        let full = hit(43.65, sr);
+        let peak = full.iter().enumerate().fold((0, 0.0f32), |b, (i, &x)| if x.abs() > b.1 { (i, x.abs()) } else { b }).0;
+        let start = peak + sr as usize * 80 / 1000;
+        let d = (sr / TARGET_SR) as usize;
+        for len in start + 1595 * d..start + 1612 * d {
+            let _ = analyze(&full[..len.min(full.len())], sr);
+        }
     }
 }
