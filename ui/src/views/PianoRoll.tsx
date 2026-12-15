@@ -159,6 +159,8 @@ const SLIDE_ICON = 'M4 19h16V6z';
  * chord rooted at the clicked key). */
 const [stampType, setStampType] = createSignal('min');
 const [stampInv, setStampInv] = createSignal(0);
+/** Where an empty piano roll opens: C5 (MIDI 72), so new notes start there. */
+const ROLL_HOME_KEY = 72;
 const [rollSnap, setRollSnap] = createSignal(1);
 /** Snap to scale (FL): new and moved notes land on the song's scale. Its key: right-click the chip. */
 const [scaleSnap, setScaleSnap] = createSignal(false);
@@ -273,7 +275,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     return k;
   };
   const songKeyName = () => keyName(songKey());
-  /** Right-click on the Scale chip (FL): the key (12 roots) and the scale, or Snap to scale off. */
+  /** Click or right-click on the Key chip: pick the key (12 roots) and the scale, and turn Snap to key on or off. */
   const scaleMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     const k = songKey();
@@ -284,6 +286,7 @@ function Roll(props: { z: number; docked?: boolean }) {
       { t: 'sep' },
       ...SCALES.filter(x => x[1] !== 0).map(([label, id]) => ({ t: 'item' as const, label: t(label), checked: k.from !== 'none' && k.scale === id, act: () => setK(k.from === 'none' ? 0 : k.root, id) })),
       { t: 'sep' },
+      ...(k.from !== 'none' ? [{ t: 'item' as const, label: t('b.pr.scaleOn', { key: songKeyName() }), checked: scaleSnap(), act: () => { setScaleSnap(true); say(t('b.pr.scaleOn', { key: songKeyName() })); } }] : []),
       { t: 'item', label: t('b.pr.scaleOff'), checked: !scaleSnap(), act: () => { setScaleSnap(false); say(t('b.pr.scaleOffSay')); } },
     ], 220);
   };
@@ -358,13 +361,13 @@ function Roll(props: { z: number; docked?: boolean }) {
   effect(() => { const p = propsFor(); if (!p) return; const ok = new Set(chanNotes().map(x => x.i)); if (p.some(i => !ok.has(i))) setPropsFor(null); });
   // another pattern: the selection is note indices of the old one, they would point at random notes
   watch(patId, () => { setSel(new Set<number>()); setPropsFor(null); }, { defer: true });
-  // initial vertical position: centred on the channel's notes (or its root)
+  // initial vertical position: centred on the channel's notes; an empty pattern opens on C5
   let centred = -1;
   effect(() => {
     const h = size().h, id = ch()?.id; if (!h || centred === id) return;
     centred = id;
     const ks = chanNotes().map(x => keyOf(x.n, ch()));
-    const mid = ks.length ? (Math.min(...ks) + Math.max(...ks)) / 2 : ch().root;
+    const mid = ks.length ? (Math.min(...ks) + Math.max(...ks)) / 2 : ROLL_HOME_KEY;
     setViewS(v => { const rh = Math.max(v.rowH, rowMin()); return { ...v, sy: clamp((127 - mid) * rh - h / 2, 0, maxSyAt(rh)) }; });
     setSel(new Set<number>());
   });
@@ -1145,7 +1148,7 @@ function Roll(props: { z: number; docked?: boolean }) {
           onChange={(v, el) => { setRollSnap(+v); backToRoll(el); }} />
         {/* Snap to scale (FL), where the key badge was: click turns it on / off, right-click picks the key */}
         <button class={['scalechip', { on: scaleSnap() }]} aria-pressed={scaleSnap() ? 'true' : 'false'} title={t('b.pr.scaleTip')}
-          onClick={e => { setScaleSnap(v => !v); say(scaleSnap() ? t('b.pr.scaleOn', { key: songKeyName() }) : t('b.pr.scaleOffSay')); backToRoll(e.currentTarget); }} onContextMenu={scaleMenu}>
+          onClick={scaleMenu} onContextMenu={scaleMenu}>
           <Icon d="M4 18h16 M6 18V9 M10 18V6 M14 18V11 M18 18V7" size={13} />
           <span class="sclab">{t('b.pr.scale')}</span>
           <span class="scval">{songKey().from === 'none' ? t('b.pr.scaleNoKey') : songKeyName()}</span>

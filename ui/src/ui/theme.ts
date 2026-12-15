@@ -256,6 +256,13 @@ export const THEMES: ThemeDef[] = [
   darkTheme('studio', 'Studio', 28, 14, ['#f0973f', '#ffc285'], { lift: 1, warm: ['#7fc06a', '#e8b04a', '#e05a4f'] }),
   darkTheme('rose', 'Róż', 340, 14, ['#f06292', '#ffa6c4']),
   darkTheme('oled', 'Czerń (OLED)', 220, 6, ['#4f8ef7', '#8fb6ff'], { lift: -4, fgS: 6 }),
+  // Dec 10: the new themes from the redesign board (English names: they have no translation key)
+  darkTheme('nebviolet', 'Nebula Violet', 268, 34, ['#b878ff', '#d9b8ff'], { lift: 1 }),
+  darkTheme('ember', 'Ember', 20, 12, ['#ff8a3d', '#ffc08f'], { warm: ['#7fc06a', '#ffd166', '#e05a4f'] }),
+  darkTheme('rosegold', 'Rose Gold', 345, 12, ['#f4a7b9', '#ffd3de'], { lift: 1, warm: ['#7fc06a', '#e7c27d', '#e05263'] }),
+  darkTheme('matrix', 'Matrix', 130, 18, ['#45e06a', '#a6f5b9'], { warm: ['#45e06a', '#c9f26b', '#e05263'] }),
+  midDarkTheme('studiogray', 'Studio Gray', 220, 6, ['#f0b45a', '#ffd699']),
+  lightTheme('daylight', 'Daylight', 172, 22, ['#0f8f78', '#0b7462']),
   { id: 'light', name: 'Jasny', light: true, t: LIGHT, css: {}, swatch: [LIGHT.bg2, LIGHT.bg6, LIGHT.blue] },
   lightTheme('paper', 'Papier', 38, 30, ['#c2651b', '#a9530f']),
   lightTheme('sky', 'Błękit', 210, 35, ['#1f6fe0', '#1858b8']),

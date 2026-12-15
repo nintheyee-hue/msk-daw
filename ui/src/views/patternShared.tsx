@@ -371,8 +371,7 @@ function patShape(p: Pattern): MenuItem[] {
   ];
 }
 function patDelete(p: Pattern): MenuItem {
-  const last = S.project.patterns.length < 2;
-  return { t: 'item', label: t('b.pm.delete'), danger: true, icon: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', disabled: last, title: last ? t('b.pm.lastOne') : '', act: () => deletePattern(p) };
+  return { t: 'item', label: t('b.pm.delete'), danger: true, icon: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', act: () => deletePattern(p) };
 }
 /** Right-click on a pattern in the browser (FL's picker panel): open it, then everything in `patItems`. */
 export function patternItemMenu(p: Pattern, x: number, y: number) {
@@ -388,7 +387,7 @@ export function patternItemMenu(p: Pattern, x: number, y: number) {
     midi={live().notes.length ? () => void midiExport(p.id) : null}
     more={() => addBar(live())} less={() => { if (live().len > 4) removeBar(live()); else say(t('b.pm.removeBarTitle')); }}
     recolor={c => recolorPattern(live(), c)}
-    del={S.project.patterns.length < 2 ? null : () => deletePattern(live())} delTip={S.project.patterns.length < 2 ? t('b.pm.lastOne') : ''} /> }];
+    del={() => deletePattern(live())} delTip={''} /> }];
   openMenu(x, y, items, 380, 'pcardmenu');
 }
 

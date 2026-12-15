@@ -39,16 +39,26 @@ export function ConfirmDialog() {
       {q => (
         <DialogBoundary name={t('d.ui.recover')} close={() => q().done('later')} z={300}>
         <div class="overlay" style={{ 'z-index': 300 }}>
-          <div class="dialog dlgsm" role="alertdialog" aria-labelledby="rec-hd" ref={el => modal(el, { close: () => q().done('later') })}
+          <div class="dialog dlgsm infpop ok" role="alertdialog" aria-labelledby="rec-hd" ref={el => modal(el, { close: () => q().done('later') })}
             onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); q().done('restore'); } }}>
-            <div class="hd"><span id="rec-hd">{t('d.ui.recover')}</span><button title={t('d.ui.recover.later.tip')} aria-label={t('d.upd.btn.close')} onClick={() => q().done('later')}>×</button></div>
+            <div class="hd">
+              <i class="ipic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg></i>
+              <span id="rec-hd">{t('d.ui.recover')}</span>
+              <button title={t('d.ui.recover.later.tip')} aria-label={t('d.upd.btn.close')} onClick={() => q().done('later')}>×</button>
+            </div>
             <p class="dlgtext">
               {q().project ? t('d.ui.recover.bodyNamed', { when: when(q().savedMs), name: t('d.ui.named', { name: fileName(q().project!) }) }) : t('d.ui.recover.body', { when: when(q().savedMs) })}
               <Show when={q().openPath}>{p => <> {t('d.ui.recover.replaces', { name: t('d.ui.named', { name: fileName(p()) }) })}</>}</Show>
             </p>
+            <div class="ipcard">
+              <span class="iplab">BACKUP</span>
+              <b>{q().project ? fileName(q().project!) : t('d.ui.unnamed')}</b>
+              <span class="ipmeta">{when(q().savedMs)}</span>
+            </div>
             <div class="dlgfoot">
+              <button class="smallbtn danger ghost" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
+              <span class="ipgrow" />
               <button class="smallbtn" title={t('d.ui.recover.later.tip')} onClick={() => q().done('later')}>{t('d.ui.recover.later')}</button>
-              <button class="smallbtn danger" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
               <button class="smallbtn primary" data-autofocus onClick={() => q().done('restore')}>{t('d.ui.recover.restore')}</button>
             </div>
           </div>
@@ -60,9 +70,9 @@ export function ConfirmDialog() {
       {q => (
         <DialogBoundary name={t('d.ui.unsaved')} close={() => q().done('cancel')} z={300}>
         <div class="overlay" style={{ 'z-index': 300 }} onPointerDown={() => q().done('cancel')}>
-          <div class="dialog dlgsm" role="alertdialog" aria-labelledby="unsaved-hd" ref={el => modal(el, { close: () => q().done('cancel') })} onPointerDown={e => e.stopPropagation()}
+          <div class="dialog dlgsm infpop warn" role="alertdialog" aria-labelledby="unsaved-hd" ref={el => modal(el, { close: () => q().done('cancel') })} onPointerDown={e => e.stopPropagation()}
             onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); q().done('save'); } }}>
-            <div class="hd"><span id="unsaved-hd">{t('d.ui.unsaved')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => q().done('cancel')}>×</button></div>
+            <div class="hd"><i class="ipic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z M8 4v5h8V4 M8 14h8 M8 17h5" /></svg></i><span id="unsaved-hd">{t('d.ui.unsaved')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => q().done('cancel')}>×</button></div>
             <p class="dlgtext">
               {t('d.ui.unsaved.body', { name: S.path ? t('d.ui.named', { name: fileName(S.path) }) : t('d.ui.unnamed'), what: q().what })}
             </p>

@@ -39,14 +39,19 @@ type Tab = 'general' | 'workflow' | 'look' | 'audio' | 'record' | 'midi' | 'plug
 interface TabDef { id: Tab; label: TranslationKey; desc: TranslationKey; icon: string }
 const TABS: TabDef[] = [
   { id: 'general', label: 'd.set.tab.general', desc: 'd.set.tab.general.desc', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
-  { id: 'workflow', label: 'd.set.tab.workflow', desc: 'd.set.tab.workflow.desc', icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z M13.5 7l3.5 3.5' },
-  { id: 'look', label: 'd.set.tab.look', desc: 'd.set.tab.look.desc', icon: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01' },
   { id: 'audio', label: 'd.set.tab.audio', desc: 'd.set.tab.audio.desc', icon: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19.5 5.5a9 9 0 0 1 0 13' },
   { id: 'record', label: 'd.set.tab.record', desc: 'd.set.tab.record.desc', icon: 'M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
-  { id: 'midi', label: 'd.set.tab.midi', desc: 'd.set.tab.midi.desc', icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M3 13h18' },
   { id: 'plugins', label: 'd.ps.tab', desc: 'd.ps.desc', icon: 'M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4' },
+  { id: 'midi', label: 'd.set.tab.midi', desc: 'd.set.tab.midi.desc', icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M3 13h18' },
+  { id: 'workflow', label: 'd.set.tab.workflow', desc: 'd.set.tab.workflow.desc', icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z M13.5 7l3.5 3.5' },
+  { id: 'look', label: 'd.set.tab.look', desc: 'd.set.tab.look.desc', icon: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01' },
   { id: 'updates', label: 'd.upd.sec', desc: 'd.set.tab.updates.desc', icon: 'M20 12a8 8 0 1 1-2.35-5.65 M20 4v5h-5 M12 8v4l2.5 2.5' },
 ];
+/** The short line under each tab name in the side rail. */
+const TAB_SUB: Record<Tab, string> = {
+  general: 'backups, crash shield', audio: 'Apollo, ASIO, latency', record: 'inputs, count-in', plugins: 'scan, sort, block',
+  midi: 'keyboards, pads', workflow: 'snap, mouse, mixer', look: 'colors, size, glow', updates: 'version, changelog',
+};
 /** The tabs a search looks through (Plugins has a search of its own). */
 const SEARCHED: Tab[] = ['general', 'workflow', 'look', 'audio', 'record', 'midi', 'updates'];
 let lastTab: Tab = 'general';
@@ -106,8 +111,8 @@ function SettingsDialog() {
               <button role="tab" data-tab={x.id} aria-label={t(x.label)} aria-selected={tab() === x.id ? 'true' : 'false'} tabindex={tab() === x.id ? 0 : -1}
                 data-autofocus={tab() === x.id || undefined} class={{ on: tab() === x.id && !searching() }}
                 onClick={() => { setQuery(''); setOnlyChanged(false); pickTab(x.id); }}>
-                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg>
-                <span>{t(x.label)}</span>
+                <i class="stic"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg></i>
+                <span class="stx"><b>{t(x.label)}</b><small>{TAB_SUB[x.id]}</small></span>
               </button>
             )}</For>
           </nav>
@@ -259,7 +264,7 @@ function WorkflowTab() {
 const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
 /** The MSK themes offered (the light ones and "follow the system" are gone; a theme picked before
  *  still works, it is just not listed). */
-const THEME_PICKS = ['nebula', 'msk', 'dark', 'midnight', 'violet', 'oled'];
+const THEME_PICKS = ['nebula', 'nebviolet', 'msk', 'midnight', 'ember', 'rosegold', 'matrix', 'studiogray', 'dark', 'violet', 'forest', 'oled'];
 
 function ThemeChips() {
   const list = THEMES.filter(x => THEME_PICKS.includes(x.id));

@@ -21,7 +21,7 @@ import { commit, Gesture } from '../state/edit';
 import {
   addBar, RACK_MIN_W, stepPad, stepW, audition, chanById, chanKindLabel, chanOp, channels, closeRack, curPat, openRoll, patOp, playStep, putNotes, RACK_LEFT, RACK_FRAME_X, RACK_ROW, RACK_SEL_W,
   rackFront, rackPlaceFor, removeBar, selChan, selectChannel, selectChannelRange, toggleChannelSelected, isChannelSelected, scrollPattern, chanAudible,
-  rackChannels, rackFilter, setRackFilter, selectedChannels,
+  rackChannels, rackFilter, setRackFilter, selectedChannels, deleteSelectedChannels,
 } from '../state/pattern';
 import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
@@ -451,6 +451,12 @@ function Rack(props: { z: number; docked?: boolean }) {
       return;
     }
     if (e.ctrlKey || e.metaKey) return;
+    // Delete / Backspace removes the selected channels (Ctrl+Z brings them back)
+    if (!e.altKey && !e.shiftKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault(); e.stopPropagation();
+      deleteSelectedChannels();
+      return;
+    }
     // FL: ↑ / ↓ select the channel above / below
     if (!e.altKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault(); e.stopPropagation();
@@ -481,6 +487,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   const groupFilterMenu = (x: number, y: number) => {
     const all = channels(), groups = rackGroups(all), f = rackFilter(), unsorted = all.filter(c => !c.group).length;
     const items: MenuItem[] = [
+      { t: 'title', label: 'Show channels' },
       { t: 'item', label: t('b.rk.groupAllN', { n: all.length }), checked: f == null, act: () => setRackFilter(null) },
       ...groups.map((g): MenuItem => ({ t: 'item', label: `${g.name} (${g.n})`, checked: f === g.name, act: () => setRackFilter(g.name) })),
     ];
@@ -591,6 +598,8 @@ function Rack(props: { z: number; docked?: boolean }) {
           <button class="rkbtn" title={t('b.rk.selAllTip')} onClick={selectAll}>{t('b.rk.selAll')}</button>
           <button class="rkbtn" title={t('b.rk.clearTip')} onClick={clearSteps}>
             <Icon d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13" size={12} />{t('b.rk.clear')}</button>
+          <button class="rkbtn rkdel" title="Delete the selected channels (Del) · Ctrl+Z undoes" disabled={!chans().length} onClick={deleteSelectedChannels}>
+            <Icon d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6" size={12} />Delete</button>
           <div class="rkgrow" />
           <button class="rktr" title={t('b.rk.stopTip')} onClick={() => void A.stop()}><Icon d="M7 7h10v10H7z" size={12} /></button>
           <button class={['rktr', 'play', { on: U.playing || U.patPlaying }]} title={t('b.rk.playTip')} onClick={() => A.togglePlay()}><Icon d="M8 5l11 7-11 7z" size={13} /></button>

@@ -563,3 +563,164 @@
 :root:root:root:root .inf-syn .syn-chd .t { font: 800 11px var(--inf-sans); letter-spacing: .16em; color: var(--inf-accent-hi); }
 :root:root:root:root .inf-syn .syn-plot { border-radius: 10px; background: #08090b; box-shadow: inset 0 1px 6px rgba(0, 0, 0, .6); }
 :root:root:root:root .inf-syn .syn-off { opacity: .4; filter: grayscale(.6); }
+
+/* ══ Fixes (Dec 10) ═══════════════════════════════════════════════════════ */
+/* Piano roll: its bar sits at the bottom, so Snap and Tools open upward, above the grid */
+:root:root:root:root .rollwin .roll > .ptools { position: relative; z-index: 20; }
+:root:root:root:root .rollwin .roll > .ptools .gcpop,
+:root:root:root:root .rollwin .roll > .ptools .toolpop { top: auto; bottom: calc(100% + 6px); max-height: 70vh; overflow-y: auto; }
+/* Playlist: the tool strip (draw, paint, delete, mute, slice, select, zoom…) had no grid column and was cut off */
+:root:root:root:root .plwrap .ovrow.tools { grid-template-columns: auto auto minmax(0, 1fr) var(--editor-vbar); }
+:root:root:root:root .plwrap .ovrow.tools > .inf-pltools-r { order: 1; }
+:root:root:root:root .plwrap .ovrow.tools > .ov { order: 2; }
+:root:root:root:root .plwrap .ovrow.tools > .fitview { order: 3; }
+/* Sound Vault patterns: a trash button on each row (shows on hover and on the current pattern) */
+:root:root:root:root .pitem .pdel { flex: none; width: 22px; height: 22px; display: grid; place-items: center; margin-left: 4px; border: 0; border-radius: 6px; background: transparent; color: var(--inf-dim2); cursor: pointer; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
+:root:root:root:root .pitem:hover .pdel, :root:root:root:root .pitem.on .pdel, :root:root:root:root .pitem .pdel:focus-visible { opacity: 1; }
+:root:root:root:root .pitem .pdel:hover { background: #3a1822; color: #ff9db3; }
+/* Channel rack: Delete button in the bottom bar */
+:root:root:root:root .rackwin .rackbar .rkbtn.rkdel:hover:not(:disabled) { border-color: #ff7a9a; color: #ff9db3; }
+:root:root:root:root .rackwin .rackbar .rkbtn.rkdel:disabled { opacity: .4; cursor: default; }
+/* Themes: every theme except Nebula (the redesign's own) recolours the redesigned panels too */
+:root:root:root:root:not([data-skin="nebula"]) {
+  --inf-page: var(--bg0); --inf-bg: var(--bg1); --inf-panel: var(--bg3); --inf-panel2: var(--bg4); --inf-side: var(--bg2);
+  --inf-chip: var(--bg6); --inf-line: var(--line); --inf-line2: var(--line2); --inf-line3: var(--line3);
+  --inf-fg: var(--fg-hi); --inf-fg2: var(--fg2); --inf-dim: var(--fg4); --inf-dim2: var(--fg5); --inf-dim3: var(--fg6);
+  --inf-accent: var(--blue); --inf-accent-hi: var(--blue-hi);
+  --inf-accent-bg: color-mix(in srgb, var(--blue) 22%, var(--bg2)); --inf-sel: color-mix(in srgb, var(--blue) 16%, var(--bg3));
+  --inf-on-accent: var(--on-accent, #0b1210);
+}
+/* Settings (Dec 10 redesign): a wide side rail, each tab with an icon tile, its name and a short line */
+:root:root:root:root .setdlg.cmd .settabs { width: 230px; padding: 14px 10px; gap: 4px; align-items: stretch; background: var(--inf-side); border-right: 1px solid var(--inf-line); }
+:root:root:root:root .setdlg.cmd .settabs button { width: auto; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--inf-fg2); text-align: left; box-shadow: none; }
+:root:root:root:root .setdlg.cmd .settabs button .stic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--inf-chip); color: var(--inf-dim); font-style: normal; }
+:root:root:root:root .setdlg.cmd .settabs button .stx { display: flex; flex-direction: column; min-width: 0; white-space: normal; }
+:root:root:root:root .setdlg.cmd .settabs button .stx b { font: 700 13px var(--inf-sans); color: inherit; }
+:root:root:root:root .setdlg.cmd .settabs button .stx small { font: 400 11px var(--inf-sans); color: var(--inf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root .setdlg.cmd .settabs button:hover { background: var(--inf-chip); color: var(--inf-fg); }
+:root:root:root:root .setdlg.cmd .settabs button.on { background: var(--inf-sel); color: var(--inf-fg); box-shadow: inset 3px 0 0 var(--inf-accent); }
+:root:root:root:root .setdlg.cmd .settabs button.on .stic { background: var(--inf-accent); color: var(--inf-on-accent); }
+:root:root:root:root .setdlg.cmd .setmain .setph h2 { font: 800 20px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .setdlg.cmd .setmain .setph p { color: var(--inf-dim); }
+/* rows become cards */
+:root:root:root:root .cmd .sgrp { margin: 6px 14px 12px; border: 1px solid var(--inf-line); border-radius: 14px; background: var(--inf-bg); overflow: hidden; }
+:root:root:root:root .cmd .srow { border-bottom: 1px solid var(--inf-line); min-height: 48px; }
+:root:root:root:root .cmd .srow:last-child { border-bottom: 0; }
+:root:root:root:root .cmd .srow:hover, :root:root:root:root .cmd .srow:focus-within { background: var(--inf-panel); }
+:root:root:root:root .setdlg .setmain .sechd { color: var(--inf-accent); letter-spacing: .14em; }
+@media (max-width: 760px) {
+  :root:root:root:root .setdlg.cmd .settabs { width: 64px; }
+  :root:root:root:root .setdlg.cmd .settabs button .stx { display: none; }
+}
+:root:root:root:root .cmd .sgrp .sghd { padding: 11px 14px 7px; font: 800 10px var(--inf-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--inf-accent); border-bottom: 1px solid var(--inf-line); }
+/* Popups (Dec 10 redesign): recover unsaved, crash on open, unsaved changes — one look: a colour
+   strip on top, an icon tile, bold title, roomy buttons with the main action on the right */
+:root:root:root:root .dialog.infpop { --ip: var(--inf-accent); --ip-bg: color-mix(in srgb, var(--ip) 18%, var(--inf-panel));
+  width: min(560px, 92vw); padding: 0; border-radius: 18px; border: 1px solid var(--inf-line2); background: var(--inf-panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55); overflow: hidden; font-family: var(--inf-sans); }
+:root:root:root:root .dialog.infpop.warn { --ip: #f0b45a; }
+:root:root:root:root .dialog.infpop.danger { --ip: #ff7a9a; }
+:root:root:root:root .dialog.infpop::before { content: ''; display: block; height: 4px; background: var(--ip); }
+:root:root:root:root .dialog.infpop > .hd { display: flex; align-items: center; gap: 14px; padding: 20px 22px 6px; border: 0; background: none; }
+:root:root:root:root .dialog.infpop > .hd .ipic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--ip-bg); color: var(--ip); font-style: normal; }
+:root:root:root:root .dialog.infpop > .hd > span { flex: 1; font: 700 17px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .dialog.infpop > .hd > button { width: 32px; height: 32px; border-radius: 8px; border: 0; background: var(--inf-chip); color: var(--inf-dim); font-size: 18px; cursor: pointer; }
+:root:root:root:root .dialog.infpop .dlgtext, :root:root:root:root .dialog.infpop > .note { margin: 4px 22px 12px 80px; font: 400 13px/1.55 var(--inf-sans); color: var(--inf-fg2); }
+:root:root:root:root .dialog.infpop .ipcard { display: flex; flex-direction: column; gap: 4px; margin: 0 22px 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--ip); background: var(--ip-bg); }
+:root:root:root:root .dialog.infpop .ipcard .iplab { font: 800 10px var(--inf-sans); letter-spacing: .14em; color: var(--ip); }
+:root:root:root:root .dialog.infpop .ipcard b { font: 600 14px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .dialog.infpop .ipcard .ipmeta { font: 400 12px var(--inf-mono); color: var(--inf-dim); }
+:root:root:root:root .dialog.infpop .misslist { margin: 0 22px 14px; border-radius: 12px; border: 1px solid var(--inf-line); background: var(--inf-bg); }
+:root:root:root:root .dialog.infpop .dlgfoot { display: flex; align-items: center; gap: 10px; padding: 12px 22px 20px; border: 0; background: none; }
+:root:root:root:root .dialog.infpop .dlgfoot .ipgrow { flex: 1; }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn { height: 40px; padding: 0 16px; border-radius: 10px; font: 600 13px var(--inf-sans); border: 1px solid var(--inf-line3); background: var(--inf-chip); color: var(--inf-fg); }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.primary { border: 0; background: var(--ip); color: #07120f; font-weight: 700; }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.ghost { border: 0; background: none; color: var(--inf-dim); }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.danger.ghost { color: #ff9db3; }
+:root:root:root:root .dialog.infpop.danger .dlgfoot .smallbtn.primary { background: var(--inf-accent); color: var(--inf-on-accent); }
+/* Right-click and dropdown menus (mixer View, channel rack, MIDI, markers…): Dec 10 redesign */
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) { min-width: 240px; padding: 8px; border-radius: 14px; border: 1px solid var(--inf-line3); background: var(--inf-panel2); box-shadow: 0 20px 50px rgba(0, 0, 0, .6); font-family: var(--inf-sans); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mt { padding: 6px 10px 8px; font: 800 11px var(--inf-sans); letter-spacing: .14em; color: var(--inf-accent); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .msec { padding: 10px 10px 5px; font: 700 10px var(--inf-sans); letter-spacing: .12em; color: var(--inf-dim); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .ms { height: 1px; margin: 6px 4px; background: var(--inf-line); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi { height: 36px; padding: 0 10px; border-radius: 8px; font: 500 13px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi:hover, :root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi.hot { background: var(--inf-chip); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi.danger { color: #ff9db3; }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi[aria-checked="true"] { color: var(--inf-fg); background: color-mix(in srgb, var(--inf-accent) 12%, transparent); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mico { width: 22px; height: 22px; border-radius: 7px; background: var(--inf-chip); color: var(--inf-dim); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mi[aria-checked="true"] .mico { background: var(--inf-accent); color: var(--inf-on-accent); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .kbd { font: 500 11px var(--inf-mono); color: var(--inf-dim); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .chiprow .chips { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--inf-bg); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .chiprow .chips > button { flex: 1; height: 28px; border-radius: 8px; border: 0; background: none; color: var(--inf-fg2); font: 600 12px var(--inf-sans); }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .chiprow .chips > button.on { background: var(--inf-accent); color: var(--inf-on-accent); font-weight: 800; }
+:root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mdetach { border-radius: 7px; background: var(--inf-chip); color: var(--inf-dim); }
+/* Top-right window switcher (Dec 10): one pill group; the open windows light up in the accent */
+:root:root:root:root .toolbar .panelstrip { gap: 3px; padding: 3px; border-radius: 12px; background: var(--inf-bg); border: 1px solid var(--inf-line); }
+:root:root:root:root .toolbar .panelstrip .panelbtn { width: 30px; height: 26px; border-radius: 9px; background: none; color: var(--inf-dim); transition: background .12s, color .12s; }
+:root:root:root:root .toolbar .panelstrip .panelbtn:hover { background: var(--inf-chip); color: var(--inf-fg); }
+:root:root:root:root .toolbar .panelstrip .panelbtn.on { background: var(--inf-accent); color: var(--inf-on-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--inf-accent) 40%, transparent); }
+@media (min-width: 1600px) {
+  :root:root:root:root .toolbar:not(.f1) .panelstrip .panelbtn { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; }
+  :root:root:root:root .toolbar:not(.f1) .panelstrip .panelbtn .lbl { display: inline; font: 700 11px var(--inf-sans); }
+}
+/* Mixer frame (Dec 10): taller title bar, accent tile, the current insert as a pill, rounded window */
+:root:root:root:root .win.mixwin, :root:root:root:root .mixdock, :root:root:root:root .mixview { border-radius: 16px; border: 1px solid var(--inf-line2); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; }
+:root:root:root:root .win.mixwin > .winhd, :root:root:root:root .winhd.mixhd { min-height: 46px; gap: 10px; padding: 0 12px; background: linear-gradient(180deg, var(--inf-panel2), var(--inf-panel)); border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root .win.mixwin > .winhd .tile, :root:root:root:root .winhd.mixhd .tile { width: 28px !important; height: 28px !important; border-radius: 9px !important; background: color-mix(in srgb, var(--inf-accent) 20%, transparent) !important; color: var(--inf-accent) !important; }
+:root:root:root:root .win.mixwin > .winhd .wintitle, :root:root:root:root .winhd.mixhd .wintitle { font: 700 14px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .mvcrumb { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 99px; background: var(--inf-bg); border: 1px solid var(--inf-line2); }
+:root:root:root:root .mvcrumb b { font: 600 12px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .mvcrumb span { font: 500 11px var(--inf-mono); color: var(--inf-dim); }
+:root:root:root:root .win.mixwin .iconbtn, :root:root:root:root .winhd.mixhd .iconbtn, :root:root:root:root .win.mixwin .closebtn, :root:root:root:root .winhd.mixhd .closebtn { border-radius: 8px; }
+:root:root:root:root .mixer { background: color-mix(in srgb, var(--inf-page) 70%, var(--inf-bg)); }
+/* Instrument / plugin window top bar (Dec 10): taller, icon tile, name over its kind, the levels in one pill */
+:root:root:root:root .win.chanwin > .winhd { min-height: 54px; gap: 12px; padding: 0 12px; background: linear-gradient(180deg, var(--inf-panel2), var(--inf-panel)); border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root .win.chanwin > .winhd .chicon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, currentColor 16%, transparent); }
+:root:root:root:root .win.chanwin > .winhd .title { font: 800 14px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .win.chanwin > .winhd .sub { font: 700 9.5px var(--inf-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--inf-dim); }
+:root:root:root:root .win.chanwin > .winhd .winstrip { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 12px; background: var(--inf-bg); border: 1px solid var(--inf-line); }
+:root:root:root:root .win.chanwin > .winhd .fngear { width: 32px; height: 32px; border-radius: 9px; }
+:root:root:root:root .win.chanwin > .winhd .fngear.on { background: var(--inf-accent); color: var(--inf-on-accent); }
+:root:root:root:root .win.chanwin > .winhd .iconbtn, :root:root:root:root .win.chanwin > .winhd .closebtn { border-radius: 9px; }
+:root:root:root:root .win.chanwin > .winhd .chip.cwplug { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--inf-line3); background: var(--inf-chip); color: var(--inf-fg); font: 700 12px var(--inf-sans); }
+/* Note tools (the gear page: one note at a time, arpeggio, repeat, swing): cards with coloured titles */
+:root:root:root:root .fnpage { gap: 12px; padding: 14px; }
+:root:root:root:root .fnpage .shquick { gap: 8px; }
+:root:root:root:root .fnpage .shq { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--inf-line3); background: var(--inf-chip); color: var(--inf-fg2); font: 600 12px var(--inf-sans); }
+:root:root:root:root .fnpage .shq.on { background: var(--inf-accent); border-color: var(--inf-accent); color: var(--inf-on-accent); }
+:root:root:root:root .fnpage .fncards { gap: 12px; }
+:root:root:root:root .fnpage .fncard { padding: 16px; border-radius: 14px; border: 1px solid var(--inf-line); background: linear-gradient(180deg, var(--inf-panel), var(--inf-bg)); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+:root:root:root:root .fnpage .fncard .fnct { font: 800 11px var(--inf-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--fn-c, var(--inf-accent)); }
+:root:root:root:root .fnpage .fncards > .fncard:nth-child(1) { --fn-c: #2fd6b5; }
+:root:root:root:root .fnpage .fncards > .fncard:nth-child(2) { --fn-c: #b48cff; }
+:root:root:root:root .fnpage .fncards > .fncard:nth-child(3) { --fn-c: #f0b45a; }
+:root:root:root:root .fnpage .fncards > .fncard:nth-child(4) { --fn-c: #7aa7ff; }
+:root:root:root:root .fnpage .fncard.off { opacity: .7; }
+:root:root:root:root .fnpage .fnpick > button { border-radius: 8px; }
+:root:root:root:root .fnpage .fnpick > button.on { border-color: var(--fn-c, var(--inf-accent)); color: var(--fn-c, var(--inf-accent)); background: color-mix(in srgb, var(--fn-c, var(--inf-accent)) 14%, transparent); }
+:root:root:root:root .fnpage .fnpw { border-radius: 99px; }
+:root:root:root:root .fnpage .fnpw.on { background: var(--fn-c, var(--inf-accent)); }
+/* Channel rack frame: rounded window, a taller title bar to match the mixer */
+:root:root:root:root .win.rackwin { border-radius: 16px; border: 1px solid var(--inf-line2); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; }
+:root:root:root:root .win.rackwin > .winhd { min-height: 46px; background: linear-gradient(180deg, var(--inf-panel2), var(--inf-panel)); border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root .win.rackwin > .winhd .groupchip { height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--inf-accent) 60%, transparent); background: color-mix(in srgb, var(--inf-accent) 12%, transparent); color: var(--inf-accent); font: 700 12px var(--inf-sans); }
+/* Channel rack rows (Dec 10): rounder name buttons with the channel colour as a left edge, a clear selected row */
+:root:root:root:root .rackwin .crow { border-bottom-color: transparent; }
+:root:root:root:root .rackwin .crow .cname { border-radius: 8px; border-left: 4px solid var(--cc, var(--inf-accent)); background: var(--inf-chip); color: var(--inf-fg); font-weight: 700; }
+:root:root:root:root .rackwin .crow .cname:hover { background: color-mix(in srgb, var(--cc, var(--inf-accent)) 14%, var(--inf-chip)); }
+:root:root:root:root .rackwin .crow.sel { background: color-mix(in srgb, var(--inf-accent) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inf-accent) 45%, transparent); border-radius: 10px; }
+:root:root:root:root .rackwin .crow .cins { border-radius: 6px; font-family: var(--inf-mono); }
+/* Plugin shelf (Settings): each plugin as a card row with its art tile, a pill for its format */
+:root:root:root:root .plugin-scan-actions { gap: 8px; }
+:root:root:root:root .plugin-search { border-radius: 10px; border: 1px solid var(--inf-line2); background: var(--inf-bg); }
+:root:root:root:root .plugin-heading { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 8px; font: 800 11px var(--inf-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--inf-accent); }
+:root:root:root:root .plugin-heading small { padding: 1px 8px; border-radius: 99px; background: var(--inf-chip); color: var(--inf-fg2); font: 700 10px var(--inf-mono); }
+:root:root:root:root .plugin-heading span { margin-left: auto; font: 500 11px var(--inf-sans); letter-spacing: 0; text-transform: none; color: var(--inf-dim); }
+:root:root:root:root .plugin-results { display: flex; flex-direction: column; gap: 6px; }
+:root:root:root:root .plugin-results > li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--inf-line); background: var(--inf-bg); }
+:root:root:root:root .plugin-results > li:hover { border-color: var(--inf-line3); background: var(--inf-panel); }
+:root:root:root:root .plugin-results .plugin-art { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--inf-chip); }
+:root:root:root:root .plugin-results .plugin-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+:root:root:root:root .plugin-results .plugin-name > span { font: 700 13px var(--inf-sans); color: var(--inf-fg); }
+:root:root:root:root .plugin-results .plugin-name > small { font: 400 11px var(--inf-sans); color: var(--inf-dim); }
+:root:root:root:root .plugin-results .plugin-format { padding: 2px 9px; border-radius: 99px; background: var(--inf-chip); font: 700 10px var(--inf-mono); color: var(--inf-fg2); }

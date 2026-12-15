@@ -55,8 +55,9 @@ export function PluginCrash() {
     <Show when={suspects().length > 0 || opening() != null}>
       <DialogBoundary name={title()} close={done}>
       <div class="overlay" onPointerDown={done}>
-        <div class="dialog" aria-label={title()} ref={el => modal(el, { close: done })} onPointerDown={e => e.stopPropagation()}>
+        <div class="dialog infpop danger" aria-label={title()} ref={el => modal(el, { close: done })} onPointerDown={e => e.stopPropagation()}>
           <div class="hd">
+            <i class="ipic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg></i>
             <span>{title()}</span>
             <button onClick={done} aria-label={t('d.pcrash.dismiss')}>×</button>
           </div>
@@ -88,7 +89,8 @@ export function PluginCrash() {
             <Show when={opening() != null} fallback={
               <button class="smallbtn primary" data-autofocus onClick={done}>{t('d.pcrash.dismiss')}</button>
             }>
-              <button class="smallbtn" onClick={done}>{t('d.ocrash.later')}</button>
+              <button class="smallbtn ghost" onClick={done}>{t('d.ocrash.later')}</button>
+              <span class="ipgrow" />
               <button class="smallbtn" onClick={() => open(false)}>{t('d.ocrash.normal')}</button>
               <button class="smallbtn primary" data-autofocus onClick={() => open(true)}>{t('d.ocrash.safe')}</button>
             </Show>

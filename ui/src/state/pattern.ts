@@ -378,7 +378,11 @@ export function deletePattern(pt = curPat()) {
   if (!pt) return;
   const clips = S.project.clips.filter(c => c.kind === 'pat' && c.ref === pt.id).map(c => c.id);
   const i = S.project.patterns.findIndex(p => p.id === pt.id);
-  commit([...(clips.length ? [{ op: 'removeClips', ids: clips } as Op] : []), { op: 'removePattern', id: pt.id }], t('b.st.delPat'));
+  // the last pattern can go too: a fresh empty one takes its place (a project always has one)
+  const fresh: Pattern | null = S.project.patterns.length > 1 ? null
+    : { id: allocId(), name: 'Pattern 1', color: PCOLORS[0], len: pt.bar ?? 4, minLen: pt.bar ?? 4, bar: pt.bar ?? 4, notes: [] };
+  commit([...(clips.length ? [{ op: 'removeClips', ids: clips } as Op] : []), { op: 'removePattern', id: pt.id }, ...(fresh ? [{ op: 'putPattern', pattern: fresh } as Op] : [])], t('b.st.delPat'));
+  if (fresh) { setCurPattern(fresh.id, true); say(t('b.st.deletedPat', { name: pt.name, clips: clips.length })); return; }
   const next = S.project.patterns[Math.min(i, S.project.patterns.length - 1)];
   if (next) setCurPattern(next.id, true);
   say(t('b.st.deletedPat', { name: pt.name, clips: clips.length }));
@@ -830,6 +834,17 @@ export function deleteChannel(c: Channel) {
   commit([{ op: 'removeChannel', id: c.id }], t('b.st.delCh'));
   if (U.selCh === c.id) setU('selCh', channels()[0]?.id ?? null);
   say(t('b.st.deletedCh', { name: c.name, used: used ? t(used === 1 ? 'b.st.usedIn1' : 'b.st.usedInN', { n: used }) : '' }));
+}
+/** Deletes the selected Channel Rack channels (the multi-selection, else the selected one) in one undo step. */
+export function deleteSelectedChannels() {
+  const cs = selectedChannels();
+  if (!cs.length) return;
+  if (cs.length === 1) return deleteChannel(cs[0]);
+  const gone = new Set(cs.map(c => c.id));
+  commit(cs.map(c => ({ op: 'removeChannel', id: c.id }) as Op), t('b.st.delCh'));
+  setU('chSel', []);
+  if (U.selCh == null || gone.has(U.selCh)) setU('selCh', channels()[0]?.id ?? null);
+  say(t('b.st.deletedCh', { name: cs.map(c => c.name).join(', '), used: '' }));
 }
 export const chanSource = (c: Channel) => (c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined);
 export const chanKindLabel = (c: Channel) => {

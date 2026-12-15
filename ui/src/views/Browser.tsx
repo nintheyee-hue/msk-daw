@@ -19,7 +19,7 @@ import { dropClipAt, dropPatternsAt, gridPoint } from './Playlist';
 import { rangeSelect, toggleSelect } from '../lib/mixer';
 import { patternPreview } from './playlistDraw';
 import { setPreviewWave } from '../state/previewWave';
-import { addSampler, addSamplerFiles, chanById, channels, curPat, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
+import { addSampler, addSamplerFiles, chanById, channels, curPat, deletePattern, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
 import { libGroup, STD_KIT } from '../state/library';
 import { browserSources, FACTORY_FILES, factoryFile } from '../lib/factory';
 import { PreviewLine } from './ToolbarParts';
@@ -257,7 +257,7 @@ function PatternsTab() {
     <div class="scroll">
       <div class="bhead">
         <span>{t('d.br.patCount', { n: S.project.patterns.length })}</span>
-        <button class="linkbtn add" title={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }}>{t('d.br.new')}</button>
+        <button class="linkbtn add plusonly" title={t('d.br.newpat.tip')} aria-label={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }} />
       </div>
       <div class="plist">
         <For each={S.project.patterns}>
@@ -274,6 +274,10 @@ function PatternsTab() {
                 </Show>
                 <span class="nm">{p.name}</span>
                 <span class="meta">{t('d.br.bars', { n: p.len / barOf(p) })}</span>
+                <button type="button" class="pdel" title="Delete this pattern (Ctrl+Z undoes)" aria-label={'Delete ' + p.name}
+                  onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); deletePattern(p); }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13" /></svg>
+                </button>
               </div>
               <PatPreview pat={p} notes={notes()} chans={chanMap()} />
             </div>;

@@ -624,19 +624,30 @@ export function Playlist() {
   watch(() => U.playing, p => { if (p) followHold = false; });
   watch(() => U.follow, f => { if (f) followHold = false; }, { defer: true });
   // ---------- wheel ----------
+  // FL feel: the plain wheel zooms in and out around the pointer; Shift+wheel scrolls sideways,
+  // Ctrl+wheel scrolls up and down, Alt+wheel sizes the tracks.
   const onWheel = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) holdFollow();
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault(); holdFollow();
-      const r = scrollEl.getBoundingClientRect(), mx = e.clientX - r.left - U.headW;
-      const v = viewNow(), beat = (v.x + mx) / v.bw;
-      const bw = clamp(v.bw * (e.deltaY < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
-      queueView(bw, beat * bw - mx, v.y);
-    } else if (e.altKey) {
+    if (e.altKey) {
       e.preventDefault();
       const d = e.deltaY < 0 ? 6 : -6;
       wheelEdit('heights', tl('a.pl.trackHeights'), S.project.tracks.map(t => ({ op: 'putTrack', track: { ...plain(t), h: clamp(t.h + d, LANE_H_MIN, LANE_H_MAX) } }) as Op));
+      return;
     }
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      scrollEl.scrollTop += e.deltaY;
+      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+      return;
+    }
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { holdFollow(); return; }
+    const r = scrollEl.getBoundingClientRect();
+    // over the track names the wheel keeps scrolling the tracks
+    if (!e.deltaY || e.clientX - r.left < U.headW) return;
+    e.preventDefault(); holdFollow();
+    const mx = e.clientX - r.left - U.headW;
+    const v = viewNow(), beat = (v.x + mx) / v.bw;
+    const bw = clamp(v.bw * (e.deltaY < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
+    queueView(bw, beat * bw - mx, v.y);
   };
 
   // ---------- view navigation: pan, edge auto-scroll, zoom ----------
