@@ -623,6 +623,8 @@ export function Toolbar() {
  */
 /** The ∞ menu's marks for its menus (Project, Studio, Edit, Guide). */
 const MENU_GLYPH: Partial<Record<string, (typeof G)[keyof typeof G]>> = { 'a.mn.file': G.open, 'a.mn.view': G.windows, 'a.mn.edit': G.undo, 'a.mn.help': G.docs };
+/** How many recent projects the ∞ menu shows by name (FL lists about this many in its File menu). */
+const QUICK_RECENT = 6;
 
 function MenuBar() {
   const [open, setOpen] = createSignal(-1);
@@ -792,6 +794,18 @@ function MenuBar() {
     openMenu(r.left, r.bottom + 6, menus[i][1](), 340, 'appmenu');
     setOpen(i);
   };
+  /** The ∞ menu's own Recent projects section: the last few that still exist, then the whole list. */
+  const quickRecent = (): MenuItem[] => {
+    const list = recent(), live = list.filter(r => r.exists);
+    if (!live.length) return [];
+    const labels = recentLabels(list);
+    const items: MenuItem[] = [{ t: 'sep' }, { t: 'sec', label: t('a.mb.recent') }];
+    for (const r of live.slice(0, QUICK_RECENT)) {
+      items.push({ t: 'item', label: labels[list.indexOf(r)], title: r.path, glyph: G.open, checked: samePath(r.path, S.path), disabled: U.openingProject, act: () => void A.projectOpen(r.path) });
+    }
+    if (list.length > QUICK_RECENT) items.push({ t: 'sub', label: t('a.mn.recentAll'), items: recentItems() });
+    return items;
+  };
   // Infinite Canvas (the drawings): the menus live behind the ∞ mark, one button instead of a row of words
   const infMenu = (e: MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -799,6 +813,8 @@ function MenuBar() {
     openMenu(r.left, r.bottom + 6, [
       // each menu with its own mark: Project a folder, Studio the windows, Edit undo, Guide the help book
       ...menus.map(([key, items]) => ({ t: 'sub' as const, label: t(key), items: items(), glyph: MENU_GLYPH[key] })),
+      // FL's File menu: the last projects right here, one click each (the full list stays a level down)
+      ...quickRecent(),
       { t: 'sep' as const },
       { t: 'item' as const, label: t('a.tb.guide'), glyph: G.docs, act: () => void be().openDocs().catch(err => notify(String(err))) },
       { t: 'item' as const, label: 'Developer', glyph: G.about, act: () => void be().openInstagram().catch(err => notify(String(err))) },
