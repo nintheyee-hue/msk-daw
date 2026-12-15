@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FACTORY_LISTED_FILES, libPath } from '../lib/factory';
+import { FACTORY_FILES, FACTORY_LISTED_FILES, libPath } from '../lib/factory';
 import { channelIcon, guessIcon, laneAutoIcons, patternIcon, sampleIcon } from './instIcons';
 
 describe('guessIcon', () => {
@@ -22,7 +22,8 @@ describe('guessIcon', () => {
   });
 });
 
-const lib = (file: string) => { const f = FACTORY_LISTED_FILES.find(x => x.file === file)!; return { name: f.name, path: libPath(f.file) }; };
+// any standard-library file, shown in the Library or not (a project can still use one the Library hides)
+const lib = (file: string) => { const f = FACTORY_FILES.find(x => x.file === file)!; return { name: f.name, path: libPath(f.file) }; };
 
 describe('sample and channel icons', () => {
   it('every drum and 808 file of the standard library gets its group icon, whatever its name', () => {

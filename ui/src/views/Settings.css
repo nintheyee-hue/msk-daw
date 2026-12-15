@@ -111,7 +111,7 @@
 .cmd .cmdchg:hover, .cmd .cmdchg.on { border-color: #f2b84b66; background: #f2b84b14; }
 .cmd .cmdbody { flex: 1; min-height: 0; display: flex; }
 .setdlg.cmd .settabs { width: 78px; padding: 10px 0; gap: 2px; align-items: center; background: #19191a; border-right: 1px solid #111; }
-.setdlg.cmd .settabs button { width: 64px; flex: none; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 0; border-radius: 8px; color: #6f685f; font: 600 9.5px var(--sans); text-align: center; }
+.setdlg.cmd .settabs button { width: 64px; flex: none; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 0; border-radius: 8px; color: #6f685f; font: 600 10px var(--sans); text-align: center; }
 .setdlg.cmd .settabs button span { white-space: nowrap; }
 .setdlg.cmd .settabs button:hover { background: #222224; color: #d8cfc2; }
 .setdlg.cmd .settabs button.on { background: #262728; color: #fff; box-shadow: inset 2px 0 0 #22d3b6; }

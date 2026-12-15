@@ -33,15 +33,12 @@ describe('What\'s new', () => {
     expect(store.get('wave.mock.seen')).toBe(MOCK_START);
   });
 
-  it('offers the demo project on the first start of a fresh install only', async () => {
+  it('never offers the demo project (Infinite Audios has no first-run welcome)', async () => {
     const { a, store } = api();
     const first = make(a).c; await first.init();
-    expect(first.state.welcome).toBe(false); // not before the launch's own project had its turn
+    expect(first.state.welcome).toBe(false);
     first.offerWelcome(true);
-    expect(first.state.welcome).toBe(true);
-    first.closeWelcome();
-    first.offerWelcome(true);
-    expect(first.state.welcome).toBe(false); // asked once
+    expect(first.state.welcome).toBe(false);
     const second = make(a).c; await second.init(); second.offerWelcome(true);
     expect(second.state.welcome).toBe(false); // the next start
     store.set('wave.mock.version', '0.9.3');

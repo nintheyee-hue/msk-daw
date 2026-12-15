@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askPrompt, askUrl, DEEPWIKI_URL, encodeComponent, MAX_ASK_URL } from './askLink';
+import { askPrompt, askUrl, DEEPWIKI_URL, DOCS_URL, encodeComponent, MAX_ASK_URL } from './askLink';
 
 describe('encodeComponent', () => {
   // the same vectors as app/src/links.rs: both sides must agree on a link's length
@@ -19,7 +19,7 @@ describe('askPrompt', () => {
   it('names the version, the user guide, the view and the question', () => {
     const p = askPrompt('  jak dodać kanał?  ', { version: '0.4.0', view: 'Mixer' });
     expect(p).toContain('Infinite Audios 0.4.0');
-    expect(p).toContain('https://miskibin.github.io/synkopa/docs/');
+    expect(p).toContain(DOCS_URL);
     expect(p).toContain('Read the official user guide and relevant linked pages before answering.');
     expect(p).toContain('rather than guessing');
     expect(p).not.toContain('Check its source code');
@@ -28,7 +28,7 @@ describe('askPrompt', () => {
   });
   it('leaves out what it does not know', () => {
     const p = askPrompt('x', { version: null, view: null });
-    expect(p).toContain('I use Synkopa, ');
+    expect(p).toContain('I use Infinite Audios, ');
     expect(p).not.toContain('right now');
   });
 });

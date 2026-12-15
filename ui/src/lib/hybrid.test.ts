@@ -47,7 +47,7 @@ describe('hybrid channels', () => {
     expect(synthOf(c)).toBe(c.hybrid);
     const plain = newHybridChannel(cat, 8, null);
     if (plain.kind !== 'hybrid') return;
-    expect(plain.name).toBe('Hybrid');
+    expect(plain.name).toBe('Infinite Halo');
     expect(plain.hybrid.instrument).toBe('grand-piano');
     expect(synthValue(cat, plain.hybrid, 'smp_level')).toBe(100);
     expect(synthValue(cat, plain.hybrid, 'o1_level')).toBe(0);

@@ -72,7 +72,7 @@
 :root:root:root:root .inf-pltools { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-right: 1px solid #0d0d0d; }
 :root:root:root:root .inf-pladd { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: #f0c9b6; font: 700 16px/1 var(--inf-sans); cursor: pointer; }
 :root:root:root:root .inf-pladd:hover { background: #2c2622; }
-:root:root:root:root .inf-plmode { height: 20px; padding: 0 3px; border: 0; border-radius: 4px; background: none; color: #6f675e; font: 700 9px var(--inf-sans); letter-spacing: .06em; cursor: pointer; }
+:root:root:root:root .inf-plmode { height: 20px; padding: 0 3px; border: 0; border-radius: 4px; background: none; color: #6f675e; font: 700 10px var(--inf-sans); letter-spacing: .06em; cursor: pointer; }
 :root:root:root:root .inf-plmode:hover { color: #a99d8f; }
 :root:root:root:root .inf-plmode.on { padding: 0 5px; background: #2c2622; color: #f0c9b6; }
 :root:root:root:root .plwrap .rulerRow .plhead { background: #121212; border-right: 0; }
@@ -84,9 +84,9 @@
 :root:root:root:root .inf-lane-name { font: 400 13px/1.2 var(--inf-mono); letter-spacing: .01em; color: #a99d8f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 :root:root:root:root .lane.inf-lane.dimmed .inf-lane-name { color: #6f675e; }
 :root:root:root:root .inf-lane-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 14px; }
-:root:root:root:root .inf-lane-extra { display: flex; align-items: center; gap: 4px; min-width: 0; color: #6f675e; font: 400 9px var(--inf-sans); }
-:root:root:root:root .inf-lane-extra .cins.trk { height: 14px; min-width: 16px; padding: 0 3px; font: 600 9px var(--inf-mono); border-radius: 3px; background: #2c2622; color: #f0c9b6; border: 0; }
-:root:root:root:root .inf-lane-dots { color: #6f675e; font-size: 9px; letter-spacing: .1em; }
+:root:root:root:root .inf-lane-extra { display: flex; align-items: center; gap: 4px; min-width: 0; color: #6f675e; font: 400 10px var(--inf-sans); }
+:root:root:root:root .inf-lane-extra .cins.trk { height: 14px; min-width: 16px; padding: 0 3px; font: 600 10px var(--inf-mono); border-radius: 3px; background: #2c2622; color: #f0c9b6; border: 0; }
+:root:root:root:root .inf-lane-dots { color: #6f675e; font-size: 10px; letter-spacing: .1em; }
 :root:root:root:root .inf-lane-strip { width: 12px; flex: none; background: #3a3a3a; border-left: 1px solid #0d0d0d; border-right: 1px solid #0d0d0d; }
 /* the round mute light (bottom right): peach ring when the track plays, dull when muted, filled on solo */
 :root:root:root:root .inf-lane .audibility-light { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid #e8b4a0; background: #3a2a24; box-sizing: border-box; }
@@ -238,11 +238,11 @@
 :root:root:root:root .inf-piano .pkeys .w.on::before { background: var(--inf-accent); box-shadow: 0 0 18px rgba(47, 214, 181, .55); }
 :root:root:root:root .inf-piano .pkeys .w .lbl, :root:root:root:root .inf-piano .pkeys .w .ltr { position: absolute; left: 0; right: 0; text-align: center; z-index: 1; }
 :root:root:root:root .inf-piano .pkeys .w .ltr { bottom: 22px; font: 700 10px var(--inf-sans); color: #3a3f48; }
-:root:root:root:root .inf-piano .pkeys .w .lbl { bottom: 8px; font: 400 9px var(--inf-mono); color: #6b7380; }
+:root:root:root:root .inf-piano .pkeys .w .lbl { bottom: 8px; font: 400 10px var(--inf-mono); color: #6b7380; }
 :root:root:root:root .inf-piano .pkeys .w.on .ltr, :root:root:root:root .inf-piano .pkeys .w.on .lbl { color: var(--inf-on-accent); }
 :root:root:root:root .inf-piano .pkeys .b { height: 90px; z-index: 2; border-radius: 0 0 7px 7px; background: var(--inf-bg); border: 1px solid var(--inf-line2); box-sizing: border-box; box-shadow: none; }
 :root:root:root:root .inf-piano .pkeys .b.on { background: var(--inf-accent); border-color: var(--inf-accent); box-shadow: 0 0 14px rgba(47, 214, 181, .5); }
-:root:root:root:root .inf-piano .pkeys .b .ltr { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 700 9px var(--inf-sans); color: #8b93a1; }
+:root:root:root:root .inf-piano .pkeys .b .ltr { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 700 10px var(--inf-sans); color: #8b93a1; }
 
 /* ---- Piano roll title-bar menu (board 5): tool tiles, edit commands, dock choices ---- */
 :root:root:root:root .menu.inf-rollmenu { width: 290px; box-sizing: border-box; padding: 6px; border-radius: 12px; background: var(--inf-panel2); border: 1px solid var(--inf-line2);
@@ -406,7 +406,7 @@
 :root:root:root:root .inf-kside-it:hover { background: var(--inf-chip); }
 :root:root:root:root .inf-kside-it .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #3a3f48; }
 :root:root:root:root .inf-kside-it .nm { flex: 1; min-width: 0; }
-:root:root:root:root .inf-kside-it .sz { flex: none; font: 400 9px var(--inf-mono); color: var(--inf-dim2); }
+:root:root:root:root .inf-kside-it .sz { flex: none; font: 400 10px var(--inf-mono); color: var(--inf-dim2); }
 :root:root:root:root .inf-kside-it.off .nm { color: var(--inf-dim); }
 :root:root:root:root .inf-kside-it.on { background: var(--inf-sel); color: var(--inf-fg); }
 :root:root:root:root .inf-kside-it.on .dot { background: var(--inf-accent); }

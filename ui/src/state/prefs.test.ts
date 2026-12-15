@@ -75,9 +75,9 @@ describe('interface scale preference', () => {
 });
 
 describe('plugin icons preference', () => {
-  it('draws plugins by their kind unless the user picked initials', async () => {
+  it('always draws plugins by their kind (Infinite Audios has no initials option)', async () => {
     expect((await boot({})).prefs().pluginIcons).toBe('glyph');
-    expect((await boot({ pluginIcons: 'letters' })).prefs().pluginIcons).toBe('letters');
+    expect((await boot({ pluginIcons: 'letters' })).prefs().pluginIcons).toBe('glyph');
   });
 
   it('falls back to the kind of plugin for a value it does not know', async () => {

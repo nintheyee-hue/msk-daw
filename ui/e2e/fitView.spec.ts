@@ -20,7 +20,7 @@ async function checkThickness(editor: Locator) {
 test('Playlist: fit the song in time using the overview button', async ({ app }, testInfo) => {
   const editor = app.locator('.plwrap');
   const bar = editor.locator('.zbar.h.ov');
-  const button = editor.getByRole('button', { name: 'Fit whole song (Shift+4)', exact: true });
+  const button = editor.getByRole('button', { name: 'Zoom out to the whole song · click again to go back (Shift+4)', exact: true });
   const scroll = editor.locator('.plscroll');
   await checkThickness(editor);
   const before = (await engine(app)).project;
@@ -52,7 +52,7 @@ test('Piano roll: fit pattern time and pitch range without editing notes', async
   await checkThickness(editor);
   const bar = editor.locator('.zbar.h.ov');
   const vertical = editor.locator('.zbar.v');
-  const button = editor.getByRole('button', { name: 'Fit whole pattern and notes (Shift+4)', exact: true });
+  const button = editor.getByRole('button', { name: 'Fit the whole pattern and its notes · click again to go back (Shift+4)', exact: true });
   const before = (await engine(app)).project;
   await button.click();
   const fitted = await thumbWidth(bar);
