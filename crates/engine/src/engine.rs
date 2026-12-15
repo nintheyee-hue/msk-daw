@@ -35,7 +35,9 @@ mod takes;
 
 pub use analysis::PitchView;
 pub use clip_sampler::ClipSample;
-use graph::{build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, playback_latency_with, sample_audio};
+use graph::{
+    build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, playback_latency_with, rec_pick, sample_audio,
+};
 pub use graph::{playback_latency, DECLICK_S};
 pub use import::{Fitted, ImportFileError, Imported};
 pub(crate) use project_files::project_document;
@@ -1656,6 +1658,18 @@ impl Engine {
     /// 4. A new track (routed to the first armed insert if any, else Master)
     fn rec_target(&self, c: &mut Core, from: f64, until: f64) -> usize {
         let p = &c.project;
+        // 0) Picking up inside an insert (Pre FX, Post FX, Post track): the take already holds what
+        //    that insert does, so it must not play back through it again (effects twice, and a
+        //    resample would comp over the very clip it recorded). It goes to the first track free
+        //    in the range that plays elsewhere, else to a new track on the Master.
+        if let Some((k, _)) = rec_pick(p).filter(|&(_, pick)| !pick.is_input()) {
+            let avoid = p.inserts[k].id;
+            let busy = |i: usize| p.clips.iter().any(|c| c.track as usize == i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9);
+            if let Some(i) = (0..p.tracks.len()).find(|&i| p.tracks[i].insert != avoid && !busy(i)) {
+                return i;
+            }
+            return self.add_rec_track(c, 0);
+        }
         // 1) Explicitly armed playlist track
         if let Some(i) = p.tracks.iter().position(|t| t.arm) {
             return i;
@@ -1679,9 +1693,15 @@ impl Engine {
             return i;
         }
         // 4) Create a new track; route it to the first armed insert if one exists
+        let insert_id = c.project.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id).unwrap_or(0); // Master
+        self.add_rec_track(c, insert_id)
+    }
+
+    /// A new playlist track for a take, playing into `insert_id`; it goes away again if the take
+    /// records nothing (`settle_rec_track`).
+    fn add_rec_track(&self, c: &mut Core, insert_id: Id) -> usize {
         let n = c.project.tracks.len();
         let id = c.project.alloc_id();
-        let insert_id = c.project.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id).unwrap_or(0); // Master
         c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#8b93a1", insert_id));
         c.rec_added = Some(id);
         c.revision += 1;

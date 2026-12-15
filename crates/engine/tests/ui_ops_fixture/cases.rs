@@ -238,6 +238,7 @@ pub fn cases() -> Vec<Case> {
                         master: true,
                         eq: Default::default(),
                         input: None,
+                        pickup: Default::default(),
                     }
                 },
             },
@@ -257,6 +258,7 @@ pub fn cases() -> Vec<Case> {
                     master: true,
                     eq: Default::default(),
                     input: None,
+                    pickup: Default::default(),
                 },
             },
         ],

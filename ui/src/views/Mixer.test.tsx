@@ -441,3 +441,43 @@ describe("FL's send switches and track properties", () => {
     expect(eq()?.phase).toBe(true);
   });
 });
+
+describe("FL's recording pickup", () => {
+  it('the Record row picks where a take comes from, one undo step each, and Input clears it', async () => {
+    const id = store.S.project.inserts[1].id;
+    ui.setU({ mixSel: id });
+    render(() => <MixDockPane />);
+    settle();
+    const row = screen.getByRole('radiogroup', { name: 'Record' });
+    const radio = (name: string) => screen.getByRole('radio', { name });
+    const pickup = () => store.S.project.inserts.find(m => m.id === id)!.pickup;
+    expect(pickup()).toBeUndefined();
+    expect(radio('Input').getAttribute('aria-checked')).toBe('true');
+    expect(row.querySelectorAll('[role="radio"]')).toHaveLength(4);
+
+    fireEvent.click(radio('Post FX'));
+    await syncEngine(mock, store, edit);
+    settle();
+    expect(pickup()).toBe('postFx');
+    expect(radio('Post FX').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Input').getAttribute('aria-checked')).toBe('false');
+
+    fireEvent.click(radio('Post'));
+    await syncEngine(mock, store, edit);
+    expect(pickup()).toBe('postTrack');
+    await A.undo();
+    await syncEngine(mock, store, edit);
+    expect(pickup()).toBe('postFx');
+
+    fireEvent.click(radio('Input'));
+    await syncEngine(mock, store, edit);
+    expect(pickup()).toBeUndefined();
+  });
+
+  it('the master has no Record row (it never records)', async () => {
+    ui.setU({ mixSel: store.S.project.inserts[0].id });
+    render(() => <MixDockPane />);
+    settle();
+    expect(screen.queryByRole('radiogroup', { name: 'Record' })).toBeNull();
+  });
+});

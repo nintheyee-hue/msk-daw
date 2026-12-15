@@ -84,6 +84,7 @@ fn project() -> Project {
             master: true,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         });
     }
     for k in 1..9 {

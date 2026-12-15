@@ -3,7 +3,7 @@ import { AudibilityLight } from '../ui/AudibilityLight';
 import { motionOK } from '../ui/reorderMotion';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
-import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op, type RecPickup } from '../api/types';
 import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
 import { stripLabel } from '../lib/mixer';
@@ -1227,6 +1227,34 @@ function InputRow(props: { m: Insert }) {
   );
 }
 
+const PICKUPS = [
+  { v: 'input', key: 'c.mix.pkInput', tip: 'c.mix.pkInputTip' },
+  { v: 'preFx', key: 'c.mix.pkPre', tip: 'c.mix.pkPreTip' },
+  { v: 'postFx', key: 'c.mix.pkPost', tip: 'c.mix.pkPostTip' },
+  { v: 'postTrack', key: 'c.mix.pkTrack', tip: 'c.mix.pkTrackTip' },
+] as const satisfies readonly { v: RecPickup; key: string; tip: string }[];
+
+/**
+ * FL's recording pickup, next to the Input: what a recording on this insert takes. Input records the
+ * interface input dry; Pre FX everything coming in (the input plus audio routed here) before the
+ * effects; Post FX after them; Post track after the EQ, fader, pan and mute too. The last three also
+ * record with no input picked (resampling what plays through the insert).
+ */
+function PickupRow(props: { m: Insert }) {
+  const cur = () => props.m.pickup ?? 'input';
+  const pick = (v: RecPickup) => {
+    if (v !== cur()) A.setInsert(props.m.id, { pickup: v === 'input' ? undefined : v }, tr('c.mix.pkLabel'));
+  };
+  return (
+    <div class="iorow pkrow" role="radiogroup" aria-label={tr('c.mix.pkLabel')}>
+      <span class="iolbl">{tr('c.mix.pkLabel')}</span>
+      <For each={PICKUPS}>{p => (
+        <button class={['ipbtn', { on: cur() === p.v }]} role="radio" aria-checked={cur() === p.v ? 'true' : 'false'} title={tr(p.tip)} onClick={() => pick(p.v)}>{tr(p.key)}</button>
+      )}</For>
+    </div>
+  );
+}
+
 /** The strip's own input picker (the mockup's dropdown above IN): the same choices as InputRow, short labels. */
 function StripInput(props: { m: Insert }) {
   const chans = () => audioStatus()?.inputChannels || 10;
@@ -1259,7 +1287,7 @@ function FxChain() {
             <button class="chainbtn" title={tr('e.fxc.btnTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openChainMenu(r.left, r.bottom + 4, ins()); }}>{tr('e.fxc.btn')}</button>
           </div>
           {/* FL: the track's audio input is the first thing in its inspector (not on the master) */}
-          <Show when={ins().id !== 0}><InputRow m={ins()} /></Show>
+          <Show when={ins().id !== 0}><InputRow m={ins()} /><PickupRow m={ins()} /></Show>
           <div style={{ flex: 1, 'min-height': 0, overflow: 'auto' }}>
             <For each={ins().fx}>{(f, i) => <FxSlot f={f} n={i() + 1} insId={ins().id} />}</For>
             <div class="slot addslot" title={tr('c.mix.addFxTip')} aria-label={tr('c.mix.addFxLabel')} role="button" onPointerDown={e => { if (e.button === 0) openFxMenu(e.clientX, e.clientY, ins().id); }}>

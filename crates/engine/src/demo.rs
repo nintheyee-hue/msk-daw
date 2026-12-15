@@ -34,6 +34,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
             master: true,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         }],
         patterns: vec![],
         sources: vec![],
@@ -66,6 +67,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
             master: true,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         });
     }
     for (i, name) in names.iter().enumerate() {
@@ -215,6 +217,7 @@ pub fn studio_project() -> Project {
             master: to == 0,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         });
     }
     // lanes: the named ones first, then plain ones up to the usual count

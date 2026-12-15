@@ -179,6 +179,24 @@
             <li>Press <kbd>R</kbd> again after the line.<span class="result">Recording stops and the song keeps playing.</span></li>
           </ol>
           <p>Take missing or silent? See <a href="reference.html#recording">recording problems</a>.</p>
+
+          <h3 id="pickup">Choose what the take records</h3>
+          <p>By default a take holds only what came in from your audio interface, dry, so you can still change its effects later. To record a vocal with its effects, or to capture what an insert plays (resampling), change the insert's <strong>Record</strong> setting. Select the insert in the Mixer; the <strong>Record</strong> row sits under its <strong>Input</strong>, above the effect slots. The setting works like the recording pickup on an FL Studio mixer track.</p>
+          <table class="windows">
+            <thead><tr><th>Record</th><th>What the take holds</th><th>FL Studio</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Input</strong></td><td>Only the interface input, before anything in the Mixer. The default.</td><td>EXT</td></tr>
+              <tr><td><strong>Pre FX</strong></td><td>Everything reaching the insert, before its effects: the input plus any audio playing or sent into it.</td><td>MIX</td></tr>
+              <tr><td><strong>Post FX</strong></td><td>The insert after its effect slots.</td><td>FX</td></tr>
+              <tr><td><strong>Post</strong> (post track)</td><td>The insert after everything: effects, the track EQ, width, volume, pan and mute. A muted insert records silence.</td><td>POST</td></tr>
+            </tbody>
+          </table>
+          <ul>
+            <li><strong>Where the take lands:</strong> with <strong>Input</strong>, on the armed track as usual. With the other three, the take already holds what the insert does, so it goes to the first track that is free for that stretch and does not play into the recorded insert. If no track qualifies, a new track is added and sent to the Master. That way the effects are not applied twice, and the clip you resampled stays where it was.</li>
+            <li><strong>Timing:</strong> effects that delay the sound, such as a look-ahead limiter or Infinite Tune, are taken into account. With <strong>Post FX</strong> and <strong>Post</strong>, the take is moved earlier by that delay, so it still lands on the beat.</li>
+            <li><strong>Resampling without a microphone:</strong> <strong>Pre FX</strong>, <strong>Post FX</strong> and <strong>Post</strong> record even when no audio interface input is open. Arm the insert, turn Record on and play: what the insert plays becomes the take.</li>
+            <li>The setting is saved with the song, per insert. The Master has no <strong>Record</strong> row because it is never recorded.</li>
+          </ul>
         </section>
 
         <section>

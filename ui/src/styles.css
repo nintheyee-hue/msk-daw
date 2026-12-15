@@ -3345,6 +3345,9 @@ button.chip { color: var(--fg); }
 .fxchain .ipbtn { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg2); color: var(--fg2); font: 600 10.5px var(--sans); cursor: pointer; }
 .fxchain .ipbtn:hover { color: var(--fg-hi); border-color: var(--fg4); }
 .fxchain .ipbtn.on { color: var(--blue); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--bg2)); }
+/* the recording pickup: four choices share the row (the label keeps the Input row's width) */
+.fxchain .pkrow { gap: 3px; }
+.fxchain .pkrow .ipbtn { flex: 1 1 auto; min-width: 0; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fxchain .ipout { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; justify-content: flex-end; font: 500 11px var(--sans); color: var(--fg2); }
 .fxchain .ipout .iolbl { width: auto; }
 .fxchain .iorow { border-top: 0; border-bottom: 1px solid var(--sep); }

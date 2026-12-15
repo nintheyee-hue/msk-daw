@@ -9,7 +9,7 @@ use std::sync::atomic::{
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::model::{CcCurve, FxKind, Id, MidiMap, SamplerState};
+use crate::model::{CcCurve, FxKind, Id, MidiMap, RecPickup, SamplerState};
 use crate::plug::{PlugBank, PlugInst};
 use crate::poly::{Patch, SynthBank, SynthInst};
 use crate::processor::{ParamBlock, ProcessCtx, Processor, METERS};
@@ -52,6 +52,9 @@ pub struct Shared {
     pub recording: AtomicBool,
     /// The input ring may still receive the delayed end of a take after Stop or punch-out.
     pub(crate) finishing_take: AtomicBool,
+    /// Frames of effect latency in what a recording picks up (after an insert's effects: their
+    /// summed latency); the take moves earlier by it. 0 for the device input or before the effects.
+    rec_pick_latency: AtomicU32,
     pub stopped_at_end: AtomicBool,
     in_level: AtomicU32,
     /// The input the armed insert listens to, coded by [`crate::model::InsertInput::code`]
@@ -144,6 +147,7 @@ impl Shared {
             playing: AtomicBool::new(false),
             recording: AtomicBool::new(false),
             finishing_take: AtomicBool::new(false),
+            rec_pick_latency: AtomicU32::new(0),
             stopped_at_end: AtomicBool::new(false),
             in_level: AtomicU32::new(0),
             in_sel: AtomicU32::new(0),
@@ -270,6 +274,10 @@ impl Shared {
     }
     pub fn io_latency(&self) -> u32 {
         self.io_latency.load(Relaxed)
+    }
+    /// See `rec_pick_latency`: written by the audio thread while it records.
+    pub fn rec_pick_latency(&self) -> u32 {
+        self.rec_pick_latency.load(Relaxed)
     }
     /// One round trip (frames, calibration offset included) measured by the device layer for
     /// the input consumed in this callback. Kept only while a take is capturing (call it
@@ -461,6 +469,11 @@ pub struct InsertRt {
     pub is_key: bool,
     /// `post_l`/`post_r` are needed this block.
     want_post: bool,
+    /// The recording pickup this block (only on the insert being recorded; `Input` elsewhere):
+    /// `rec_l`/`rec_r` take the insert's signal at that point (see `Graph::set_rec_pick`).
+    pick: crate::model::RecPickup,
+    rec_l: Vec<f32>,
+    rec_r: Vec<f32>,
 }
 
 /// One send of an insert: the target's index, its level (smoothed across a block) and the
@@ -519,6 +532,9 @@ impl InsertRt {
             post_r: vec![0.0; max_block],
             is_key: false,
             want_post: false,
+            pick: crate::model::RecPickup::Input,
+            rec_l: vec![0.0; max_block],
+            rec_r: vec![0.0; max_block],
         }
     }
 
@@ -604,6 +620,8 @@ pub struct Graph {
     pub monitor_insert: Option<usize>,
     /// The input that insert picked (see [`MixState::monitor_input`]); 0 = none.
     pub monitor_input: u32,
+    /// The insert a recording takes and where in it (see [`MixState::rec_pick`]).
+    pub rec_pick: Option<(usize, crate::model::RecPickup)>,
     /// Pre-chain PDC line of the low-latency monitored insert (`pdc` frames, see `InsertRt::low_lat`).
     mon: (Ring, Ring),
     /// Insert index currently in low-latency monitoring.
@@ -618,6 +636,18 @@ pub struct Graph {
 }
 
 impl Graph {
+    /// Which insert a recording takes, and where in it: that insert copies its signal at the
+    /// pickup point each block, every other insert copies nothing. Lock-free, no allocation.
+    pub fn set_rec_pick(&mut self, pick: Option<(usize, crate::model::RecPickup)>) {
+        self.rec_pick = pick;
+        for (k, ins) in self.inserts.iter_mut().enumerate() {
+            ins.pick = match pick {
+                Some((r, p)) if r == k => p,
+                _ => crate::model::RecPickup::Input,
+            };
+        }
+    }
+
     pub fn new(inserts: Vec<InsertRt>, tracks: Vec<TrackRt>, monitor_track: Option<usize>, max_block: usize) -> Self {
         let track_bufs = tracks.iter().map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
         let track_dirty = vec![false; tracks.len()];
@@ -631,6 +661,7 @@ impl Graph {
             monitor_track,
             monitor_insert: None,
             monitor_input: 0,
+            rec_pick: None,
             mon: (Ring::default(), Ring::default()),
             mon_ins: None,
             click: Ring::default(),
@@ -748,6 +779,9 @@ pub struct MixState {
     /// The input that armed insert picked (its `Insert::input`, coded by
     /// `InsertInput::code`); 0 = none picked, the device's default channel is used.
     pub monitor_input: u32,
+    /// The insert a recording takes and its pickup (`Insert::pickup`): the armed insert, else
+    /// the insert of the armed playlist track. `Input` records the device input as it comes.
+    pub rec_pick: Option<(usize, crate::model::RecPickup)>,
     /// Channel (gain, pan, on), in the timeline's channel order.
     pub chans: Vec<(f32, f32, bool)>,
 }
@@ -1682,6 +1716,11 @@ pub struct Rt {
     watch_n: usize,
     taps: Taps,
     record: rtrb::Producer<f32>,
+    /// A recording that picks up inside an insert (`RecPickup` other than `Input`): the frame
+    /// spans of this block to record, and pass marks (`REC_MARK`), in order. They are sent
+    /// from the insert's pickup buffer once the mixer has run (the free `flush_rec_plan`).
+    rec_plan: [(u32, u32); REC_PLAN_MAX],
+    rec_plan_n: usize,
     preview: Option<Box<Preview>>,
     preview_tail: Option<Box<Preview>>,
     loop_preview: Option<(f64, Option<f64>)>,
@@ -1876,6 +1915,8 @@ impl Rt {
             watch_n: 0,
             taps,
             record,
+            rec_plan: [(0, 0); REC_PLAN_MAX],
+            rec_plan_n: 0,
             preview: None,
             preview_tail: None,
             loop_preview: None,
@@ -2293,6 +2334,7 @@ impl Rt {
                     self.graph.monitor_track = m.monitor_track;
                     self.graph.monitor_insert = m.monitor_insert;
                     self.graph.monitor_input = m.monitor_input;
+                    self.graph.set_rec_pick(m.rec_pick);
                     if m.chans.len() == self.timeline.chans.len() {
                         for (c, &(gain, pan, on)) in self.timeline.chans.iter_mut().zip(m.chans.iter()) {
                             c.gain = gain;
@@ -2973,6 +3015,39 @@ impl Rt {
         }
     }
 
+    /// The recording picks up inside an insert this block (its signal, not the device input).
+    fn picks_in_insert(&self) -> bool {
+        self.graph.rec_pick.is_some_and(|(_, p)| p != RecPickup::Input)
+    }
+
+    /// Records frames `start..end` of this block: the device input at once, or (picking up in an
+    /// insert) a note to send them from that insert after the mixer has run.
+    fn capture(&mut self, input: Option<(&[f32], &[f32])>, start: usize, end: usize) {
+        if self.picks_in_insert() {
+            self.plan_rec(start as u32, end as u32);
+        } else {
+            self.capture_input(input, start, end);
+        }
+    }
+
+    /// A loop wrap while recording: the next frames are a new pass (take).
+    fn mark_pass(&mut self) {
+        if self.picks_in_insert() {
+            self.plan_rec(REC_MARK, REC_MARK);
+        } else if self.record.slots() >= 2 {
+            let _ = self.record.push(f32::NAN);
+            let _ = self.record.push(f32::NAN);
+        }
+    }
+
+    /// Bounded: a block with more spans than `REC_PLAN_MAX` drops the rest (it never allocates).
+    fn plan_rec(&mut self, a: u32, b: u32) {
+        if self.rec_plan_n < REC_PLAN_MAX {
+            self.rec_plan[self.rec_plan_n] = (a, b);
+            self.rec_plan_n += 1;
+        }
+    }
+
     fn capture_input(&mut self, input: Option<(&[f32], &[f32])>, start: usize, end: usize) {
         if let Some((left, right)) = input {
             for (&l, &r) in left.iter().zip(right).take(end).skip(start) {
@@ -3125,7 +3200,7 @@ impl Rt {
         if self.rec_drain > 0 && !ahead {
             if self.shared.finishing_take.load(Acquire) {
                 let frames = self.rec_drain.min(n);
-                self.capture_input(input, 0, frames);
+                self.capture(input, 0, frames);
                 self.rec_drain -= frames;
             } else {
                 self.rec_drain = 0;
@@ -3256,13 +3331,13 @@ impl Rt {
                     }
                 }
                 // record input
-                if self.rec && b1 > self.rec_start && input.is_some() {
+                if self.rec && b1 > self.rec_start && (input.is_some() || self.picks_in_insert()) {
                     let first = if b0 >= self.rec_start { 0 } else { (((self.rec_start - b0) / bps).ceil() as usize).min(seg) };
                     if first < seg {
                         // The punch-in beat only gates the first pass (and the count-in).
                         self.rec_start = f64::NEG_INFINITY;
                         self.shared.recording.store(true, Relaxed);
-                        self.capture_input(input, p + first, p + seg);
+                        self.capture(input, p + first, p + seg);
                     }
                 }
                 self.beat = b1;
@@ -3274,9 +3349,8 @@ impl Rt {
                         self.beat = ls;
                         self.wrapped = Some((ls, le));
                         // loop recording: a NaN frame tells the engine a new pass (take) begins
-                        if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 {
-                            let _ = self.record.push(f32::NAN);
-                            let _ = self.record.push(f32::NAN);
+                        if self.shared.recording.load(Relaxed) {
+                            self.mark_pass();
                         }
                     }
                 }
@@ -3384,13 +3458,17 @@ impl Rt {
             _ if ahead => self.graph.mon_ins,
             // an armed mixer insert takes the live input itself (FL Studio style); else the
             // armed or recording playlist track's insert does
-            Some(_) if self.monitor => self.graph.monitor_insert.filter(|&k| k > 0 && k < self.graph.inserts.len()).or_else(|| {
-                self.graph
-                    .monitor_track
-                    .and_then(|t| self.graph.tracks.get(t))
-                    .map(|t| t.insert)
-                    .filter(|&k| k > 0 && k < self.graph.inserts.len())
-            }),
+            // ...and always when a recording picks up inside it (FL: the selected input runs through
+            // its insert, so a Post FX take holds the voice with its effects, not the effects alone)
+            Some(_) if self.monitor || self.picks_in_insert() => {
+                self.graph.monitor_insert.filter(|&k| k > 0 && k < self.graph.inserts.len()).or_else(|| {
+                    self.graph
+                        .monitor_track
+                        .and_then(|t| self.graph.tracks.get(t))
+                        .map(|t| t.insert)
+                        .filter(|&k| k > 0 && k < self.graph.inserts.len())
+                })
+            }
             _ => None,
         };
         if mon_ins != self.graph.mon_ins {
@@ -3574,6 +3652,20 @@ impl Rt {
                     }
                 }
             }
+        }
+
+        if self.rec_plan_n > 0 {
+            let ins = g.rec_pick.and_then(|(k, _)| g.inserts.get(k));
+            // what the effects delay the picked-up signal by (bypassed ones run dry: no delay)
+            let lat = match (g.rec_pick, ins) {
+                (Some((_, RecPickup::PostFx | RecPickup::PostTrack)), Some(ins)) => {
+                    ins.fx.iter().filter(|s| !s.bypass).map(|s| s.dly_l.len() as u32).sum()
+                }
+                _ => 0,
+            };
+            self.shared.rec_pick_latency.store(lat, Relaxed);
+            flush_rec_plan(&mut self.record, &self.rec_plan[..self.rec_plan_n], ins);
+            self.rec_plan_n = 0;
         }
 
         // ---- out: master + click (delayed like the music) + preview
@@ -4096,6 +4188,12 @@ fn process_insert(
     let _no_denormals = crate::processor::NoDenormals::new();
     let gate = gate(ins, n, enabled, watch);
     ins.idle = gate == Gate::Idle;
+    let pick = ins.pick;
+    if pick != RecPickup::Input {
+        // a silent or skipped insert records silence, never last block's audio
+        ins.rec_l[..n].fill(0.0);
+        ins.rec_r[..n].fill(0.0);
+    }
     if ins.idle {
         // no signal in, nothing left in the effects or the delay line: nothing out
         rms_toward_silence(shared, k, n, ctx.sample_rate);
@@ -4105,7 +4203,15 @@ fn process_insert(
     // the chain, the fader or the PDC line writes into the buffer this block
     ins.dirty = true;
     if gate == Gate::Run {
+        if pick == RecPickup::PreFx {
+            ins.rec_l[..n].copy_from_slice(&ins.l[..n]);
+            ins.rec_r[..n].copy_from_slice(&ins.r[..n]);
+        }
         run_chain(ins, n, ctx, watch, taps, shared, keys);
+        if pick == RecPickup::PostFx {
+            ins.rec_l[..n].copy_from_slice(&ins.l[..n]);
+            ins.rec_r[..n].copy_from_slice(&ins.r[..n]);
+        }
         // the strip EQ's live spectrum: what goes in and what comes out (a chain run on a
         // worker thread has no taps: `get_mut` finds none)
         let tap = if watch.is_empty() { None } else { watch.iter().position(|&w| w == INSERT_TAP | ins.id) };
@@ -4192,6 +4298,10 @@ fn process_insert(
         ins.post_l[..n].copy_from_slice(&ins.l[..n]);
         ins.post_r[..n].copy_from_slice(&ins.r[..n]);
     }
+    if pick == RecPickup::PostTrack && gate == Gate::Run {
+        ins.rec_l[..n].copy_from_slice(&ins.l[..n]);
+        ins.rec_r[..n].copy_from_slice(&ins.r[..n]);
+    }
     if !ins.pdc_l.is_empty() && !ins.low_lat && (aligned || ins.pdc_on) {
         let d = ins.pdc_l.len();
         // a stop switches from delayed to direct output: crossfade across this block instead of
@@ -4219,6 +4329,36 @@ fn process_insert(
         ins.pdc_on = aligned;
     }
 }
+
+/// Sends a block's planned frames from the recorded insert's pickup buffer (and the pass marks
+/// between them) into the record ring. A full ring drops the rest, as `Rt::capture_input` does.
+fn flush_rec_plan(record: &mut rtrb::Producer<f32>, plan: &[(u32, u32)], ins: Option<&InsertRt>) {
+    let Some(ins) = ins else { return };
+    for &(a, b) in plan {
+        if a == REC_MARK {
+            if record.slots() >= 2 {
+                let _ = record.push(f32::NAN);
+                let _ = record.push(f32::NAN);
+            }
+            continue;
+        }
+        let (a, b) = (a as usize, (b as usize).min(ins.rec_l.len()));
+        for i in a..b {
+            if record.slots() < 2 {
+                break;
+            }
+            let (l, r) = (ins.rec_l[i], ins.rec_r[i]);
+            let _ = record.push(if l.is_finite() { l } else { 0.0 });
+            let _ = record.push(if r.is_finite() { r } else { 0.0 });
+        }
+    }
+}
+
+/// Spans (and pass marks) one block can plan for a recording that picks up inside an insert:
+/// a block has one segment per loop wrap, so a handful is plenty.
+const REC_PLAN_MAX: usize = 16;
+/// A `rec_plan` entry that is a pass mark, not a span.
+const REC_MARK: u32 = u32::MAX;
 
 /// The parked note-offs cap. Past it the newest off is not parked (the note hangs until the
 /// next flush — the same class as a dropped ring push); the Vec never grows in the callback.

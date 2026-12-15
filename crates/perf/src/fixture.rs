@@ -231,6 +231,7 @@ pub fn build_song(dir: &Path) -> Project {
             master: true,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         });
         inserts.push(ins_id);
         let tid = p.alloc_id();
@@ -604,6 +605,7 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             master: true,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         });
         p.tracks.push(Track {
             id: tid,

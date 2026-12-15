@@ -217,6 +217,7 @@ impl InsertRouter {
                     master: true,
                     eq: Default::default(),
                     input: None,
+                    pickup: Default::default(),
                 };
                 let id = new.id;
                 (new, id)

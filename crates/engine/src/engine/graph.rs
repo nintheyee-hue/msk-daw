@@ -543,8 +543,19 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
         monitor_track: monitor_track(p),
         monitor_insert: monitor_insert(p),
         monitor_input: monitor_input(p),
+        rec_pick: rec_pick(p),
         chans: audible_channels(p),
     }
+}
+
+/// The insert a recording takes and where in it (FL Studio's recording pickup): the armed insert,
+/// else the insert the armed playlist track plays into. The master never records.
+pub(crate) fn rec_pick(p: &Project) -> Option<(usize, crate::model::RecPickup)> {
+    let k = monitor_insert(p).or_else(|| {
+        let t = p.tracks.get(monitor_track(p)?)?;
+        p.inserts.iter().position(|m| m.id == t.insert)
+    })?;
+    (k > 0).then(|| (k, p.inserts[k].pickup))
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:
@@ -860,6 +871,7 @@ pub(crate) fn build_graph(
         .with_keys(&sources, max_block);
     graph.monitor_insert = monitor_insert(p);
     graph.monitor_input = monitor_input(p);
+    graph.set_rec_pick(rec_pick(p));
     graph
 }
 

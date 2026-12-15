@@ -94,6 +94,10 @@ export interface WarpLibraryMap { cat: string; name: string; points: AutoPoint[]
 /** One audio-interface input choice of an insert (FL's mixer Input selector): a mono channel (heard
  *  on both sides) or a stereo pair starting at `ch` (left `ch`, right `ch + 1`). `ch` counts from 0. */
 export interface InsertInput { ch: number; stereo?: boolean }
+/** Where a recording on this insert is taken from (FL Studio's recording pickup): the interface input
+ *  alone, everything coming in before the effects, after the effects, or after the whole track (EQ,
+ *  level, pan, mute). */
+export type RecPickup = 'input' | 'preFx' | 'postFx' | 'postTrack';
 export interface Insert {
   id: Id; name: string; color: string;
   vol: number; pan: number;
@@ -104,6 +108,8 @@ export interface Insert {
   arm?: boolean;
   /** The audio-interface input this insert listens to while armed; absent or null = (none). */
   input?: InsertInput | null;
+  /** Recording pickup; absent = 'input' (the engine does not write the default). */
+  pickup?: RecPickup;
   fx: Fx[];
   /** Post-fader sends to other inserts (FL's mixer routing; absent = none). See lib/routing.ts. */
   sends?: InsertSend[];

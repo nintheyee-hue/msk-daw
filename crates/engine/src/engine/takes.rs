@@ -41,7 +41,11 @@ impl Engine {
         // `skip` frames earlier. Dropping the first `skip` frames moves the whole take
         // earlier; pass marks (written when the audio thread wrapped) then land exactly
         // on the loop start of what was heard, so they stay where they are.
-        let skip = take.skip.min(take.frames());
+        // picked up after an insert's effects, the take also carries their latency
+        let post = super::graph::rec_pick(&c.project)
+            .is_some_and(|(_, p)| matches!(p, crate::model::RecPickup::PostFx | crate::model::RecPickup::PostTrack));
+        let pick = if post { self.shared().rec_pick_latency() as usize } else { 0 };
+        let skip = (take.skip + pick).min(take.frames());
         let data = &take.data[skip * 2..];
         let total = data.len() / 2;
         // one pass per loop cycle; a last pass cut off within a beat of the wrap is not a take

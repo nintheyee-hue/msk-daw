@@ -314,6 +314,7 @@ mod tests {
             master,
             eq: Default::default(),
             input: None,
+            pickup: Default::default(),
         }
     }
     fn proj(inserts: Vec<Insert>) -> Project {

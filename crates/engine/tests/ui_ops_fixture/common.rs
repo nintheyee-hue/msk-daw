@@ -148,6 +148,7 @@ pub fn base() -> Project {
                 master: true,
                 eq: Default::default(),
                 input: None,
+                pickup: Default::default(),
             },
             Insert {
                 id: 1,
@@ -164,6 +165,7 @@ pub fn base() -> Project {
                 master: true,
                 eq: Default::default(),
                 input: None,
+                pickup: Default::default(),
             },
             Insert {
                 id: 2,
@@ -180,6 +182,7 @@ pub fn base() -> Project {
                 master: true,
                 eq: Default::default(),
                 input: None,
+                pickup: Default::default(),
             },
         ],
         patterns: vec![

@@ -200,6 +200,33 @@ pub struct Insert {
     /// `None` is "(none)": the insert takes no external audio. Old projects have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<InsertInput>,
+    /// Where in this insert a recording is picked up (FL Studio's "Recording pickup"): the
+    /// input alone (the default, and all old projects), or the insert's own signal before its
+    /// effects, after them, or after the whole track (EQ, level, pan and mute).
+    #[serde(default, skip_serializing_if = "RecPickup::is_input")]
+    pub pickup: RecPickup,
+}
+
+/// FL Studio's mixer "Recording pickup": the point in an armed insert that a recording takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RecPickup {
+    /// The audio interface input only (FL's EXT): what was played or sung, dry.
+    #[default]
+    Input,
+    /// Everything coming into the insert, before its effects: the input plus any internal audio
+    /// routed to it (FL's MIX, "PRE" before FL 20.9).
+    PreFx,
+    /// After the effect slots (FL's FX): a vocal is recorded with its effects.
+    PostFx,
+    /// After the whole track: effects, strip EQ, width, level, pan and mute (FL's POST).
+    PostTrack,
+}
+
+impl RecPickup {
+    pub fn is_input(&self) -> bool {
+        *self == RecPickup::Input
+    }
 }
 
 /// One hardware input choice of a mixer insert: a mono channel (heard on both sides) or a
