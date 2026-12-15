@@ -50,11 +50,14 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
   const cv = isCanvasLook();
   for (let k = 0; k < boxes.length; k++) {
     const b = boxes[k];
-    if (b.x1 < offX - 4 || b.x - 4 > offX + W) continue;
+    // Infinite Canvas: a section spans to the next marker, so it draws while any of it is in view
+    // (zoomed in, its start and its label are often off to the left)
+    const end = cv ? (boxes[k + 1]?.x ?? offX + W + 4000) : b.x1;
+    if (end < offX - 4 || b.x - 4 > offX + W) continue;
     const on = b.id === focus, x = Math.round(b.x);
     if (cv) {
       // Infinite Canvas: the section's colour washes down from the top, its name large and light
-      const col = SECTION_COLORS[k % SECTION_COLORS.length], next = boxes[k + 1]?.x ?? offX + W + 4000;
+      const col = SECTION_COLORS[k % SECTION_COLORS.length], next = end, tx = x;
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, rgba(col, 0.2)); gr.addColorStop(1, rgba(col, 0.15));
       g.fillStyle = gr; g.fillRect(x, 0, next - x, H);
       g.fillStyle = rgba('#ffffff', on ? 0.25 : 0.06); g.fillRect(x, 0, 1, H);
@@ -63,7 +66,7 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
       if (name) {
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
         g.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
-        g.fillStyle = on ? T.fgHi : col; g.fillText(name, x + 12, 22);
+        g.fillStyle = on ? T.fgHi : col; g.fillText(name, tx + 12, 22);
         // how long the section is, quiet, under its name (drawing 2: "Hook" over "8 bars")
         const nx = boxes[k + 1]?.x;
         if (bw > 0 && nx != null) {
@@ -72,7 +75,7 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
             g.font = '400 10.5px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.34);
             // zoomed into the section (it fills most of the view, drawing 3): which bars it spans
             const first = Math.round(b.x / bw / 4) + 1, inside = nx - b.x > W * 0.6;
-            g.fillText(inside ? 'bars ' + first + ' – ' + (first + bars - 1) : bars + (bars === 1 ? ' bar' : ' bars'), x + 13, 44);
+            g.fillText(inside ? 'bars ' + first + ' – ' + (first + bars - 1) : bars + (bars === 1 ? ' bar' : ' bars'), tx + 13, 44);
           }
         }
         g.restore(); g.font = MARKER_FONT;

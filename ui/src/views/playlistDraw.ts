@@ -149,6 +149,8 @@ const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#1313
 const calmColor = (c: string) => (isCanvasLook() ? mix(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
 /** Infinite Canvas look: a quiet warm-black grid; each song section (marker to marker) has its colour in the marker strip. */
 const CANVAS = { lane: '#0f1013', sep: '#121317', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
+/** The Infinite Canvas grid lines and bar shading, light on the warm-black lanes (FL's playlist grid). */
+const CANVAS_GRID = { shade: 'rgba(255,255,255,.022)', step: 'rgba(255,255,255,.03)', beat: 'rgba(255,255,255,.055)', bar: 'rgba(255,255,255,.09)', bar4: 'rgba(255,255,255,.15)' };
 export const SECTION_COLORS = ['#e9b872', '#8cc9a6', '#7eaedc', '#a99ae0', '#e9876b', '#e58fb3'];
 
 export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: null | { track: number; clipStart: number; seconds: number; peaks: Float32Array; nPeaks: number; pass?: number }) {
@@ -192,7 +194,11 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   // every other bar (beat when zoomed far in, 4 bars when zoomed out) a shade lighter: odd and even are told apart at a glance
   const b0 = Math.floor(x0 / bw), b1 = Math.ceil(x1 / bw);
   g.fillStyle = calm ? CALM.shade : T.gridShade;
-  if (cv) { /* no shaded bands: a quiet grid, the sections are named in the strip on top */ } else if (calm) {
+  if (cv) {
+    // FL's grid: every other bar (every other 4 bars zoomed out, every other beat zoomed far in) a shade lighter
+    g.fillStyle = CANVAS_GRID.shade;
+    for (const [b, n] of shadeBands(b0, b1, shadeUnit(bw, 48))) g.fillRect(Math.round(b * bw), y0, Math.round((b + n) * bw) - Math.round(b * bw), gridBottom - y0);
+  } else if (calm) {
     // board 9A: every other group of four bars a shade lighter (bars 5-8, 13-16, ...)
     const lines = barLines(map, Math.max(0, b0 - 64), b1 + 64);
     for (let k = 0; k < lines.length; k++) {
@@ -206,17 +212,18 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   const sr = snapRes(v.snap, bw), u = sr > 0 && sr < 1 ? sr : 0.25;
   const beatCol = cv ? CANVAS.beat : calm ? CALM.beat : T.gridBeat;
   const stepCol = sr > 0 && sr < 1 && sr * bw >= 6 ? beatCol : bw >= 36 ? beatCol : null;
-  // Infinite Canvas (the drawings): no beat or step lines, only a faint line every 4 bars; the sections do the rest
-  if (stepCol && !cv) {
-    g.fillStyle = stepCol;
+  // FL's grid in the Infinite Canvas look too: step lines (by the snap) once they are far enough apart,
+  // then beats, bars and every 4th bar each a step stronger, so a zoomed-in view is never a blank sheet
+  if (stepCol) {
+    g.fillStyle = cv ? CANVAS_GRID.step : stepCol;
     for (let k = Math.floor(b0 / u); k * u <= b1; k++) g.fillRect(Math.round(k * u * bw), y0, 1, gridBottom - y0);
   }
-  g.fillStyle = beatCol;
-  if (!cv) for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
+  g.fillStyle = cv ? CANVAS_GRID.beat : beatCol;
+  if (!cv || bw >= 10) for (let b = b0; b <= b1; b++) if (!isBarStart(map, b)) g.fillRect(Math.round(b * bw), y0, 1, gridBottom - y0);
   g.fillStyle = cv ? CANVAS.bar : calm ? CALM.bar : T.gridBar;
   // calm: every fourth bar a shade darker, as FL's bold bar numbers
   for (const { beat, bar } of barLines(map, b0, b1)) {
-    if (cv) { if (bar % 4 !== 0 && bw < 60) continue; g.fillStyle = bar % 4 === 0 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.018)'; }
+    if (cv) { if (bar % 4 !== 0 && bw < 3) continue; g.fillStyle = bar % 4 === 0 ? CANVAS_GRID.bar4 : CANVAS_GRID.bar; }
     else if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
     g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
   }

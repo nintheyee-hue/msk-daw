@@ -279,6 +279,22 @@ export function Playlist() {
     ms.forEach((m, i) => { if (m.at <= b + 1e-6 && m.at >= at) { k = i; at = m.at; } });
     return k < 0 ? null : SECTION_COLORS[k % SECTION_COLORS.length];
   };
+  /** Infinite Canvas: the section the view is inside, once its own name (drawn at its start in the
+   *  marker strip) has scrolled off the left edge, so a zoomed-in view still says where it is. */
+  const stickySection = () => {
+    const ms = S.project.markers;
+    if (!isCanvasLook() || !mkH() || !ms?.length || !(U.bw > 0)) return null;
+    const x = scroll().x, b = x / U.bw;
+    let k = -1, at = -Infinity;
+    ms.forEach((m, i) => { if (m.at <= b + 1e-6 && m.at >= at) { k = i; at = m.at; } });
+    if (k < 0) return null;
+    const raw = ms[k].name ?? '';
+    const name = raw.length > 1 && raw === raw.toUpperCase() && /[A-Z]/.test(raw) ? raw[0] + raw.slice(1).toLowerCase() : raw;
+    if (!name || at * U.bw + 12 + stickyWidth(name) > x) return null;
+    // the next section's start would push it off: it rides along until then (FL's sticky headers)
+    const next = ms.reduce((n, m) => (m.at > at && m.at < n ? m.at : n), Infinity) * U.bw;
+    return { name, color: SECTION_COLORS[k % SECTION_COLORS.length], left: Math.min(x, next - stickyWidth(name) - 24) };
+  };
   const tpH = () => (tpOn() ? TEMPO_H : 0);
   // a strip that leaves (its last point deleted, the setting off) gets no pointerleave: drop its hover
   watch(tpOn, on => { if (!on) setTpHover(null); }, { defer: true });
@@ -2321,6 +2337,7 @@ export function Playlist() {
               <Show when={mkH()}>
                 <canvas ref={el => { mkCv = el; dirtyRuler = true; }} class="ruler mkstrip" title={tl('a.mk.stripTip')} style={{ height: markerH() + 'px' }}
                   onPointerDown={markerDown} onPointerMove={markerHover} onPointerLeave={() => setMkHover(null)} onContextMenu={markerMenu} />
+                <Show when={stickySection()}>{s => <div class="mksticky" aria-hidden="true" style={{ left: s().left + 'px', color: s().color }}>{s().name}</div>}</Show>
               </Show>
               <Show when={tpOn()}>
                 <canvas ref={el => { tpCv = el; dirtyRuler = true; }} class="ruler tpstrip" title={tl('a.tp.stripTip')} style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}
@@ -2581,4 +2598,13 @@ function TakeHeaders(props: { i: number }) {
       </div>
     )}</Show>
   );
+}
+
+/** Width of a section name as the marker strip sets it (300 24px), for the sticky name. */
+let stickyCtx: CanvasRenderingContext2D | null = null;
+function stickyWidth(name: string): number {
+  stickyCtx ??= document.createElement('canvas').getContext('2d');
+  if (!stickyCtx) return name.length * 12;
+  stickyCtx.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
+  return stickyCtx.measureText(name).width;
 }

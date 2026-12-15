@@ -2153,3 +2153,6 @@
 :root:root:root .login .lg-or { color: #6c6f76; }
 :root:root:root .login .lg-or span { background: #1d1e22; }
 :root:root:root .login .lg-spin { border-color: #1d1e22; border-top-color: #e9b872; }
+
+/* Playlist: the name of the section the view is inside, pinned at the left of the marker strip once its own label has scrolled away */
+:root:root:root:root .mksticky { position: absolute; top: 8px; z-index: 2; padding-left: 12px; font: 300 24px/28px "Fira Sans", "DM Sans", system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
