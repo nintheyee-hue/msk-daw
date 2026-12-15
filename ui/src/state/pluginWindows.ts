@@ -151,27 +151,46 @@ export async function closeEditor(id: Id): Promise<void> {
   await be().pluginEditor(id, false).catch(() => {});
 }
 
-/** The engine makes a new plugin's instance a moment after the edit: wait for it (≤ ~2 s). */
+/** The engine makes a new plugin's instance after the edit: a big synth (Zenology, Omnisphere) can
+ *  take many seconds loading its sounds, so it is waited for (polled) instead of given up on. */
 const notLoadedYet = (e: unknown) => /not a loaded plugin/.test(String(e));
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** How long a still-loading plugin is waited for before its window is given up on. */
+export const LOAD_WAIT_MS = 120_000;
+/** Plugins whose window is being waited for: a second click while one loads starts no second wait. */
+const opening = new Set<Id>();
 
 /**
- * Open an external plugin the FL way: its own window, else (no window of its own, none can be
- * shown here, or it failed to load) Synkopa's window through `fallback`.
+ * Open an external plugin the FL way: its own window. Synkopa's parameter list (`fallback`) only
+ * when it has no window of its own, none can be shown here, or it failed to load, never because it
+ * is still loading.
  */
 export async function showPlugin(id: Id, fallback: () => void): Promise<void> {
   const p = pluginOf(id);
   if (!p || knownWithoutEditor(p.ref) || S.fxErrors[id] || !(await editorsHere())) return fallback();
-  for (let tries = 0; ; tries++) {
-    try {
-      await openEditor(id);
-      return;
-    } catch (e) {
-      if (notLoadedYet(e) && tries < 14 && !S.fxErrors[id]) { await pause(150); continue; }
-      if (!isNoEditor(e) && !notLoadedYet(e)) say(t('c.fx.guiFail', { e: String(e).replace(/^Error:\s*/, '') }));
-      return fallback();
+  if (opening.has(id)) return;
+  opening.add(id);
+  const t0 = Date.now();
+  let told = false;
+  try {
+    for (;;) {
+      try {
+        await openEditor(id);
+        if (told) say(t('c.fx.loaded', { name: p.ref.name }));
+        return;
+      } catch (e) {
+        const waited = Date.now() - t0;
+        if (notLoadedYet(e) && waited < LOAD_WAIT_MS && !S.fxErrors[id]) {
+          if (!told && waited > 600) { told = true; say(t('c.fx.loading', { name: p.ref.name })); }
+          await pause(waited < 2000 ? 150 : 400);
+          continue;
+        }
+        if (!isNoEditor(e) && !notLoadedYet(e)) say(t('c.fx.guiFail', { e: String(e).replace(/^Error:\s*/, '') }));
+        if (notLoadedYet(e) && !S.fxErrors[id]) { say(t('c.fx.loadSlow', { name: p.ref.name })); return; }
+        return fallback();
+      }
     }
-  }
+  } finally { opening.delete(id); }
 }
 
 /** A second click on a plugin whose window is open closes it (FL); otherwise as `showPlugin`. */
