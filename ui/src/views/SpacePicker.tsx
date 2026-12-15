@@ -1,7 +1,8 @@
 // MSK's "Replace" picker for a Channel Rack channel: sound cards. A big search on top, the families
 // (everything, Infinite instruments, plugins, samples) and their folders as colour chips, then a grid
-// of cards, one per sound. Resting on a sample's card plays it, and once heard the card draws its
-// real waveform; a click (or Enter on the lit card) loads it. ← → ↑ ↓ walk the cards, Esc closes.
+// of cards, one per sound. Hovering stays quiet: the play button on a sample's card (or walking to it
+// with the arrow keys) plays it, and once heard the card draws its real waveform; a click on the card
+// (or Enter on the lit card) loads it. ← → ↑ ↓ walk the cards, Esc closes.
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import type { Channel, Id } from '../api/types';
@@ -144,7 +145,7 @@ function Cards(props: { c: Channel }) {
   const litIdx = () => Math.min(lit(), hits().length - 1);
   const litBody = () => hits()[litIdx()];
   let grid!: HTMLDivElement, input!: HTMLInputElement;
-  // ---- hearing: resting on a sample's card plays it (a short wait, so sweeping across the grid stays quiet) ----
+  // ---- hearing: the play button, or the arrow keys (a short wait, so walking fast stays quiet) ----
   const [playing, setPlaying] = createSignal<string | null>(null);
   let hearTimer = 0;
   const hear = (b: Body | undefined, now = false) => {
@@ -207,7 +208,7 @@ function Cards(props: { c: Channel }) {
             const col = groupColor(b.group, b.fam);
             return (
               <div class={['sc-card', { on: on(), playing: playing() === b.key }]} role="option" aria-selected={on() ? 'true' : 'false'} style={{ '--cc': col }}
-                title={b.name + ' · ' + b.sub} onPointerEnter={() => { setLit(i()); hear(b); }} onPointerLeave={() => window.clearTimeout(hearTimer)} onClick={() => b.pick()}>
+                title={b.name + ' · ' + b.sub} onPointerEnter={() => setLit(i())} onClick={() => b.pick()}>
                 <div class="sc-art">
                   <Show when={b.hear} fallback={<Show when={b.icon}>{d => <DeviceIcon d={d()} size={40} />}</Show>}>
                     <Show when={wave(b.key)} fallback={<Icon d={SMP_GLYPH} size={22} sw={1.6} />}>{d => (
