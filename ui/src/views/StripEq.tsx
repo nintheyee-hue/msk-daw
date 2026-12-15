@@ -367,11 +367,14 @@ export function EqPanel(props: { m: Insert; fxCount: number; fill?: boolean }) {
   return (
     <div ref={el} class={['eqpanel', { closed: !open() }]} style={{ display: room() === 'none' ? 'none' : undefined }}>
       <div class="eqhd" onClick={e => { if (!(e.target as HTMLElement).closest('button')) toggle(); }} title={tr(room() !== 'graph' ? 'c.seq.noRoom' : open() ? 'c.seq.collapse' : 'c.seq.expand')}>
-        <span class="chev">{room() !== 'graph' ? '' : open() ? '▾' : '▸'}</span>
+        {/* MSK: a bar that reads as the way into the EQ: the on light, its name, the curve, then Open / Close */}
         <EqLed m={m()} />
-        {/* MSK: no "EQ" title and no slope buttons up here: the header is the light and, closed, the curve */}
-        <Show when={!open()}><EqCurve m={m()} w={120} h={16} /></Show>
+        <span class="eqt">EQ</span>
+        <Show when={!open()}><span class="eqcurve"><EqCurve m={m()} w={120} h={16} /></span></Show>
         <div style={{ flex: 1 }} />
+        <Show when={room() === 'graph'}>
+          <span class={['eqopen', { on: open() }]}>{tr(open() ? 'c.seq.close' : 'c.seq.open')}<span class="chev">{open() ? '▴' : '▾'}</span></span>
+        </Show>
       </div>
       <Show when={open()}>
         <div class={['eqbody', { off: !e().on }]}>

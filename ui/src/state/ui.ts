@@ -71,6 +71,8 @@ export interface UiState {
   sel: Id[]; cur: { kind: ClipKind; ref: Id; clipId: Id | null } | null;
   start: number; follow: boolean; alt: boolean;
   /** The Mixer is hidden: docked alone in its strip it is a thin handle (`paneSize.mix`: the size it opens to again). */
+  /** Infinite Canvas: the user dragged the Mixer drawer off the bottom, so it is a free window until closed. */
+  mixFree: boolean;
   mixMin: boolean; mixSel: Id; fxSel: Id | null; fxDrag: Id | null;
   /** Mixer strips selected besides `mixSel` (Ctrl+Shift+click, FL): their faders and mutes move together. */
   mixMulti: Id[];
@@ -169,7 +171,7 @@ export const revealInPlaylist = (track: number, beat: number) => setRevealReq(r 
 export const [U, setU] = createStore<UiState>({
   tool: 'draw', snap: -1, bw: 22, sel: [], cur: { kind: 'pat', ref: 1, clipId: null },
   start: 0, follow: true, alt: false,
-  mixMin: false, mixView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
+  mixFree: false, mixMin: false, mixView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
   plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, detached: [], help: false, settings: false, exportOpen: false, midiMaps: false, exportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, musicWin: null, missingOpen: false, midiWin: null, lfo: null,
   openingProject: false,
   projectZipBusy: false,

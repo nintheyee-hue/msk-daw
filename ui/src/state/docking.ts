@@ -19,6 +19,7 @@ import { closeRack, closeRoll, curPat, openRack, openRoll, patWinFloated, RACK_L
 import { rackDockFitWidth } from '../lib/rack';
 import { prefs, setPref } from './prefs';
 import { stepsOf } from '../lib/pattern';
+import { isCanvasLook } from '../ui/theme';
 
 const NAME: Record<PaneId, TranslationKey> = { rack: 'a.mn.rack', roll: 'a.mn.roll', mix: 'a.mn.mixer' };
 const WHERE: Record<Edge, TranslationKey> = { left: 'b.dk.atLeft', right: 'b.dk.atRight', bottom: 'b.dk.atBottom' };
@@ -31,6 +32,7 @@ function showPane(id: PaneId) { if (id === 'rack') openRack(); else if (id === '
 /** Dock `id` at `target` and show it. */
 export function dockPane(id: PaneId, target: DockTarget) {
   leaveMixView();
+  if (id === 'mix' && U.mixFree) setU('mixFree', false);
   const l = placePane(U.dock, id, target);
   setU({ dock: l, dockHome: { ...U.dockHome, [id]: homeOf(l, id, U.dockHome[id]) } });
   say(t('b.dk.dockedAt', { name: paneName(id), where: t(WHERE[target.edge]) }));
@@ -182,6 +184,15 @@ export function paneHeadDown(e: PointerEvent, id: PaneId) {
         if (wasMax) setU('rollWin', v => v && { ...v, w: Math.round(window.innerWidth * 0.62), h: Math.round(window.innerHeight * 0.58) });
         const w = g.get()!.w;
         off = { dx: Math.round(clamp(((sx - head.left) / Math.max(1, head.width)) * w, 40, Math.max(40, w - 40))), dy: clamp(sy - head.top, 4, 24) };
+      } else if (id === 'mix' && isCanvasLook() && !U.mixFree) {
+        // Infinite Canvas: the drawer pinned to the bottom comes free under the pointer, a window
+        // narrower than the screen held where it was grabbed (closing it pins it back)
+        const r = document.querySelector('.mixwin:not(.docked)')?.getBoundingClientRect();
+        if (!r || r.width <= 0) return;
+        const w = Math.round(Math.min(r.width, Math.max(480, window.innerWidth * 0.7)));
+        const x = Math.round(sx - (sx - r.left) * (w / r.width)), y = Math.round(r.top);
+        setU({ mixFree: true, mixWin: { ...U.mixWin, x, y, w, h: Math.round(r.height) } });
+        off = { dx: sx - x, dy: sy - y };
       } else {
         const o = g.get(); if (!o) return;
         off = { dx: sx - o.x, dy: sy - o.y };

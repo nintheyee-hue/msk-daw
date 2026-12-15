@@ -1609,15 +1609,15 @@
 @media (max-width: 760px) { .vs-body { grid-template-columns: 1fr; } .vs-sounds { grid-row: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; } .vs-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Infinite Canvas: the Mixer drawer. The floating Mixer is pinned to the bottom, full width, over
    the Playlist; it slides up when it opens and back down when it closes */
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) { position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 68px !important; width: auto !important;
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) { position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 68px !important; width: auto !important;
   height: min(46vh, 500px) !important; border: 0; border-top: 1px solid #26282d; border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .55); animation: inf-drawer-up .18s cubic-bezier(.2, .8, .2, 1); }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked).closing { animation: inf-drawer-down .16s ease-in forwards; }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .resizer { display: none; }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .winhd { position: relative; height: 34px; background: var(--ia-bg1, #0f1013); border-bottom: 1px solid #1a1b1f; border-radius: 16px 16px 0 0; }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) > .winhd::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2f3136; }
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free).closing { animation: inf-drawer-down .16s ease-in forwards; }
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .resizer { display: none; }
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .winhd { position: relative; height: 34px; background: var(--ia-bg1, #0f1013); border-bottom: 1px solid #1a1b1f; border-radius: 16px 16px 0 0; }
+:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .winhd::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2f3136; }
 @keyframes inf-drawer-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes inf-drawer-down { from { transform: none; } to { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) { animation: none; } }
 
 /* Infinite Canvas polish: menus. Warm black, no borders inside, gold for what is on */
 :root:root:root:root[data-skin="canvas"] .menu { background: var(--ia-bg2, #15171b); border: 1px solid #26282e; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .6); padding: 6px; font-family: 'DM Sans', sans-serif; backdrop-filter: none; }
@@ -2035,3 +2035,22 @@
 
 /* Piano roll: no hint / status strip (owner asked it gone; shortcuts stay under Help) */
 :root:root:root:root:root .rollwin .pstatus { display: none !important; }
+/* MSK "studio plate" window title bars: a taller plate, the window's name underlined in colour,
+   a hairline after it, and round window buttons (close in red) */
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd { min-height: 40px !important; height: 40px; gap: 10px !important; padding: 0 10px 0 14px !important; background: #1c1d21 !important; border-bottom: 1px solid #26272c !important; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .wintitle, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .wintitle { font: 500 14px 'DM Sans', sans-serif !important; color: #f1efeb !important; padding: 2px 0 !important; border-bottom: 2px solid #d4537e; line-height: 1.1; flex: none; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .wintitle::after, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .wintitle::after { content: ''; display: inline-block; width: 1px; height: 18px; margin: 0 0 -4px 12px; background: #33343a; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .dockbtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .dockbtn, :root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn { width: 22px !important; height: 22px !important; min-width: 22px; padding: 0 !important; border-radius: 50% !important; display: grid !important; place-items: center; background: #2a2b31 !important; color: #9a9aa2 !important; line-height: 1; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .dockbtn:hover, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .dockbtn:hover { background: #34353c !important; color: #f1efeb !important; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn { background: #4b1528 !important; color: #f4c0d1 !important; font-size: 15px !important; }
+:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn:hover, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn:hover { background: #72243e !important; color: #fff !important; }
+
+/* MSK: the track EQ's bar is a clear way in: light, "EQ", the curve, then an Open / Close pill */
+:root:root:root:root:root .eqpanel .eqhd { height: 32px; gap: 8px; padding: 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+:root:root:root:root:root .eqpanel .eqhd .eqt { font: 600 11px var(--sans); letter-spacing: .12em; color: #f1efeb; text-shadow: none; }
+:root:root:root:root:root .eqpanel .eqhd .eqcurve { flex: 0 1 160px; min-width: 0; display: flex; align-items: center; opacity: .9; overflow: hidden; }
+:root:root:root:root:root .eqpanel .eqhd .eqopen { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 11px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); color: #e8e8ea; font: 600 11px var(--sans); white-space: nowrap; }
+:root:root:root:root:root .eqpanel .eqhd .eqopen .chev { width: auto; font-size: 10px; color: inherit; }
+:root:root:root:root:root .eqpanel .eqhd:hover .eqopen { background: color-mix(in srgb, #d4537e 22%, transparent); border-color: color-mix(in srgb, #d4537e 55%, transparent); color: #fff; }
+:root:root:root:root:root .eqpanel .eqhd .eqopen.on { background: transparent; color: #9a9aa2; }
+:root:root:root:root:root .rackeq.closed { height: 33px; }

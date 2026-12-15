@@ -96,7 +96,8 @@ export function hideMixer() {
 }
 function hideNow() {
   leaveMixView();
-  setU('mixMin', true);
+  // Infinite Canvas: a Mixer dragged free comes back as the drawer that slides up from the bottom
+  setU({ mixMin: true, mixFree: false });
   say(t('c.mv.hidden'));
 }
 /** The Mixer floats again: its window kept on screen and in front. */

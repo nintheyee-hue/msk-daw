@@ -1400,7 +1400,7 @@ export function MixDockPane() {
 /** The floating Mixer: the same window frame as the Channel Rack and the Piano roll. */
 export function MixerWindow(props: { z: number }) {
   return (
-    <PanelFrame name={tr('c.mv.mixer')} geom={() => U.mixWin} setGeom={g => setU('mixWin', w => ({ ...w, ...g }))} z={props.z} class="mixwin" dockId="mix" minW={480} minH={260}
+    <PanelFrame name={tr('c.mv.mixer')} geom={() => U.mixWin} setGeom={g => setU('mixWin', w => ({ ...w, ...g }))} z={props.z} class={U.mixFree ? 'mixwin free' : 'mixwin'} dockId="mix" minW={480} minH={260}
       front={mixFront} onHeadDbl={toggleMixView} head={<MixHead />} controls={<MixControls />}>
       {/* PanelFrame keeps its content behind an error boundary */}
       <div class="mixer floating">
