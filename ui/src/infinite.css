@@ -2114,3 +2114,16 @@
 :root:root:root:root:root:root:root:root .rackwin .racktools .bars button:disabled { color: #3a3b40 !important; }
 :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn { width: 24px; height: 24px; border: 0 !important; background: none !important; color: #6c6f76 !important; box-shadow: none !important; }
 :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn:hover, :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn.on { color: #f1efeb !important; }
+/* MSK top bar window switcher: one group, icons alone (name on hover), a gold line under each open window, then the windows count */
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip { display: flex !important; align-items: center; gap: 2px !important; padding: 2px 6px !important; border-radius: 12px !important; background: #0f1013 !important; border: 1px solid #1d1e22 !important; box-shadow: none !important; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { position: relative; width: 38px !important; height: 34px !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; display: grid !important; place-items: center; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn svg { width: 17px; height: 17px; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb !important; background: #15161a !important; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: #e9b872 !important; background: none !important; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 16px; height: 2px; margin-left: -8px; border-radius: 1px; background: transparent; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on::after { background: #e9b872; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none !important; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .psep { width: 1px; height: 22px; margin: 0 4px; background: #26272c; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn { height: 26px !important; padding: 0 10px !important; display: inline-flex !important; align-items: center; gap: 6px; border: 0 !important; border-radius: 9px !important; background: #17181c !important; color: #8b8e95 !important; box-shadow: none !important; }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn .cnt { color: #f1efeb; font: 400 12px 'DM Sans', var(--sans); }
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn:hover { color: #f1efeb !important; }

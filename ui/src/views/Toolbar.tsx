@@ -530,35 +530,37 @@ export function Toolbar() {
         <div class="tbc tbvol" data-cap={t('a.tb.capVolume')}><ChipBoundary name={t('d.ui.pn.menus')}><MainVolume /></ChipBoundary></div>
         <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
           <ChipBoundary name={t('d.ui.pn.panels')}>
-            <Show when={wins()}>
-              <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
-                title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
-                <Icon d="M4 7h12v12H4z M8 3h12v12" size={14} /><span class="cnt mono">{wins()}</span>
-              </button>
-            </Show>
             {/* FL's window buttons: what is open is lit; a click brings a closed (or buried) window back. The Piano
                 roll button opens the selected channel's notes (the last one played or picked), like F7 */}
+            {/* MSK: one window switcher: the icons alone (the name on hover), a gold line under each open window, then the windows count */}
             <div class="panelstrip">
-              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} onContextMenu={e => detachMenu(e, t('a.mn.playlist'), detachPlaylist)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
-                <Icon d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14" size={14} />
-                <span class="lbl">{t('a.mn.playlist')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} onContextMenu={e => detachMenu(e, 'Sound Vault', detachVault)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
-                <Icon d="M3 5h18v14H3z M9 5v14 M5 9h2 M5 12h2 M5 15h2" size={14} />
-                <span class="lbl">{t('a.mn.browser')}</span>
+              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} onContextMenu={e => detachMenu(e, t('a.mn.rack'), () => detachPane('rack'))} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
+                <Icon d="M3 5h4v4H3z M10 5h4v4h-4z M17 5h4v4h-4z M3 15h4v4H3z M10 15h4v4h-4z M17 15h4v4h-4z" size={14} />
+                <span class="lbl">{t('a.mn.rack')}</span>
               </button>
               <button class={['tbtn icon panelbtn rollbtn', { on: !!U.rollWin }]} onClick={toggleRollShown} onContextMenu={e => detachMenu(e, t('a.mn.roll'), () => detachPane('roll'))} title={t('a.tb.rollTip')} aria-label={t('a.mn.roll')} aria-pressed={U.rollWin ? 'true' : 'false'}>
                 <Icon d="M3 4h18v16H3z M3 9h4 M3 14h4 M7 4v16 M10 7h5 M12 12h6 M10 17h4" size={14} />
                 <span class="lbl">{t('a.mn.roll')}</span>
               </button>
-              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} onContextMenu={e => detachMenu(e, t('a.mn.rack'), () => detachPane('rack'))} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
-                <Icon d="M3 5h4v4H3z M10 5h4v4h-4z M17 5h4v4h-4z M3 15h4v4H3z M10 15h4v4h-4z M17 15h4v4h-4z" size={14} />
-                <span class="lbl">{t('a.mn.rack')}</span>
+              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} onContextMenu={e => detachMenu(e, t('a.mn.playlist'), detachPlaylist)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
+                <Icon d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14" size={14} />
+                <span class="lbl">{t('a.mn.playlist')}</span>
               </button>
               <button class={['tbtn icon panelbtn', { on: !U.mixMin }]} onClick={toggleMixer} onContextMenu={e => detachMenu(e, t('a.mn.mixer'), () => detachPane('mix'))} title={t('a.tb.mixerTip')} aria-label={t('a.mn.mixer')} aria-pressed={!U.mixMin ? 'true' : 'false'}>
                 <Icon d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6" size={14} />
                 <span class="lbl">{t('a.mn.mixer')}</span>
               </button>
+              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} onContextMenu={e => detachMenu(e, 'Sound Vault', detachVault)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
+                <Icon d="M3 5h18v14H3z M9 5v14 M5 9h2 M5 12h2 M5 15h2" size={14} />
+                <span class="lbl">{t('a.mn.browser')}</span>
+              </button>
+              <Show when={wins()}><span class="psep" aria-hidden="true" /></Show>
+              <Show when={wins()}>
+                <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
+                  title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
+                  <Icon d="M4 7h12v12H4z M8 3h12v12" size={14} /><span class="cnt mono">{wins()}</span>
+                </button>
+              </Show>
             </div>
             <Show when={midiStatus()?.selected}>
               <button class="ibtn midibtn" onClick={() => setU('settings', true)}
