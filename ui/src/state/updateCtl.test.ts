@@ -243,3 +243,66 @@ describe('update journey', () => {
     expect(again.state.autoUpdate).toBe(false);
   });
 });
+
+describe('checks while the app stays open', () => {
+  /** The mock backend, with the newest release (or a failure) chosen by the test. */
+  function live() {
+    const { a } = api();
+    let latest: string | null = MOCK_NEXT, fail = false, calls = 0;
+    const b: UpdatesApi = {
+      ...a,
+      updateCheck: async () => { calls++; if (fail) throw new Error('offline'); return latest ? { version: latest, notes: null, date: null } : null; },
+      updateDownload: async () => {},
+    };
+    return { b, set: (v: string | null) => { latest = v; }, failing: (on: boolean) => { fail = on; }, calls: () => calls };
+  }
+
+  it('a newer release than the waiting one pops up again, even after the popup was closed', async () => {
+    const l = live();
+    const { c } = make(l.b); await c.init();
+    await c.check(false);
+    expect(c.state).toMatchObject({ phase: 'available', dialog: true, info: { version: MOCK_NEXT } });
+    c.closeDialog();
+    l.set('0.9.4');
+    await c.check(false);
+    expect(c.state).toMatchObject({ phase: 'available', dialog: true, info: { version: '0.9.4' } });
+  });
+
+  it('the same release found again does not reopen a closed popup', async () => {
+    const l = live();
+    const { c } = make(l.b); await c.init();
+    await c.check(false); c.closeDialog();
+    await c.check(false);
+    expect(l.calls()).toBe(2);
+    expect(c.state).toMatchObject({ phase: 'available', dialog: false, info: { version: MOCK_NEXT } });
+  });
+
+  it('a downloaded update waits for its restart until a newer release replaces it', async () => {
+    const l = live();
+    const { c } = make(l.b); await c.init();
+    await c.check(false); await c.start(); c.closeDialog();
+    await c.check(false);
+    expect(c.state).toMatchObject({ phase: 'ready', dialog: false });
+    l.set('0.9.4');
+    await c.check(false);
+    expect(c.state).toMatchObject({ phase: 'available', dialog: true, info: { version: '0.9.4' } });
+  });
+
+  it('a failed check over a waiting update says nothing and keeps it', async () => {
+    const l = live();
+    const { c } = make(l.b); await c.init();
+    await c.check(false); c.closeDialog();
+    l.failing(true);
+    await c.check(false);
+    expect(c.state).toMatchObject({ phase: 'available', dialog: false, error: null, info: { version: MOCK_NEXT } });
+  });
+
+  it('a manual check over a waiting update just shows it, without asking GitHub again', async () => {
+    const l = live();
+    const { c } = make(l.b); await c.init();
+    await c.check(false); c.closeDialog();
+    await c.check(true);
+    expect(l.calls()).toBe(1);
+    expect(c.state.dialog).toBe(true);
+  });
+});

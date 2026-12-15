@@ -67,6 +67,8 @@ export class UpdateController {
   private pendingSeen: string | null = null;
   /** This start is the first one of a fresh install (no version was ever recorded as seen). */
   private fresh = false;
+  /** An automatic check run over a found update (looking for a newer one) is in flight. */
+  private rechecking = false;
 
   constructor(private api: UpdatesApi, private log: Release[], private hooks: UpdateHooks, private onChange: (s: UpdState) => void) {}
 
@@ -104,6 +106,8 @@ export class UpdateController {
   async check(manual: boolean): Promise<void> {
     const { phase } = this.state;
     if (phase === 'available' && manual) { this.set({ dialog: true, error: null }); return; }
+    // a found (or downloaded) update keeps being checked while the app stays open: a newer release replaces it
+    if (!manual && (phase === 'available' || phase === 'ready')) return this.recheck(phase);
     if (phase !== 'idle') return;
     this.set({ phase: 'checking', error: manual ? null : this.state.error });
     try {
@@ -116,6 +120,22 @@ export class UpdateController {
       this.set({ phase: 'idle', error: manual ? msg(e) : this.state.error });
       return;
     }
+  }
+
+  /**
+   * An automatic check while an update already waits. A newer release than the waiting one pops up
+   * (once per version, however long the app has been open); the same one changes nothing, so a
+   * dismissed popup does not come back and a downloaded installer is kept. Failures stay silent.
+   */
+  private async recheck(phase: UpdPhase): Promise<void> {
+    if (this.rechecking) return;
+    this.rechecking = true;
+    try {
+      const info = await this.api.updateCheck();
+      // the user acted meanwhile (download, restart): the waiting update is theirs, leave it
+      if (this.state.phase !== phase) return;
+      if (info && info.version !== this.state.info?.version) this.set({ phase: 'available', info, error: null, done: 0, total: 0, quiet: false, dialog: true });
+    } catch { /* offline or GitHub down: the next check tries again */ } finally { this.rechecking = false; }
   }
 
   /** The popup's one button: download, install and restart (asks about unsaved changes first). */

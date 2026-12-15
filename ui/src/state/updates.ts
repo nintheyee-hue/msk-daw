@@ -17,17 +17,25 @@ const log = () => (releases ??= parseChangelog(changelog));
 /** The date (`YYYY-MM-DD`) the bundled CHANGELOG gives this exact version; null for a build it does not list (a dev build). */
 export const releaseDateOf = (version: string) => log().find(r => r.version === version)?.date ?? null;
 
-/** First look for a new version a few seconds after start (the app is busy loading), then every 6 hours while it stays open. */
+/**
+ * First look for a new version a few seconds after start (the app is busy loading), then every 30 minutes
+ * while it stays open, and when the user comes back to the window after 10 minutes or more away: a release
+ * pops up within the session, mid-project, without reopening the app. A check is one small file
+ * (latest.json) from GitHub's download servers.
+ */
 const FIRST_CHECK_MS = 8_000;
-const EVERY_MS = 6 * 3_600_000;
+const EVERY_MS = 30 * 60_000;
+const ON_RETURN_MS = 10 * 60_000;
 
 export async function initUpdates(): Promise<void> {
   if (ctl) return;
   ctl = new UpdateController(be(), log(), { confirmRestart: () => guardUnsaved(t('d.upd.guard')) }, setUpd);
   await ctl.init();
-  const auto = () => { if (ctl?.state.autoUpdate) void ctl.check(false); };
+  let last = Date.now();
+  const auto = () => { if (!ctl?.state.autoUpdate) return; last = Date.now(); void ctl.check(false); };
   setTimeout(auto, FIRST_CHECK_MS);
   setInterval(auto, EVERY_MS);
+  window.addEventListener('focus', () => { if (Date.now() - last >= ON_RETURN_MS) auto(); });
 }
 
 export const checkUpdates = (manual = true) => ctl?.check(manual);
