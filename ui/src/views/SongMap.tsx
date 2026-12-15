@@ -18,32 +18,56 @@ export const songMapOpen = () => open() && isCanvasLook();
 export const toggleSongMap = () => setOpen(v => !v);
 export const closeSongMap = () => setOpen(false);
 
-interface Section { name: string; a: number; b: number; color: string; tracks: { name: string; color: string; cover: number }[] }
+export interface Section { name: string; a: number; b: number; color: string; tracks: { name: string; color: string; cover: number }[] }
 
 /** Beats per bar at the song's start (the map labels sections in bars). */
 const BEATS_PER_BAR = 4;
 
-export function SongMap(props: { zoomTo: (a: number, b: number) => void }) {
-  const sections = createMemo<Section[]>(() => {
-    const p = S.project;
-    const end = Math.max(BEATS_PER_BAR * 8, ...p.clips.map(c => c.start + c.len));
-    const ms = [...(p.markers ?? [])].sort((x, y) => x.at - y.at);
-    const cuts: { name: string; a: number }[] = ms.length
-      ? (ms[0].at > 0 ? [{ name: 'Start', a: 0 }] : []).concat(ms.map(m => ({ name: m.name || 'Section', a: m.at })))
-      : Array.from({ length: Math.ceil(end / (BEATS_PER_BAR * 8)) }, (_, i) => ({ name: `Bars ${i * 8 + 1}–${i * 8 + 8}`, a: i * BEATS_PER_BAR * 8 }));
-    return cuts.map((c, i) => {
-      const a = c.a, b = Math.max(a + BEATS_PER_BAR, cuts[i + 1]?.a ?? Math.max(end, a + BEATS_PER_BAR * 4));
-      const tracks = p.tracks.map((t, ti) => {
-        let cover = 0;
-        for (const cl of p.clips) {
-          if (cl.track !== ti) continue;
-          cover += Math.max(0, Math.min(b, cl.start + cl.len) - Math.max(a, cl.start));
-        }
-        return { name: t.name, color: t.color, cover: Math.min(1, cover / (b - a)) };
-      }).filter(t => t.cover > 0);
-      return { name: c.name, a, b, color: SECTION_COLORS[i % SECTION_COLORS.length], tracks };
-    });
+type SongShape = {
+  clips: readonly { track: number; start: number; len: number }[];
+  tracks: readonly { name: string; color: string }[];
+  markers?: readonly { at: number; name?: string }[];
+};
+
+/**
+ * The song's sections (marker to marker; without markers, every 8 bars) and how much of each one
+ * every track covers. Each clip is read once (the project is a reactive store: reading it per
+ * section and per track cost hundreds of ms on a large song, on every edit); then the totals are
+ * plain arithmetic over sections × clips.
+ */
+export function songSections(p: SongShape): Section[] {
+  const clips = p.clips.map(c => ({ t: c.track, s: c.start, e: c.start + c.len }));
+  let end = BEATS_PER_BAR * 8;
+  for (const c of clips) if (c.e > end) end = c.e;
+  const ms = [...(p.markers ?? [])].map(m => ({ at: m.at, name: m.name })).sort((x, y) => x.at - y.at);
+  const cuts: { name: string; a: number }[] = ms.length
+    ? (ms[0].at > 0 ? [{ name: 'Start', a: 0 }] : []).concat(ms.map(m => ({ name: m.name || 'Section', a: m.at })))
+    : Array.from({ length: Math.ceil(end / (BEATS_PER_BAR * 8)) }, (_, i) => ({ name: `Bars ${i * 8 + 1}–${i * 8 + 8}`, a: i * BEATS_PER_BAR * 8 }));
+  const nt = p.tracks.length;
+  const spans = cuts.map((c, i) => ({ a: c.a, b: Math.max(c.a + BEATS_PER_BAR, cuts[i + 1]?.a ?? Math.max(end, c.a + BEATS_PER_BAR * 4)) }));
+  const cover = spans.map(() => new Float64Array(nt));
+  for (const c of clips) {
+    if (!(c.t >= 0 && c.t < nt)) continue;
+    for (let i = 0; i < spans.length; i++) {
+      const o = Math.min(spans[i].b, c.e) - Math.max(spans[i].a, c.s);
+      if (o > 0) cover[i][c.t] += o;
+    }
+  }
+  const tracks = p.tracks.map(t => ({ name: t.name, color: t.color }));
+  return cuts.map((c, i) => {
+    const { a, b } = spans[i];
+    const rows = [];
+    for (let ti = 0; ti < nt; ti++) {
+      const v = Math.min(1, cover[i][ti] / (b - a));
+      if (v > 0) rows.push({ ...tracks[ti], cover: v });
+    }
+    return { name: c.name, a, b, color: SECTION_COLORS[i % SECTION_COLORS.length], tracks: rows };
   });
+}
+
+export function SongMap(props: { zoomTo: (a: number, b: number) => void }) {
+  // nothing to work out while the map is closed (it used to recompute on every edit regardless)
+  const sections = createMemo<Section[]>(() => (songMapOpen() ? songSections(S.project) : []));
   const total = () => Math.max(1, ...sections().map(s => s.b)) ;
   const most = () => Math.max(1, ...sections().map(s => s.tracks.length));
   const energy = () => {

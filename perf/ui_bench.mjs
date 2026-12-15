@@ -22,7 +22,8 @@ if (!existsSync(fixture)) { console.error(`missing ${fixture}; run: cargo run --
 
 if (!arg('no-build', false)) {
   console.error('[ui] building with VITE_PERF=1');
-  const r = spawnSync('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--minify', 'false'], { cwd: join(root, 'ui'), env: { ...process.env, VITE_PERF: '1' }, shell: true, stdio: ['ignore', 'ignore', 'inherit'] });
+  // Vite from the UI's own packages (npx resolved it to a wrong path on some Node versions)
+  const r = spawnSync(process.execPath, [join(root, 'ui/node_modules/vite/bin/vite.js'), 'build', '--outDir', dist, '--emptyOutDir', '--minify', 'false'], { cwd: join(root, 'ui'), env: { ...process.env, VITE_PERF: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
