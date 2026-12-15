@@ -788,7 +788,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         let opened = wasapi_excl::open_output(Some(&out_name), want_rate, cfg.buffer_size.unwrap_or(0), error.clone(), |info| {
             let mut w = wires.take().expect("the output wires are taken once");
             w.buffer = info.period;
-            let mut rt = engine.create_rt(info.rate as f32, (info.period as usize).clamp(64, 2048));
+            let mut rt = start_rt(&engine, info.rate as f32, (info.period as usize).clamp(64, 2048), &mut w);
             rt.set_instant_start(Some(0.7));
             excl_render(info, rt, w)
         });
@@ -863,7 +863,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         (Some(stream), _) => Held::Win { stream, exclusive: true },
         (_, Some(mut wires)) => {
             wires.mirror = mirror_tx;
-            let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
+            let mut rt = start_rt(engine, rate as f32, (nominal as usize).clamp(64, 2048), &mut wires);
             // after Play the music is heard at once, not after the plugin delay compensation
             rt.set_instant_start(Some(0.7));
             Held::Cpal(build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?)
@@ -1150,6 +1150,16 @@ struct OutWires {
     crashed: Arc<AtomicBool>,
     /// Send to Windows audio: the master, interleaved stereo, for the WASAPI copy (None: off).
     mirror: Option<rtrb::Producer<f32>>,
+}
+
+/// The engine's render for a new output stream. Making it gives the engine a fresh `Shared` (the
+/// main volume, the recording input's channel and mute, the xrun count...), so the wires take that
+/// one: the copy they held before belongs to the stream that is going away, and the main volume
+/// knob moved nothing while the output read it.
+fn start_rt(engine: &Engine, rate: f32, max_block: usize, w: &mut OutWires) -> wave_engine::Rt {
+    let rt = engine.create_rt(rate, max_block);
+    w.shared = engine.shared();
+    rt
 }
 
 /// The low-latency switch is on and the host is Windows audio (ASIO is low latency already).
@@ -1984,6 +1994,33 @@ mod tests {
         assert_eq!(capture_buffer_size("WASAPI", Fixed(128), 44100), Fixed(2205));
         assert_eq!(capture_buffer_size("WASAPI", Fixed(4096), 48000), Fixed(4096));
         assert_eq!(capture_buffer_size("CoreAudio", Fixed(128), 48000), Fixed(128));
+    }
+
+    #[test]
+    fn the_output_hears_the_main_volume_after_its_stream_starts() {
+        let engine = Engine::new(wave_engine::Project::empty(), Arc::new(wave_engine::NoPlugins));
+        let (_swap_tx, swap) = rtrb::RingBuffer::<Option<InputSet>>::new(1);
+        let (trash, _trash_rx) = rtrb::RingBuffer::<InputSet>::new(1);
+        let (_probe_tx, probe) = rtrb::RingBuffer::<Box<Probe>>::new(1);
+        let (back, _back_rx) = rtrb::RingBuffer::<Box<Probe>>::new(1);
+        let mut w = OutWires {
+            shared: engine.shared(),
+            swap,
+            trash,
+            probe,
+            back,
+            offset_ms: Arc::new(AtomicU32::new(0)),
+            stats: Arc::new(IoStats::default()),
+            shared_clock: true,
+            buffer: 256,
+            crashed: Arc::new(AtomicBool::new(false)),
+            mirror: None,
+        };
+        let _rt = start_rt(&engine, RATE as f32, 256, &mut w);
+        engine.set_program_volume(0.0);
+        assert_eq!(w.shared.program_gain(), 0.0, "the knob reaches the shared state the output reads");
+        engine.set_program_volume(wave_engine::VOL_UNITY);
+        assert!((w.shared.program_gain() - 1.0).abs() < 1e-6);
     }
 
     fn record_simulated_input(s: &Sim, input: &[f32]) -> Vec<f32> {
