@@ -32,7 +32,7 @@ import { openStems } from '../state/stems';
 import { openAudioMidi } from '../state/audioMidi';
 import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '../ui/drag';
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
-import { barsText, setStep } from '../lib/pattern';
+import { barsText } from '../lib/pattern';
 import { addFrameTask, fitCanvas, fonts, shiftCanvas } from '../ui/frameLoop';
 import { CLIP_MENU_W, SECTION_COLORS, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, type View } from './playlistDraw';
 import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
@@ -204,26 +204,6 @@ export function Playlist() {
     return { name: cur ? tc(cur.name) : null, prev: k > 0 ? tc(ms[k - 1].name) : null, next: k >= 0 && k + 1 < ms.length ? tc(ms[k + 1].name) : null };
   };
   effect(() => setFocusName(focusNeighbours()?.name ?? null));
-  // and the selected drum pattern's steps open right under its clip: click a dot to switch a step
-  const stepClip = createMemo(() => {
-    if (!isCanvasLook() || U.sel.length !== 1) return null;
-    const c = S.project.clips.find(x => x.id === U.sel[0]);
-    if (!c || c.kind !== 'pat') return null;
-    const p = S.project.patterns.find(x => x.id === c.ref);
-    if (!p) return null;
-    // only drum-style step rows (each channel on one key): chords, pads and melodies are edited in the
-    // Piano roll, a dot row under them only covered the next track
-    const live = p.notes.filter(n => !n.muted);
-    const oneKey = (ch: Id) => new Set(live.filter(n => n.ch === ch).map(n => n.p ?? -1)).size <= 1;
-    const chs = [...new Set(live.map(n => n.ch))].filter(oneKey).slice(0, 6);
-    if (!chs.length) return null;
-    return { c, p, chs, steps: Math.max(1, Math.round(p.len * 4)) };
-  });
-  const toggleStep = (pid: Id, ch: Id, st: number) => {
-    const p = S.project.patterns.find(x => x.id === pid); if (!p) return;
-    const on = !p.notes.some(n => n.ch === ch && Math.abs(n.step - st) < 1e-6 && !n.muted);
-    void commit([{ op: 'putPattern', pattern: { ...plain(p), notes: setStep(p.notes, ch, st, on) } }], on ? 'Step on' : 'Step off');
-  };
   // dragging a lane header: past a few px it lifts; the line shows the gap it lands in, the view
   // scrolls at its top and bottom edge, Esc puts it back
   let clearLanePreview: (() => void) | undefined;
@@ -2374,22 +2354,6 @@ export function Playlist() {
                   </div>
                 )}</For>
               </>}</Show>
-              <Show when={stepClip()}>{sc => {
-                const sw = () => U.bw / 4, top = () => (tops()[sc().c.track] ?? 0) + (S.project.tracks[sc().c.track]?.h ?? 40);
-                return (
-                  <div class="inf-steps" style={{ left: sc().c.start * U.bw + 'px', top: top() + 'px', width: Math.min(sc().c.len, sc().p.len) * U.bw + 'px' }} onPointerDown={e => e.stopPropagation()}>
-                    <For each={sc().chs}>{ch => (
-                      <div class="inf-steprow">
-                        <span class="inf-stepname">{S.project.channels?.find(x => x.id === ch)?.name ?? ''}</span>
-                        <For each={Array.from({ length: sc().steps }, (_, k) => k)}>{k => (
-                          <i class={{ on: sc().p.notes.some(n => n.ch === ch && Math.abs(n.step - k) < 1e-6 && !n.muted) }}
-                            style={{ left: k * sw() + sw() / 2 - 3.5 + 'px' }} onClick={() => toggleStep(sc().p.id, ch, k)} />
-                        )}</For>
-                      </div>
-                    )}</For>
-                  </div>
-                );
-              }}</Show>
               <Show when={mq()}>{m => <div class="marquee" style={{ left: m().x + 'px', top: m().y + 'px', width: m().w + 'px', height: m().h + 'px' }} />}</Show>
               <Show when={zbox()}>{z => <div class="zoombox" style={{ left: Math.min(z().x0, z().x1) + 'px', top: Math.min(z().y0, z().y1) + 'px', width: Math.abs(z().x1 - z().x0) + 'px', height: Math.abs(z().y1 - z().y0) + 'px' }} />}</Show>
             </div>

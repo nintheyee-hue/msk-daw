@@ -2,7 +2,7 @@ import { editMark } from '../ui/editMotion';
 import { AudibilityLight } from '../ui/AudibilityLight';
 import { motionOK } from '../ui/reorderMotion';
 import { createMemo, For, Show } from 'solid-js';
-import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
+import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op } from '../api/types';
 import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
@@ -973,18 +973,22 @@ let laneEl: HTMLDivElement | undefined;
 function RouteLane(props: { compact?: boolean; scrollX?: number }) {
   const laneH = () => props.compact ? LANE_DOCK : LANE_H;
   let el!: HTMLDivElement;
+  // set once mounted; the watch below (made here in the body: Solid 2 forbids creating an effect
+  // inside onMount) re-measures when the strips change
+  let measure: (() => void) | null = null;
+  watch(() => [S.project.inserts.length, prefs().mixStrip], () => { if (measure) requestAnimationFrame(measure); }, { defer: true });
   onMount(() => {
     laneEl = el;
-    const measure = () => {
+    const m = () => {
       const all = el.parentElement ? [...el.parentElement.querySelectorAll<HTMLElement>('.striprow > .strip')] : [];
       const s = all[1] ?? all[0]; if (s?.offsetWidth) setStripW(s.offsetWidth);
       const lr = el.getBoundingClientRect();
       if (all.length) setStripCx(all.map(x => { const r = x.getBoundingClientRect(); return r.left - lr.left + r.width / 2; }));
     };
-    measure();
-    const ro = new ResizeObserver(measure); ro.observe(el.parentElement!);
-    effect(() => { S.project.inserts.length; prefs().mixStrip; requestAnimationFrame(measure); });
-    onCleanup(() => { ro.disconnect(); if (laneEl === el) laneEl = undefined; });
+    measure = m;
+    m();
+    const ro = new ResizeObserver(m); ro.observe(el.parentElement!);
+    onCleanup(() => { ro.disconnect(); measure = null; if (laneEl === el) laneEl = undefined; });
   });
   const index = createMemo(() => new Map(S.project.inserts.map((m, i) => [m.id, i])));
   // keyed "from:to:k" strings: a level change keeps the cable's elements (a drag on its label goes on)
