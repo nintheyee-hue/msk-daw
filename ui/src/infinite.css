@@ -2127,3 +2127,29 @@
 :root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn { height: 26px !important; padding: 0 10px !important; display: inline-flex !important; align-items: center; gap: 6px; border: 0 !important; border-radius: 9px !important; background: #17181c !important; color: #8b8e95 !important; box-shadow: none !important; }
 :root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn .cnt { color: #f1efeb; font: 400 12px 'DM Sans', var(--sans); }
 :root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn:hover { color: #f1efeb !important; }
+/* MSK login in the DAW's colours: warm black, the gold accent, DM Sans; the Infinite Audios logo kept */
+:root:root:root .login { background: radial-gradient(45% 45% at 18% 20%, rgba(233, 184, 114, .10), transparent 70%), radial-gradient(50% 50% at 85% 85%, rgba(212, 83, 126, .07), transparent 70%), #0b0a09; color: #f1efeb; font-family: 'DM Sans', var(--sans); }
+:root:root:root .login .lg-card { background: #0f1013; border: 1px solid #1d1e22; box-shadow: 0 30px 80px rgba(0, 0, 0, .65); }
+:root:root:root .login .lg-neb { background: radial-gradient(55% 50% at 30% 35%, rgba(233, 184, 114, .14), transparent 70%), radial-gradient(45% 45% at 80% 85%, rgba(212, 83, 126, .08), transparent 70%), #0c0d10; }
+:root:root:root .login .lg-brand img { filter: drop-shadow(0 0 22px rgba(233, 184, 114, .28)); }
+:root:root:root .login .lg-tag { color: #d9d7d2; font: 500 15px 'DM Sans', var(--sans); }
+:root:root:root .login .lg-feats span { color: #8b8e95; font: 400 12.5px 'DM Sans', var(--sans); }
+:root:root:root .login .lg-feats svg, :root:root:root .login .lg-hint.ok, :root:root:root .login .lg-link { color: #e9b872; }
+:root:root:root .login .lg-form { border-left-color: #1d1e22; }
+:root:root:root .login .lg-h { font: 500 22px 'DM Sans', var(--sans); color: #f1efeb; }
+:root:root:root .login .lg-sub { color: #8b8e95; }
+:root:root:root .login .lg-fld > span:first-child { color: #6c6f76; }
+:root:root:root .login .lg-fld input { background: #17181c; border-color: #2a2b31; color: #f1efeb; font-family: 'DM Sans', var(--sans); }
+:root:root:root .login .lg-fld input:focus { border-color: #e9b872; box-shadow: 0 0 0 3px rgba(233, 184, 114, .15); }
+:root:root:root .login .lg-eye { color: #6c6f76; }
+:root:root:root .login .lg-hint { color: #6c6f76; }
+:root:root:root .login .lg-keep { color: #8b8e95; }
+:root:root:root .login .lg-keep input { accent-color: #e9b872; }
+:root:root:root .login .lg-note { background: rgba(233, 184, 114, .1); color: #e9b872; border-color: rgba(233, 184, 114, .3); }
+:root:root:root .login .lg-btn { background: #e9b872; color: #1a1510; box-shadow: 0 8px 24px rgba(233, 184, 114, .18); font: 600 13.5px 'DM Sans', var(--sans); letter-spacing: .02em; }
+:root:root:root .login .lg-btn:hover:not(:disabled) { background: #f0c587; }
+:root:root:root .login .lg-btn.alt { background: #17181c; color: #f1efeb; border-color: #2a2b31; }
+:root:root:root .login .lg-btn.alt:hover:not(:disabled) { background: #1d1e23; }
+:root:root:root .login .lg-or { color: #6c6f76; }
+:root:root:root .login .lg-or span { background: #1d1e22; }
+:root:root:root .login .lg-spin { border-color: #1d1e22; border-top-color: #e9b872; }
