@@ -57,7 +57,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = "2.5"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_System_Ole", "Win32_UI_WindowsAndMessaging"] }
 
 # Plugin windows on Linux: GTK's glib loop runs them and the plugins' IRunLoop; the main
 # window's X11 id keeps them above it (the versions Tauri itself uses).

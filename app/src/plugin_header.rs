@@ -137,15 +137,10 @@ pub fn chan_payload(id: u64, e: &ChanEvent, main: Option<MainArea>, window: Opti
     }
 }
 
-/// Run `f` on the UI thread (where the plugin windows live) and wait for its answer.
+/// Run `f` on the plugins' thread (where the plugin windows live) and wait for its answer.
 pub fn on_ui<T: Send + 'static>(h: &AppHandle, f: impl FnOnce(&AppHandle) -> T + Send + 'static) -> Result<T, String> {
-    let (tx, rx) = std::sync::mpsc::channel();
     let a = h.clone();
-    h.run_on_main_thread(move || {
-        let _ = tx.send(f(&a));
-    })
-    .map_err(|e| e.to_string())?;
-    rx.recv().map_err(|e| e.to_string())
+    crate::plugin_ui::run(h, None, move || f(&a))
 }
 
 /// What the plugin window rect command answers: the window in the main window's logical client

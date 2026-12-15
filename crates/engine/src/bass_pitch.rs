@@ -58,7 +58,11 @@ pub fn analyze(mono: &[f32], sr: u32) -> Option<BassPitch> {
             r += p * q;
             e += p * p + q * q;
         }
-        if e <= 1e-12 { 0.0 } else { (2.0 * r / e) as f32 }
+        if e <= 1e-12 {
+            0.0
+        } else {
+            (2.0 * r / e) as f32
+        }
     };
     let v: Vec<f32> = (0..=lag_max + 1).map(|l| if l < lag_min { 0.0 } else { nsdf(l) }).collect();
     let best = v[lag_min..=lag_max].iter().cloned().fold(f32::MIN, f32::max);
@@ -82,12 +86,14 @@ mod tests {
     /// An 808-like hit: a fast drop from 3x the note into the note, a harmonic, a long decay.
     fn hit(hz: f32, sr: u32) -> Vec<f32> {
         let mut ph = 0.0f32;
-        (0..sr as usize).map(|i| {
-            let t = i as f32 / sr as f32;
-            let f = hz * (1.0 + 2.0 * (-t / 0.012).exp());
-            ph += std::f32::consts::TAU * f / sr as f32;
-            (ph.sin() + 0.4 * (2.0 * ph).sin()) * (-t / 0.6).exp()
-        }).collect()
+        (0..sr as usize)
+            .map(|i| {
+                let t = i as f32 / sr as f32;
+                let f = hz * (1.0 + 2.0 * (-t / 0.012).exp());
+                ph += std::f32::consts::TAU * f / sr as f32;
+                (ph.sin() + 0.4 * (2.0 * ph).sin()) * (-t / 0.6).exp()
+            })
+            .collect()
     }
 
     #[test]

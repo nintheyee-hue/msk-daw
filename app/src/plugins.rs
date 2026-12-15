@@ -647,7 +647,7 @@ impl Plugins {
         }
         let (tx, rx) = std::sync::mpsc::channel();
         let a = app.clone();
-        app.run_on_main_thread(move || {
+        crate::plugin_ui::post(app, move || {
             let w = a.state::<wave_plugin_windows::Service>();
             let opening = cfg!(windows)
                 && open
@@ -682,8 +682,7 @@ impl Plugins {
                 }
             }
             let _ = tx.send(r);
-        })
-        .map_err(|e| e.to_string())?;
+        })?;
         rx.recv().map_err(|e| e.to_string())?
     }
 }

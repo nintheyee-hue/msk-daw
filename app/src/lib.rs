@@ -33,6 +33,7 @@ mod plugin_header;
 mod plugin_loop;
 pub mod plugin_probe;
 mod plugin_snapshot;
+mod plugin_ui;
 mod plugins;
 mod project_launch;
 mod recovery;
@@ -2012,8 +2013,16 @@ async fn cli_status(app: St<'_>) -> R<CliStatus> {
 /// Plugin editors detach first, then audio stops, then instances go.
 fn shutdown(h: &AppHandle, app: &App) {
     sketchpad::shutdown();
-    if let Some(w) = h.try_state::<wave_plugin_windows::Service>() {
-        w.close_all();
+    if h.try_state::<wave_plugin_windows::Service>().is_some() {
+        let a = h.clone();
+        let closed = plugin_ui::run(h, Some(std::time::Duration::from_secs(3)), move || {
+            if let Some(w) = a.try_state::<wave_plugin_windows::Service>() {
+                w.close_all();
+            }
+        });
+        if let Err(e) = closed {
+            log::warn!("closing the plugin windows: {e}");
+        }
     }
     app.audio.stop();
     // a normal exit: the user already answered the unsaved-changes question
@@ -2407,73 +2416,71 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     });
 
     tapp.manage(app.clone());
-    // plugin work that must happen on the UI thread is posted here
-    let mh = tapp.handle().clone();
-    wave_vst3::set_main_thread_executor(move |job| {
-        let _ = mh.run_on_main_thread(job);
-    });
-    // VST2 plugins too are created, configured and shown on the UI thread
-    let mh2 = tapp.handle().clone();
-    wave_vst2::set_main_thread_executor(move |job| {
-        let _ = mh2.run_on_main_thread(job);
-    });
     // Linux: GTK's loop reads the plugin windows' X11 connection and serves the plugins' IRunLoop
     #[cfg(target_os = "linux")]
     plugin_loop::install();
-    let plugin_windows = wave_plugin_windows::Service::new();
     // plugin editors belong to the main window: they open in front of it and stay there
     #[cfg(windows)]
-    if let Some(hwnd) = tapp.get_webview_window("main").and_then(|w| w.hwnd().ok()) {
-        plugin_windows.set_owner_window(hwnd.0 as isize);
-    }
+    let owner = tapp.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|hwnd| hwnd.0 as isize);
     #[cfg(target_os = "linux")]
-    if let Some(xid) = tapp.get_webview_window("main").and_then(|w| plugin_loop::owner_xid(&w)) {
-        plugin_windows.set_owner_window(xid as isize);
-    }
-    // the gear in a plugin window's header: Synkopa's own window for that effect or channel
-    let sh = tapp.handle().clone();
-    plugin_windows.set_settings_handler(std::rc::Rc::new(move |id| {
-        if let Some(w) = sh.get_webview_window("main") {
-            let _ = w.set_focus();
+    let owner = tapp.get_webview_window("main").and_then(|w| plugin_loop::owner_xid(&w)).map(|xid| xid as isize);
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let owner: Option<isize> = None;
+    // the plugins' own thread (Windows; the main thread elsewhere) is their VST3 / VST2 main
+    // thread and owns their windows, so a heavy plugin loading never freezes the app window
+    let handle = tapp.handle().clone();
+    let plugin_windows = plugin_ui::start(tapp.handle(), move || {
+        let tapp = handle;
+        let plugin_windows = wave_plugin_windows::Service::new();
+        if let Some(owner) = owner {
+            plugin_windows.set_owner_window(owner);
         }
-        let _ = sh.emit("plugin-settings", json!({ "id": id }));
-    }));
-    // the pin in a plugin window's header: the UI keeps the per-plugin choice for next time
-    let ph = tapp.handle().clone();
-    plugin_windows.set_pinned_handler(std::rc::Rc::new(move |id, pinned| {
-        let _ = ph.emit("plugin-pin", json!({ "id": id, "pinned": pinned }));
-    }));
-    // keys Synkopa takes from a focused plugin window (the typing keyboard, Space, global
-    // shortcuts): the UI runs them through the main window's key handling
-    let kh = tapp.handle().clone();
-    plugin_windows.set_key_handler(std::rc::Rc::new(move |k: &wave_plugin_windows::KeyEvent| {
-        let m = k.mods;
-        let _ = kh.emit(
-            "plugin-key",
-            json!({ "id": k.tag, "code": k.code, "key": k.key, "down": k.down, "shift": m.shift, "ctrl": m.ctrl, "alt": m.alt }),
-        );
-    }));
-    // the keyboard button in a plugin window's header: the UI keeps the per-plugin choice
-    let kp = tapp.handle().clone();
-    plugin_windows.set_keys_to_plugin_handler(std::rc::Rc::new(move |id, on| {
-        let _ = kp.emit("plugin-keys", json!({ "id": id, "toPlugin": on }));
-    }));
-    // the strip in a plugin window's header (an instrument's LED, pan, volume and mixer box; an
-    // effect's mix): the UI commits each gesture as ops and pushes the values back
-    let ch = tapp.handle().clone();
-    plugin_windows.set_channel_handler(std::rc::Rc::new(move |id, e: &wave_plugin_windows::ChanEvent| {
-        let (main, window) = match e {
-            wave_plugin_windows::ChanEvent::InsertMenu { .. } => {
-                // the list opens in the main window: bring it up under the plugin window
-                if let Some(w) = ch.get_webview_window("main") {
-                    let _ = w.set_focus();
-                }
-                (plugin_header::MainArea::of(&ch), ch.try_state::<wave_plugin_windows::Service>().and_then(|s| s.window_rect(id)))
+        // the gear in a plugin window's header: Synkopa's own window for that effect or channel
+        let sh = tapp.clone();
+        plugin_windows.set_settings_handler(std::rc::Rc::new(move |id| {
+            if let Some(w) = sh.get_webview_window("main") {
+                let _ = w.set_focus();
             }
-            _ => (None, None),
-        };
-        let _ = ch.emit("plugin-chan", plugin_header::chan_payload(id, e, main, window));
-    }));
+            let _ = sh.emit("plugin-settings", json!({ "id": id }));
+        }));
+        // the pin in a plugin window's header: the UI keeps the per-plugin choice for next time
+        let ph = tapp.clone();
+        plugin_windows.set_pinned_handler(std::rc::Rc::new(move |id, pinned| {
+            let _ = ph.emit("plugin-pin", json!({ "id": id, "pinned": pinned }));
+        }));
+        // keys Synkopa takes from a focused plugin window (the typing keyboard, Space, global
+        // shortcuts): the UI runs them through the main window's key handling
+        let kh = tapp.clone();
+        plugin_windows.set_key_handler(std::rc::Rc::new(move |k: &wave_plugin_windows::KeyEvent| {
+            let m = k.mods;
+            let _ = kh.emit(
+                "plugin-key",
+                json!({ "id": k.tag, "code": k.code, "key": k.key, "down": k.down, "shift": m.shift, "ctrl": m.ctrl, "alt": m.alt }),
+            );
+        }));
+        // the keyboard button in a plugin window's header: the UI keeps the per-plugin choice
+        let kp = tapp.clone();
+        plugin_windows.set_keys_to_plugin_handler(std::rc::Rc::new(move |id, on| {
+            let _ = kp.emit("plugin-keys", json!({ "id": id, "toPlugin": on }));
+        }));
+        // the strip in a plugin window's header (an instrument's LED, pan, volume and mixer box; an
+        // effect's mix): the UI commits each gesture as ops and pushes the values back
+        let ch = tapp.clone();
+        plugin_windows.set_channel_handler(std::rc::Rc::new(move |id, e: &wave_plugin_windows::ChanEvent| {
+            let (main, window) = match e {
+                wave_plugin_windows::ChanEvent::InsertMenu { .. } => {
+                    // the list opens in the main window: bring it up under the plugin window
+                    if let Some(w) = ch.get_webview_window("main") {
+                        let _ = w.set_focus();
+                    }
+                    (plugin_header::MainArea::of(&ch), ch.try_state::<wave_plugin_windows::Service>().and_then(|s| s.window_rect(id)))
+                }
+                _ => (None, None),
+            };
+            let _ = ch.emit("plugin-chan", plugin_header::chan_payload(id, e, main, window));
+        }));
+        plugin_windows
+    });
     tapp.manage(plugin_windows);
     let _ = events.set(tapp.handle().clone());
     app.engine.set_metronome_sound(app.settings.lock().metronome_sound);
