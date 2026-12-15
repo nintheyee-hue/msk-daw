@@ -211,7 +211,11 @@ export function Playlist() {
     if (!c || c.kind !== 'pat') return null;
     const p = S.project.patterns.find(x => x.id === c.ref);
     if (!p) return null;
-    const chs = [...new Set(p.notes.filter(n => !n.muted).map(n => n.ch))].slice(0, 6);
+    // only drum-style step rows (each channel on one key): chords, pads and melodies are edited in the
+    // Piano roll, a dot row under them only covered the next track
+    const live = p.notes.filter(n => !n.muted);
+    const oneKey = (ch: Id) => new Set(live.filter(n => n.ch === ch).map(n => n.p ?? -1)).size <= 1;
+    const chs = [...new Set(live.map(n => n.ch))].filter(oneKey).slice(0, 6);
     if (!chs.length) return null;
     return { c, p, chs, steps: Math.max(1, Math.round(p.len * 4)) };
   });
@@ -1451,7 +1455,7 @@ export function Playlist() {
     const initial = [...U.sel];
     const base = e.shiftKey ? initial : [];
     const x0 = p.x, y0 = p.y;
-    // Over a clip, wait for drag movement so a plain Ctrl+click can still toggle it.
+    // Over a clip, wait for drag movement so a plain Ctrl+click can still pick it.
     let dragging = clickId == null;
     if (dragging) setU({ marquee: { x0, y0, x1: x0, y1: y0 }, sel: base });
     const update = (ev: PointerEvent) => {
@@ -1469,7 +1473,8 @@ export function Playlist() {
     trackEdge(update, ev => {
       if (ev.type === 'pointerup' && clickId != null && !dragging) {
         update(ev);
-        if (!dragging) setU('sel', initial.includes(clickId) ? initial.filter(id => id !== clickId) : [...initial, clickId]);
+        // FL: Ctrl+click picks that one clip alone; Ctrl+Shift+click adds it to (or takes it out of) the selection
+        if (!dragging) setU('sel', !e.shiftKey ? [clickId] : initial.includes(clickId) ? initial.filter(id => id !== clickId) : [...initial, clickId]);
       }
       setU('marquee', null);
       say(tl('a.pl.selected', { n: U.sel.length }));

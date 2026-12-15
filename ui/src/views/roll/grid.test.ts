@@ -474,12 +474,16 @@ describe('stamp tool', () => {
 });
 
 describe('modifiers and the shared chain', () => {
-  it('Ctrl+click toggles one note with any tool; Ctrl+drag on empty marquees', () => {
+  it('Ctrl+click picks one note, Ctrl+Shift+click adds or removes; Ctrl+drag on empty marquees', () => {
     const c = makeCtx([note(4, 60), note(8, 62)]);
     down(c, 0, at(5, 60), { ctrl: true });
     expect(c.rec.sels.at(-1)).toEqual([0]);
-    down(c, 0, at(5, 60), { ctrl: true }); // again: toggles off
-    expect(c.rec.sels.at(-1)).toEqual([]);
+    down(c, 0, at(9, 62), { ctrl: true }); // another note: it alone
+    expect(c.rec.sels.at(-1)).toEqual([1]);
+    down(c, 0, at(5, 60), { ctrl: true, shift: true }); // Ctrl+Shift: added
+    expect(c.rec.sels.at(-1)).toEqual([1, 0]);
+    down(c, 0, at(9, 62), { ctrl: true, shift: true }); // again: taken out
+    expect(c.rec.sels.at(-1)).toEqual([0]);
     down(c, 0, at(20, 60), { ctrl: true }); // empty grid: a marquee drag starts
     expect(c.drag()).toBeTruthy();
     expect(c.rec.gestures).toHaveLength(0); // a marquee is not an edit

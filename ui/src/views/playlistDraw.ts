@@ -224,6 +224,21 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
     else if (calm) g.fillStyle = bar % 4 === 0 ? CALM.bar4 : CALM.bar;
     g.fillRect(Math.round(beat * bw), y0, 1, gridBottom - y0);
   }
+  // Over a background picture the theme's faint lines vanish: bars and beats are drawn as a dark line
+  // with a light edge beside it, readable on any picture, light or dark (every 4th bar stronger)
+  if (bgOn) {
+    if (bw >= 14) for (let b = b0; b <= b1; b++) {
+      if (isBarStart(map, b)) continue;
+      const x = Math.round(b * bw);
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y0, 1, gridBottom - y0);
+    }
+    for (const { beat, bar } of barLines(map, b0, b1)) {
+      const x = Math.round(beat * bw), strong = bar % 4 === 0;
+      if (!strong && bw < 6) continue;
+      g.fillStyle = strong ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.38)'; g.fillRect(x, y0, 1, gridBottom - y0);
+      g.fillStyle = strong ? 'rgba(255,255,255,.30)' : 'rgba(255,255,255,.16)'; g.fillRect(x + 1, y0, 1, gridBottom - y0);
+    }
+  }
   // (the loop range is shaded on the playlist's overlay canvas: moving it repaints no clip)
   // clips
   const { pats, chans, sigs, srcs, autos, comps, patIcons } = lookupsOf(p, v.ver);

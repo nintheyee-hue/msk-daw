@@ -68,10 +68,13 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
     ctx.openProps(idx);
     return;
   }
-  // FL: Ctrl+drag selects with any tool; Ctrl+click toggles one note
+  // FL: Ctrl+drag selects with any tool; Ctrl+click picks that one note alone, Ctrl+Shift+click adds
+  // it to the selection (or takes it out)
   if (e.button === 0 && e.ctrl) {
     if (i < 0) return marqueeDrag(ctx, e, e.shift);
-    const s = new Set(ctx.sel()); if (s.has(i)) s.delete(i); else s.add(i); ctx.setSel(s);
+    const s = e.shift ? new Set(ctx.sel()) : new Set<number>();
+    if (e.shift && s.has(i)) s.delete(i); else s.add(i);
+    ctx.setSel(s);
     ctx.say(s.size ? t('b.pe.selCopy', { x: notesText(s.size) }) : t('b.pe.noSel'));
     return;
   }

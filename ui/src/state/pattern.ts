@@ -244,9 +244,16 @@ export function openRoll(ch?: Id) {
 }
 /** Everything under the toolbar: where the maximised Piano roll goes (it covers the browser and the mixer too). */
 function fullArea() {
-  const W = window.innerWidth, H = window.innerHeight;
-  const y = Math.round(document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54);
-  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, H - y) };
+  // a CSS interface zoom (browser fallback, see prefs.applyScale) scales what the screen measures:
+  // the window's own size is set in unzoomed pixels
+  const z = parseFloat((document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom) || 1;
+  const W = window.innerWidth / z, H = window.innerHeight / z;
+  const y = Math.round((document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54 * z) / z);
+  // the transport bar at the bottom (Infinite look) stays visible: the roll ends above it, so its
+  // own tool row (Snap, tools) is never hidden behind the play controls
+  const tp = document.querySelector('.inf-tpbar')?.getBoundingClientRect();
+  const bottom = tp && tp.height > 0 && tp.top / z > y ? Math.round(tp.top / z) : H;
+  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, bottom - y) };
 }
 let rollRestore: { x: number; y: number; w: number; h: number } | null = null;
 /** Double-click on the floating Piano roll's title bar: go back to the size before, or fill the screen again. Docked, it has no such size. */

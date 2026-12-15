@@ -233,9 +233,18 @@ function pressPattern(p: Pattern, e: PointerEvent) {
   if (e.button !== 0) return;
   const anchor = U.cur?.kind === 'pat' ? U.cur.ref : null;
   const order = S.project.patterns.map(x => x.id);
-  if (e.ctrlKey || e.metaKey || e.shiftKey) {
+  const ctrl = e.ctrlKey || e.metaKey;
+  // FL: Ctrl+click picks this one pattern alone (no card, nothing opens); Ctrl+Shift+click adds it
+  // to the selection (or takes it out); Shift+click selects a range
+  if (ctrl && !e.shiftKey) {
     e.preventDefault();
-    const next = e.shiftKey ? rangeSelect(order, anchor, p.id) : toggleSelect(U.patSel, anchor, p.id);
+    setU('patSel', []);
+    setU('cur', { kind: 'pat', ref: p.id, clipId: null });
+    return;
+  }
+  if (ctrl || e.shiftKey) {
+    e.preventDefault();
+    const next = !ctrl ? rangeSelect(order, anchor, p.id) : toggleSelect(U.patSel, anchor, p.id);
     setU('patSel', next.length > 1 ? next : []);
     // the last one picked is the brush (and the range's anchor), unless it was just taken out
     if (next.includes(p.id)) setU('cur', { kind: 'pat', ref: p.id, clipId: null });
