@@ -566,6 +566,11 @@ impl SourceStore {
         self.aligned.clear();
         self.tuned.clear();
     }
+    /// An empty store for another project, with this one's pitch and note models.
+    pub fn fresh(&self) -> SourceStore {
+        SourceStore { estimator: self.estimator.clone(), note_model: self.note_model.clone(), ..Default::default() }
+    }
+
     pub fn estimator(&self) -> Option<Arc<dyn F0Estimator>> {
         self.estimator.clone()
     }
@@ -605,8 +610,12 @@ impl SourceStore {
             return Some(a.clone());
         }
         let audio = self.variant(id, norm, rev)?;
-        let a =
-            Arc::new(crate::pitch::analyze_full(&mono_of(&audio), audio.sr as f32, self.estimator.as_deref(), self.note_model.as_deref()));
+        let a = Arc::new(crate::pitch_cache::analyze_cached(
+            &mono_of(&audio),
+            audio.sr as f32,
+            self.estimator.as_deref(),
+            self.note_model.as_deref(),
+        ));
         self.analysis.insert((id, norm, rev), a.clone());
         Some(a)
     }

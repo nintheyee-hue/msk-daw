@@ -154,14 +154,23 @@ fn bench_all(cache: &Path, sizes: &[String], quick: bool, full_export: bool) -> 
             e2
         });
         drop(e2);
-        // load with a device attached: sync builds graph, timeline and renders tuned clips
-        let e3 = Engine::new(Project::routed(), Arc::new(NoPlugins));
-        let _rt = e3.create_rt(SR, 512);
-        let (_, open_rt_ms) = time_ms(|| e3.open(&wave).unwrap());
-        drop(_rt);
-        drop(e3);
+        // load with a device attached: sync builds graph, timeline and renders tuned clips.
+        // Cold: an empty pitch-analysis cache (the first open of a song); warm: the same song
+        // opened again (wave_engine::pitch_cache). The cache folder is this run's own.
+        let pitch_cache = std::env::temp_dir().join(format!("wave-perf-pitch-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pitch_cache);
+        std::env::set_var("WAVE_CACHE_DIR", &pitch_cache);
+        let open_with_device = || {
+            let e3 = Engine::new(Project::routed(), Arc::new(NoPlugins));
+            let _rt = e3.create_rt(SR, 512);
+            time_ms(|| e3.open(&wave).unwrap()).1
+        };
+        let open_rt_ms = open_with_device();
+        let open_rt_warm_ms = open_with_device();
+        std::env::remove_var("WAVE_CACHE_DIR");
+        let _ = std::fs::remove_dir_all(&pitch_cache);
         doc["io"][name] = json!({
-            "open_ms_no_device": r2(open_ms), "open_ms_with_device": r2(open_rt_ms), "open_warnings": warn.len(),
+            "open_ms_no_device": r2(open_ms), "open_ms_with_device": r2(open_rt_ms), "open_ms_with_device_warm": r2(open_rt_warm_ms), "open_warnings": warn.len(),
             "open_rss_delta_mib": r2(rss1 - rss0), "save_ms": r2(save_ms), "state_snapshot_ms": r2(state_ms),
             "state_json_ms": r2(ser_ms), "state_json_kib": bytes.len() / 1024, "project_clone_ms": r2(clone_ms),
             "json_parse_ms": r2(parse_ms), "new_project_ms": r2(new_ms),

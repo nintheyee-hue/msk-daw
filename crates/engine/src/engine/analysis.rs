@@ -28,7 +28,12 @@ impl Engine {
             }
             (c.sources.variant(id, norm, rev)?, c.sources.estimator(), c.sources.note_model())
         };
-        let a = Arc::new(crate::pitch::analyze_full(&crate::sources::mono_of(&audio), audio.sr as f32, est.as_deref(), notes.as_deref()));
+        let a = Arc::new(crate::pitch_cache::analyze_cached(
+            &crate::sources::mono_of(&audio),
+            audio.sr as f32,
+            est.as_deref(),
+            notes.as_deref(),
+        ));
         let mut c = self.core.lock();
         c.sources.put_analysis(id, norm, rev, a.clone(), notes.as_ref());
         Some(c.sources.cached_analysis(id, norm, rev).unwrap_or(a))

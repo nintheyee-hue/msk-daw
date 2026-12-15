@@ -466,7 +466,7 @@ pub fn snap(m: f32, key: u32, mask: u16) -> f32 {
 
 // -------------------------------------------------------------- offline analysis
 
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NoteBlob {
     /// Seconds into the source.

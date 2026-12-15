@@ -19,6 +19,7 @@ pub mod musicbox;
 pub mod note_track;
 pub mod ops;
 pub mod pitch;
+pub mod pitch_cache;
 pub mod plug;
 pub mod poly;
 pub mod pool;

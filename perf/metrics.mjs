@@ -31,6 +31,7 @@ function engineSpecs(sizes) {
     add(`ops.${s}.audio_thread_late_blocks`, `ops.${s}.audio_thread_during_ops.late_blocks`, 'blocks', 'low', 0, `audio blocks late while edits are applied, ${s}`);
     add(`io.${s}.open_rss_delta_mib`, `io.${s}.open_rss_delta_mib`, 'MiB', 'low', null, `memory added by opening the project, ${s}`);
     add(`io.${s}.open_ms`, `io.${s}.open_ms_with_device`, 'ms', 'low', null, `open a project with a device attached, ${s}`);
+    add(`io.${s}.reopen_ms`, `io.${s}.open_ms_with_device_warm`, 'ms', 'low', null, `open the same project again (pitch analyses cached), ${s}`);
     add(`io.${s}.save_ms`, `io.${s}.save_ms`, 'ms', 'low', null, `save, ${s}`);
     add(`io.${s}.state_json_ms`, `io.${s}.state_json_ms`, 'ms', 'low', null, `serialise the state event, ${s}`);
     add(`export.${s}.rtf`, `export.${s}.rtf`, 'x realtime', 'high', 5, `offline export speed, ${s}`);

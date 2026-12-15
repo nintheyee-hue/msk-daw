@@ -20,7 +20,8 @@ impl Engine {
         let mut project = project;
         project.migrate();
         // ids start over in a new project: audio of the previous one must not answer to them
-        let mut sources = SourceStore::default();
+        // (the loaded pitch and note models stay)
+        let mut sources = c.sources.fresh();
         load_library_sources(&project, &mut sources);
         c.sources = sources;
         c.source_errors.clear();
@@ -191,7 +192,9 @@ impl Engine {
             ));
         }
         let mut errors = HashMap::new();
-        let mut store = SourceStore::default();
+        // a fresh store, keeping the loaded pitch and note models (a default one dropped them:
+        // after an open, tuning fell back to the built-in detector until the app restarted)
+        let mut store = self.core.lock().sources.fresh();
         for s in p.sources.iter_mut() {
             // library paths stay portable; everything else is absolute in memory
             if !s.path.starts_with(crate::factory::SCHEME) {
@@ -322,7 +325,8 @@ pub fn scratch_dir() -> PathBuf {
     dirs_data().join("WAVE").join("Recordings")
 }
 
-fn dirs_data() -> PathBuf {
+/// The per-user application data folder (`%LOCALAPPDATA%` on Windows).
+pub(crate) fn dirs_data() -> PathBuf {
     #[cfg(windows)]
     {
         if let Some(p) = std::env::var_os("LOCALAPPDATA") {

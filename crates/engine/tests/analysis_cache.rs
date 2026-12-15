@@ -125,3 +125,29 @@ fn the_curve_follows_the_tone() {
     assert!(!a.notes.is_empty(), "the tone must segment into notes");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A stand-in for the RMVPE model: its name is all the test needs.
+struct FakeF0;
+impl wave_engine::pitch::F0Estimator for FakeF0 {
+    fn name(&self) -> &'static str {
+        "fake-f0"
+    }
+    fn estimate(&self, _mono: &[f32], _sr: f32) -> Result<wave_engine::pitch::F0Track, String> {
+        Err("not a real model".into())
+    }
+}
+
+#[test]
+fn the_loaded_pitch_model_stays_after_opening_a_song_or_starting_a_new_one() {
+    // the app loads RMVPE once at startup: a song opened later must still be analyzed with it
+    let (e, _clip, dir) = engine_with_tone("keep-model");
+    e.set_f0_estimator(Some(Arc::new(FakeF0)));
+    assert_eq!(e.f0_backend(), "fake-f0");
+    let song = dir.join("song.wave");
+    e.save(&song).unwrap();
+    e.open(&song).unwrap();
+    assert_eq!(e.f0_backend(), "fake-f0", "after open");
+    let _ = e.new_project(Project::routed());
+    assert_eq!(e.f0_backend(), "fake-f0", "after a new project");
+    let _ = std::fs::remove_dir_all(dir);
+}
