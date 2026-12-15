@@ -56,7 +56,7 @@ export function ConfirmDialog() {
               <span class="ipmeta">{when(q().savedMs)}</span>
             </div>
             <div class="dlgfoot">
-              <button class="smallbtn danger ghost" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
+              <button class="smallbtn danger quiet" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
               <span class="ipgrow" />
               <button class="smallbtn" title={t('d.ui.recover.later.tip')} onClick={() => q().done('later')}>{t('d.ui.recover.later')}</button>
               <button class="smallbtn primary" data-autofocus onClick={() => q().done('restore')}>{t('d.ui.recover.restore')}</button>

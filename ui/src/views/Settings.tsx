@@ -407,6 +407,16 @@ function AudioTab() {
               <b>{t('d.set.bufbig', { n: s().actualBuffer, ms: s().actualRate ? (s().actualBuffer / s().actualRate * 1000).toFixed(1) : '0' })}</b>
               <span class={['bufstat', { off: !s().running }]}>{s().running ? t('d.set.flstatus', { rate: s().actualRate, ch: s().inputChannels, ms: s().latencyMs.toFixed(1) }) : t('d.set.stopped')}</span>
             </div>
+            {/* a small buffer is fine on a fast PC; this only speaks up when the audio actually broke up */}
+            <Show when={s().running && s().actualBuffer > 0 && s().actualBuffer < 128 && underruns() > 0}>
+              <div class="audio-warning snote bufwarn" role="status">
+                <span><b>The audio broke up {underruns()} time(s) at {s().actualBuffer} samples.</b> This PC couldn't keep up with the plugins in this song at this size.
+                  A bigger buffer stops it; freezing heavy tracks lets you keep the small one.</span>
+                <Show when={!serverFixed(s().host)}>
+                  <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: Math.min(2048, s().actualBuffer * 2) })}>Try {Math.min(2048, s().actualBuffer * 2)}</button>
+                </Show>
+              </div>
+            </Show>
             <Row label={t('d.set.rate')}>
               <select aria-label={t('d.set.rate')} ref={rateSel} class="sel" value={kept(rateSel, opt(s().sampleRate))} disabled={busy() || serverFixed(s().host)} title={serverFixed(s().host) ? t('d.set.serverfixed') : ''} onChange={e => applyAudio({ sampleRate: e.currentTarget.value ? +e.currentTarget.value : null })}>
                 <option value="">{t('d.set.auto')}</option>

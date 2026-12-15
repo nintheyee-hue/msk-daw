@@ -43,4 +43,24 @@ export function watchFullscreen() {
     e.stopPropagation();
     if (!e.repeat) void toggleFullscreen();
   }, true);
+  // Windows key in full screen: the full-screen window sits over the taskbar, so Start could not
+  // show. Step out of full screen while the key is down (Start and the taskbar appear), and go
+  // back to full screen when the window gets the focus again.
+  let backToFull = false;
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Meta' && e.key !== 'OS') return;
+    if (!isFullscreen() || backToFull) return;
+    backToFull = true;
+    void setFullscreen(false);
+  }, true);
+  // the key let go without Start taking the focus (a Win+key shortcut, or Start did not open): back at once
+  window.addEventListener('keyup', e => {
+    if ((e.key !== 'Meta' && e.key !== 'OS') || !backToFull) return;
+    setTimeout(() => { if (backToFull && document.hasFocus()) { backToFull = false; void setFullscreen(true); } }, 500);
+  }, true);
+  window.addEventListener('focus', () => {
+    if (!backToFull) return;
+    backToFull = false;
+    void setFullscreen(true);
+  });
 }

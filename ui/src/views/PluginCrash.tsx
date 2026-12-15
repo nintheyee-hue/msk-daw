@@ -89,7 +89,7 @@ export function PluginCrash() {
             <Show when={opening() != null} fallback={
               <button class="smallbtn primary" data-autofocus onClick={done}>{t('d.pcrash.dismiss')}</button>
             }>
-              <button class="smallbtn ghost" onClick={done}>{t('d.ocrash.later')}</button>
+              <button class="smallbtn quiet" onClick={done}>{t('d.ocrash.later')}</button>
               <span class="ipgrow" />
               <button class="smallbtn" onClick={() => open(false)}>{t('d.ocrash.normal')}</button>
               <button class="smallbtn primary" data-autofocus onClick={() => open(true)}>{t('d.ocrash.safe')}</button>

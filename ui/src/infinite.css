@@ -635,8 +635,8 @@
 :root:root:root:root .dialog.infpop .dlgfoot .ipgrow { flex: 1; }
 :root:root:root:root .dialog.infpop .dlgfoot .smallbtn { height: 40px; padding: 0 16px; border-radius: 10px; font: 600 13px var(--inf-sans); border: 1px solid var(--inf-line3); background: var(--inf-chip); color: var(--inf-fg); }
 :root:root:root:root .dialog.infpop .dlgfoot .smallbtn.primary { border: 0; background: var(--ip); color: #07120f; font-weight: 700; }
-:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.ghost { border: 0; background: none; color: var(--inf-dim); }
-:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.danger.ghost { color: #ff9db3; }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.quiet { border: 0; background: none; color: var(--inf-dim); }
+:root:root:root:root .dialog.infpop .dlgfoot .smallbtn.danger.quiet { color: #ff9db3; }
 :root:root:root:root .dialog.infpop.danger .dlgfoot .smallbtn.primary { background: var(--inf-accent); color: var(--inf-on-accent); }
 /* Right-click and dropdown menus (mixer View, channel rack, MIDI, markers…): Dec 10 redesign */
 :root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) { min-width: 240px; padding: 8px; border-radius: 14px; border: 1px solid var(--inf-line3); background: var(--inf-panel2); box-shadow: 0 20px 50px rgba(0, 0, 0, .6); font-family: var(--inf-sans); }
@@ -724,3 +724,27 @@
 :root:root:root:root .plugin-results .plugin-name > span { font: 700 13px var(--inf-sans); color: var(--inf-fg); }
 :root:root:root:root .plugin-results .plugin-name > small { font: 400 11px var(--inf-sans); color: var(--inf-dim); }
 :root:root:root:root .plugin-results .plugin-format { padding: 2px 9px; border-radius: 99px; background: var(--inf-chip); font: 700 10px var(--inf-mono); color: var(--inf-fg2); }
+/* Settings pages as a grid of cards (Dec 10, round 2): each setting is its own card —
+   its name, the explanation under it in full, the control at the bottom. Two columns when there is room.
+   Only while not searching (the search keeps the plain list it filters). */
+:root:root:root:root .cmd:not(.searching) .setpane { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-content: start; padding: 6px 16px 16px; }
+:root:root:root:root .cmd:not(.searching) .setpane > :not(.sgrp) { grid-column: 1 / -1; }
+:root:root:root:root .cmd:not(.searching) .setpane > .sgrp { display: contents; }
+:root:root:root:root .cmd:not(.searching) .setpane > .sgrp > .sghd { grid-column: 1 / -1; margin: 8px 0 -4px; padding: 0 2px; border: 0; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding: 16px 16px 14px; border: 1px solid var(--inf-line); border-radius: 14px; background: var(--inf-bg); }
+:root:root:root:root .cmd:not(.searching) .setpane .srow[data-hidden] { display: none; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow:hover, :root:root:root:root .cmd:not(.searching) .setpane .srow:focus-within { border-color: var(--inf-line3); background: var(--inf-panel); }
+:root:root:root:root .cmd:not(.searching) .setpane .srow.chg { border-color: color-mix(in srgb, #f0b45a 55%, var(--inf-line)); }
+:root:root:root:root .cmd:not(.searching) .setpane .srow .sdot { position: absolute; top: 18px; right: 44px; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow .sname { font: 700 14px var(--inf-sans); color: var(--inf-fg); padding-right: 50px; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow .sdesc { display: block; white-space: normal; overflow: visible; text-overflow: clip; font: 400 12px/1.45 var(--inf-sans); color: var(--inf-dim); }
+:root:root:root:root .cmd:not(.searching) .setpane .srow .sctl { margin-top: auto; padding-top: 6px; max-width: none; justify-content: flex-start; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow .sreset { position: absolute; top: 12px; right: 12px; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow.wide { grid-column: 1 / -1; }
+:root:root:root:root .cmd:not(.searching) .setpane .srow.wide .sdesc { display: block; }
+:root:root:root:root .cmd .sctl select, :root:root:root:root .cmd .sctl .setchoice { height: 34px; border-radius: 10px; border: 1px solid var(--inf-line2); background: var(--inf-panel2); color: var(--inf-fg); font: 600 12.5px var(--inf-sans); }
+:root:root:root:root .language-field select.setlanguage { padding-left: 36px !important; }
+:root:root:root:root .setdlg .setfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--inf-line2); }
+:root:root:root:root .setdlg .bufwarn { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid #f0b45a; background: color-mix(in srgb, #f0b45a 12%, var(--inf-bg)); color: var(--inf-fg2); font: 400 12.5px/1.5 var(--inf-sans); }
+:root:root:root:root .setdlg .bufwarn b { color: #f0b45a; }
+:root:root:root:root .setdlg .bufwarn .smallbtn.primary { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #f0b45a; color: #1c1405; font-weight: 800; }
