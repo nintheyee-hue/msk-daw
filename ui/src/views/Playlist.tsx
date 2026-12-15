@@ -273,7 +273,8 @@ export function Playlist() {
     const ms = S.project.markers;
     if (!isCanvasLook() || !ms?.length || !(U.bw > 0)) return null;
     const b = scroll().x / U.bw;
-    // the colour index is the marker's place in the list, as the lanes' washes are drawn (playlistDraw)
+    // the colour index is the marker's place in the list, as the marker strip draws it (markerDraw);
+    // only the corner beside the strip takes it: the track names stay uncoloured
     let k = -1, at = -Infinity;
     ms.forEach((m, i) => { if (m.at <= b + 1e-6 && m.at >= at) { k = i; at = m.at; } });
     return k < 0 ? null : SECTION_COLORS[k % SECTION_COLORS.length];
@@ -2332,7 +2333,7 @@ export function Playlist() {
           </div>
           <div style={{ display: 'flex', position: 'relative' }}>
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
-            <div class="lanesCol" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(180deg, ${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.08)} 50%, ${rgba(leftWash()!, 0.04)}), var(--ia-bg0, #0c0d10)` } : {}) }}>
+            <div class="lanesCol" style={{ width: U.headW + 'px' }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} /><TakeHeaders i={i()} /></div>}</For>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>

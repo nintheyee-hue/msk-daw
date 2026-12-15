@@ -144,11 +144,10 @@ export function patternPreview(p: PreviewPattern, chans: Map<Id, Channel>, h: nu
  *  muted clips; the colour is a faint nebula over it (styles.css `.plbody::after`), not in the grid. */
 // Infinite (board 9A): the classic warm-charcoal playlist under every theme
 const calmSkin = () => true;
-const b1Of = (x1: number, bw: number) => Math.ceil(x1 / bw);
 const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#131313', bar: '#070707', bar4: '#070707', shade: 'rgba(255,255,255,.022)', arm: '#2a1d20' };
 /** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
 const calmColor = (c: string) => (isCanvasLook() ? mix(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
-/** Infinite Canvas look: a quiet warm-black grid, and each song section (marker to marker) a soft colour wash. */
+/** Infinite Canvas look: a quiet warm-black grid; each song section (marker to marker) has its colour in the marker strip. */
 const CANVAS = { lane: '#0f1013', sep: '#121317', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
 export const SECTION_COLORS = ['#e9b872', '#8cc9a6', '#7eaedc', '#a99ae0', '#e9876b', '#e58fb3'];
 
@@ -165,7 +164,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
     if (b < y0 || a > y1) return;
     g.fillStyle = t.arm && v.recArmedBg ? (cv ? CANVAS.arm : calm ? CALM.arm : T.laneArm) : cv ? CANVAS.lane : calm ? (i % 2 ? CALM.laneAlt : CALM.lane) : T.grid;
     // a custom background picture (View → Playlist background) shows through the lanes
-    // (lighter in the Infinite Canvas look, where the section washes already tint it)
+    // (lighter in the Infinite Canvas look)
     if (bgOn) g.globalAlpha = cv ? 0.07 : 0.3;
     g.fillRect(x0, a, W, b - a - 1);
     g.globalAlpha = 1;
@@ -179,24 +178,21 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
     g.fillStyle = cv ? CANVAS.sep : calm ? CALM.sep : T.bg0;
     g.fillRect(x0, b - 1, W, 1);
   });
-  // Infinite Canvas: each section (one marker to the next) is a soft wash of its colour, strongest at the top
+  // Infinite Canvas: a section's colour stays in the marker strip on top (the owner's call: no wash
+  // over the grid); down here only a faint line shows where each section starts
   if (cv && p.markers?.length) {
-    const top = tops[0] ?? 0, bot = Math.max(tops[tops.length - 1] ?? y1, y1), fade = bot;
-    p.markers.forEach((m, k) => {
-      const xa = m.at * bw, xb = (p.markers![k + 1]?.at ?? Math.max(b1Of(x1, bw), m.at + 16)) * bw;
-      if (xb < x0 || xa > x1) return;
-      const col = SECTION_COLORS[k % SECTION_COLORS.length], gr = g.createLinearGradient(0, top, 0, fade);
-      const w = bgOn ? 0.45 : 1; // over a picture the washes stay light, so the picture shows
-      gr.addColorStop(0, rgba(col, 0.17 * w)); gr.addColorStop(0.5, rgba(col, 0.08 * w)); gr.addColorStop(1, rgba(col, 0.04 * w));
-      g.fillStyle = gr; g.fillRect(xa, top, xb - xa, fade - top);
-      g.fillStyle = rgba('#ffffff', 0.05); g.fillRect(Math.round(xa), top, 1, bot - top);
-    });
+    const top = tops[0] ?? 0, bot = Math.max(tops[tops.length - 1] ?? y1, y1);
+    g.fillStyle = rgba('#ffffff', 0.05);
+    for (const m of p.markers) {
+      const xa = m.at * bw;
+      if (xa >= x0 - 1 && xa <= x1) g.fillRect(Math.round(xa), top, 1, bot - top);
+    }
   }
   const gridBottom = Math.min(y1, tops[tops.length - 1]);
   // every other bar (beat when zoomed far in, 4 bars when zoomed out) a shade lighter: odd and even are told apart at a glance
   const b0 = Math.floor(x0 / bw), b1 = Math.ceil(x1 / bw);
   g.fillStyle = calm ? CALM.shade : T.gridShade;
-  if (cv) { /* no shaded bands: the section washes do that job */ } else if (calm) {
+  if (cv) { /* no shaded bands: a quiet grid, the sections are named in the strip on top */ } else if (calm) {
     // board 9A: every other group of four bars a shade lighter (bars 5-8, 13-16, ...)
     const lines = barLines(map, Math.max(0, b0 - 64), b1 + 64);
     for (let k = 0; k < lines.length; k++) {
