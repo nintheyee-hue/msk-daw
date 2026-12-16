@@ -24,8 +24,19 @@ export function clampMove(orig: Clip[], d: number, dt: number, nTracks: number):
   return [clamp(d, -minS, Math.max(0, TOTAL - maxE)), clamp(dt, -minT, nTracks - 1 - maxT)];
 }
 
-export function moveClips(orig: Clip[], d: number, dt: number): Clip[] {
-  return orig.map(c => ({ ...c, start: c.start + d, track: c.track + dt }));
+/**
+ * Moves clips by `d` beats and `dt` tracks. An audio clip that only plays on its track's mixer
+ * insert (a recorded vocal remembers the insert it was recorded on, which is its track's) takes the
+ * new track's insert when it changes track, so its effects stay with the track it left. A clip routed
+ * to an insert of its own, other than its track's (FL: the sample's own mixer track), keeps it.
+ * `tracks`: the project's tracks (without them a clip keeps its insert).
+ */
+export function moveClips(orig: Clip[], d: number, dt: number, tracks?: readonly Pick<Track, 'insert'>[]): Clip[] {
+  return orig.map(c => {
+    const moved = { ...c, start: c.start + d, track: c.track + dt };
+    if (dt && tracks && c.insert != null && c.insert === tracks[c.track]?.insert) moved.insert = null;
+    return moved;
+  });
 }
 
 /** Place another instance of an existing clip, keeping the exact source region and its

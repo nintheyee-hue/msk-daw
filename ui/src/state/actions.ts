@@ -520,7 +520,7 @@ export function nudge(db: number, dt: number) {
   const cs = selClips().map(plain); if (!cs.length) return;
   const [d, dtr] = clampMove(cs, db, dt, S.project.tracks.length);
   if (!d && !dtr) return;
-  commit([{ op: 'putClips', clips: moveClips(cs, d, dtr) }], t('d.act.op.move'));
+  commit([{ op: 'putClips', clips: moveClips(cs, d, dtr, S.project.tracks) }], t('d.act.op.move'));
 }
 /** Split clip `id` at beat `b`; with `withSel`, when it is part of the selection, every selected clip that crosses `b` (one undo step). */
 export function sliceAt(id: Id, b: number, withSel = true) {
