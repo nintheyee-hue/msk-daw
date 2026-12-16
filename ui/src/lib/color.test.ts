@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHANNEL_PALETTE, nextChannelColor, SWATCHES } from './color';
+import { CHANNEL_PALETTE, mix, mixHex, nextChannelColor, SWATCHES } from './color';
 
 describe('nextChannelColor', () => {
   it('starts at the first palette colour', () => {
@@ -25,5 +25,17 @@ describe('nextChannelColor', () => {
   it('keeps every palette colour pickable from the colour menu', () => {
     for (const c of CHANNEL_PALETTE) expect(SWATCHES).toContain(c);
     expect(new Set(SWATCHES).size).toBe(SWATCHES.length);
+  });
+});
+
+describe('mixHex', () => {
+  it('mixes like mix, as #rrggbb', () => {
+    expect(mixHex('#d9678f', 82, '#e9e7e3')).toBe('#dc7e9e');
+    expect(mix('#d9678f', 82, '#e9e7e3')).toBe('rgb(220,126,158)');
+    expect(mixHex('#000000', 0, '#ffffff')).toBe('#ffffff');
+    expect(mixHex('#0a0b0c', 100, '#ffffff')).toBe('#0a0b0c');
+  });
+  it('can be mixed again (an rgb() string cannot: it reads as black)', () => {
+    expect(mix(mixHex('#d9678f', 82, '#e9e7e3'), 50, '#000000')).toBe('rgb(110,63,79)');
   });
 });

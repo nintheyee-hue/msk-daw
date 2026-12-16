@@ -10,13 +10,13 @@ import type { LaneOverlaps } from '../lib/overlaps';
 import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { tapeRate, warpActive } from '../lib/clipOps';
-import { mix } from '../lib/color';
+import { mix, mixHex } from '../lib/color';
 import { isCanvasLook, rgba, T } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
 import { snapRes } from '../lib/snap';
 import { barLines, compiledSig, isBarStart, type SigPoint } from '../lib/signatures';
-import { clipWave, getClipPeaks, getPeaks, peakRange, waveRange } from '../state/peaks';
+import { clipWave, getClipPeaks, getPeaks, loudness, peakRange, waveRange } from '../state/peaks';
 import { prefs } from '../state/prefs';
 import { drawGlyph, guessIcon, patternIcon, sampleIcon, trackIcon } from '../ui/instIcons';
 
@@ -71,6 +71,34 @@ function lookupsOf(p: Project, ver: number | undefined): Lookups {
 
 const FONT = '500 10px "Geist Variable", Geist, system-ui, sans-serif';
 const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
+// Infinite Canvas: clip names in the look's words font (Korean Calligraphy over DM Sans), cream on the tint
+const CV_FONT = '400 12px "Infinite Text", "DM Sans", system-ui, sans-serif';
+const CREAM = '#e9e7e3';
+/** The loud layer's height against the peaks around it. */
+const BODY_K = 0.62;
+
+/** Infinite Canvas: a clip is a faint tint of its colour with a solid strip down its left edge and a
+ *  hairline along its top, not a filled block under a header band. */
+function cvFrame(g: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
+  g.fillStyle = color; g.fillRect(x, y, 3, h);
+  g.fillStyle = rgba(color, 0.45); g.fillRect(x, y, w, 1);
+}
+
+let bodyBuf = new Float32Array(2048);
+/** Scratch for the loud layer of one wave (a value per device-pixel column): grown when a wave is
+ *  wider, never shrunk, so painting allocates nothing. */
+function bodyScratch(n: number): Float32Array {
+  if (bodyBuf.length < n) bodyBuf = new Float32Array(Math.max(n, bodyBuf.length * 2));
+  return bodyBuf;
+}
+
+/** The loud layer over the peaks: `amp[i]` (0..1) for device-pixel column i from `x0`, mirrored about `mid`. */
+function drawBody(g: CanvasRenderingContext2D, amp: Float32Array, count: number, x0: number, dpr: number, mid: number, half: number) {
+  const w = 1 / dpr;
+  g.beginPath();
+  for (let i = 0; i < count; i++) { const a = amp[i] * half; if (a >= 0.3) g.rect(x0 + i / dpr, mid - a, w, 2 * a); }
+  g.fill();
+}
 const OFFLINE = () => t('d.miss.offline');
 
 export const CLIP_MENU_W = 20;
@@ -146,7 +174,8 @@ export function patternPreview(p: PreviewPattern, chans: Map<Id, Channel>, h: nu
 const calmSkin = () => true;
 const CALM = { lane: '#1c1c1c', laneAlt: '#1c1c1c', sep: '#0f0f0f', beat: '#131313', bar: '#070707', bar4: '#070707', shade: 'rgba(255,255,255,.022)', arm: '#2a1d20' };
 /** A clip's colour in the calm playlist: its own hue, mostly greyed (still told apart, never loud). */
-const calmColor = (c: string) => (isCanvasLook() ? mix(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
+// (hex in the Infinite Canvas look: its clips give the colour an alpha and mix it again)
+const calmColor = (c: string) => (isCanvasLook() ? mixHex(c, 82, '#e9e7e3') : calmSkin() ? mix(c, 48, '#77777c') : c);
 /** Infinite Canvas look: a quiet warm-black grid; each song section (marker to marker) has its colour in the marker strip. */
 const CANVAS = { lane: '#0f1013', sep: '#121317', beat: '#121316', bar: '#17181c', bar4: '#1f2126', arm: '#1f1416' };
 /** The Infinite Canvas grid lines and bar shading, light on the warm-black lanes (FL's playlist grid). */
@@ -272,7 +301,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
 // ---------- take lanes & comps ----------
 
 /** Waveform of `take` between timeline px `xa`..`xb`, centred on `mid`. */
-function takeWave(g: CanvasRenderingContext2D, v: View, clip: Clip, t: Take, xa: number, xb: number, mid: number, half: number, gain: number) {
+function takeWave(g: CanvasRenderingContext2D, v: View, clip: Clip, t: Take, xa: number, xb: number, mid: number, half: number, gain: number, bodyFill?: string) {
   const pk = getPeaks(t.ref); if (!pk) { g.fillRect(xa, mid, xb - xa, 1); return; }
   const dpr = v.dpr ?? 1, w = 1 / dpr;
   const start = toTimeline(clip, t.start), clock = v.compTempo;
@@ -282,19 +311,24 @@ function takeWave(g: CanvasRenderingContext2D, v: View, clip: Clip, t: Take, xa:
   // Use one detail level for the take so repainting a strip matches a full paint.
   const spb = clock ? (clock.secondsAt(start + t.len) - takeTime) / t.len : v.spb;
   const wave = waveRange(t.ref, false, false, pk, 100 * spb / v.bw / dpr), n = pk.length / 2;
+  const k0 = Math.floor(xa * dpr), ke = Math.ceil(xb * dpr), amp = bodyFill ? bodyScratch(Math.max(0, ke - k0)) : null;
+  let cnt = 0;
   g.beginPath();
-  let c0 = src(Math.floor(xa * dpr) / dpr);
-  for (let k = Math.floor(xa * dpr), ke = Math.ceil(xb * dpr); k < ke; k++) {
+  let c0 = src(k0 / dpr);
+  for (let k = k0; k < ke; k++) {
     const x = k / dpr, c1 = src((k + 1) / dpr);
     if (c0 >= n) break;
     const from = c0;
     c0 = c1;
+    if (amp) amp[cnt++] = 0;
     if (c1 <= 0) continue;
     const [mn, mx] = wave(Math.max(0, from), c1);
     const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
     g.rect(x, ya, w, Math.max(0.6, yb - ya));
+    if (amp) amp[cnt - 1] = clamp(Math.min(Math.max(mx, -mn), loudness(pk, Math.max(0, from), c1)) * gain * BODY_K, 0, 1);
   }
   g.fill();
+  if (amp && bodyFill) { const ink = g.fillStyle; g.fillStyle = bodyFill; drawBody(g, amp, cnt, k0 / dpr, dpr, mid, half); g.fillStyle = ink; }
 }
 
 /** Crossfade (s) at a boundary: the region starting there, else the one ending there. */
@@ -305,16 +339,21 @@ const xfadeOf = (cp: Comp, b: { left: number; right: number }) => {
 
 /** The comp clip on the track lane: each region's take waveform, boundaries as thin markers. */
 function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color: string, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number) {
-  const sel = v.sel.has(c.id), bh = ch - 15, by = cy + 15, mid = by + bh / 2;
+  const sel = v.sel.has(c.id), bh = ch - 15, by = cy + 15, mid = by + bh / 2, cv = isCanvasLook(), rad = cv ? 2 : 3;
+  if (cv) color = calmColor(color);
   const X = (cb: number) => (cb - c.offset + c.start) * v.bw;
   const aud = v.audition?.[cp.id], audT = aud != null ? cp.takes.find(t => t.id === aud) : undefined;
   const alpha = c.muted ? 0.38 : 1;
   g.save();
   g.globalAlpha = alpha;
-  g.beginPath(); g.roundRect(cx, cy, cw, ch, 3); g.clip();
-  g.fillStyle = mix(color, T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
-  g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15);
-  const ink = mix(color, T.clipInkPct, T.clipInkTo);
+  g.beginPath(); g.roundRect(cx, cy, cw, ch, rad); g.clip();
+  if (cv) { g.fillStyle = rgba(color, sel ? 0.12 : 0.05); g.fillRect(cx, cy, cw, ch); cvFrame(g, color, cx, cy, cw, ch); }
+  else {
+    g.fillStyle = mix(color, T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
+    g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15);
+  }
+  // Infinite Canvas: the takes' sharp peaks in the colour, their loud body in cream over them (as drawClip)
+  const ink = cv ? rgba(color, 0.55) : mix(color, T.clipInkPct, T.clipInkTo), body = cv ? mix(color, 38, CREAM) : undefined;
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
   const gain = dbg(c.gain), half = bh / 2 * 0.92;
   const regions = audT ? [{ take: audT.id, from: audT.start, to: takeEnd(audT) }] : cp.regions;
@@ -322,7 +361,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   for (const r of regions) {
     const t = cp.takes.find(x => x.id === r.take); if (!t) continue;
     const xa = Math.max(vis0, X(r.from)), xb = Math.min(vis1, X(r.to));
-    if (xb > xa) takeWave(g, v, c, t, xa, xb, mid, half, gain);
+    if (xb > xa) takeWave(g, v, c, t, xa, xb, mid, half, gain, body);
   }
   // which take plays where
   if (!audT && bh >= 24) {
@@ -332,7 +371,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
       const xa = X(r.from), xb = X(r.to); if (xb - xa < 28 || xa + 26 < vis0 || xa > vis1) continue;
       const k = cp.takes.findIndex(t => t.id === r.take) + 1, lx = xa + 3;
       g.fillStyle = mix(color, 30, T.clipBase); g.beginPath(); g.roundRect(lx, cy + ch - 13, 20, 11, 2); g.fill();
-      g.fillStyle = ink; g.fillText('T' + k, lx + 3, cy + ch - 4.5);
+      g.fillStyle = cv ? color : ink; g.fillText('T' + k, lx + 3, cy + ch - 4.5);
     }
   }
   // boundaries: thin markers, the crossfade width shaded, a tick in the body top
@@ -345,9 +384,10 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
     g.beginPath(); g.moveTo(x - 3, by); g.lineTo(x + 4, by); g.lineTo(x + 0.5, by + 4); g.closePath(); g.fill();
   });
   if (cw > 14) {
-    g.fillStyle = sel ? T.clipTextSel : T.clipText; g.font = FONT;
-    let tx = cx + 5;
-    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; g.font = FONT; }
+    const nameFont = cv ? CV_FONT : FONT;
+    g.fillStyle = cv ? (sel ? '#f6f4f0' : CREAM) : sel ? T.clipTextSel : T.clipText; g.font = nameFont;
+    let tx = cx + (cv ? 9 : 5);
+    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; g.font = nameFont; }
     const label = audT ? cp.name + ' · ▶ ' + audT.name : cp.name;
     g.fillText(label, tx, cy + 11);
     const w = g.measureText(label).width;
@@ -357,10 +397,11 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   }
   const s = v.compSel; if (s && s.clipId === c.id) { g.fillStyle = rgba(T.blue, 0.16); g.fillRect(X(s.from), by, X(s.to) - X(s.from), bh); }
   g.restore();
-  g.strokeStyle = sel ? T.ink : audT ? T.green : mix(color, 55, T.clipBase);
-  g.lineWidth = 1;
+  g.strokeStyle = cv ? (sel ? T.blue : audT ? T.green : rgba(color, 0.07)) : sel ? T.ink : audT ? T.green : mix(color, 55, T.clipBase);
+  g.lineWidth = cv && sel ? 1.5 : 1;
   g.globalAlpha = alpha;
-  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
+  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, rad); g.stroke();
+  g.lineWidth = 1;
   g.globalAlpha = 1;
 }
 
@@ -522,7 +563,7 @@ export function drawFollowFlash(g: CanvasRenderingContext2D, v: View, p: Project
 }
 
 function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, sig: string, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null) {
-  const sel = v.sel.has(c.id), color = calmColor(src.color), bh = ch - 15, prevAlpha = g.globalAlpha, cv = isCanvasLook(), rad = cv ? 6 : 3;
+  const sel = v.sel.has(c.id), color = calmColor(src.color), bh = ch - 15, prevAlpha = g.globalAlpha, cv = isCanvasLook(), rad = cv ? 2 : 3;
   g.save();
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx, cy, cw, ch, rad); g.clip();
@@ -531,11 +572,12 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   // below it, and without the band its top (the control's maximum) looked like a lower value
   const isAuto = c.kind === 'auto';
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
-  // Infinite Canvas: no header band and no solid block, a faint tint of the clip's colour; the notes and
-  // the waveform carry the colour itself
-  g.fillStyle = cv ? rgba(color, sel ? 0.12 : isAuto ? 0.05 : 0.025) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
+  // Infinite Canvas: no header band and no solid block, a faint tint of the clip's colour with a strip
+  // of it down the left edge; the notes and the waveform carry the colour itself
+  g.fillStyle = cv ? rgba(color, sel ? 0.12 : 0.05) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
   // header
-  if (!cv) { g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15); }
+  if (cv) cvFrame(g, color, cx, cy, cw, ch);
+  else { g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15); }
   const ink = cv ? color : mix(color, T.clipInkPct, T.clipInkTo);
   const isAudio = c.kind === 'audio';
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
@@ -543,11 +585,11 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (deleteLeft !== null) {
       g.save(); g.beginPath(); g.rect(cx, cy, deleteLeft - 1, 15); g.clip();
     }
-    g.fillStyle = cv ? (sel ? '#f6f4f0' : color) : sel ? T.clipTextSel : T.clipText;
-    let tx = cx + (cv ? 7 : 5);
+    g.fillStyle = cv ? (sel ? '#f6f4f0' : CREAM) : sel ? T.clipTextSel : T.clipText;
+    let tx = cx + (cv ? 9 : 5);
     if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
-    g.font = FONT; g.fillText(src.name, tx, cy + 11);
+    g.font = cv ? CV_FONT : FONT; g.fillText(src.name, tx, cy + 11);
     let ax = tx + g.measureText(src.name).width + 5;
     const st = isAudio ? c.stretch ?? 1 : 1, pt = isAudio ? c.pitch ?? 0 : 0;
     const status0 = v.stretching?.[c.id];
@@ -636,35 +678,22 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       const n = pk.length / 2, half = bh / 2 * 0.92, w = 1 / dpr;
       const at = (x: number) => warping ? fromAt((c.offset + (x - cx) / v.bw) * v.spb) * 100 : (c.offset + (x - cx) / v.bw) * rate;
       if (cv) {
-        // Infinite Canvas: a smooth mirrored shape (the envelope of the peaks, softened over a few
-        // pixels), not a comb of bars; a faint centre line through it
-        const k0 = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr), amp: number[] = [];
+        // Infinite Canvas: the sound drawn twice. The sharp peaks in the clip's colour and over them the
+        // loud body in warm cream, so each word shows where it lands and how hard it hits
+        const k0 = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr), body = bodyScratch(Math.max(0, ke - k0));
+        let cnt = 0;
+        g.fillStyle = rgba(color, 0.55);
         for (let k = k0; k < ke; k++) {
           const x = k / dpr, c0 = at(Math.max(x, cx));
           if (c0 >= n) break;
-          const [mn, mx] = wave(c0, at(x + w));
-          amp.push(clamp(Math.max(mx, -mn) * gain, 0, 1));
+          const c1 = at(x + w), [mn, mx] = wave(c0, c1);
+          const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
+          g.rect(x, ya, w, Math.max(0.6, yb - ya));
+          body[cnt++] = clamp(Math.min(Math.max(mx, -mn), loudness(pk, c0, c1)) * gain * BODY_K, 0, 1);
         }
-        const r = Math.max(1, Math.round(2 * dpr)), sm = amp.slice();
-        for (let pass = 0; pass < 2; pass++) {
-          const src2 = pass ? sm.slice() : amp;
-          for (let i = 0; i < src2.length; i++) {
-            let t = 0, cnt = 0;
-            for (let j = Math.max(0, i - r); j <= Math.min(src2.length - 1, i + r); j++) { t += src2[j]; cnt++; }
-            // keep the transients: never below 70% of the raw peak
-            sm[i] = Math.max(t / cnt, amp[i] * 0.7);
-          }
-        }
-        if (sm.length) {
-          const X = (i: number) => (k0 + i) / dpr;
-          g.moveTo(X(0), mid);
-          for (let i = 0; i < sm.length; i++) g.lineTo(X(i), mid - Math.max(0.4, sm[i] * half));
-          g.lineTo(X(sm.length - 1) + w, mid);
-          for (let i = sm.length - 1; i >= 0; i--) g.lineTo(X(i), mid + Math.max(0.4, sm[i] * half));
-          g.closePath();
-          g.fill();
-          g.globalAlpha *= 0.35; g.fillStyle = '#ffffff'; g.fillRect(X(0), mid - 0.5, X(sm.length - 1) - X(0) + w, 1); g.globalAlpha = c.muted ? 0.38 : prevAlpha;
-        }
+        g.fill();
+        g.fillStyle = mix(color, 38, CREAM);
+        drawBody(g, body, cnt, k0 / dpr, dpr, mid, half);
       } else {
         for (let k = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr); k < ke; k++) {
           const x = k / dpr, c0 = at(Math.max(x, cx));
@@ -752,26 +781,35 @@ function drawEnvelope(g: CanvasRenderingContext2D, v: View, c: Clip, a: Automati
 function drawRec(g: CanvasRenderingContext2D, v: View, r: { track: number; clipStart: number; seconds: number; peaks: Float32Array; nPeaks: number; pass?: number }, trackH: number) {
   const h = trackH - 2, bh = h - 15, lenB = Math.max(0, r.seconds / v.spb);
   const x = r.clipStart * v.bw, y = v.tops[r.track] + 1, w = Math.max(2, lenB * v.bw);
+  const cv = isCanvasLook(), rad = cv ? 2 : 3;
   g.save();
-  g.beginPath(); g.roundRect(x, y, w, h, 3); g.clip();
-  g.fillStyle = rgba(T.red, 0.14); g.fillRect(x, y, w, h);
-  g.fillStyle = T.red; g.fillRect(x, y, w, 15);
-  g.fillStyle = T.onFill; g.font = '600 10px "Geist Variable", sans-serif';
-  g.fillText('● REC ' + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + 5, y + 11);
+  g.beginPath(); g.roundRect(x, y, w, h, rad); g.clip();
+  // Infinite Canvas: the red strip and a red label instead of a solid red header band, like every clip
+  if (cv) { g.fillStyle = rgba(T.red, 0.1); g.fillRect(x, y, w, h); cvFrame(g, T.red, x, y, w, h); g.fillStyle = T.red; g.font = '600 10px "DM Sans", system-ui, sans-serif'; }
+  else {
+    g.fillStyle = rgba(T.red, 0.14); g.fillRect(x, y, w, h);
+    g.fillStyle = T.red; g.fillRect(x, y, w, 15);
+    g.fillStyle = T.onFill; g.font = '600 10px "Geist Variable", sans-serif';
+  }
+  g.fillText('● REC ' + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + (cv ? 9 : 5), y + 11);
   if (r.nPeaks) {
-    const rate = 100 * v.spb, mid = y + 15 + bh / 2;
-    g.fillStyle = rgba(T.red, 0.8); g.beginPath();
-    const vx0 = Math.max(0, v.offX - x), vx1 = Math.min(w, v.offX + v.W - x);
-    for (let px = Math.floor(vx0); px < vx1; px++) {
+    const rate = 100 * v.spb, mid = y + 15 + bh / 2, half = bh / 2 * 0.92, pk = r.peaks.subarray(0, r.nPeaks * 2);
+    g.fillStyle = rgba(T.red, cv ? 0.55 : 0.8); g.beginPath();
+    const vx0 = Math.max(0, v.offX - x), vx1 = Math.min(w, v.offX + v.W - x), p0 = Math.floor(vx0);
+    const body = cv ? bodyScratch(Math.max(0, Math.ceil(vx1) - p0)) : null;
+    let cnt = 0;
+    for (let px = p0; px < vx1; px++) {
       const i0 = Math.floor(px / v.bw * rate), i1 = Math.floor((px + 1) / v.bw * rate);
       if (i0 >= r.nPeaks) break;
-      const [mn, mx] = peakRange(r.peaks.subarray(0, r.nPeaks * 2), i0, i1);
-      const ya = mid - clamp(mx, 0, 1) * bh / 2 * 0.92, yb = mid - clamp(mn, -1, 0) * bh / 2 * 0.92;
+      const [mn, mx] = peakRange(pk, i0, i1);
+      const ya = mid - clamp(mx, 0, 1) * half, yb = mid - clamp(mn, -1, 0) * half;
       g.rect(x + px, ya, 1, Math.max(0.6, yb - ya));
+      if (body) body[cnt++] = clamp(Math.min(Math.max(mx, -mn), loudness(pk, i0, Math.max(i1, i0 + 1))) * BODY_K, 0, 1);
     }
     g.fill();
+    if (body) { g.fillStyle = mix(T.red, 38, CREAM); drawBody(g, body, cnt, x + p0, 1, mid, half); }
   }
   g.restore();
-  g.strokeStyle = T.red; g.lineWidth = 1; g.beginPath(); g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 3); g.stroke();
+  g.strokeStyle = T.red; g.lineWidth = 1; g.beginPath(); g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, rad); g.stroke();
 }
 

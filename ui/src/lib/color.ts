@@ -19,6 +19,18 @@ export function mix(a: string, pct: number, b: string): string {
   return v;
 }
 
+/** `mix` as `#rrggbb`, for a colour that is mixed again or given an alpha (`mix`, `rgba` and
+ *  `alpha` read hex only: an `rgb()` string reads as black there). */
+export function mixHex(a: string, pct: number, b: string): string {
+  const k = '#' + a + pct + b;
+  let v = cache.get(k);
+  if (v) return v;
+  const x = parse(a), y = parse(b), t = pct / 100;
+  v = '#' + x.map((c, i) => Math.round(c * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
+  cache.set(k, v);
+  return v;
+}
+
 export function alpha(hex: string, a: number): string {
   const [r, g, b] = parse(hex);
   return `rgba(${r},${g},${b},${a})`;

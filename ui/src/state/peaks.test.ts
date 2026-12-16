@@ -329,3 +329,31 @@ describe('waveform detail tiles', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('loudness', () => {
+  // overview columns (100 a second) of [lo, hi] pairs
+  const cols = (...amps: number[]) => Float32Array.from(amps.flatMap(a => [-a, a]));
+  it('is the mean of the 10 ms peaks over at least 40 ms around the pixel', async () => {
+    const P = await import('./peaks');
+    const pk = cols(0, 0, 1, 0.5, 0.5, 0, 0, 0);
+    // columns 1-5 (3.25 ± 2): 0, 1, 0.5, 0.5, 0
+    expect(P.loudness(pk, 3, 3.5)).toBeCloseTo(2 / 5, 5);
+  });
+  it('a wide pixel reads the mean over its own columns, not just their loudest', async () => {
+    const P = await import('./peaks');
+    const pk = cols(...Array.from({ length: 10 }, (_, i) => (i === 4 ? 1 : 0.1)));
+    expect(P.loudness(pk, 0, 10)).toBeCloseTo((0.9 + 1) / 10, 5);
+  });
+  it('reads at most 16 columns however many fall under the pixel', async () => {
+    const P = await import('./peaks');
+    const pk = cols(...Array.from({ length: 100000 }, () => 0.25));
+    expect(P.loudness(pk, 0, 100000)).toBeCloseTo(0.25, 5);
+  });
+  it('is 0 before the start and past the end, and never reads outside the peaks', async () => {
+    const P = await import('./peaks');
+    const pk = cols(0.5, 0.5);
+    expect(P.loudness(pk, 5, 6)).toBe(0);
+    expect(P.loudness(pk, -3, -2.5)).toBe(0);
+    expect(P.loudness(pk, 0, 0.5)).toBeCloseTo(0.5, 5);
+  });
+});

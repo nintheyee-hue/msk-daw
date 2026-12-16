@@ -134,6 +134,18 @@ export function peakRange(pk: Float32Array, i0: number, i1: number): [number, nu
   return [mn, mx];
 }
 
+/** How loud the sound is around overview columns [c0, c1) (100 a second): the mean of the 10 ms
+ *  peaks there, over at least 40 ms. Reads at most 16 columns, so a pixel costs the same at any zoom. */
+export function loudness(pk: Float32Array, c0: number, c1: number): number {
+  const n = pk.length >> 1, m = (c0 + c1) / 2;
+  const a = Math.max(0, Math.floor(Math.min(c0, m - 2))), b = Math.min(n, Math.ceil(Math.max(c1, m + 2)));
+  if (b <= a) return 0;
+  const step = Math.max(1, (b - a) / 16);
+  let sum = 0, k = 0;
+  for (let j = a; j < b; j += step) { const i = Math.floor(j); sum += Math.max(-pk[2 * i], pk[2 * i + 1]); k++; }
+  return sum / k;
+}
+
 // ---- detail finer than the overview: one implementation for every waveform view ----
 //
 // The overview is 100 [min,max] pairs a second: a one-shot gets a few dozen, and a zoomed-in
