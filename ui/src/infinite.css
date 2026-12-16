@@ -683,6 +683,17 @@
 :root:root:root:root .win.chanwin > .winhd .fngear.on { background: var(--inf-accent); color: var(--inf-on-accent); }
 :root:root:root:root .win.chanwin > .winhd .iconbtn, :root:root:root:root .win.chanwin > .winhd .closebtn { border-radius: 9px; }
 :root:root:root:root .win.chanwin > .winhd .chip.cwplug { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--inf-line3); background: var(--inf-chip); color: var(--inf-fg); font: 700 12px var(--inf-sans); }
+/* Sample window top bar (Dec 15): two rows like FL's channel settings. The name, play, detach and close on top;
+   LED, Pan, Vol, Pitch, the stretch mode and the mixer box on their own row below, so none of them is cut off */
+:root:root:root:root:root:root:root:root[data-skin="canvas"] .win.chanwin.smpwin > .winhd { flex-wrap: wrap; height: auto; min-height: 0; row-gap: 8px; padding: 8px 12px 0; }
+:root:root:root:root .win.chanwin.smpwin > .winhd .title { flex: 0 1 auto; min-width: 0; }
+/* the kind and track after the name takes what is left of the top row, shortened; the buttons stay at its end */
+:root:root:root:root .win.chanwin.smpwin > .winhd .sub { flex: 1 1 0; min-width: 0; }
+:root:root:root:root .win.chanwin.smpwin > .winhd > div:not([class]) { display: none; }
+:root:root:root:root .win.chanwin.smpwin > .winhd .winstrip { order: 99; flex: 0 0 calc(100% + 24px); box-sizing: border-box; min-width: 0; margin: 0 -12px; padding: 6px 12px; gap: 14px; border: 0; border-top: 1px solid var(--inf-line); border-radius: 0; background: var(--inf-bg); }
+/* the mixer box takes the rest of the row, its name shortened rather than pushed out of the window */
+:root:root:root:root .win.chanwin.smpwin > .winhd .winstrip > .cins { margin-left: auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root:root .win.chanwin.smpwin > .winhd .winstrip > .cins .cins-nm { overflow: hidden; text-overflow: ellipsis; }
 /* Note tools (the gear page: one note at a time, arpeggio, repeat, swing): cards with coloured titles */
 :root:root:root:root .fnpage { gap: 12px; padding: 14px; }
 :root:root:root:root .fnpage .shquick { gap: 8px; }
@@ -1662,6 +1673,7 @@
    icons, the Playlist's tool row folds into a hairline that opens when the pointer reaches it */
 .inf-mark { display: grid; place-items: center; width: 40px; height: 32px; margin-left: 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
 .inf-mark:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
+.inf-mark:disabled { cursor: default; background: none; }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none; }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { width: 30px; height: 30px; padding: 0; justify-content: center; border: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76; }
 :root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb; }

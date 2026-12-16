@@ -34,7 +34,7 @@ import { detachWindow } from '../state/windowSync';
 import { accentHex, isCanvasLook } from '../ui/theme';
 import { toggleSongMap } from './SongMap';
 import { toggleFlow } from './SignalFlow';
-import { openStart } from './StartScreen';
+import { openStart, startShown } from './StartScreen';
 import { DnaLine } from './SessionDna';
 import { openSmartSession } from './SmartSession';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
@@ -832,7 +832,9 @@ function MenuBar() {
       </For>
     </div>
     }>
-    <button type="button" class="inf-mark" title="Menu: Project, Studio, Edit, Guide" aria-label="Menu" aria-haspopup="menu" onClick={infMenu}>
+    <button type="button" class="inf-mark" title="Menu: Project, Studio, Edit, Guide" aria-label="Menu" aria-haspopup="menu"
+      /* the opening screen is its own start: the menu waits until a choice (or Esc) closes it */
+      disabled={startShown()} onClick={infMenu}>
       <svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M15 8c-2.6-3.6-4.6-5.4-7.2-5.4a5.4 5.4 0 0 0 0 10.8c2.6 0 4.6-1.8 7.2-5.4s4.6-5.4 7.2-5.4a5.4 5.4 0 0 1 0 10.8c-2.6 0-4.6-1.8-7.2-5.4z" fill="none" stroke={accentHex()} stroke-width="1.5" /></svg>
     </button>
     </Show>

@@ -18,6 +18,8 @@ import { NOTE_NAMES } from '../lib/pitch';
 
 import { closeStart, openStart, startClosed } from '../state/startScreen';
 export { closeStart, openStart };
+/** Whether the opening screen is showing now. */
+export const startShown = () => isCanvasLook() && !startClosed() && !U.openingProject;
 
 const TEMPOS: [number, string][] = [[80, 'lo-fi'], [90, 'boom bap'], [100, ''], [120, 'house'], [128, 'EDM'], [140, 'trap'], [160, 'drill']];
 const C = { beat: '#e9876b', vox: '#e58fb3', mix: '#7eaedc' };
@@ -46,7 +48,7 @@ function Wave(props: { color: string; on: boolean }) {
 export function StartScreen() {
   // every launch opens here (over the song that was reopened, with a way to carry on with it), and
   // so does every new song (Project › New calls openStart)
-  const shown = () => isCanvasLook() && !startClosed() && !U.openingProject;
+  const shown = startShown;
   onMount(() => void refreshRecent());
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && shown()) { e.stopPropagation(); closeStart(); } };
   onMount(() => window.addEventListener('keydown', key, true));
