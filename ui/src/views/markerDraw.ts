@@ -65,7 +65,7 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
       const raw = names[k] ?? b.text, name = raw && raw.length > 1 && raw === raw.toUpperCase() && /[A-Z]/.test(raw) ? raw[0] + raw.slice(1).toLowerCase() : raw;
       if (name) {
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
-        g.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
+        g.font = '300 24px "Infinite Text", "Fira Sans", system-ui, sans-serif';
         g.fillStyle = on ? T.fgHi : col; g.fillText(name, tx + 12, 22);
         // how long the section is, quiet, under its name (drawing 2: "Hook" over "8 bars")
         const nx = boxes[k + 1]?.x;

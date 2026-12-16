@@ -2605,6 +2605,6 @@ let stickyCtx: CanvasRenderingContext2D | null = null;
 function stickyWidth(name: string): number {
   stickyCtx ??= document.createElement('canvas').getContext('2d');
   if (!stickyCtx) return name.length * 12;
-  stickyCtx.font = '300 24px "Fira Sans", "DM Sans", system-ui, sans-serif';
+  stickyCtx.font = '300 24px "Infinite Text", "Fira Sans", system-ui, sans-serif';
   return stickyCtx.measureText(name).width;
 }
