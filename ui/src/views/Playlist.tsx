@@ -1160,7 +1160,7 @@ export function Playlist() {
       if (d === lastD && dt === lastDt && butted === lastButted) return;
       const same = d === lastD && dt === lastDt;
       lastD = d; lastDt = dt; lastButted = butted;
-      if (!same) g.update([{ op: 'putClips', clips: moveClips(orig, d, dt, S.project.tracks) }]);
+      if (!same) g.update([{ op: 'putClips', clips: moveClips(orig, d, dt) }]);
       const src = srcOf(o);
       say((clone ? tl('a.pl.copyPrefix') : '') + (src ? src.name : '') + ' → ' + fmtPos(o.start + d, sigShown()) + ' · ' + (S.project.tracks[o.track + dt]?.name ?? '')
         + (butted ? ' · ' + tl('a.pl.butted') : ''));
