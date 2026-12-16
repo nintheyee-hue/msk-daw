@@ -4,7 +4,7 @@ import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
 import { t, tName } from '../lib/i18n';
-import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track } from '../api/types';
 import { clampMove, duplicateSpan, insertTrackOps, moveClips, moveTrackOps, muteOps, newClip, pasteClips, sliceClip, swapTrackOps, TOTAL } from '../lib/clipOps';
 import { parseViews, rememberView, viewFor } from '../lib/projView';
 import { clamp, fmtPos } from '../lib/format';
@@ -628,7 +628,7 @@ export async function freezeChannel(ch: Channel) {
 export function unfreezeChannel(ch: Channel) {
   const name = `${ch.name} (frozen)`;
   const track = S.project.tracks.find(x => x.name === name);
-  const ops: Op[] = [{ op: 'putChannel', channel: { ...plain(ch), func: { ...plain(ch.func), frozen: false } } }];
+  const ops: Op[] = [{ op: 'putChannel', channel: { ...plain(ch), func: { ...chanFuncDefault(), ...(ch.func ? plain(ch.func) : {}), frozen: false } } }];
   if (track) {
     const i = S.project.tracks.indexOf(track);
     const clips = S.project.clips.filter(c => c.track === i).map(c => c.id);
