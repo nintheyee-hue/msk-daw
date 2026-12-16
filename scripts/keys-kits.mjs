@@ -363,18 +363,22 @@ function bgGuitar({ id, name, folder, description, attribution, gain }) {
   };
 }
 
+/** The grand piano's recorded dynamics it plays (of Salamander's 16): about every 15 velocity steps, so
+ *  the tone changes in small steps from a soft touch to a hard one. */
+export const PIANO_LAYERS = [1, 2, 4, 6, 8, 10, 12, 14, 16];
+
 const KITS = [
   {
     id: 'salamander-piano',
     name: 'Salamander Grand Piano',
-    description: 'Yamaha C5 grand for Synkopa Instruments: 30 notes x 4 dynamics, 88 key-release noises',
+    description: 'Yamaha C5 grand for Synkopa Instruments: 30 notes x 9 dynamics, 88 key-release noises',
     attribution: 'Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY-3.0. Source: https://github.com/sfzinstruments/SalamanderGrandPiano',
     source: SAL,
     // the mapping is hand-tuned (crates/engine/instruments/grand-piano.sfz): only the files
     files: () => {
       const notes = ['A0', 'C1', 'D#1', 'F#1', 'A1', 'C2', 'D#2', 'F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6', 'D#6', 'F#6', 'A6', 'C7', 'D#7', 'F#7', 'A7', 'C8'];
       const f = [];
-      for (const l of [1, 6, 11, 16]) for (const n of notes) f.push({ file: `${n}v${l}.flac`, path: `Samples/${n}v${l}.flac` });
+      for (const l of PIANO_LAYERS) for (const n of notes) f.push({ file: `${n}v${l}.flac`, path: `Samples/${n}v${l}.flac` });
       for (let i = 1; i <= 88; i++) f.push({ file: `rel${i}.flac`, path: `Samples/rel${i}.flac` });
       return { files: f };
     },

@@ -3,7 +3,7 @@
 //! The Salamander recordings are 24-bit FLAC and up to 25 s long, but the engine keeps only
 //! the first [`keys::MAX_SECONDS`] of each (with a fade, [`keys::trimmed`]). This step applies
 //! that same cut ahead of time and stores the result as 16-bit FLAC with TPDF dither, so
-//! the installer carries what actually plays: about 38 MB instead of 185 MB. When the app
+//! the installer carries what actually plays: about 71 MB instead of 410 MB. When the app
 //! loads a prepared file, `trimmed` finds it already short enough and leaves it alone.
 //!
 //! Every file is decoded again after encoding and compared with the cut recording; a file

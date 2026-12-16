@@ -117,7 +117,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "grand-piano",
         name: "Infinite Grand",
         category: Category::Piano,
-        description: "Yamaha C5 concert grand: four dynamic layers, key-release noises",
+        description: "Yamaha C5 concert grand: nine dynamic layers, key-release noises",
         kit: KIT_ID,
         bundled: true,
         credit: "Salamander Grand Piano V3 by Alexander Holm",

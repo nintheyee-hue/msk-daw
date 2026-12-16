@@ -11,7 +11,7 @@ slide notes glide it.
 
 | instrument | id | what it is | recordings | licence | size |
 | --- | --- | --- | --- | --- | --- |
-| Grand Piano | `grand-piano` | Yamaha C5, 4 dynamics, key-release noises | [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano), Alexander Holm | CC-BY-3.0 | ships in the app (33 MB) |
+| Grand Piano | `grand-piano` | Yamaha C5, 9 dynamics, key-release noises | [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano), Alexander Holm | CC-BY-3.0 | ships in the app (69 MB) |
 | Upright Piano | `upright-piano` | 3 dynamics, 2 round robins | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) Upright Nr1, Versilian Studios | CC0 | 155 MB |
 | Wurlitzer EP200 | `wurlitzer` | electric piano | [E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos), Greg Sullivan | CC-BY-3.0 | 21 MB (one kit with the next two) |
 | Electric Grand CP80 | `cp80` | stringed electric grand | same | CC-BY-3.0 | |
