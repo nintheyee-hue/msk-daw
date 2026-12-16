@@ -539,3 +539,38 @@ fn a_take_lands_on_the_beats_its_seconds_really_are() {
     let take = p.clips.iter().find(|c| c.kind == ClipKind::Audio).expect("the take clip");
     assert!((take.len - 8.0).abs() < 0.1, "the take is {} beats, want 8 (8 beats at the mapped 90)", take.len);
 }
+
+#[test]
+fn stop_writes_a_long_take_without_holding_up_the_project() {
+    // a long take is tens of MB of WAV: Stop used to write it with the project locked, so
+    // every edit, Play and Record froze until it was on disk
+    let e = engine(armed(), "long");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    let mut at = 0;
+    feed(&mut rt, &mut at, 90 * SR as usize, &|f| ((f % 97) as f32 / 97.0) - 0.5);
+    let stopper = {
+        let e = Arc::clone(&e);
+        std::thread::spawn(move || {
+            let t = std::time::Instant::now();
+            let _ = e.stop();
+            t.elapsed()
+        })
+    };
+    let mut longest = std::time::Duration::ZERO;
+    while !stopper.is_finished() {
+        let t = std::time::Instant::now();
+        let _ = e.state();
+        longest = longest.max(t.elapsed());
+    }
+    let stop = stopper.join().unwrap();
+    let p = e.project();
+    let clip = p.clips.iter().find(|c| c.kind == ClipKind::Audio).expect("the take landed");
+    assert!(std::path::Path::new(&p.sources.iter().find(|s| s.id == clip.source).unwrap().path).exists());
+    assert!(e.state().can_undo, "one undo step");
+    eprintln!("stop took {stop:?}; the project was out of reach for at most {longest:?}");
+    if stop >= std::time::Duration::from_millis(150) {
+        assert!(longest * 4 < stop, "the project waited {longest:?} of Stop's {stop:?}: the file is written under the lock");
+    }
+}

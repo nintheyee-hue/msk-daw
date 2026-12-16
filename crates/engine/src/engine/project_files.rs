@@ -6,6 +6,8 @@ use super::*;
 impl Engine {
     pub fn new_project(&self, project: Project) -> Result<(), EngineError> {
         self.vet_project(&project);
+        // a take still being written lands in the project it was recorded in, not this one
+        let _landing = self.take_landing.lock();
         let mut c = self.core.lock();
         // a notes-only take lives outside `c.take`: it would otherwise finish into the new
         // project (old track index, old channel id), after the reset already cleared recovery
@@ -214,6 +216,7 @@ impl Engine {
             return Err(EngineError::Msg("the project has no master insert".into()));
         }
         self.vet_project(&p);
+        let _landing = self.take_landing.lock(); // see `new_project`
         let mut c = self.core.lock();
         if c.take.is_some() || self.midi_take.lock().rec.is_some() {
             return Err(EngineError::Msg("recording: stop it first".into()));

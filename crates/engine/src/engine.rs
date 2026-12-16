@@ -656,6 +656,9 @@ pub struct Engine {
     program_gain: AtomicU32,
     midi_fast: MidiFast,
     midi_take: Mutex<MidiTake>,
+    /// Held while a stopped take is written and landed with the project unlocked (see
+    /// `Engine::finish_take`). Taken before `core`, never while holding it.
+    take_landing: Mutex<()>,
     /// MIDI out (issue #477): the consumer side of the audio thread's out ring, replaced
     /// per stream; the drain thread below owns it.
     midi_out_rx: Mutex<Option<rtrb::Consumer<crate::midi::MidiOutEv>>>,
@@ -767,6 +770,7 @@ impl Engine {
                 tx: Mutex::new(None),
             },
             midi_take: Mutex::new(MidiTake::default()),
+            take_landing: Mutex::new(()),
             midi_out_rx: Mutex::new(None),
             midi_out_sink: Mutex::new(None),
             transport_control: Mutex::new(()),

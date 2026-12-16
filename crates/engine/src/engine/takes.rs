@@ -5,21 +5,46 @@ use super::*;
 impl Engine {
     /// Finishes the running take. `Err`: at least one recorded pass could not be written to
     /// disk and is not in the project (passes that did write still landed, as one undo step).
+    ///
+    /// The files are written with the project unlocked: a long take is tens of MB, and every
+    /// edit, Play and Record waited on that write (the app froze after Stop, and when recording
+    /// again right away). The take leaves `Core` and its ids are reserved under the lock, the
+    /// WAVs are written without it, and it lands as one undo step under the lock again.
+    /// `take_landing` is held throughout, so a project opened meanwhile waits for it instead
+    /// of receiving the take.
     pub(crate) fn finish_take(&self) -> Result<(), EngineError> {
+        let _landing = self.take_landing.lock();
         let shared = self.shared();
+        let prepared = {
+            let mut c = self.core.lock();
+            if let Some(t) = c.take.as_mut() {
+                t.resolve(&shared);
+            }
+            let prepared = self.prepare_take(&mut c);
+            if c.graph_deferred {
+                self.sync(&mut c, Dirty { timeline: false, mixer: true, params: true });
+            }
+            prepared
+        };
+        let Some(prepared) = prepared else { return Ok(()) };
+        let written = write_take(prepared);
         let mut c = self.core.lock();
-        if let Some(t) = c.take.as_mut() {
-            t.resolve(&shared);
-        }
-        let written = self.finalize_take(&mut c);
-        if c.graph_deferred {
-            self.sync(&mut c, Dirty { timeline: false, mixer: true, params: true });
-        }
-        written
+        self.land_take(&mut c, written)
     }
 
+    /// [`Engine::finish_take`] with the lock already held (a stream rebuilt mid-take, a take
+    /// that hit its length cap): everything happens under it.
     pub(crate) fn finalize_take(&self, c: &mut Core) -> Result<(), EngineError> {
-        let Some(mut take) = c.take.take() else { return Ok(()) };
+        match self.prepare_take(c) {
+            Some(prepared) => self.land_take(c, write_take(prepared)),
+            None => Ok(()),
+        }
+    }
+
+    /// Takes the running take out of `c` and cuts it into the passes to write, with their
+    /// ids, names and files reserved. `None`: nothing to land.
+    fn prepare_take(&self, c: &mut Core) -> Option<PreparedTake> {
+        let mut take = c.take.take()?;
         // whatever is still in the ring belongs to this recording
         if let Some(w) = c.wires.as_mut() {
             while let Ok(x) = w.record.pop() {
@@ -27,10 +52,10 @@ impl Engine {
             }
         }
         if take.start.is_nan() {
-            return Ok(()); // punched in, but the audio thread never started capturing
+            return None; // punched in, but the audio thread never started capturing
         }
         if self.midi_take.lock().played {
-            return Ok(()); // the armed track was played on a MIDI keyboard: this is a MIDI take
+            return None; // the armed track was played on a MIDI keyboard: this is a MIDI take
         }
         // one beat's worth of seconds and every beat conversion below go through the map
         // (anchored where the take plays), not the base tempo
@@ -76,13 +101,11 @@ impl Engine {
             passes.push((start, exact, f0, f1));
         }
         if passes.is_empty() {
-            return Ok(());
+            return None;
         }
-        let before = c.project.clone();
         let dir = audio_dir(c);
-        let mut landed = vec![];
-        let mut failed = 0usize;
-        let mut failures = vec![];
+        let mut out = vec![];
+        let first = c.project.sources.iter().filter(|s| s.name.starts_with("Take")).count() + 1;
         // A loop recording is one continuous performance cut at the wraps. Each pass's file
         // keeps up to a handle of it on both sides (the end of the pass before, the start
         // of the next, what came in after the last wrap until Stop); the take plays only its
@@ -103,41 +126,43 @@ impl Engine {
             let offset = (f0 - a) as f64 / sr * tempo.bpm_at(start.max(0.0)) / 60.0;
             let secs = data.len() as f64 / 2.0 / sr;
             let id = c.project.alloc_id();
-            let n = c.project.sources.iter().filter(|s| s.name.starts_with("Take")).count() + 1;
-            let name = format!("Take {n}");
+            let name = format!("Take {}", first + out.len());
             let path = fresh_path(&dir, &format!("{} {}", name, id));
-            if let Err(e) = write_wav(&path, &data, take.sr) {
-                // a pass whose file did not land is not published either: a source that
-                // points at a missing file would only be discovered at the next save or
-                // reopen, while it plays from memory until then. Passes that did land stay.
-                log::error!("could not write recording {}: {e}", path.display());
-                failures.push(format!("{} ({e})", path.display()));
-                failed += 1;
-                continue;
-            }
-            let audio = Audio::from_stereo(data, take.sr, 1);
-            c.project.sources.push(Source {
-                id,
-                name,
-                color: "#e05263".into(),
-                path: path.display().to_string(),
-                dur: secs,
-                sr: take.sr,
-                ch: 1,
-                peak_db: crate::dsp::gain_to_db(audio.peak()),
-            });
-            c.sources.insert(id, Arc::new(audio));
             // the take's length in beats: its seconds laid on the map from where it plays
             let beats = exact
                 .map_or(tempo.beat_at(tempo.seconds_at(start.max(0.0)) + pass_secs) - start.max(0.0), |(beats, _)| beats)
                 .min(TOTAL_BEATS - start);
-            landed.push((id, start, beats, offset));
+            out.push(PreparedPass { id, name, path, data, secs, start, beats, offset });
         }
-        if landed.is_empty() {
+        Some(PreparedTake { track: take.track as u32, sr: take.sr, passes: out })
+    }
+
+    /// Lands what [`write_take`] wrote: its sources, the takes on their track (comping),
+    /// one undo step.
+    fn land_take(&self, c: &mut Core, written: WrittenTake) -> Result<(), EngineError> {
+        let WrittenTake { track, sr, landed: done, failures } = written;
+        let failed = failures.len();
+        if done.is_empty() {
             // nothing landed: no undo step for a recording that never made it to disk
             return Err(EngineError::Msg(format!("could not write the recording: {}", failures.join("; "))));
         }
-        crate::comp::land_takes(&mut c.project, take.track as u32, &landed);
+        let before = c.project.clone();
+        let mut landed = vec![];
+        for (pass, audio) in done {
+            c.project.sources.push(Source {
+                id: pass.id,
+                name: pass.name,
+                color: "#e05263".into(),
+                path: pass.path.display().to_string(),
+                dur: pass.secs,
+                sr,
+                ch: 1,
+                peak_db: crate::dsp::gain_to_db(audio.peak()),
+            });
+            c.sources.insert(pass.id, audio);
+            landed.push((pass.id, pass.start, pass.beats, pass.offset));
+        }
+        crate::comp::land_takes(&mut c.project, track, &landed);
         let written = if failed > 0 {
             Err(EngineError::Msg(format!(
                 "could not write {} of {} recording pass(es): {}; the rest is in the project",
@@ -577,4 +602,49 @@ fn clamp_loops(mut notes: Vec<Note>, loops: &std::collections::BTreeMap<Id, u32>
         }
     }
     notes
+}
+
+/// A finished take cut into passes, ids and files reserved (see [`Engine::finish_take`]).
+pub(crate) struct PreparedTake {
+    track: u32,
+    sr: u32,
+    passes: Vec<PreparedPass>,
+}
+
+pub(crate) struct PreparedPass {
+    id: Id,
+    name: String,
+    path: PathBuf,
+    /// Interleaved stereo, handles included.
+    data: Vec<f32>,
+    secs: f64,
+    start: f64,
+    beats: f64,
+    offset: f64,
+}
+
+pub(crate) struct WrittenTake {
+    track: u32,
+    sr: u32,
+    landed: Vec<(PreparedPass, Arc<Audio>)>,
+    failures: Vec<String>,
+}
+
+/// Writes each pass's WAV and makes its audio (no lock held: this is the slow part). A pass
+/// whose file did not land is not published either: a source that points at a missing file
+/// would only be discovered at the next save or reopen, while it plays from memory until
+/// then. Passes that did land stay.
+pub(crate) fn write_take(take: PreparedTake) -> WrittenTake {
+    let mut landed = vec![];
+    let mut failures = vec![];
+    for mut pass in take.passes {
+        if let Err(e) = write_wav(&pass.path, &pass.data, take.sr) {
+            log::error!("could not write recording {}: {e}", pass.path.display());
+            failures.push(format!("{} ({e})", pass.path.display()));
+            continue;
+        }
+        let audio = Arc::new(Audio::from_stereo(std::mem::take(&mut pass.data), take.sr, 1));
+        landed.push((pass, audio));
+    }
+    WrittenTake { track: take.track, sr: take.sr, landed, failures }
 }
