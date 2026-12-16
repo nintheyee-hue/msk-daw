@@ -16,6 +16,7 @@ import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { commit } from '../state/edit';
 import { SWATCHES } from '../lib/color';
 import { track } from '../ui/drag';
+import { DETACHED, onWin, pageGeom, postWin, toPage, toScreen, type PageGeom, type WinMsg } from '../lib/detached';
 import { fitCanvas } from '../ui/frameLoop';
 import { dropClipAt, dropPatternsAt, gridPoint } from './Playlist';
 import { rangeSelect, toggleSelect } from '../lib/mixer';
@@ -55,18 +56,46 @@ const middleLoad = (item: () => SamplerLoad) => ({
   onAuxClick: (e: MouseEvent) => { if (e.button === 1) e.preventDefault(); },
 });
 
+/** What a Sound Vault drag carries to another window (FL's detached windows): library files, a
+ *  sound of the project or a clip. Plain data: it travels between the windows as a message. */
+type DropItem =
+  | { kind: 'files'; files: SampleFile[]; library: boolean }
+  | { kind: 'source'; id: Id }
+  | { kind: 'clip'; clip: ClipKind; ref: Id };
+const outside = (e: PointerEvent) => e.clientX < 0 || e.clientY < 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
+let dropSeq = 0;
+
 /**
  * Drag something from the browser with a ghost label; `onDrop` gets the release point. `over`
  * names what a drop at a point would do (the ghost shows it instead of the name), or null.
+ * With `item` the drag reaches the other windows too: outside this one it is passed on by
+ * message, the window under the pointer shows the ghost and lands the drop (a detached Channel
+ * Rack replaces the sound of the row it is let go on, as docked). Let go over no window of the
+ * app, nothing happens.
  */
-function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => void, onDrop: (x: number, y: number, alt: boolean) => void, over?: (x: number, y: number) => string | null) {
-  const sx = e.clientX, sy = e.clientY; let drag = false;
+function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => void, onDrop: (x: number, y: number, alt: boolean) => void, over?: (x: number, y: number) => string | null, item?: DropItem) {
+  const sx = e.clientX, sy = e.clientY; let drag = false, away = false;
+  // where this window is on screen: read once, the first time the drag leaves it; messages go out in order
+  let geom: Promise<PageGeom> | null = null, sent: Promise<void> = Promise.resolve();
+  const send = (ev: PointerEvent, msg: (at: { sx: number; sy: number }) => WinMsg) => {
+    const x = ev.clientX, y = ev.clientY, g = (geom ??= pageGeom());
+    sent = sent.then(() => g).then(at => postWin(msg(toScreen(at, x, y)))).catch(() => {});
+  };
   track(ev => {
     if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) drag = true;
-    if (drag) setU('ghost', { x: ev.clientX + 12, y: ev.clientY + 8, name: over?.(ev.clientX, ev.clientY) ?? name, color });
+    if (!drag) return;
+    if (item && outside(ev)) {
+      if (over && !away) markRow();
+      away = true; setU('ghost', null);
+      send(ev, at => ({ t: 'dragover', ...at, name, color, item }));
+      return;
+    }
+    if (away) { away = false; send(ev, at => ({ t: 'dragover', ...at, name, color, item: null })); }
+    setU('ghost', { x: ev.clientX + 12, y: ev.clientY + 8, name: over?.(ev.clientX, ev.clientY) ?? name, color });
   }, ev => {
     if (over) markRow();
     setU('ghost', null);
+    if (away) send(ev, at => ({ t: 'dragover', ...at, name, color, item: null }));
     if (ev.type !== 'pointerup') return;
     // a click: run it after the click event that follows this release, so a card it opens at
     // the pointer isn't hit (and closed) by that same click
@@ -75,6 +104,11 @@ function dragGhost(e: PointerEvent, name: string, color: string, onClick: () => 
     // (once from the browser, once from where it landed)
     A.stopSamplePreview();
     if (U.previewPath != null) setU('previewPath', null);
+    if (outside(ev)) {
+      const id = (DETACHED ?? 'main') + ':' + Date.now() + ':' + ++dropSeq;
+      if (item) send(ev, at => ({ t: 'drop', id, ...at, alt: ev.altKey, item }));
+      return;
+    }
     onDrop(ev.clientX, ev.clientY, ev.altKey);
   }, 'grabbing');
 }
@@ -109,8 +143,8 @@ function pick(kind: ClipKind, ref: Id, name: string, color: string, e: PointerEv
   browserBrush({ kind, ref, clipId: null });
   say(t('d.br.picked', { name }));
   const src = kind === 'audio' ? S.project.sources.find(s => s.id === ref) : undefined;
-  if (src) return dragGhost(e, name, color, onClick, (x, y, alt) => dropSource(src, x, y, alt), sampleOver);
-  dragGhost(e, name, color, onClick, (x, y, alt) => { dropClipAt(x, y, kind, ref, alt); });
+  if (src) return dragGhost(e, name, color, onClick, (x, y, alt) => dropSource(src, x, y, alt), sampleOver, { kind: 'source', id: src.id });
+  dragGhost(e, name, color, onClick, (x, y, alt) => { dropClipAt(x, y, kind, ref, alt); }, undefined, { kind: 'clip', clip: kind, ref });
 }
 
 /** The preview key of a project source (library previews use the file path). */
@@ -660,6 +694,57 @@ function dropSource(src: Source, x: number, y: number, alt: boolean) {
   dropClipAt(x, y, 'audio', src.id, alt);
 }
 
+/** A drag from another window's Sound Vault, at page point `x, y` of this one: what it would do here. */
+function remoteOver(it: DropItem, x: number, y: number): string | null {
+  if (it.kind === 'clip') return null;
+  return it.kind === 'files' && it.files.some(f => isMidi(f.path)) ? midiOver(x, y) : sampleOver(x, y);
+}
+/** Whether this detached window can land `it` at `x, y`: on its Channel Rack or channel window,
+ *  a MIDI file on its Piano roll, anything on its Playlist. */
+function landsHere(it: DropItem, x: number, y: number): boolean {
+  if (it.kind === 'files' && it.files.some(f => isMidi(f.path)) && midiTarget(x, y)) return true;
+  if (it.kind !== 'clip' && fileTarget(x, y).kind !== 'import') return true;
+  return DETACHED === 'playlist' && gridPoint(x, y).inside;
+}
+function landDrop(it: DropItem, x: number, y: number, alt: boolean) {
+  if (it.kind === 'files') return dropFiles(it.files, x, y, alt, it.library);
+  if (it.kind === 'clip') return void dropClipAt(x, y, it.clip, it.ref, alt);
+  const src = S.project.sources.find(s => s.id === it.id);
+  if (src) dropSource(src, x, y, alt);
+}
+// Drags from the other windows. A detached window under the point takes the drop; the main window
+// takes it only when none did (it lies under them), so a sound is never dropped twice.
+let remoteGeom: Promise<PageGeom> | null = null;
+const taken = new Set<string>();
+function clearRemote() { remoteGeom = null; markRow(); setU('ghost', null); }
+onWin(m => {
+  if (m.t === 'dragover') {
+    if (m.item == null) return clearRemote();
+    const it = m.item as DropItem;
+    void (remoteGeom ??= pageGeom()).then(g => {
+      const p = toPage(g, m.sx, m.sy);
+      if (!p) { markRow(); setU('ghost', null); return; }
+      setU('ghost', { x: p.x + 12, y: p.y + 8, name: remoteOver(it, p.x, p.y) ?? m.name, color: m.color });
+    });
+  } else if (m.t === 'drop') {
+    const it = m.item as DropItem;
+    clearRemote();
+    void pageGeom().then(g => {
+      const p = toPage(g, m.sx, m.sy);
+      if (!p) return;
+      if (DETACHED) {
+        postWin({ t: 'dropTaken', id: m.id });
+        if (landsHere(it, p.x, p.y)) landDrop(it, p.x, p.y, m.alt);
+        return;
+      }
+      setTimeout(() => { if (!taken.delete(m.id)) landDrop(it, p.x, p.y, m.alt); }, 150);
+    }).catch(e => console.error('[wave] drop from another window', e));
+  } else if (m.t === 'dropTaken' && !DETACHED) {
+    taken.add(m.id);
+    setTimeout(() => taken.delete(m.id), 2000);
+  }
+});
+
 /** What a MIDI file dragged to `x, y` would do: the ghost's label, or null (the Playlist / a new pattern take it). */
 function midiOver(x: number, y: number): string | null {
   const into = midiTarget(x, y);
@@ -808,7 +893,7 @@ function FileRow(props: { f: LibFile; k: string; depth: number }) {
         e.preventDefault(); setLib('sel', { key: props.k, path: f.path }); listEl?.focus({ preventScroll: true });
         // FL: the press itself plays the sample, from the top every time (a second click never stops it; Esc does)
         startPreview(f);
-        dragGhost(e, f.name, color ?? '#47b8a8', () => {}, (x, y, alt) => dropFiles([f], x, y, alt, true), isMidi(f.path) ? midiOver : sampleOver);
+        dragGhost(e, f.name, color ?? '#47b8a8', () => {}, (x, y, alt) => dropFiles([f], x, y, alt, true), isMidi(f.path) ? midiOver : sampleOver, { kind: 'files', files: [JSON.parse(JSON.stringify(f)) as SampleFile], library: true });
       }}>
       <span class="fico" style={{ color: color ?? 'var(--fg4)' }}><Glyph g={libFileGlyph(f)} size={11} /></span>
       <span class="ell nm">{f.name.replace(/\.[^.]+$/, '')}</span>

@@ -14,6 +14,7 @@ import { Playlist } from './Playlist';
 import { Browser } from './Browser';
 import { ChannelWindow } from './ChannelWindow';
 import { SampleEditor } from './SampleEditor';
+import { SpacePickerHost } from './SpacePicker';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { closeThisWindow, postWin, type DetachedKind } from '../lib/detached';
 import * as A from '../state/actions';
@@ -63,6 +64,10 @@ export function DetachedApp(props: { kind: DetachedKind }) {
       <ContextMenu />
       <SelectPopup />
       <ConfirmDialog />
+      {/* right-click a channel → Replace, in a detached Channel Rack too */}
+      <SpacePickerHost />
+      {/* the label beside a drag: from this window's own Sound Vault, or one coming in from another window */}
+      <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px rgba(0,0,0,.45)` }}>{g().name}</div>}</Show>
     </div>
   );
 }

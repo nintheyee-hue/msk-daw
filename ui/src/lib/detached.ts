@@ -47,7 +47,36 @@ export type WinMsg =
   /** A detached window asks the main one to open what it cannot show itself (Piano roll, sample / pitch editor). */
   | { t: 'open'; what: 'roll'; ch?: number | string | null }
   | { t: 'open'; what: 'editor'; target: unknown }
-  | { t: 'open'; what: 'pitch'; clip: number | string; melody?: unknown };
+  | { t: 'open'; what: 'pitch'; clip: number | string; melody?: unknown }
+  /** A Sound Vault drag is outside the window it started in, at physical screen pixel `sx, sy`
+   *  (`item`: what is dragged, see Browser.tsx; null = the drag ended or came back). */
+  | { t: 'dragover'; sx: number; sy: number; name: string; color: string; item: unknown }
+  /** That drag was let go there: the window under the point lands it. */
+  | { t: 'drop'; id: string; sx: number; sy: number; alt: boolean; item: unknown }
+  /** A detached window lies under drop `id`: the main window (below it) leaves the drop alone. */
+  | { t: 'dropTaken'; id: string };
+
+/** Where this window's page sits on screen, in physical pixels, and how many physical pixels one
+ *  page pixel is (display scaling and UI zoom together). Read once per drag, not per move. */
+export interface PageGeom { x: number; y: number; k: number }
+export async function pageGeom(): Promise<PageGeom> {
+  try {
+    const m = await import('@tauri-apps/api/window'), w = m.getCurrentWindow();
+    const [pos, size] = await Promise.all([w.innerPosition(), w.innerSize()]);
+    return { x: pos.x, y: pos.y, k: window.innerWidth > 0 ? size.width / window.innerWidth : 1 };
+  } catch {
+    // a browser tab (the in-browser build): the frame around the page is estimated
+    const k = window.devicePixelRatio || 1;
+    return { x: (window.screenX + (window.outerWidth - window.innerWidth) / 2) * k, y: (window.screenY + window.outerHeight - window.innerHeight) * k, k };
+  }
+}
+/** Page point `x, y` (it may lie outside the page during a drag) in physical screen pixels. */
+export const toScreen = (g: PageGeom, x: number, y: number) => ({ sx: g.x + x * g.k, sy: g.y + y * g.k });
+/** Physical screen point `sx, sy` on this page, or null when it is outside it. */
+export function toPage(g: PageGeom, sx: number, sy: number): { x: number; y: number } | null {
+  const x = (sx - g.x) / g.k, y = (sy - g.y) / g.k;
+  return x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight ? { x, y } : null;
+}
 
 /** In a detached window that does not show `kind` itself: pass the request on to the main window. */
 export function forwardToMain(kind: DetachedKind, m: WinMsg): boolean {
