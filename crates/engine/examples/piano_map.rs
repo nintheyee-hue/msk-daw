@@ -36,8 +36,8 @@ const BANDS: [(u8, u8); 16] = [
     (121, 127),
 ];
 const NOTES: [&str; 30] = [
-    "A0", "C1", "D#1", "F#1", "A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5",
-    "A5", "C6", "D#6", "F#6", "A6", "C7", "D#7", "F#7", "A7", "C8",
+    "A0", "C1", "D#1", "F#1", "A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5",
+    "C6", "D#6", "F#6", "A6", "C7", "D#7", "F#7", "A7", "C8",
 ];
 
 /// The loudest channel of each frame.
@@ -77,7 +77,13 @@ fn main() {
         }
     }
     // the velocity each layer was played at, and the bands: halfway between neighbours
-    let played: Vec<f64> = LAYERS.iter().map(|l| { let (lo, hi) = BANDS[*l as usize - 1]; (lo as f64 + hi as f64) / 2.0 }).collect();
+    let played: Vec<f64> = LAYERS
+        .iter()
+        .map(|l| {
+            let (lo, hi) = BANDS[*l as usize - 1];
+            (lo as f64 + hi as f64) / 2.0
+        })
+        .collect();
     let n = LAYERS.len();
     let edge: Vec<u8> = (0..n - 1).map(|i| ((played[i] + played[i + 1]) / 2.0).floor() as u8).collect();
     let band = |i: usize| (if i == 0 { 1 } else { edge[i - 1] + 1 }, if i == n - 1 { 127 } else { edge[i] });
