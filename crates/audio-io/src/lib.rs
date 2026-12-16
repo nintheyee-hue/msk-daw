@@ -535,7 +535,11 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     }
     // a server's period is the one size its callbacks come in: ask for exactly that
     let want_buffer = if server_fixed { Some(0) } else { cfg.buffer_size };
+    let is_asio = host.id().name().eq_ignore_ascii_case("asio");
     let buffer = match (want_buffer, def.buffer_size()) {
+        // ASIO: a size below what the driver reports as its smallest is left to the driver, which
+        // then runs at its own panel's setting (UA Console at 32) instead of being pushed up to 64
+        (Some(b), cpal::SupportedBufferSize::Range { min, .. }) if is_asio && b < *min => cpal::BufferSize::Default,
         (Some(b), cpal::SupportedBufferSize::Range { min, max }) => cpal::BufferSize::Fixed(b.clamp(*min, *max)),
         (Some(_), _) if server_fixed => cpal::BufferSize::Default,
         (Some(b), _) => cpal::BufferSize::Fixed(b),
@@ -544,6 +548,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     let sc = cpal::StreamConfig { channels, sample_rate: rate, buffer_size: buffer };
     let nominal = match buffer {
         cpal::BufferSize::Fixed(b) => b,
+        // the ASIO driver's own size: what was asked for is the best guess of what it runs at
+        _ if is_asio => want_buffer.filter(|&b| b > 0).unwrap_or(512),
         _ => 512,
     };
     let host_name = host.id().name().to_string();

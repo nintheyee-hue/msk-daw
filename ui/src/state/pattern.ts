@@ -805,10 +805,13 @@ export async function addSamplerFiles(files?: SampleFile[] | null, index?: () =>
   } catch (e) { say(t('b.st.samplerErr', { err: String(e) })); return 0; }
 }
 export async function cloneChannel(c: Channel) {
-  // a plugin's sound lives in its running instance until the project is saved: the copy starts from that
+  // A plugin clone starts as a fresh instance, the way adding the plugin from the rack does:
+  // copying the running instance's saved state into a second ZENOLOGY made it crash when its
+  // window opened. The clone gets the plugin's default sound; pick the patch again in it.
   let src = c;
-  if (c.kind === 'plugin' && !S.fxErrors[c.id]) {
-    try { src = { ...c, plugin: { ...c.plugin, state: await be().pluginState(c.id) } }; } catch (e) { console.warn(e); }
+  if (c.kind === 'plugin') {
+    const { state: _drop, ...rest } = c.plugin;
+    src = { ...c, plugin: rest };
   }
   const id = allocId(), idx = channels().findIndex(x => x.id === c.id) + 1;
   const ops: Op[] = [chanOp({ ...src, id, name: c.name + ' 2', mute: false, solo: false }, {}, idx)];
@@ -827,7 +830,7 @@ export async function cloneChannel(c: Channel) {
   }
   commit(ops, t('b.st.cloneCh'));
   selectChannel(id);
-  say(t('b.st.cloned', { name: c.name }));
+  say(c.kind === 'plugin' ? `Cloned ${c.name} as a fresh copy (default sound): pick the patch again in its window` : t('b.st.cloned', { name: c.name }));
 }
 export function deleteChannel(c: Channel) {
   const used = S.project.patterns.filter(pt => pt.notes.some(n => n.ch === c.id)).length;

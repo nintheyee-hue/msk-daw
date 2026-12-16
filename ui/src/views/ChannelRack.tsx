@@ -679,6 +679,8 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
         onStart={() => { vg = autoTweak(volT(), t('b.cw.volCh'), v => [volOp(v)]); }} onChange={v => { vg?.move(v); say(c().name + ' · ' + volText(v)); }}
         onEnd={() => { vg?.end(); vg = null; }} onReset={() => commit([volOp(VOL_UNITY)], t('b.cw.volCh'))}
         onWheel={v => autoWheel(volT(), 'cv' + c().id, t('b.cw.volCh'), v, vv => [volOp(vv)])} />
+      {/* the volume you set, readable at a glance (FL shows it while you turn; here it stays) */}
+      <span class="cvol" title={t('b.pe.volTitle', { v: volText(autoDisplay(volT()) ?? c().vol) })}>{volText(autoDisplay(volT()) ?? c().vol)}</span>
       <button class={['cins', { auto: c().insert == null }]} title={insTitle(c())}
         onPointerDown={insertBoxDown(() => chanInsertChoice(live()))} onClick={insClick}
         onWheel={e => wheelInsert(chanInsertChoice(c()), e)}>{insLabel(c())}</button>
