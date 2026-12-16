@@ -3353,6 +3353,7 @@ impl Rt {
                 &self.timeline.chans,
                 &ctx,
                 &mut self.graph.track_dirty,
+                self.pool.as_ref(),
             );
         }
         // what this block played is where the next one glides from

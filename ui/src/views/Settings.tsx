@@ -410,8 +410,8 @@ function AudioTab() {
             {/* a small buffer is fine on a fast PC; this only speaks up when the audio actually broke up */}
             <Show when={s().running && s().actualBuffer > 0 && s().actualBuffer < 128 && underruns() > 0}>
               <div class="audio-warning snote bufwarn" role="status">
-                <span><b>The audio broke up {underruns()} time(s) at {s().actualBuffer} samples.</b> This PC couldn't keep up with the plugins in this song at this size.
-                  A bigger buffer stops it; freezing heavy tracks lets you keep the small one.</span>
+                <span><b>{underruns()} dropout{underruns() === 1 ? '' : 's'} at {s().actualBuffer} samples</b> — the heavy plugins in this song need a little more headroom at this size.
+                  To keep {s().actualBuffer}, freeze the heaviest track (right-click it in the Channel rack › Freeze). Or step up one size.</span>
                 <Show when={!serverFixed(s().host)}>
                   <button class="smallbtn primary" disabled={busy()} onClick={() => applyAudio({ bufferSize: Math.min(2048, s().actualBuffer * 2) })}>Try {Math.min(2048, s().actualBuffer * 2)}</button>
                 </Show>

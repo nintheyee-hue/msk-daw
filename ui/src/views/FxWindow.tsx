@@ -118,6 +118,24 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
 
 export { moveWindow };
 
+/**
+ * Effect windows stay reachable: when the app window shrinks (leaving full screen) every effect
+ * window is pulled back so its title bar is on screen and, if it fits, its bottom too.
+ */
+function keepPlugsOnScreen() {
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const p of U.plugs) {
+    const el = document.querySelector<HTMLElement>(`[data-fxwin="${p.fxId}"]`);
+    const h = el?.offsetHeight ?? 200;
+    const x = clamp(p.x, 80 - p.w, Math.max(0, W - 80));
+    const y = clamp(Math.min(p.y, H - h - 8), 0, Math.max(0, H - 40));
+    if (x !== p.x || y !== p.y) A.movePlug(p.fxId, x, y);
+  }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => requestAnimationFrame(keepPlugsOnScreen));
+}
+
 export function FxWindow(props: { pw: PlugWin; z: number }) {
   const ff = () => findFx(props.pw.fxId);
   const setPos = (x: number, y: number) => A.movePlug(props.pw.fxId, x, y);
@@ -135,7 +153,8 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
           <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light, fxface: face() }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob} data-scr={hw()?.scr} data-name={hw()?.name}
             style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)',
               ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '', '--hwacc': hw()!.acc ?? hw()!.ink } : {}) }} data-fxwin={props.pw.fxId}
-            ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
+            ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}
+            onPointerDown={e => { if (e.altKey) moveWindow(e, () => props.pw, setPos); }}>
             <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
               <button class={['pwr', { off: fx().bypass }]} title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')}
                 onPointerDown={e => { e.stopPropagation(); A.toggleBypass(fx().id); }} />

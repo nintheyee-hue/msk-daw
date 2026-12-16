@@ -775,3 +775,6 @@
 /* Plugin shelf (Dec 11): plugins as a grid of cards, two or three across */
 :root:root:root:root .plugin-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 :root:root:root:root .plugin-results > li { min-height: 56px; }
+/* Effect windows never run off the bottom of the app: taller than the window = they scroll inside */
+:root:root:root:root .win.fxwin { max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+:root:root:root:root .win.fxwin > .winhd { position: sticky; top: 0; z-index: 5; }

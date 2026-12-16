@@ -324,7 +324,53 @@ impl PlugBank {
         chans: &[ChanRt],
         ctx: &ProcessCtx,
         track_dirty: &mut [bool],
+        pool: Option<&crate::pool::RtPool>,
     ) {
+        // Two or more plugin instruments and a block that fits their buffers: run the plugins
+        // side by side on the pool's threads (each renders into its own buffer), then mix them in
+        // here one by one. Heavy instruments (two ZENOLOGYs) no longer queue up on one core, which
+        // is what made small buffers (32) break up.
+        let active = self.insts.iter().filter(|s| !chans.iter().find(|c| c.id == s.chan).is_some_and(|c| c.func.frozen)).count();
+        if let Some(pool) = pool.filter(|_| active >= 2 && self.insts.iter().all(|s| n <= s.bl.len())) {
+            let gains = |s: &PlugInst| {
+                let chan = chans.iter().find(|c| c.id == s.chan);
+                let (g, pan) = chan.map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
+                let (pl, pr) = pan_gains(pan);
+                (g * pl, g * pr, chan.is_some_and(|c| c.func.frozen))
+            };
+            pool.for_each_mut(&mut self.insts[..], &|_, s| {
+                let (gl, gr, frozen) = gains(s);
+                if !frozen {
+                    s.process(n, ctx, gl, gr, |_, _, _| {});
+                }
+            });
+            for s in self.insts.iter() {
+                let chan = chans.iter().find(|c| c.id == s.chan);
+                if chan.is_some_and(|c| c.func.frozen) {
+                    continue;
+                }
+                let dest = s.dest.or_else(|| chan.map(|c| Dest::Insert(c.home)));
+                let out: Option<(&mut [f32], &mut [f32])> = match dest {
+                    Some(Dest::Track(t)) => tracks.get_mut(t).map(|(l, r)| {
+                        track_dirty[t] = true;
+                        (&mut l[..], &mut r[..])
+                    }),
+                    Some(Dest::Insert(k)) => inserts.get_mut(k).map(|i| {
+                        i.dirty = true;
+                        (&mut i.l[..], &mut i.r[..])
+                    }),
+                    _ => None,
+                };
+                if let Some((l, r)) = out {
+                    let m = n.min(l.len()).min(r.len());
+                    for i in 0..m {
+                        l[i] += s.bl[i];
+                        r[i] += s.br[i];
+                    }
+                }
+            }
+            return;
+        }
         for s in self.insts.iter_mut() {
             let chan = chans.iter().find(|c| c.id == s.chan);
             // a frozen channel plays from its rendered audio: its plugin is not run at all
