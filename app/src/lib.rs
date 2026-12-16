@@ -639,6 +639,21 @@ async fn flatten_comp(app: St<'_>, clip_id: u64) -> R<Value> {
 /// FL's *Export in place*: the selected clips (or, with `range`, the part of the arrangement in
 /// that time selection) rendered to one audio clip on a new track below them (originals muted,
 /// one undo step). Off the IPC thread; `export_cancel` stops it.
+/// Freeze: channel `chan` rendered to audio and its plugin put to sleep (see `actions::freeze_channel`).
+#[tauri::command]
+async fn freeze_channel(app: St<'_>, chan: u64) -> R<Value> {
+    app.export_cancel.store(false, Ordering::Relaxed);
+    let a = app.inner().clone();
+    let r = tauri::async_runtime::spawn_blocking(move || actions::freeze_channel(&*a, chan, &a.export_cancel, &mut |_| {}))
+        .await
+        .map_err(es)?;
+    match r {
+        Ok(v) => Ok(v),
+        Err(e) if e == wave_engine::errors::ERR_CANCELLED => Ok(json!({ "cancelled": true })),
+        Err(e) => Err(e),
+    }
+}
+
 #[tauri::command]
 async fn export_in_place(app: St<'_>, clip_ids: Vec<u64>, range: Option<(f64, f64)>) -> R<Value> {
     app.export_cancel.store(false, Ordering::Relaxed);
@@ -2059,6 +2074,7 @@ pub fn run(project_arg: Option<&str>) {
             mix_assist,
             flatten_comp,
             export_in_place,
+            freeze_channel,
             comp_audition,
             preview_clip,
             preview_clip_key,

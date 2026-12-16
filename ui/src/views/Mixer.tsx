@@ -460,7 +460,10 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
     const at = (ev: PointerEvent) => {
       const r = laneEl?.getBoundingClientRect(); if (!r) return null;
       const x = ev.clientX - r.left, y = clamp(ev.clientY - r.top, -24, LANE_H - 4);
-      const over = S.project.inserts[Math.floor(x / stripW())]?.id ?? null;
+      // the strip really under the pointer (strips differ in width: the master's is wider, gaps between)
+      const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('.strip[data-ins]');
+      const hitId = hit ? Number(hit.dataset.ins) : NaN;
+      const over = Number.isFinite(hitId) ? hitId : (S.project.inserts[stripIndexAt(x)]?.id ?? null);
       return { from, x, y, over: over === from ? null : over };
     };
     setRouteDrag(at(e)); say(tr('c.rt.dragHint'));
@@ -941,6 +944,16 @@ const LANE_DOCK_FROM = 305;
 const [routeDrag, setRouteDrag] = createSignal<{ from: Id; x: number; y: number; over: Id | null } | null>(null);
 /** Width (px) of one strip in the maximized mixer, as laid out (measured by the lane). */
 const [stripW, setStripW] = createSignal(112);
+/** Centre (px, lane coordinates) of each strip as laid out: cables start and end on the real strips. */
+const [stripCx, setStripCx] = createSignal<number[]>([]);
+/** The strip index at lane x, from the measured centres (falls back to equal widths). */
+function stripIndexAt(x: number): number {
+  const cs = stripCx();
+  if (!cs.length) return Math.floor(x / stripW());
+  let best = 0;
+  for (let i = 1; i < cs.length; i++) if (Math.abs(cs[i] - x) < Math.abs(cs[best] - x)) best = i;
+  return best;
+}
 let laneEl: HTMLDivElement | undefined;
 
 /** The cable lane under the strips. `compact`: docked / floating (shallower curves; a send's level chip only on the selected insert's cables). */
@@ -949,9 +962,15 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
   let el!: HTMLDivElement;
   onMount(() => {
     laneEl = el;
-    const measure = () => { const s = el.parentElement?.querySelector<HTMLElement>('.striprow > .strip'); if (s?.offsetWidth) setStripW(s.offsetWidth); };
+    const measure = () => {
+      const all = el.parentElement ? [...el.parentElement.querySelectorAll<HTMLElement>('.striprow > .strip')] : [];
+      const s = all[1] ?? all[0]; if (s?.offsetWidth) setStripW(s.offsetWidth);
+      const lr = el.getBoundingClientRect();
+      if (all.length) setStripCx(all.map(x => { const r = x.getBoundingClientRect(); return r.left - lr.left + r.width / 2; }));
+    };
     measure();
     const ro = new ResizeObserver(measure); ro.observe(el.parentElement!);
+    effect(() => { S.project.inserts.length; prefs().mixStrip; requestAnimationFrame(measure); });
     onCleanup(() => { ro.disconnect(); if (laneEl === el) laneEl = undefined; });
   });
   const index = createMemo(() => new Map(S.project.inserts.map((m, i) => [m.id, i])));
@@ -959,7 +978,7 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
   const cables = createMemo(() => S.project.inserts.flatMap(m => sendsOf(m).filter(s => index().has(s.to)).map((s, k) => `${m.id}:${s.to}:${k}`)));
   // sidechains (a Compressor on "to" listening to "from"): dashed, they carry no sound into the mix
   const scCables = createMemo(() => S.project.inserts.flatMap(t => sidechainSources(t).filter(k => index().has(k.id)).map(k => `${k.id}:${t.id}`)));
-  const cx = (i: number) => i * stripW() + stripW() / 2;
+  const cx = (i: number) => stripCx()[i] ?? i * stripW() + stripW() / 2;
   // the selected insert's output into the master (FL shows only the selected one's, so a big
   // project's lane stays readable): docked, the Master is pinned at the left of the scrolled row
   const masterCable = createMemo(() => {

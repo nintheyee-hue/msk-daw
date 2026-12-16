@@ -4,7 +4,7 @@ import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
 import { t, tName } from '../lib/i18n';
-import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track } from '../api/types';
 import { clampMove, duplicateSpan, insertTrackOps, moveClips, moveTrackOps, muteOps, newClip, pasteClips, sliceClip, swapTrackOps, TOTAL } from '../lib/clipOps';
 import { parseViews, rememberView, viewFor } from '../lib/projView';
 import { clamp, fmtPos } from '../lib/format';
@@ -606,6 +606,37 @@ async function runInPlace(ids: Id[], range: [number, number] | undefined, busy: 
     say(t('d.act.inPlaceFail', { err: String(e) }));
     void resync();
   }
+}
+/**
+ * *Freeze* a channel: its notes rendered (through its insert) to an audio clip on a new track, and
+ * its plugin put to sleep so it uses no CPU. Undo or Unfreeze brings the plugin back.
+ */
+export async function freezeChannel(ch: Channel) {
+  endWheelGestures();
+  say(`Freezing ${ch.name}…`);
+  try {
+    const r = await enqueue(() => be().freezeChannel(ch.id));
+    if ('cancelled' in r) { say('Freeze cancelled'); return; }
+    await resync();
+    say(`${ch.name} is frozen: it plays from audio now and its plugin is asleep. Right-click it › Unfreeze to edit it again.`);
+  } catch (e) {
+    say(`Couldn't freeze ${ch.name}: ${String(e)}`);
+    void resync();
+  }
+}
+/** Unfreeze: the plugin plays the notes again and the frozen audio track goes (one undo step). */
+export function unfreezeChannel(ch: Channel) {
+  const name = `${ch.name} (frozen)`;
+  const track = S.project.tracks.find(x => x.name === name);
+  const ops: Op[] = [{ op: 'putChannel', channel: { ...plain(ch), func: { ...plain(ch.func), frozen: false } } }];
+  if (track) {
+    const i = S.project.tracks.indexOf(track);
+    const clips = S.project.clips.filter(c => c.track === i).map(c => c.id);
+    if (clips.length) ops.push({ op: 'removeClips', ids: clips });
+    ops.push({ op: 'removeTrack', id: track.id });
+  }
+  commit(ops, 'Unfreeze');
+  say(`${ch.name} is unfrozen: its plugin plays the notes again.`);
 }
 export function setSrcProp(clip: Clip, patch: { name?: string; color?: string }) {
   if (clip.kind === 'auto') {

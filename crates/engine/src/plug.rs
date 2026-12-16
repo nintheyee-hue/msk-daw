@@ -327,6 +327,10 @@ impl PlugBank {
     ) {
         for s in self.insts.iter_mut() {
             let chan = chans.iter().find(|c| c.id == s.chan);
+            // a frozen channel plays from its rendered audio: its plugin is not run at all
+            if chan.is_some_and(|c| c.func.frozen) {
+                continue;
+            }
             let (g, pan) = chan.map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
             let (pl, pr) = pan_gains(pan);
             let dest = s.dest.or_else(|| chan.map(|c| Dest::Insert(c.home)));

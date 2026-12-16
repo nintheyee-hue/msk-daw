@@ -121,7 +121,7 @@ function SettingsDialog() {
             {/* keyed: each tab gets its own scroll box, so it starts at the top even while the old one
                 is still finishing a smooth End / Page Down scroll (resetting scrollTop does not stop that) */}
             <Show when={searching()} fallback={
-              <Show when={tab()} keyed>{id => <div class="setpane" role="tabpanel" aria-label={t(cur().label)} tabindex="0"><TabBody tab={id} /></div>}</Show>
+              <Show when={tab()} keyed>{id => <div class="setpane" data-tab={id} role="tabpanel" aria-label={t(cur().label)} tabindex="0"><TabBody tab={id} /></div>}</Show>
             }>
               <div class="setpane" role="tabpanel" aria-label={title()} tabindex="0">
                 <For each={SEARCHED}>{id => <TabBody tab={id} />}</For>

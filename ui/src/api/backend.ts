@@ -188,6 +188,8 @@ export interface Backend {
    *  it, or with none given every clip that plays there; a clip crossing an edge is split and only its inside part muted.
    *  One undo step. Rejects a selection that renders silent; `exportCancel` stops it (`cancelled`). */
   exportInPlace(clipIds: Id[], range?: [number, number]): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
+  /** Freeze: the channel rendered to audio on a new track, its plugin asleep (one undo step). */
+  freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */
@@ -600,6 +602,7 @@ export function tauriBackend(): Backend {
     makeUnique: clipIds => invoke('make_unique', { clipIds }),
     clipSample: clipId => invoke('clip_sample', { clipId }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
+    freezeChannel: chan => invoke('freeze_channel', { chan }),
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),

@@ -269,6 +269,8 @@ export interface ChanFunc {
   echo: { on: boolean; times: number; rate: number; fade: number };
   /** 0..1 on top of the pattern's swing. */
   swing: number;
+  /** Frozen: plays from a rendered audio clip, its plugin asleep (engine `freeze_channel`). */
+  frozen?: boolean;
 }
 export const chanFuncDefault = (): ChanFunc => ({
   keyLo: 0, keyHi: 127, mono: false, glide: 0, arp: { mode: 0, rate: 6, range: 1, gate: 0.5 }, echo: { on: false, times: 3, rate: 5, fade: 0.5 }, swing: 0,

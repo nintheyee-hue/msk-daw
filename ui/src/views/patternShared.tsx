@@ -21,7 +21,7 @@ import { openMenu, openRename, say, setU, U, type MenuItem, type PatWin } from '
 import { synthCategoryGlyph } from '../ui/menuIcons';
 import { channelDevice, pluginDevice } from '../ui/deviceIcons';
 import { theme } from '../ui/theme';
-import { midiExport, midiImport } from '../state/actions';
+import { freezeChannel, midiExport, midiImport, unfreezeChannel } from '../state/actions';
 import { openSpacePicker } from './SpacePicker';
 import { openSkullWheel } from './SkullWheel';
 import { AddSearch, AddTiles, cardMenu, PatCard, type AddTile } from './popupCards';
@@ -171,6 +171,9 @@ export function chanListMenu(c: Channel, x: number, y: number, clipboardItems: M
     { t: 'sec', label: t('b.cm.sound'), color: '#b9a6ff' },
     { t: 'item', label: t('b.cm.replace'), title: t('b.cm.replaceTip'), act: () => openSpacePicker(c.id) },
     { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
+    c.func?.frozen
+      ? { t: 'item', label: 'Unfreeze', title: 'The plugin plays the notes again and the frozen audio track goes', act: () => unfreezeChannel(c) }
+      : { t: 'item', label: 'Freeze', title: 'Render this channel to audio and put its plugin to sleep: no CPU, no lag', disabled: !S.project.patterns.some(p => p.notes.some(n => n.ch === c.id)), act: () => void freezeChannel(c) },
     { t: 'sec', label: t('b.cm.notes'), color: '#fbbf24' },
     ...clipboardItems,
     { t: 'chips', label: t('b.pe.fillEvery'), options: fills.map(({ step }) => String(step)), active: -1,

@@ -2013,6 +2013,11 @@ export class MockBackend implements Backend {
       fadeInMs: c.fadeIn * rate * 1000, fadeOutMs: c.fadeOut * rate * 1000 });
     return { sourceId: src.id, sampler, root: c.root ?? SAMPLE_ROOT, name, color: src.color, rendered: false, vol, pan };
   }
+  /** engine `freeze_channel`: the browser mock has no plugins to render. */
+  async freezeChannel(_chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number }> {
+    await delay(10);
+    throw new Error('Freeze works in the desktop app');
+  }
   /** engine.rs `export_in_place`: one audio clip over the selection's span on a new track below it, routed to the master.
    *  The engine's clip also carries the effect tail past the span; the mock renders no effects, so it has none. */
   async exportInPlace(clipIds: Id[], range?: [number, number]) {

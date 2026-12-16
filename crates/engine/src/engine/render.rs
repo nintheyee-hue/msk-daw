@@ -618,6 +618,27 @@ impl Engine {
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(RenderProgress),
     ) -> Result<InPlace, EngineError> {
+        self.in_place(clip_ids, range, None, sample_rate, cancel, progress)
+    }
+
+    /// *Freeze*: channel `chan` alone (every pattern clip that plays its notes, through its insert
+    /// and effects, without the master's) rendered to one audio clip on a new track, like
+    /// [`Self::export_in_place`], and the channel marked frozen: its plugin stops processing (no
+    /// CPU) while the audio plays in its place. The pattern clips keep playing the other
+    /// channels. Unfreeze = clear `func.frozen` and remove the frozen track. One undo step.
+    pub fn freeze_channel(&self, chan: Id, sample_rate: u32, cancel: &AtomicBool, progress: &mut dyn FnMut(RenderProgress)) -> Result<InPlace, EngineError> {
+        self.in_place(&[], None, Some(chan), sample_rate, cancel, progress)
+    }
+
+    fn in_place(
+        &self,
+        clip_ids: &[Id],
+        range: Option<(f64, f64)>,
+        only_chan: Option<Id>,
+        sample_rate: u32,
+        cancel: &AtomicBool,
+        progress: &mut dyn FnMut(RenderProgress),
+    ) -> Result<InPlace, EngineError> {
         let err = |m: &str| EngineError::Msg(m.into());
         if let Some((a, b)) = range {
             if !a.is_finite() || !b.is_finite() || b - a < 1e-6 || a < 0.0 {
@@ -634,9 +655,21 @@ impl Engine {
                 .clips
                 .iter()
                 .filter(|x| x.kind != ClipKind::Auto && inside(x))
-                .filter(|x| if clip_ids.is_empty() && range.is_some() { audible(x) } else { clip_ids.contains(&x.id) })
+                .filter(|x| match only_chan {
+                    // freeze: the pattern clips that play this channel's notes
+                    Some(ch) => {
+                        audible(x)
+                            && x.kind == ClipKind::Pat
+                            && p.patterns.iter().any(|pt| pt.id == x.source && pt.notes.iter().any(|n| n.ch == ch && !n.muted))
+                    }
+                    None if clip_ids.is_empty() && range.is_some() => audible(x),
+                    None => clip_ids.contains(&x.id),
+                })
                 .cloned()
                 .collect();
+            if only_chan.is_some() && picked.is_empty() {
+                return Err(err("this channel plays no notes in the playlist: nothing to freeze"));
+            }
             if picked.is_empty() {
                 return Err(err(if range.is_some() {
                     "nothing plays in the time selection to export in place"
@@ -677,6 +710,12 @@ impl Engine {
             }
             for ch in p.channels.iter_mut() {
                 ch.solo = false;
+                if let Some(only) = only_chan {
+                    ch.mute = ch.id != only;
+                    if ch.id == only {
+                        ch.func.frozen = false;
+                    }
+                }
             }
             // the result plays into the master: rendering the master's chain too would apply it twice
             for m in p.inserts.iter_mut() {
@@ -720,9 +759,11 @@ impl Engine {
         }
         let first = picked.iter().min_by(|a, b| a.track.cmp(&b.track).then(a.start.total_cmp(&b.start))).unwrap();
         let low = picked.iter().map(|x| x.track).max().unwrap();
-        let name = match &picked[..] {
-            [one] => format!("{} (in place)", clip_name(&c.project, one)),
-            _ => format!("{} + {} (in place)", clip_name(&c.project, first), picked.len() - 1),
+        let frozen_name = only_chan.and_then(|ch| c.project.channels.iter().find(|x| x.id == ch)).map(|x| format!("{} (frozen)", x.name));
+        let name = match (&frozen_name, &picked[..]) {
+            (Some(n), _) => n.clone(),
+            (None, [one]) => format!("{} (in place)", clip_name(&c.project, one)),
+            (None, _) => format!("{} + {} (in place)", clip_name(&c.project, first), picked.len() - 1),
         };
         let color = clip_color(&c.project, first);
         let path = fresh_path(&audio_dir(&c), &sanitize(&name));
@@ -750,7 +791,7 @@ impl Engine {
             if x.track >= at {
                 x.track += 1;
             }
-            if ids.contains(&x.id) {
+            if only_chan.is_none() && ids.contains(&x.id) {
                 // a clip crossing an edge of the time selection is split there: the parts
                 // outside keep playing as they were, the rendered part inside is muted
                 if range.is_some() {
@@ -801,7 +842,12 @@ impl Engine {
             polarity: false,
             swap_stereo: false,
         });
-        push_undo(&mut c, before, Some("Export in place".into()));
+        if let Some(ch) = only_chan {
+            if let Some(x) = c.project.channels.iter_mut().find(|x| x.id == ch) {
+                x.func.frozen = true;
+            }
+        }
+        push_undo(&mut c, before, Some(if only_chan.is_some() { "Freeze" } else { "Export in place" }.into()));
         c.revision += 1;
         self.sync(&mut c, Dirty { timeline: true, mixer: true, ..Default::default() });
         self.changed(c);

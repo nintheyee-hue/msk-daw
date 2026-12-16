@@ -905,11 +905,15 @@ pub struct ChanFunc {
     pub echo: Echo,
     /// Swing of the channel's notes 0..1, on top of the pattern's.
     pub swing: f32,
+    /// Frozen ([`crate::Engine::freeze_channel`]): its audio plays from a rendered clip, so the
+    /// channel's plugin is not processed at all (no CPU) and its notes make no sound.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub frozen: bool,
 }
 
 impl Default for ChanFunc {
     fn default() -> Self {
-        Self { key_lo: 0, key_hi: 127, mono: false, glide: 0.0, arp: Arp::default(), echo: Echo::default(), swing: 0.0 }
+        Self { key_lo: 0, key_hi: 127, mono: false, glide: 0.0, arp: Arp::default(), echo: Echo::default(), swing: 0.0, frozen: false }
     }
 }
 
