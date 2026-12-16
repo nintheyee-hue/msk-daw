@@ -1,4 +1,4 @@
-// Settings, MSK "Command Center": search first, an icon rail of tabs, one-line rows. Every row
+// Settings: a rail (search, then the Studio and App tabs) and a page of one-line rows. Every row
 // carries its explanation (the full text shows in the panel at the bottom for the row under the
 // pointer or the focus), an amber dot when it differs from the default and ↺ to put it back.
 // Typing in the search box looks through every tab at once (Plugins has its own search).
@@ -45,30 +45,17 @@ export function Settings() {
 }
 
 type Tab = 'general' | 'workflow' | 'look' | 'audio' | 'record' | 'midi' | 'plugins' | 'updates';
-interface TabDef { id: Tab; label: TranslationKey; desc: TranslationKey; icon: string }
+interface TabDef { id: Tab; label: TranslationKey; desc: TranslationKey; icon: string; sec?: TranslationKey }
 const TABS: TabDef[] = [
-  { id: 'general', label: 'd.set.tab.general', desc: 'd.set.tab.general.desc', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
-  { id: 'audio', label: 'd.set.tab.audio', desc: 'd.set.tab.audio.desc', icon: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19.5 5.5a9 9 0 0 1 0 13' },
+  { id: 'audio', sec: 'd.set.sec.studio', label: 'd.set.tab.audio', desc: 'd.set.tab.audio.desc', icon: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19.5 5.5a9 9 0 0 1 0 13' },
   { id: 'record', label: 'd.set.tab.record', desc: 'd.set.tab.record.desc', icon: 'M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
-  { id: 'plugins', label: 'd.ps.tab', desc: 'd.ps.desc', icon: 'M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4' },
   { id: 'midi', label: 'd.set.tab.midi', desc: 'd.set.tab.midi.desc', icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M3 13h18' },
+  { id: 'plugins', label: 'd.set.tab.plugins', desc: 'd.ps.desc', icon: 'M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4' },
+  { id: 'general', sec: 'd.set.sec.app', label: 'd.set.tab.general', desc: 'd.set.tab.general.desc', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
   { id: 'workflow', label: 'd.set.tab.workflow', desc: 'd.set.tab.workflow.desc', icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z M13.5 7l3.5 3.5' },
   { id: 'look', label: 'd.set.tab.look', desc: 'd.set.tab.look.desc', icon: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01' },
-  { id: 'updates', label: 'd.upd.sec', desc: 'd.set.tab.updates.desc', icon: 'M20 12a8 8 0 1 1-2.35-5.65 M20 4v5h-5 M12 8v4l2.5 2.5' },
+  { id: 'updates', label: 'd.set.tab.about', desc: 'd.set.tab.updates.desc', icon: 'M20 12a8 8 0 1 1-2.35-5.65 M20 4v5h-5 M12 8v4l2.5 2.5' },
 ];
-/** The short line under each tab name in the side rail. */
-const TAB_SUB: Record<Tab, string> = {
-  general: 'backups, crash shield', audio: 'interface, ASIO, latency', record: 'inputs, count-in', plugins: 'scan, sort, block',
-  midi: 'keyboards, pads', workflow: 'snap, mouse, mixer', look: 'colors, size, glow', updates: 'version, changelog',
-};
-/** Sound card's line: the interface actually in use (its own name), how it is driven, or that it is not playing. */
-function audioSub(): string {
-  const s = audioStatus();
-  if (!s) return TAB_SUB.audio;
-  const name = s.output || 'System default output';
-  if (!s.running) return name + ' · not playing';
-  return name + ' · ' + (s.host || 'audio') + (s.actualBuffer ? ' · ' + s.actualBuffer + ' samples' : '');
-}
 /** The tabs a search looks through (Plugins has a search of its own). */
 const SEARCHED: Tab[] = ['general', 'workflow', 'look', 'audio', 'record', 'midi', 'updates'];
 let lastTab: Tab = 'general';
@@ -99,42 +86,48 @@ function SettingsDialog() {
   const title = () => onlyChanged() ? t('d.set.r.changedTitle') : query().trim() ? t('d.set.r.results', { q: query().trim() }) : t(cur().label);
   return (
     <div class="overlay" onPointerDown={close}>
-      <div class={['dialog setdlg cmd', { searching: searching() }]} aria-label={t('d.set.title')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
-        <header class="cmdhd">
-          <span class="cmdtitle">{t('d.set.title')}</span>
-          <label class="cmdsearch">
-            <Icon d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" size={14} />
-            <input type="search" aria-label={t('d.set.search')} placeholder={t('d.set.r.search')} value={query()}
-              onInput={e => { setQuery(e.currentTarget.value); setOnlyChanged(false); }}
-              onKeyDown={e => { if (e.key === 'Escape' && query()) { e.preventDefault(); e.stopPropagation(); setQuery(''); } }} />
-          </label>
-          <Show when={changedCount()}>
-            <button class={['cmdchg', { on: onlyChanged() }]} aria-pressed={onlyChanged() ? 'true' : 'false'} title={t('d.set.r.changedTip')}
-              onClick={() => { setQuery(''); setOnlyChanged(!onlyChanged()); }}><span class="dot" />{t('d.set.r.changed', { n: changedCount() })}</button>
-          </Show>
-          <button class="setx" aria-label={t('d.upd.btn.close')} title={t('d.upd.btn.close')} onClick={close}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </header>
-        <div class="cmdbody">
-          <nav class="settabs" role="tablist" aria-orientation="vertical" onKeyDown={e => {
-            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-            e.preventDefault();
-            const i = TABS.findIndex(x => x.id === tab()), next = TABS[(i + (e.key === 'ArrowDown' ? 1 : TABS.length - 1)) % TABS.length];
-            setQuery(''); setOnlyChanged(false); pickTab(next.id);
-            (e.currentTarget.querySelector(`[data-tab="${next.id}"]`) as HTMLElement | null)?.focus();
-          }}>
-            <For each={TABS}>{x => (
-              <button role="tab" data-tab={x.id} aria-label={t(x.label)} aria-selected={tab() === x.id ? 'true' : 'false'} tabindex={tab() === x.id ? 0 : -1}
-                data-autofocus={tab() === x.id || undefined} class={{ on: tab() === x.id && !searching() }}
-                onClick={() => { setQuery(''); setOnlyChanged(false); pickTab(x.id); }}>
-                <i class="stic"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg></i>
-                <span class="stx"><b>{t(x.label)}</b><small>{x.id === 'audio' ? audioSub() : TAB_SUB[x.id]}</small></span>
-              </button>
-            )}</For>
+      <div class={['dialog setdlg ia2', { searching: searching() }]} aria-label={t('d.set.title')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
+        <div class="iabody">
+          <nav class="iarail">
+            <span class="iatitle">{t('d.set.title')}</span>
+            <label class="iasearch">
+              <Icon d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" size={14} />
+              <input type="search" aria-label={t('d.set.search')} placeholder={t('d.set.r.search')} value={query()}
+                onInput={e => { setQuery(e.currentTarget.value); setOnlyChanged(false); }}
+                onKeyDown={e => { if (e.key === 'Escape' && query()) { e.preventDefault(); e.stopPropagation(); setQuery(''); } }} />
+            </label>
+            <div class="iatabs" role="tablist" aria-orientation="vertical" onKeyDown={e => {
+              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+              e.preventDefault();
+              const i = TABS.findIndex(x => x.id === tab()), next = TABS[(i + (e.key === 'ArrowDown' ? 1 : TABS.length - 1)) % TABS.length];
+              setQuery(''); setOnlyChanged(false); pickTab(next.id);
+              (e.currentTarget.querySelector(`[data-tab="${next.id}"]`) as HTMLElement | null)?.focus();
+            }}>
+              <For each={TABS}>{x => (
+                <>
+                  <Show when={x.sec}>{sec => <span class="iasec" aria-hidden="true">{t(sec())}</span>}</Show>
+                  <button role="tab" data-tab={x.id} aria-label={t(x.label)} aria-selected={tab() === x.id ? 'true' : 'false'} tabindex={tab() === x.id ? 0 : -1}
+                    data-autofocus={tab() === x.id || undefined} class={['iatab', { on: tab() === x.id && !searching() }]}
+                    onClick={() => { setQuery(''); setOnlyChanged(false); pickTab(x.id); }}>
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={x.icon} /></svg>
+                    <span>{t(x.label)}</span>
+                  </button>
+                </>
+              )}</For>
+            </div>
           </nav>
           <div class="setmain">
-            <div class="setph"><h2>{title()}</h2><Show when={!searching()}><p>{t(cur().desc)}</p></Show></div>
+            <div class="setph">
+              <h2>{title()}</h2><Show when={!searching()}><p>{t(cur().desc)}</p></Show>
+              <span class="iagrow" />
+              <Show when={changedCount()}>
+                <button class={['iachg', { on: onlyChanged() }]} aria-pressed={onlyChanged() ? 'true' : 'false'} title={t('d.set.r.changedTip')}
+                  onClick={() => { setQuery(''); setOnlyChanged(!onlyChanged()); }}><span class="dot" />{t('d.set.r.changed', { n: changedCount() })}</button>
+              </Show>
+              <button class="setx" aria-label={t('d.upd.btn.close')} title={t('d.upd.btn.close')} onClick={close}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
             {/* keyed: each tab gets its own scroll box, so it starts at the top even while the old one
                 is still finishing a smooth End / Page Down scroll (resetting scrollTop does not stop that) */}
             <Show when={searching()} fallback={
@@ -206,6 +199,18 @@ const OnOff = (p: { label: string; on: () => boolean; set: (v: boolean) => void;
   <button type="button" class="setswitch" role="switch" aria-label={p.label} aria-checked={p.on() ? 'true' : 'false'} disabled={p.disabled}
     title={p.title} onClick={() => p.set(!p.on())}>{p.on() ? t('d.set.r.on') : t('d.set.r.off')}</button>;
 
+/** A few short choices side by side (FL's radio buttons): the one in use lit. */
+function Seg<T extends string | number>(p: { label: string; value: T; options: { v: T; label: string }[]; set: (v: T) => void; disabled?: boolean; title?: string }) {
+  return (
+    <div class="iaseg" role="radiogroup" aria-label={p.label} title={p.title}>
+      <For each={p.options}>{o => (
+        <button type="button" role="radio" aria-checked={o.v === p.value ? 'true' : 'false'} class={{ on: o.v === p.value }} disabled={p.disabled}
+          onClick={() => { if (o.v !== p.value) p.set(o.v); }}>{o.label}</button>
+      )}</For>
+    </div>
+  );
+}
+
 type BoolPref = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs];
 /** A row with an on / off preference: marked when it differs from the default, ↺ puts it back. */
 function PrefSwitch(p: { k: BoolPref; label: TranslationKey; desc?: TranslationKey }) {
@@ -223,8 +228,6 @@ const RACK_SPACING_KEYS = Object.keys(RACK_SPACINGS) as RackSpacing[];
 
 function StudioTab() {
   let language: HTMLSelectElement | undefined;
-  let autosave: HTMLSelectElement | undefined;
-  let clock: HTMLSelectElement | undefined;
   return (
     <>
       <Group tab="general">
@@ -235,24 +238,17 @@ function StudioTab() {
             <option value="pl">{t('settings.polish')}</option>
           </select></div>
         </Row>
+        <Row label={t('d.set.clockFormat')} desc={t('d.set.r.clock.tip')} changed={prefs().clockTime !== PREF_DEFAULTS.clockTime} reset={() => setPref('clockTime', PREF_DEFAULTS.clockTime)}>
+          <Seg label={t('d.set.clockFormat')} value={prefs().clockTime ? 'time' : 'bars'} set={v => setPref('clockTime', v === 'time')}
+            options={[{ v: 'bars', label: t('d.set.clockBars') }, { v: 'time', label: t('d.set.clockTime') }]} />
+        </Row>
+        <PrefSwitch k="hints" label="d.set.hints" desc="d.set.hints.tip" />
       </Group>
       <Group tab="general" title={t('d.set.sec.saving')}>
         <Row label={t('d.set.autosave')} desc={t('d.set.autosave.tip')} changed={prefs().autosaveMin !== PREF_DEFAULTS.autosaveMin} reset={() => setPref('autosaveMin', PREF_DEFAULTS.autosaveMin)}>
-          <select class="sel setchoice" aria-label={t('d.set.autosave')} ref={autosave}
-            value={kept(autosave, String(prefs().autosaveMin))} onChange={e => setPref('autosaveMin', Number(e.currentTarget.value))}>
-            <For each={AUTOSAVE}>{m => <option value={String(m)}>{m ? t('d.set.min', { n: m }) : t('d.set.off')}</option>}</For>
-          </select>
+          <Seg label={t('d.set.autosave')} value={prefs().autosaveMin} set={v => setPref('autosaveMin', v)}
+            options={AUTOSAVE.map(m => ({ v: m, label: m ? t('d.set.min', { n: m }) : t('d.set.off') }))} />
         </Row>
-        <Row label={t('d.set.clockFormat')} desc={t('d.set.r.clock.tip')} changed={prefs().clockTime !== PREF_DEFAULTS.clockTime} reset={() => setPref('clockTime', PREF_DEFAULTS.clockTime)}>
-          <select class="sel setchoice" aria-label={t('d.set.clockFormat')} ref={clock}
-            value={kept(clock, prefs().clockTime ? 'time' : 'bars')} onChange={e => setPref('clockTime', e.currentTarget.value === 'time')}>
-            <option value="bars">{t('d.set.clockBars')}</option>
-            <option value="time">{t('d.set.clockTime')}</option>
-          </select>
-        </Row>
-      </Group>
-      <Group tab="general" title={t('d.set.sec.help')}>
-        <PrefSwitch k="hints" label="d.set.hints" desc="d.set.hints.tip" />
       </Group>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
@@ -267,6 +263,8 @@ function WorkflowTab() {
     <>
       <Group tab="workflow" title={t('d.set.sec.pianoRack')}>
         <PrefSwitch k="noteAudition" label="d.set.audition" desc="d.set.audition.tip" />
+      </Group>
+      <Group tab="workflow" title={t('d.set.sec.playlist')}>
         <PrefSwitch k="dblPatternRoll" label="d.set.dblRoll" desc="d.set.dblRoll.tip" />
       </Group>
       <Group tab="workflow" title={t('d.set.sec.mixer')}>
@@ -280,7 +278,6 @@ function WorkflowTab() {
 
 function LookTab() {
   let scale: HTMLSelectElement | undefined;
-  let spacing: HTMLSelectElement | undefined;
   return (
     <>
       <Group tab="look" title={t('d.set.sec.theme')}>
@@ -319,10 +316,8 @@ function LookTab() {
       </Group>
       <Group tab="look" title={t('d.set.sec.editors')}>
         <Row label={t('d.set.rackspacing')} desc={t('d.set.rackspacing.tip')} changed={prefs().rackSpacing !== PREF_DEFAULTS.rackSpacing} reset={() => setPref('rackSpacing', PREF_DEFAULTS.rackSpacing)}>
-          <select class="sel setchoice" ref={spacing} aria-label={t('d.set.rackspacing')}
-            value={kept(spacing, prefs().rackSpacing)} onChange={e => setPref('rackSpacing', e.currentTarget.value as RackSpacing)}>
-            <For each={RACK_SPACING_KEYS}>{k => <option value={k}>{t(`d.set.rackspacing.${k}`)}</option>}</For>
-          </select>
+          <Seg label={t('d.set.rackspacing')} value={prefs().rackSpacing} set={v => setPref('rackSpacing', v)}
+            options={RACK_SPACING_KEYS.map(k => ({ v: k, label: t(`d.set.rackspacing.${k}`) }))} />
         </Row>
         <PrefSwitch k="clipIcons" label="d.set.clipicons" desc="d.set.clipicons.tip" />
         <PrefSwitch k="tempoLane" label="d.set.tempoLane" desc="d.set.tempoLane.tip" />
@@ -394,14 +389,15 @@ function AudioTab() {
   loadMirrorOuts();
   /** FL's "Refresh device list". */
   const refreshDevs = () => { const h = st()?.host; if (h) loadDevs(h, () => true, false); };
-  let outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement, bufSel!: HTMLSelectElement;
+  let outSel!: HTMLSelectElement, inSel!: HTMLSelectElement, chanSel!: HTMLSelectElement, rateSel!: HTMLSelectElement;
   return (
     <Show when={st()} fallback={<Group tab="audio"><span class="note snote">{err() ?? t('d.set.loading')}</span></Group>}>
       {s => (
         <>
           {/* template "Settings A": the sound card's state in big numbers first */}
           <div class="setstats">
-            <div class="setstat"><small>Running at</small><b>{s().running && s().actualRate ? (s().actualRate / 1000).toFixed(s().actualRate % 1000 ? 1 : 0) + ' kHz' : '—'}</b></div>
+            <div class="setstat iadev"><small>{s().running ? (s().host || 'audio') : t('d.set.stopped')}</small><b title={s().output || 'System default output'}>{s().output || 'System default output'}</b>
+              <em>{s().running && s().actualRate ? (s().actualRate / 1000).toFixed(s().actualRate % 1000 ? 1 : 0) + ' kHz' : '—'}</em></div>
             <div class="setstat"><small>Buffer (real)</small><b>{s().running && s().actualBuffer ? s().actualBuffer : '—'}<em>{s().running && s().actualRate ? (s().actualBuffer / s().actualRate * 1000).toFixed(1) + ' ms' : ''}</em></b></div>
             <div class={['setstat', { warn: underruns() > 0 }]}><small>Dropouts</small><b>{underruns()}</b></div>
             <SetCpu />
@@ -473,10 +469,10 @@ function AudioTab() {
               </Row>
             </Show>
             <Row label={t('d.set.buffer')} desc={wasapiShared(s()) ? t('d.set.buf.shared') : t('d.set.r.buffer.tip')}>
-              <select aria-label={t('d.set.buffer')} ref={bufSel} class="sel" value={kept(bufSel, opt(s().bufferSize))} disabled={busy() || serverFixed(s().host) || asioLocked(s()) || wasapiShared(s())} title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : wasapiShared(s()) ? t('d.set.buf.shared') : ''} onChange={e => applyAudio({ bufferSize: e.currentTarget.value ? +e.currentTarget.value : null })}>
-                <option value="">{s().exclusiveActive && s().bufferMin ? t('d.set.buf.smallest', { n: s().bufferMin! }) : t('d.set.auto')}</option>
-                <For each={bufChoices(s())}>{b => <option value={String(b)}>{t('d.set.samples', { n: b })}</option>}</For>
-              </select>
+              <Seg label={t('d.set.buffer')} value={s().bufferSize ?? 0} set={v => void applyAudio({ bufferSize: v || null })}
+                disabled={busy() || serverFixed(s().host) || asioLocked(s()) || wasapiShared(s())}
+                title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : wasapiShared(s()) ? t('d.set.buf.shared') : undefined}
+                options={[{ v: 0, label: s().exclusiveActive && s().bufferMin ? t('d.set.buf.smallest', { n: s().bufferMin! }) : t('d.set.auto') }, ...bufChoices(s()).map(b => ({ v: b, label: String(b) }))]} />
             </Row>
             {/* FL's "Underruns" sits by the buffer length: a larger buffer is the cure */}
             <Row label={t('d.set.underruns')} desc={t('d.set.underruns.tip')}>

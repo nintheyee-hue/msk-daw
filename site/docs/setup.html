@@ -151,6 +151,7 @@
             <dt>Buffer</dt>
             <dd>How much sound Synkopa prepares ahead of time. Leave it on <strong>Auto</strong>; <a href="#buffer">Fix crackles and delay</a> explains when to change it.</dd>
           </dl>
+          <p>Settings (<kbd>F10</kbd>) lists its pages on the left in two groups. <strong>Studio</strong> holds <strong>Audio</strong>, <strong>Recording</strong>, <strong>MIDI</strong> and <strong>Plugins</strong>; <strong>App</strong> holds <strong>General</strong>, <strong>Editing</strong>, <strong>Appearance</strong> and <strong>About</strong>. Type in the search box above them to find a setting on any page. Each row shows a short explanation; point at it to read the whole one in the bar at the bottom. A gold dot marks a setting you changed, and <strong>↺</strong> puts it back. Short choices, such as the buffer size or the backup interval, are buttons side by side: the one in use is lit.</p>
           <ol>
             <li>Choose <strong>File → Settings…</strong>.</li>
             <li>Click <strong>Audio</strong> on the left.</li>
@@ -207,7 +208,7 @@
           <h3 id="low-latency">Low latency with a USB microphone (Windows)</h3>
           <p>With the <strong>WASAPI</strong> driver, Windows mixes every app&apos;s sound and runs it in fixed 10 ms steps, so the <strong>Buffer size</strong> setting has no effect there; Settings says so and keeps the box locked. <strong>Low latency (exclusive)</strong> hands your output and microphone to Synkopa alone, so they run at the devices&apos; own speed, about 3 ms on most USB microphones.</p>
           <ol>
-            <li>Open <strong>Settings → Sound card</strong> and choose the <strong>WASAPI</strong> driver, your <strong>Output</strong> and your microphone as <strong>Input</strong>.</li>
+            <li>Open <strong>Settings → Audio</strong> and choose the <strong>WASAPI</strong> driver, your <strong>Output</strong> and your microphone as <strong>Input</strong>.</li>
             <li>Turn on <strong>Low latency (exclusive)</strong>.<span class="result"><strong>Buffer (real)</strong> drops to the device&apos;s smallest size, for example 144 samples (3.0 ms) at 48 kHz.</span></li>
             <li>Choose a larger <strong>Buffer size</strong> only if you hear crackles. <strong>Smallest</strong> uses the least the device allows.</li>
           </ol>
@@ -222,7 +223,7 @@
           <p>Your interface takes a few milliseconds to send sound out and bring it back. Synkopa can measure that delay once and shift every new recording back into time.</p>
           <ol>
             <li>In a quiet room, hold the microphone near a speaker or one headphone cup.</li>
-            <li>In <strong>File → Settings… → Audio</strong>, click <strong>Measure latency</strong>.<span class="result">Synkopa plays a few clicks for about five seconds, then fills in <strong>Recording offset</strong>.</span></li>
+            <li>In <strong>File → Settings… → Recording</strong>, click <strong>Measure latency</strong>.<span class="result">Synkopa plays a few clicks for about five seconds, then fills in <strong>Recording offset</strong>.</span></li>
             <li>Record a short test against the metronome (<kbd>Ctrl</kbd> + <kbd>M</kbd>) and check that the waveform lines up with the beat.</li>
           </ol>
           <p>If Synkopa reports an uncertain measurement, move the microphone closer, turn the volume up and try again. A positive offset moves recordings earlier.</p>
@@ -238,7 +239,7 @@
             <li>To give the Mixer the whole screen, double-click its title bar.</li>
           </ol>
           <p><kbd>F5</kbd> brings the Playlist to the front and hides floating windows; press it again to show them. <kbd>F11</kbd> switches full screen. If you lose track of a window, <strong>View → Window layout → Reset window layout</strong> docks the Mixer at the bottom, floats the Channel Rack and Piano roll, and shows the Browser.</p>
-          <p>To change how Synkopa looks, open <strong>File → Settings… → Look</strong>: <strong>Theme</strong>, interface <strong>Scale</strong>, <strong>Channel Rack step spacing</strong>, <strong>Plugin icons</strong> (a symbol for the kind of plugin, or its initials), <strong>Tempo lane on the Playlist</strong> and <strong>Highlight the key in the Piano roll</strong>. Language, note preview and hints are in <strong>General</strong>. In <strong>General → Project → Transport clock</strong>, choose <strong>Bars and beats</strong> or <strong>Elapsed time</strong>. Clicking the toolbar clock switches the same setting.</p>
+          <p>To change how Synkopa looks, open <strong>File → Settings… → Appearance</strong>: <strong>Colour</strong>, <strong>Your own colours</strong>, <strong>Interface size</strong>, <strong>Open in full screen</strong>, <strong>Channel Rack spacing</strong>, <strong>Icons on clips</strong>, <strong>Tempo lane on the Playlist</strong> and <strong>Highlight the song's key</strong>. Language, the clock, the tips bar and the backup save are in <strong>General</strong>; note preview is in <strong>Editing</strong>. In <strong>General → Clock shows</strong>, click <strong>Bars and beats</strong> or <strong>Elapsed time</strong>. Clicking the toolbar clock switches the same setting.</p>
           <figure class="annotated-shot">
             <div class="shot-frame">
               <a class="shot" href="images/settings-look.webp"><img src="images/settings-look.webp" width="1020" height="710" alt="Look settings showing Synkopa’s dark and light theme choices." loading="lazy"></a>
@@ -260,7 +261,7 @@
             <li>When an update is ready, click <strong>Restart to update</strong> in the toolbar.</li>
             <li>Save your project if Synkopa asks about unsaved changes.<span class="result">Synkopa restarts in the new version and shows what changed.</span></li>
           </ol>
-          <p>To check right now, choose <strong>Help → Check for updates</strong>. If a new version is available, click <strong>Download update</strong>, then <strong>Restart and install</strong> when it is ready. To stop automatic updates, turn off <strong>Update automatically</strong> in <strong>File → Settings… → Updates</strong>; the same page shows your version, as does <strong>Help → About Synkopa</strong>.</p>
+          <p>To check right now, choose <strong>Help → Check for updates</strong>. If a new version is available, click <strong>Download update</strong>, then <strong>Restart and install</strong> when it is ready. To stop automatic updates, turn off <strong>Update automatically</strong> in <strong>File → Settings… → About</strong>; the same page shows your version, as does <strong>Help → About Synkopa</strong>.</p>
           <p>If the connection drops during the download, Synkopa waits a moment and continues where it stopped. If it still cannot finish, <strong>Try again</strong> also continues from there instead of starting over. If an update fails, the version you have keeps working. You can install the newest version from the <a href="../#download">Synkopa downloads</a>.</p>
         </section>
       </article>
