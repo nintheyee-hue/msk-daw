@@ -430,7 +430,11 @@ impl Instance {
         if !(sample_rate.is_finite() && sample_rate > 0.0) {
             return Err(Vst3Error::InvalidAudioConfig(format!("sample rate {sample_rate} is not a positive number")));
         }
-        let max_samples = i32::try_from(max_block)
+        // Tell the plugin to expect blocks of up to at least FLOOR_MAX_BLOCK frames even when the
+        // device runs much smaller (32): some plugins (ZENOLOGY, Auto-Tune) size their internal
+        // buffers from this and misbehave or crash when it is tiny. The blocks we send stay
+        // `max_block` or shorter, which is always allowed ("at most").
+        let max_samples = i32::try_from(max_block.max(FLOOR_MAX_BLOCK))
             .ok()
             .filter(|max| *max > 0)
             .ok_or_else(|| Vst3Error::InvalidAudioConfig(format!("block size {max_block}")))?;
@@ -1657,3 +1661,6 @@ mod tests {
         assert_eq!(json, serde_json::json!({"id": 3, "name": "Gain", "value": 0.5, "display": "-6.0 dB", "def": 1.0}));
     }
 }
+
+/// The smallest `maxSamplesPerBlock` a plugin is activated with (see `activate`).
+const FLOOR_MAX_BLOCK: usize = 1024;

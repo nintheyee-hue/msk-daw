@@ -748,3 +748,30 @@
 :root:root:root:root .setdlg .bufwarn { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid #f0b45a; background: color-mix(in srgb, #f0b45a 12%, var(--inf-bg)); color: var(--inf-fg2); font: 400 12.5px/1.5 var(--inf-sans); }
 :root:root:root:root .setdlg .bufwarn b { color: #f0b45a; }
 :root:root:root:root .setdlg .bufwarn .smallbtn.primary { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #f0b45a; color: #1c1405; font-weight: 800; }
+/* Channel right-click card (Dec 11): wider, the channel's colour as a glow on the title, sections as coloured labels */
+:root:root:root:root .menu.ctxmenu.chmenu { min-width: 300px; padding: 10px; border-radius: 16px; }
+:root:root:root:root .menu.ctxmenu.chmenu .mt { padding: 8px 10px 12px; margin-bottom: 4px; font: 800 15px var(--inf-sans); letter-spacing: 0; color: var(--inf-fg); border-bottom: 1px solid var(--inf-line); }
+:root:root:root:root .menu.ctxmenu.chmenu .msec { padding: 12px 10px 5px; font: 800 10px var(--inf-sans); letter-spacing: .16em; }
+:root:root:root:root .menu.ctxmenu.chmenu .mi { height: 34px; }
+:root:root:root:root .menu.ctxmenu.chmenu .mi.danger { margin-top: 2px; }
+/* Channel rack rows rebuilt (Dec 11): each channel is a rounded bar — colour strip, glowing light,
+   the two knobs on a dark pad, the insert number as a badge, the name in a coloured capsule */
+:root:root:root:root .rackwin .crow { gap: 6px; padding: 0 6px 0 2px; margin: 1px 4px; border-radius: 10px; background: color-mix(in srgb, var(--inf-panel) 70%, transparent); transition: background .12s, box-shadow .12s; }
+:root:root:root:root .rackwin .crow:hover { background: var(--inf-panel2); }
+:root:root:root:root .rackwin .crow.muted { opacity: .55; }
+:root:root:root:root .rackwin .crow .cstrip { width: 4px; align-self: stretch; margin: 5px 2px; border-radius: 2px; background: currentColor; cursor: grab; }
+:root:root:root:root .rackwin .crow .cled { box-shadow: 0 0 8px currentColor; }
+:root:root:root:root .rackwin .crow .mknob { padding: 1px; border-radius: 50%; background: var(--inf-bg); }
+:root:root:root:root .rackwin .crow .cins { min-width: 24px; height: 20px; padding: 0 5px; border: 1px solid var(--inf-line2); border-radius: 6px; background: var(--inf-bg); color: var(--inf-fg2); font: 700 10.5px var(--inf-mono); }
+:root:root:root:root .rackwin .crow .cins.auto { color: var(--inf-dim); border-style: dashed; }
+:root:root:root:root .rackwin .crow .cins:hover { border-color: var(--inf-accent); color: var(--inf-accent); }
+:root:root:root:root .rackwin .crow .cname { height: calc(100% - 8px); padding: 0 10px; gap: 7px; border: 1px solid transparent; border-radius: 9px; border-left: 4px solid var(--cc, var(--inf-accent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--inf-accent)) 22%, var(--inf-chip)), var(--inf-chip) 70%); font: 700 12px var(--inf-sans); letter-spacing: .04em; }
+:root:root:root:root .rackwin .crow .cname.sel { border-color: color-mix(in srgb, var(--cc, var(--inf-accent)) 60%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--cc, var(--inf-accent)) 30%, transparent); }
+/* The channel rack "All" dropdown (Dec 11): a group picker — each group a row with its colour and count */
+:root:root:root:root .menu.ctxmenu.rkgroupmenu { min-width: 260px; }
+:root:root:root:root .menu.ctxmenu.rkgroupmenu .mi { height: 38px; border-radius: 10px; font-weight: 600; }
+:root:root:root:root .menu.ctxmenu.rkgroupmenu .mi[aria-checked="true"] { background: color-mix(in srgb, var(--inf-accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--inf-accent); }
+/* Plugin shelf (Dec 11): plugins as a grid of cards, two or three across */
+:root:root:root:root .plugin-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+:root:root:root:root .plugin-results > li { min-height: 56px; }

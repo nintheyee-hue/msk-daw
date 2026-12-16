@@ -506,7 +506,7 @@ function Rack(props: { z: number; docked?: boolean }) {
           setRackFilter(null); say(t('b.rk.groupUngrouped', { name: f, n: members.length }));
         } });
     }
-    openMenu(x, y, items);
+    openMenu(x, y, items, 320, 'rkgroupmenu');
   };
   // Shift+wheel over the title bar: previous / next pattern (FL). A plain wheel does nothing here, so
   // scrolling the channel list and drifting onto the title bar no longer switches the pattern

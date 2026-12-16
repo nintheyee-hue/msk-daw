@@ -130,6 +130,9 @@ function midiOutItems(c: Channel, x: number, y: number): MenuItem[] {
  * the skull in the middle opens the full list (`chanListMenu`) at the same point.
  */
 export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuItem[]) {
+  // Dec 11 redesign: right-click opens the full channel card straight away (the wheel's
+  // eight tiles and its "more" list were two steps for one menu)
+  if (S.project) return chanListMenu(c, x, y, clipboardItems);
   const pt = curPat(); if (!pt) return;
   const sub = (items: MenuItem[]) => (mx: number, my: number) => openMenu(mx, my, items, 360, 'chmenu', c.color);
   openSkullWheel({
