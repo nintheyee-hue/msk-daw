@@ -473,7 +473,7 @@ fn a_tempo_change_keeps_the_seconds_a_take_skips() {
 }
 
 #[test]
-fn a_take_plays_through_the_insert_of_the_track_it_sits_on() {
+fn a_take_keeps_the_insert_it_was_recorded_off() {
     // recorded on a track still on the master, through an armed mixer insert with effects
     let mut p = Project::routed();
     let master = p.inserts[0].id;
@@ -483,11 +483,44 @@ fn a_take_plays_through_the_insert_of_the_track_it_sits_on() {
     let next_id = p.clips.iter().map(|c| c.id).max().unwrap_or(0) + 9000;
     wave_engine::comp::land_takes(&mut p, 0, &[(next_id, 0.0, 4.0, 0.0)]);
     let ci = p.clips.iter().position(|c| c.source == next_id).expect("the take landed");
-    assert_eq!(p.clips[ci].insert, None, "the take is not pinned to an insert");
+    assert_eq!(p.clips[ci].insert, Some(armed), "the take is pinned to the insert it was recorded off");
     assert_eq!(p.tracks[0].insert, armed, "the track now plays through the armed insert");
     assert_eq!(p.clip_insert(&p.clips[ci]), armed, "heard as it was while recording");
-    // moved to another track, it takes that track's insert and effects
+    // FL: moved to another track, it keeps that insert and its effects
     p.clips[ci].track = 3;
-    assert_eq!(p.clip_insert(&p.clips[ci]), p.tracks[3].insert);
     assert_ne!(p.tracks[3].insert, armed);
+    assert_eq!(p.clip_insert(&p.clips[ci]), armed);
+}
+
+#[test]
+fn a_take_recorded_on_a_track_with_its_own_insert_keeps_the_armed_one() {
+    // the track plays into insert 4; the vocal is recorded off armed insert 2 (its effects)
+    let mut p = Project::routed();
+    p.tracks[4].insert = p.inserts[4].id;
+    p.inserts[2].arm = true;
+    let armed = p.inserts[2].id;
+    let next_id = p.clips.iter().map(|c| c.id).max().unwrap_or(0) + 9000;
+    wave_engine::comp::land_takes(&mut p, 4, &[(next_id, 0.0, 4.0, 0.0)]);
+    let ci = p.clips.iter().position(|c| c.source == next_id).expect("the take landed");
+    assert_eq!(p.clip_insert(&p.clips[ci]), armed, "the take plays through the insert it was recorded off");
+    assert_eq!(p.tracks[4].insert, p.inserts[4].id, "the track's own insert is left alone");
+    // a loop recording (several passes) makes a comp, pinned the same way
+    let base = next_id + 10;
+    wave_engine::comp::land_takes(&mut p, 4, &[(base, 8.0, 4.0, 0.0), (base + 1, 8.0, 4.0, 0.0)]);
+    let comp = p.clips.iter().find(|c| c.kind == wave_engine::model::ClipKind::Comp && c.track == 4).expect("a comp landed");
+    assert_eq!(p.clip_insert(comp), armed);
+}
+
+#[test]
+fn a_take_recorded_with_its_effects_is_not_pinned_to_that_insert() {
+    // Record: Post FX holds the insert's effects already: playing it through them again would double them
+    let mut p = Project::routed();
+    p.tracks[4].insert = p.inserts[4].id;
+    p.inserts[2].arm = true;
+    p.inserts[2].pickup = wave_engine::model::RecPickup::PostFx;
+    let next_id = p.clips.iter().map(|c| c.id).max().unwrap_or(0) + 9000;
+    wave_engine::comp::land_takes(&mut p, 4, &[(next_id, 0.0, 4.0, 0.0)]);
+    let c = p.clips.iter().find(|c| c.source == next_id).expect("the take landed");
+    assert_eq!(c.insert, None);
+    assert_eq!(p.clip_insert(c), p.inserts[4].id);
 }

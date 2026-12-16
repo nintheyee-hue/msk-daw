@@ -151,14 +151,22 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
     let r0 = passes.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
     let r1 = passes.iter().map(|x| x.1 + x.2).fold(f64::NEG_INFINITY, f64::max);
     let overlaps = |c: &Clip| c.track == track && c.start < r1 - 1e-9 && c.start + c.len > r0 + 1e-9;
-    // A take plays through the insert of the playlist track it sits on, like every other clip:
-    // moved to another track it takes that track's effects instead of keeping the ones it was
-    // recorded through (the recording itself is always the dry input). An armed track still on
-    // the master, recorded through an armed mixer insert, is routed to that insert, so the
-    // take sounds the same right after recording.
+    // FL Studio: a take plays through the mixer insert it was recorded off (the armed insert,
+    // else the one with an Input picked: the same rule the monitoring uses), whichever playlist
+    // track it lands on or is moved to later, so it keeps that insert's effects. A track still
+    // on the master is routed to that insert too, so what is recorded next on it sounds the same.
     let master = p.inserts.first().map(|m| m.id);
-    let armed = p.inserts.iter().skip(1).find(|m| m.arm).map(|m| m.id);
-    if let (Some(t), Some(ins)) = (p.tracks.get_mut(track as usize), armed) {
+    // Only a dry take (Record: Input) plays through it: one recorded Pre/Post FX already holds what
+    // the insert does, and lands on a free track that does not play into it (effects not twice).
+    let rec_ins = p
+        .inserts
+        .iter()
+        .skip(1)
+        .find(|m| m.arm)
+        .or_else(|| p.inserts.iter().skip(1).find(|m| m.input.is_some()))
+        .filter(|m| m.pickup == crate::model::RecPickup::Input)
+        .map(|m| m.id);
+    if let (Some(t), Some(ins)) = (p.tracks.get_mut(track as usize), rec_ins) {
         if Some(t.insert) == master {
             t.insert = ins;
         }
@@ -199,6 +207,9 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
             comp.write(id, t.start, t.end());
         }
         let c = &mut p.clips[ci];
+        if rec_ins.is_some() {
+            c.insert = rec_ins;
+        }
         let (ns, ne) = (c.start.min(r0), (c.start + c.len).max(r1));
         c.offset -= c.start - ns;
         c.start = ns;
@@ -247,7 +258,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
             resample: false,
             follow_tempo: true,
             pitch: 0.0,
-            insert: None,
+            insert: rec_ins,
             root: crate::model::CLIP_ROOT,
             warp: Vec::new(),
             polarity: false,
@@ -295,7 +306,7 @@ pub fn land_takes(p: &mut Project, track: u32, passes: &[(Id, f64, f64, f64)]) {
         resample: false,
         follow_tempo: false,
         pitch: 0.0,
-        insert: None,
+        insert: rec_ins,
         root: crate::model::CLIP_ROOT,
         warp: Vec::new(),
         polarity: false,
