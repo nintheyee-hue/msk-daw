@@ -9,7 +9,9 @@
     },
     "windows": {
       "nsis": {
-        "installerHooks": "windows/project-association.nsh"
+        "installerHooks": "windows/project-association.nsh",
+        "sidebarImage": "windows/installer-sidebar.bmp",
+        "headerImage": "windows/installer-header.bmp"
       }
     }
   }
