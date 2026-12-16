@@ -165,6 +165,35 @@ function scheduleResync() {
   }, 250);
 }
 
+/**
+ * A refused edit, as one line for app.log: its label, the engine's reason, then what it sent —
+ * op kinds and, for clips, where each was going (`kind id→track@beat`, and the insert a clip
+ * carries). A clip that snaps back when you drag it was refused: this line says why.
+ */
+export function describeRefusal(label: string, ops: readonly Op[], err: unknown): string {
+  const why = String((err as Error)?.message ?? err);
+  const what = ops.slice(0, 6).map(op => {
+    if (op.op === 'putClips') {
+      const cs = op.clips.slice(0, 4).map(c => c.kind + ' ' + c.id + '→t' + c.track + '@' + Math.round(c.start * 1000) / 1000 + (c.insert != null ? ' ins ' + c.insert : ''));
+      return 'putClips ' + cs.join(', ') + (op.clips.length > 4 ? ' +' + (op.clips.length - 4) : '');
+    }
+    if (op.op === 'removeClips') return 'removeClips ×' + op.ids.length;
+    return op.op;
+  });
+  return 'edit refused (' + label + '): ' + why + (what.length ? ' · ' + what.join('; ') + (ops.length > 6 ? '; …' : '') : '');
+}
+
+/** The last refusal written (its label and reason) and when: a drag refused frame after frame
+ *  writes one line, not sixty a second. */
+let lastRefusal = '', lastRefusalAt = 0;
+const REFUSAL_REPEAT_MS = 5000;
+function logRefusal(label: string, ops: readonly Op[], err: unknown) {
+  const key = label + '|' + String((err as Error)?.message ?? err), now = Date.now();
+  if (key === lastRefusal && now - lastRefusalAt < REFUSAL_REPEAT_MS) return;
+  lastRefusal = key; lastRefusalAt = now;
+  void be().uiLog?.(describeRefusal(label, ops, err)).catch(() => {});
+}
+
 /** Test hook: the mutating queue has drained and any refusal's read-back has landed. */
 export function settled(): Promise<void> {
   return queue.then(
@@ -190,6 +219,7 @@ export function commit(ops: Op[], label: string, options?: { guard: () => boolea
       return r != null;
     },
     e => {
+      logRefusal(label, ops, e);
       resync(e);
       return false;
     },
@@ -233,7 +263,7 @@ export class Gesture {
   constructor(private label: string, wheel = false) {
     if (!wheel) endWheelGestures();
     gestures++;
-    enqueue(() => be().beginGesture(label)).catch(e => console.warn(e));
+    enqueue(() => be().beginGesture(label)).catch(e => { console.warn(e); logRefusal(label, [], e); });
   }
 
   /** Apply locally now; coalesce and send at the next animation frame. */
@@ -274,14 +304,14 @@ export class Gesture {
     this.busy = true;
     enqueue(() => be().applyOps(ops, { label: this.label, transient: true }))
       // a refused frame must not leave its local state on screen: pull the engine's truth, like commit()
-      .then(noteRev, e => resync(e).then(() => {
+      .then(noteRev, e => { logRefusal(this.label, ops, e); return resync(e).then(() => {
         // the read-back put the engine's truth on screen — and with it wiped the frames that
         // buffered while this one was in flight (each was applied locally from `update` but
         // never sent). Reapply just those still-pending ops so the preview matches what the
         // next flush sends; the refused ops themselves stay gone (they were taken to send).
         const pending = this.peek();
         if (pending.length) applyLocal(pending);
-      }))
+      }); })
       .finally(() => { this.busy = false; if (this.order.length) this.flush(); });
   }
 
@@ -290,8 +320,8 @@ export class Gesture {
     if (this.done) return;
     this.done = true;
     const ops = this.take();
-    if (ops.length) enqueue(() => be().applyOps(ops, { label: this.label, transient: true })).then(noteRev, e => resync(e));
-    enqueue(() => be().endGesture(label ?? this.label)).catch(e => console.warn(e)).finally(() => { gestures--; settle(); });
+    if (ops.length) enqueue(() => be().applyOps(ops, { label: this.label, transient: true })).then(noteRev, e => { logRefusal(this.label, ops, e); resync(e); });
+    enqueue(() => be().endGesture(label ?? this.label)).catch(e => { console.warn(e); logRefusal(label ?? this.label, [], e); }).finally(() => { gestures--; settle(); });
   }
 }
 
