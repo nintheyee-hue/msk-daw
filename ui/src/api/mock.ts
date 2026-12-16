@@ -2558,6 +2558,8 @@ export class MockBackend implements Backend {
       id, savedMs, details: { bpm: project.bpm, tracks: project.tracks.length },
     }));
   }
+  async uiLog(msg: string) { console.warn(msg); }
+
   async draftKeep(opening?: string) {
     if (this.path || this.revision === this.savedRev) return;
     const id = this.activeDraft ??= String(++this.draftSeq);

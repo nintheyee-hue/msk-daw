@@ -22,6 +22,7 @@ fn main() -> std::process::ExitCode {
         return wave_app::cli_main(args[1..].to_vec());
     }
     write_crashes_to_a_log();
+    write_warnings_to_a_log();
     wave_app::run(args.first().map(String::as_str));
     std::process::ExitCode::SUCCESS
 }
@@ -60,4 +61,39 @@ fn write_crashes_to_a_log() {
         }
         prev(info);
     }));
+}
+
+/// Infinite Audios: warnings and errors from the app and the engine (a dropped audio command, a
+/// device that failed, a take that could not be written) are appended to
+/// `%LOCALAPPDATA%\Infinite Audios\app.log`; without a logger they went nowhere, so a stuck
+/// playback or a hang could not be traced. A file past 1 MB starts over at the next start.
+fn write_warnings_to_a_log() {
+    struct FileLog(std::sync::Mutex<std::fs::File>);
+    impl log::Log for FileLog {
+        fn enabled(&self, m: &log::Metadata) -> bool {
+            m.level() <= log::Level::Warn
+        }
+        fn log(&self, r: &log::Record) {
+            if !self.enabled(r.metadata()) {
+                return;
+            }
+            let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            if let Ok(mut f) = self.0.lock() {
+                use std::io::Write;
+                let _ = writeln!(f, "{secs} {} {}: {}", r.level(), r.target(), r.args());
+            }
+        }
+        fn flush(&self) {}
+    }
+    let dir = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir).join("Infinite Audios");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("app.log");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1 << 20) {
+        let _ = std::fs::remove_file(&path);
+    }
+    let Ok(f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
+    if log::set_logger(Box::leak(Box::new(FileLog(std::sync::Mutex::new(f))))).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+        log::warn!("Infinite Audios v{} started", env!("CARGO_PKG_VERSION"));
+    }
 }

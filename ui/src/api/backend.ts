@@ -351,6 +351,8 @@ export interface Backend {
   /** File → Open recent: projects opened or saved lately, newest first (at most 10). */
   draftList(): Promise<RecentDraft[]>;
   draftKeep(): Promise<void>;
+  /** A line for the app's warnings log (app.log in the app's data folder). */
+  uiLog(msg: string): Promise<void>;
   templateList(): Promise<ProjectTemplate[]>;
   templateSave(name: string): Promise<void>;
   templateOpen(name: string, ifRevision?: number): Promise<StateDto>;
@@ -712,6 +714,7 @@ export function tauriBackend(): Backend {
     projectOpen: (path, ifRevision, draftId, withoutPlugins) => invoke('project_open', { path: path ?? null, ifRevision, draftId, withoutPlugins: withoutPlugins ?? false }),
     draftList: () => invoke('draft_list'),
     draftKeep: () => invoke('draft_keep'),
+    uiLog: msg => invoke('ui_log', { msg }),
     templateList: () => invoke('template_list'),
     templateSave: name => invoke('template_save', { name }),
     templateOpen: (name, ifRevision) => invoke('template_open', { name, ifRevision: ifRevision ?? null }),

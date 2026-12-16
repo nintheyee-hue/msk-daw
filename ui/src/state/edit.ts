@@ -28,10 +28,24 @@ export const inGesture = () => gestures > 0;
 setGestureProbe(inGesture);
 
 let queue: Promise<unknown> = Promise.resolve();
+/** An engine call still running after this long is written to the app's warnings log. */
+const SLOW_MS = 5000;
+/** Runs `fn`; one that does not answer in SLOW_MS goes to app.log (with what it was), so a stuck
+ *  transport or close button can be traced: every queued call waits behind it. */
+function watched<T>(fn: () => Promise<T>): Promise<T> {
+  const t0 = performance.now();
+  let slow = false;
+  const what = () => String(fn).replace(/\s+/g, ' ').slice(0, 160);
+  const id = setTimeout(() => { slow = true; void be().uiLog?.('engine call still running after 5 s: ' + what()).catch(() => {}); }, SLOW_MS);
+  return fn().finally(() => {
+    clearTimeout(id);
+    if (slow) void be().uiLog?.('engine call answered after ' + Math.round((performance.now() - t0) / 1000) + ' s: ' + what()).catch(() => {});
+  });
+}
 /** Run `fn` after every previously queued engine call has finished. */
 export function enqueue<T>(fn: () => Promise<T>): Promise<T> {
   inflight++;
-  const p = queue.then(fn, fn);
+  const p = queue.then(() => watched(fn), () => watched(fn));
   queue = p.catch(() => {}).finally(() => { inflight--; settle(); });
   return p;
 }

@@ -1448,6 +1448,12 @@ async fn draft_list(app: St<'_>) -> R<Vec<drafts::Draft>> {
     tauri::async_runtime::spawn_blocking(move || a.drafts.list().map_err(es)).await.map_err(es)?
 }
 
+/// A line from the UI for the warnings log (app.log): an engine call that does not answer.
+#[tauri::command]
+fn ui_log(msg: String) {
+    log::warn!(target: "ui", "{}", msg.chars().take(600).collect::<String>());
+}
+
 #[tauri::command]
 async fn draft_keep(app: St<'_>) -> R<()> {
     let a = app.inner().clone();
@@ -2231,6 +2237,7 @@ pub fn run(project_arg: Option<&str>) {
             recovery_write,
             draft_list,
             draft_keep,
+            ui_log,
             template_list,
             template_save,
             template_open,
