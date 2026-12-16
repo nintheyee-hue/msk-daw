@@ -11,6 +11,9 @@ type Answer = 'save' | 'discard' | 'cancel';
 const [ask, setAsk] = createSignal<{ what: string; done: (a: Answer) => void } | null>(null);
 
 /** Resolves 'discard' straight away when nothing is unsaved. */
+/** The unsaved-changes question is on screen. */
+export const isAsking = () => !!ask();
+
 export function confirmUnsaved(what: string): Promise<Answer | 'busy'> {
   if (ask()) return Promise.resolve('busy'); // keep the first confirmation actionable
   if (!S.dirty) return Promise.resolve('discard');

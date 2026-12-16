@@ -472,6 +472,7 @@ export interface WindowCtl {
   onResized(cb: () => void): Promise<() => void>;
   /** The user asked to close the window (its X, Alt+F4): decide (save prompts) and call
    *  `destroy()` to really close it, or do nothing to keep it open. */
+  /** Every close request reaches `cb` (lib/closeGuard decides about overlapping ones). */
   onCloseRequested(cb: (destroy: () => Promise<void>) => Promise<void>): Promise<() => void>;
   /** The webview's own zoom (the View menu's scale; keeps text crisp). False = not supported
    *  here, the caller falls back to CSS zoom. */
@@ -496,18 +497,12 @@ function tauriWindow(): WindowCtl {
     onResized: async cb => (await w()).onResized(() => cb()),
     onCloseRequested: async cb => {
       const win = await w();
-      // one guard at a time: a second close event while the save prompt is open is swallowed
-      // (the window stays open) instead of prompting again or destroying mid-prompt
-      let guarding = false;
+      // the window closes only through `destroy`; a close request while one is still being
+      // decided reaches `cb` too (lib/closeGuard: ignored while a question is on screen,
+      // closing when the first one is stuck)
       return win.onCloseRequested(async ev => {
         ev.preventDefault();
-        if (guarding) return;
-        guarding = true;
-        try {
-          await cb(async () => { await win.destroy(); });
-        } finally {
-          guarding = false;
-        }
+        await cb(async () => { await win.destroy(); });
       });
     },
     setZoom: async z => {

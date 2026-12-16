@@ -21,6 +21,7 @@ import { deletePoints } from '../lib/envEdit';
 import { MASTER_TARGETS } from '../lib/master';
 import { acceptReply, commit, endWheelGestures, enqueue, inGesture, projectRevision, resync } from './edit';
 import { flushNotebook } from './notebook';
+import { within, type GuardResult } from '../lib/closeGuard';
 import { openStart } from './startScreen';
 import { clearPeaks } from './peaks';
 import { addFlInstrument, forgetAuditioned, isFlInstrument, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
@@ -414,9 +415,22 @@ export async function offerRecovery() {
     return;
   }
 }
-/** Window close: ask about unsaved changes, then really close. */
-export async function closeWindowGuarded(): Promise<boolean> {
-  return guardUnsaved(t('d.act.guard.close'));
+/** The window's X: true closes, false stays (the user chose to), 'stuck' when the app could not
+ *  finish (a project still opening, a draft that could not be kept): lib/closeGuard then lets
+ *  the next X close anyway. */
+export async function closeWindowGuarded(): Promise<GuardResult> {
+  if (U.openingProject) return 'stuck';
+  flushNotebook();
+  const a = await confirmUnsaved(t('d.act.guard.close'));
+  if (a === 'busy' || a === 'cancel') return false;
+  if (a === 'save') return projectSave(false);
+  if (S.dirty && !S.path) {
+    // a never-saved song is kept as a draft first; an engine that does not answer must not
+    // hold the window open
+    const kept = await within(enqueue(() => be().draftKeep()).then(() => true, e => { console.warn(e); return false; }), 5000);
+    if (kept !== true) return 'stuck';
+  }
+  return true;
 }
 /** Escape on the export dialog: abort an in-flight bounce, otherwise close. */
 export function cancelExportOrClose() {
