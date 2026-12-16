@@ -452,7 +452,7 @@ export function setLook(_look: 'canvas' | 'classic') {
 /** True while the Infinite Canvas look is on. */
 export const isCanvasLook = () => {
   themeMode(); // tracked: views that read this redraw when the look changes
-  return typeof document !== 'undefined' && document.documentElement.dataset.skin === 'canvas';
+  return typeof document !== 'undefined' && document.documentElement?.dataset.skin === 'canvas';
 };
 
 /** Read the saved theme and follow the OS when set to "system". Call once at startup. */

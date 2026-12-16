@@ -10,8 +10,11 @@ function label(): string {
     .__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? '';
 }
 function param(name: string): string | null {
-  return new URLSearchParams(window.location.search).get(name)
-    ?? new URLSearchParams(window.location.hash.replace(/^#/, '')).get(name);
+  // a window without an address (a test's stand-in) is the main window
+  const at = window.location;
+  if (!at) return null;
+  return new URLSearchParams(at.search).get(name)
+    ?? new URLSearchParams(at.hash.replace(/^#/, '')).get(name);
 }
 /** The window label `detached-<kind>[-<arg>]`, when the address lost its query. */
 function fromLabel(): { kind: string; arg: string | null } | null {
