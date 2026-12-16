@@ -80,7 +80,7 @@ describe('Knob', () => {
       fireEvent.pointerMove(window, { clientY: 300, movementY: -3 });
       expect(k.onChange).toHaveBeenLastCalledWith(expect.closeTo(0.5 + 3 / 150, 6));
       // locked: clientY stands still, the movement is what counts (no screen edge to run into)
-      for (let i = 0; i < 3; i++) fireEvent.pointerMove(window, { clientY: 300, movementY: -50 });
+      for (const m of [-20, -40, -60]) fireEvent.pointerMove(window, { clientY: 300, movementY: m });
       expect(k.onChange).toHaveBeenLastCalledWith(1);
       fireEvent.pointerMove(window, { clientY: 300, movementY: 30 });
       expect(k.onChange).toHaveBeenLastCalledWith(expect.closeTo(0.8, 6));

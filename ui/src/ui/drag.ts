@@ -77,6 +77,18 @@ export const fineMul = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boole
 export const KNOB_TRAVEL = 150;
 /** Largest locked move (px) taken as real in one pointermove; bigger ones are lock glitches. */
 const MAX_LOCKED_STEP = 80;
+/** A locked move this small is always taken as real (px). */
+const CALM_STEP = 24;
+/** A locked move may be at most this many times the hand's recent pace; a bigger one is a glitch. */
+const STEP_GROWTH = 4;
+
+/** Whether a locked move is one a hand made: a real drag speeds up over a few events, while the
+ *  webview's glitches jump from a slow pace straight to tens of px, often several in a row,
+ *  and threw a fader to its end on a small drag. `pace`: the recent real move size (px). */
+export function lockedStepOk(dx: number, dy: number, pace: number): boolean {
+  const m = Math.max(Math.abs(dx), Math.abs(dy));
+  return m <= MAX_LOCKED_STEP && m <= Math.max(CALM_STEP, pace * STEP_GROWTH);
+}
 
 /** Longest gap (ms) from releasing a knob to pressing it again that still makes a double click. */
 const KNOB_DBL_MS = 320;
@@ -136,12 +148,23 @@ export function lockDrag(e: PointerEvent, el: Element, move: (dx: number, dy: nu
   try {
     if (!lockOk) off();
     else {
-      const p = (el as Element & { requestPointerLock?: () => Promise<void> | void }).requestPointerLock?.();
-      if (p && typeof p.then === 'function') p.then(() => { if (done) release(); }, off);
+      // raw mouse input (no pointer acceleration): Chromium's Windows lock then reads the mouse
+      // itself instead of re-centering the cursor, the source of its movement spikes
+      type Lockable = Element & { requestPointerLock?: (o?: { unadjustedMovement?: boolean }) => Promise<void> | void };
+      const lock = (o?: { unadjustedMovement?: boolean }) => (el as Lockable).requestPointerLock?.(o);
+      const p = lock({ unadjustedMovement: true });
+      const fail = () => off();
+      if (p && typeof p.then === 'function') p.then(() => { if (done) release(); }, () => {
+        // a webview without raw input refuses the option: take the ordinary lock
+        if (done) return fail();
+        doc.addEventListener('pointerlockchange', onLock); doc.addEventListener('pointerlockerror', off);
+        const q = lock();
+        if (q && typeof q.then === 'function') q.then(() => { if (done) release(); }, fail);
+      });
       else if (!('requestPointerLock' in el)) off();
     }
   } catch { off(); /* no lock: an ordinary drag */ }
-  let wasLocked = false;
+  let wasLocked = false, pace = 0;
   track(ev => {
     // locked, the pointer stands still (clientX / clientY do not change) and reports only its
     // movement. Asked per event: the lock is in place before its change event arrives
@@ -152,7 +175,8 @@ export function lockDrag(e: PointerEvent, el: Element, move: (dx: number, dy: nu
     // warp as the first locked move, and now and then a locked move spikes by hundreds of px:
     // either one threw the control to its end on a tiny drag. Skip the move that enters the lock
     // and any locked move no hand makes in one event.
-    if (locked && (!wasLocked || Math.abs(dx) > MAX_LOCKED_STEP || Math.abs(dy) > MAX_LOCKED_STEP)) dx = dy = 0;
+    if (locked && (!wasLocked || !lockedStepOk(dx, dy, pace))) dx = dy = 0;
+    else if (locked) pace = pace * 0.5 + Math.max(Math.abs(dx), Math.abs(dy)) * 0.5;
     wasLocked = locked; everLocked ||= locked;
     // how far the hand moved, any direction (locked: the reported movement; else: from the press)
     travel = locked ? travel + Math.hypot(ev.movementX, ev.movementY) : Math.max(travel, Math.hypot(ev.clientX - sx, ev.clientY - sy));
