@@ -269,6 +269,19 @@ function StripProps(props: { m: Insert }) {
   );
 }
 
+/**
+ * A plugin slot's right-click: its parameter list (it never pops up by itself; automation and MIDI
+ * learn live there) and, for a plugin the safety check refused, Load anyway.
+ */
+function pluginSlotMenu(x: number, y: number, f: Fx) {
+  const items: MenuItem[] = [{ t: 'title', label: A.fxName(f) },
+    { t: 'item', label: tr('c.mix.fxParams'), title: tr('c.mix.fxParamsTip'), act: () => { setU('fxSel', f.id); A.openPlug(f.id, true); } }];
+  if (unsafeReason(S.fxErrors[f.id])) {
+    items.push({ t: 'item', label: tr('c.fx.loadAnyway'), title: tr('c.fx.loadAnywayTip'), act: () => A.openPlug(f.id) });
+  }
+  openMenu(x, y, items, 180);
+}
+
 /** The mix assistant's dot: what this insert covers, and the two answers (make room / ignore). */
 function openMaskMenu(x: number, y: number, id: Id) {
   const items: MenuItem[] = [{ t: 'title', label: tr('c.mask.title') }];
@@ -719,7 +732,8 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
     });
   };
   return (
-    <div data-motion-fx={f().id} class={['slot', { on: U.fxSel === f().id, drag: U.fxDrag === f().id }]} onPointerDown={down} title={tr('c.mix.slotTip')}>
+    <div data-motion-fx={f().id} class={['slot', { on: U.fxSel === f().id, drag: U.fxDrag === f().id }]} onPointerDown={down} title={tr('c.mix.slotTip')}
+      onContextMenu={e => { if (f().type !== 'plugin') return; e.preventDefault(); e.stopPropagation(); pluginSlotMenu(e.clientX, e.clientY, f()); }}>
       {/* the row drags by its grip (and anywhere else on it): the order is the signal path */}
       <span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></g></svg></span>
       <DeviceIcon d={fxDevice(f())} size={22} dim={f().bypass} />

@@ -54,7 +54,8 @@ export function headerStrip(id: Id): PluginStrip | null {
   if (ff?.f.type === 'plugin') {
     // a plugin effect's dry / wet (Fx.mix: the engine mixes it for every effect)
     const mix = autoDisplay({ kind: 'mix', fxId: id }) ?? ff.f.mix ?? 1;
-    return { knobs: [{ ctl: 'mix', label: 'MIX', pos: mix, zero: 0, text: Math.round(mix * 100) + '%' }] };
+    // no gear: Synkopa's parameter list for an effect never takes the plugin window's place
+    return { knobs: [{ ctl: 'mix', label: 'MIX', pos: mix, zero: 0, text: Math.round(mix * 100) + '%' }], noSettings: true };
   }
   return null;
 }

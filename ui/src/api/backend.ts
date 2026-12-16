@@ -56,6 +56,8 @@ export interface PluginStrip {
   knobs: { ctl: 'pan' | 'vol' | 'mix'; label: string; pos: number; zero: number; text: string }[];
   /** The mixer box: the insert's number, M for the master, — for "follows the clip's track" (`auto`). */
   insert?: { label: string; auto: boolean };
+  /** No gear in the header: an effect plugin (its parameter list is under the slot's right-click). */
+  noSettings?: boolean;
 }
 
 export interface EventMap {

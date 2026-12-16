@@ -151,6 +151,8 @@ pub struct Strip {
     pub led: Option<bool>,
     pub knobs: Vec<KnobView>,
     pub insert: Option<InsertView>,
+    /// No gear: the app has no settings window for this plugin (its own window is all there is).
+    pub no_settings: bool,
 }
 
 /// Whether headers carry the keyboard button: only where the backend routes keys
@@ -214,14 +216,18 @@ impl Header {
         let px = |v: f32| (v * s).round() as i32;
         let bw = px(BUTTON_W);
         let right = width as i32;
-        let mut parts = vec![
-            (Part::Close, right - bw, right),
-            (Part::Settings, right - 2 * bw, right - bw),
-            (Part::Pin, right - 3 * bw, right - 2 * bw),
-        ];
-        if self.keys_button {
-            parts.push((Part::Keys, right - 4 * bw, right - 3 * bw));
+        // right to left: close, the gear (unless the app has no settings for it), pin, keys
+        let gear = !self.strip.as_ref().is_some_and(|st| st.no_settings);
+        let mut order = vec![Part::Close];
+        if gear {
+            order.push(Part::Settings);
         }
+        order.push(Part::Pin);
+        if self.keys_button {
+            order.push(Part::Keys);
+        }
+        let mut parts: Vec<(Part, i32, i32)> =
+            order.iter().enumerate().map(|(i, &p)| (p, right - (i as i32 + 1) * bw, right - i as i32 * bw)).collect();
         let buttons = parts.iter().map(|p| p.1).min().unwrap_or(right);
         let mut title_end = buttons - px(PAD);
         let mut compact = false;
@@ -769,7 +775,19 @@ pub(crate) mod tests {
                 KnobView { ctl: Ctl::Vol, label: "VOL".into(), pos: 0.7937, zero: 0.0, text: "0.0 dB".into() },
             ],
             insert: Some(InsertView { label: "3".into(), auto: false }),
+            no_settings: false,
         }
+    }
+
+    #[test]
+    fn an_effect_without_settings_has_no_gear_and_the_pin_takes_its_place() {
+        let strip = Strip { led: None, knobs: vec![], insert: None, no_settings: true };
+        let header = Header { title: "MetaTune".into(), keys_button: false, strip: Some(strip), ..Header::default() };
+        assert_eq!(header.hit(400, 399, 5, 1.0), Some(Part::Close));
+        assert_eq!(header.hit(400, 369, 5, 1.0), Some(Part::Pin), "the pin moves into the gear's place");
+        assert_eq!(header.hit(400, 340, 5, 1.0), Some(Part::Pin));
+        assert_eq!(header.hit(400, 339, 5, 1.0), Some(Part::Drag));
+        assert!(!header.layout(400, 1.0).parts.iter().any(|p| p.0 == Part::Settings), "no gear is laid out");
     }
 
     #[test]
@@ -824,6 +842,7 @@ pub(crate) mod tests {
             led: None,
             knobs: vec![KnobView { ctl: Ctl::Mix, label: "MIX".into(), pos: 1.0, zero: 0.0, text: "100%".into() }],
             insert: None,
+            no_settings: false,
         };
         let header = Header { title: "Valhalla".into(), strip: Some(strip), ..Header::default() };
         let l = header.layout(400, 1.0);

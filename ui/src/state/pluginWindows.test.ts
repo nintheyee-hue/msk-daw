@@ -79,17 +79,30 @@ describe('plugin windows (FL wrapper)', () => {
     await vi.waitFor(() => expect(pw.editorOpen(id)).toBe(false), { timeout: 2000 });
   });
 
-  it('a plugin with no window of its own opens Synkopa\'s window, and is remembered', async () => {
+  it('a plugin with no window of its own opens no parameter list: the status line says so, and it is remembered', async () => {
     const m = insert();
     A.addPlugin(m.id, vst3('WAVE Demo Synth'));
     await sync();
     const f = store.S.project.inserts.find(x => x.id === m.id)!.fx.at(-1)!;
-    await vi.waitFor(() => expect(ui.U.plugs.some(p => p.fxId === f.id)).toBe(true));
+    await vi.waitFor(() => expect(ui.U.readout).toContain('has no window of its own'));
+    expect(ui.U.plugs.some(p => p.fxId === f.id)).toBe(false);
     expect(pw.knownWithoutEditor(f.plugin)).toBe(true);
     expect(pw.editorOpen(f.id)).toBe(false);
-    let fell = false;
-    await pw.showPlugin(f.id, () => { fell = true; });
-    expect(fell).toBe(true);
+    // the list is still there when asked for (the slot's right-click, Parameters…)
+    A.openPlug(f.id, true);
+    expect(ui.U.plugs.some(p => p.fxId === f.id)).toBe(true);
+  });
+
+  it('a click on a plugin the safety check refused loads it anyway and opens its own window, not the list', async () => {
+    const m = insert();
+    A.addPlugin(m.id, { format: 'lv2', path: '/usr/lib/lv2/crashy.lv2', cid: 'urn:example:lv2:crashy-vinyl', name: 'Crashy Vinyl', vendor: 'Example', category: 'Fx' });
+    await sync();
+    const f = store.S.project.inserts.find(x => x.id === m.id)!.fx.at(-1)!;
+    await vi.waitFor(() => expect(store.S.fxErrors[f.id]).toBeTruthy());
+    expect(ui.U.plugs.some(p => p.fxId === f.id)).toBe(false);
+    A.openPlug(f.id);
+    await vi.waitFor(async () => { await sync(); expect(store.S.fxErrors[f.id]).toBeUndefined(); });
+    expect(ui.U.plugs.some(p => p.fxId === f.id)).toBe(false);
   });
 
   it('a plugin instrument\'s header names the channel', async () => {

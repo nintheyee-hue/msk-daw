@@ -4,7 +4,7 @@ import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
 import { t, tName } from '../lib/i18n';
-import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track, unsafeReason } from '../api/types';
 import { clampMove, duplicateSpan, insertTrackOps, moveClips, moveTrackOps, muteOps, newClip, pasteClips, sliceClip, swapTrackOps, TOTAL } from '../lib/clipOps';
 import { parseViews, rememberView, viewFor } from '../lib/projView';
 import { clamp, fmtPos } from '../lib/format';
@@ -1124,12 +1124,31 @@ export function addPitchCorrect(insId: Id, ks?: { key: number; scale: number }) 
   say(t('d.pc.added', { name: m ? insName(m) : '' }));
 }
 /**
- * Open an effect. A hosted plugin shows its own window (FL: Synkopa's header with a gear above the plugin's
- * interface); Synkopa's window for it comes up when it has none, or from that gear (`settings`).
+ * Open an effect. A hosted plugin shows only its own window: Synkopa's parameter list for it never
+ * pops up (it is under the slot's right-click, Parameters…). `settings`: that list, asked for.
  */
 export function openPlug(fxId: Id, settings = false) {
-  if (!settings && findFx(fxId)?.f.type === 'plugin') { void showPlugin(fxId, () => openPlugWindow(fxId)); return; }
+  if (!settings && findFx(fxId)?.f.type === 'plugin') { void openPluginWindow(fxId); return; }
   openPlugWindow(fxId);
+}
+/** How long a plugin the safety check had refused gets to load after Load anyway (ms). */
+const TRUST_WAIT_MS = 8000;
+/**
+ * A plugin effect's own window. One the safety check refused (it crashed or hung in a worker) is
+ * loaded anyway first: the click asked for it, and nothing else would show (no parameter list pops up).
+ * A plugin with no window of its own, or that cannot load, says so in the status line.
+ */
+async function openPluginWindow(fxId: Id) {
+  const name = () => { const f = findFx(fxId)?.f; return f ? fxName(f) : ''; };
+  if (unsafeReason(S.fxErrors[fxId])) {
+    try { await be().pluginLoadAnyway(fxId); } catch (e) { say(String(e).replace(/^Error:\s*/, '')); return; }
+    const t0 = Date.now();
+    while (S.fxErrors[fxId] && Date.now() - t0 < TRUST_WAIT_MS) await new Promise(r => setTimeout(r, 100));
+  }
+  await showPlugin(fxId, () => {
+    const e = S.fxErrors[fxId];
+    say(e ? name() + ' · ' + (unsafeReason(e) ?? e) : t('c.fx.noOwnWindow', { name: name() }));
+  });
 }
 /**
  * The gear in an effect plugin's own window (FL's wrapper settings): Synkopa's window with the

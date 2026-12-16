@@ -54,7 +54,6 @@ import { MidiMapsDialog } from './views/MidiMapsDialog';
 import { closeStems, STEMS } from './state/stems';
 import { MissingAudio } from './views/MissingAudio';
 import { LfoDialog } from './views/LfoDialog';
-import { PluginCrash } from './views/PluginCrash';
 import { MidiImport } from './views/MidiImport';
 import { FxPickerHost, openFxPicker } from './views/FxPicker';
 import { FxChainsHost } from './views/FxChains';
@@ -505,7 +504,6 @@ export function App() {
       <Notice />
       <MissingAudio />
       <LfoDialog />
-      <PluginCrash />
     </div>
     <Show when={U.openingProject}>
       <div class="overlay" style={{ 'z-index': 400 }}>

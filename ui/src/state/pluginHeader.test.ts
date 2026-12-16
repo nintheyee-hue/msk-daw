@@ -176,6 +176,7 @@ describe('the strip in a plugin window\'s header (FL wrapper)', () => {
     await vi.waitFor(() => expect(mock.editorHeader(c.id)).toBeTruthy());
     const h = mock.editorHeader(c.id)!;
     expect(h.led).toBe(true);
+    expect(h.noSettings).toBeFalsy(); // an instrument keeps its gear (its channel settings)
     expect(h.knobs.map(k => [k.ctl, k.label])).toEqual([['pan', 'PAN'], ['vol', 'VOL']]);
     expect(h.knobs[0]).toMatchObject({ pos: 0.5, zero: 0.5, text: 'C' });
     expect(h.knobs[1]).toMatchObject({ zero: 0, text: '0.0 dB' });
@@ -198,6 +199,8 @@ describe('the strip in a plugin window\'s header (FL wrapper)', () => {
     const fx = store.S.project.inserts.find(x => x.id === m.id)!.fx.at(-1)!;
     await vi.waitFor(() => expect(mock.editorHeader(fx.id)?.knobs).toEqual([{ ctl: 'mix', label: 'MIX', pos: 1, zero: 0, text: '100%' }]));
     expect(mock.editorHeader(fx.id)?.led).toBeUndefined();
+    // no gear: an effect's parameter list never takes its window's place (it is under the slot's right-click)
+    expect(mock.editorHeader(fx.id)?.noSettings).toBe(true);
     send({ id: fx.id, what: 'mix', phase: 'start', value: 1 });
     send({ id: fx.id, what: 'mix', phase: 'move', value: 0.4 });
     send({ id: fx.id, what: 'mix', phase: 'end', value: 0.4 });

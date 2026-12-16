@@ -25,6 +25,9 @@ pub struct StripDto {
     pub knobs: Vec<KnobDto>,
     #[serde(default)]
     pub insert: Option<InsertDto>,
+    /// The header draws no gear (an effect plugin: Synkopa has no window of its own for it).
+    #[serde(default)]
+    pub no_settings: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -67,6 +70,7 @@ impl StripDto {
                 })
                 .collect(),
             insert: self.insert.map(|b| InsertView { label: b.label, auto: b.auto }),
+            no_settings: self.no_settings,
         }
     }
 }
