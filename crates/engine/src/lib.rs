@@ -30,6 +30,7 @@ pub mod rider;
 pub mod routing;
 pub mod sample_info;
 pub mod singer;
+pub mod sinc;
 pub mod transform;
 
 pub use model::*;

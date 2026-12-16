@@ -147,17 +147,24 @@ pub(crate) fn mix_audio_clip_at(
 }
 
 /// [`add_run`] with a separate gain per side and sample (an automated gain or pan gliding).
+/// Stereo frame at `pos` (the file's frames): band-limited sinc ([`crate::sinc`]), silence
+/// outside the file. Whole positions return the sample itself.
+#[inline(always)]
+fn read(a: &Audio, pos: f64) -> (f32, f32) {
+    crate::sinc::sample(&a.data, wave_audio_file::PAD_LEAD, a.frames, pos)
+}
+
 fn add_run_stereo(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32], env: impl Fn(usize) -> (f32, f32)) {
     for k in 0..out_l.len() {
-        let (x, y) = a.sample(src0 + k as f64 * step);
+        let (x, y) = read(a, src0 + k as f64 * step);
         let (el, er) = env(k);
         out_l[k] += x * el;
         out_r[k] += y * er;
     }
 }
 
-/// Adds `env(k)`-scaled samples read at `src0 + k * step` (the file's frames, cubic
-/// interpolation, silence outside the file) into the slices.
+/// Adds `env(k)`-scaled samples read at `src0 + k * step` (the file's frames, sinc
+/// interpolation off the sample grid, silence outside the file) into the slices.
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
 fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32], env: impl Fn(usize) -> f32, pl: f32, pr: f32) {
@@ -167,7 +174,7 @@ fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32]
     if src0 < 0.0 || last >= frames {
         // an edge of the file inside the run: the careful per-sample read
         for k in 0..m {
-            let (x, y) = a.sample(src0 + k as f64 * step);
+            let (x, y) = read(a, src0 + k as f64 * step);
             let e = env(k);
             out_l[k] += x * e * pl;
             out_r[k] += y * e * pr;
@@ -188,18 +195,11 @@ fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32]
                 out_r[k] += d[b + 1] * e * pr;
             }
         } else {
-            let x2 = x * x;
-            let x3 = x2 * x;
-            let w0 = -0.5 * x + x2 - 0.5 * x3;
-            let w1 = 1.0 - 2.5 * x2 + 1.5 * x3;
-            let w2 = 0.5 * x + 2.0 * x2 - 1.5 * x3;
-            let w3 = -0.5 * x2 + 0.5 * x3;
+            // off the grid by a fixed fraction: one set of weights for the whole run
+            let w = crate::sinc::weights(src0 - i0 as f64);
+            let fits = i0 + 1 >= crate::sinc::HALF && i0 + m + crate::sinc::HALF < a.frames;
             for k in 0..m {
-                // taps start one frame before the content frame (`taps` base = index * channels)
-                let b = (i0 + k) * 2;
-                let s = &d[b..b + 8];
-                let xl = w0 * s[0] + w1 * s[2] + w2 * s[4] + w3 * s[6];
-                let xr = w0 * s[1] + w1 * s[3] + w2 * s[5] + w3 * s[7];
+                let (xl, xr) = if fits { taps(d, i0 + k + wave_audio_file::PAD_LEAD + 1 - crate::sinc::HALF, &w) } else { read(a, src0 + k as f64) };
                 let e = env(k);
                 out_l[k] += xl * e * pl;
                 out_r[k] += xr * e * pr;
@@ -213,17 +213,11 @@ fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32]
     let mut ip = src0 as usize;
     let mut fr = src0 - ip as f64;
     for k in 0..m {
-        let x = fr as f32;
-        let b = ip * 2;
-        let s = &d[b..b + 8];
-        let x2 = x * x;
-        let x3 = x2 * x;
-        let w0 = -0.5 * x + x2 - 0.5 * x3;
-        let w1 = 1.0 - 2.5 * x2 + 1.5 * x3;
-        let w2 = 0.5 * x + 2.0 * x2 - 1.5 * x3;
-        let w3 = -0.5 * x2 + 0.5 * x3;
-        let xl = w0 * s[0] + w1 * s[2] + w2 * s[4] + w3 * s[6];
-        let xr = w0 * s[1] + w1 * s[3] + w2 * s[5] + w3 * s[7];
+        let (xl, xr) = if ip + 1 >= crate::sinc::HALF && ip + crate::sinc::HALF < a.frames {
+            taps(d, ip + wave_audio_file::PAD_LEAD + 1 - crate::sinc::HALF, &crate::sinc::weights(fr))
+        } else {
+            read(a, ip as f64 + fr)
+        };
         let e = env(k);
         out_l[k] += xl * e * pl;
         out_r[k] += xr * e * pr;
@@ -232,6 +226,18 @@ fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32]
         fr -= carry as f64;
         ip += step_i + carry;
     }
+}
+
+/// The weighted sum of [`crate::sinc::TAPS`] stereo frames from padded frame `first`.
+#[inline(always)]
+fn taps(d: &[f32], first: usize, w: &[f32; crate::sinc::TAPS]) -> (f32, f32) {
+    let s = &d[first * 2..(first + crate::sinc::TAPS) * 2];
+    let (mut l, mut r) = (0f32, 0f32);
+    for k in 0..crate::sinc::TAPS {
+        l += w[k] * s[2 * k];
+        r += w[k] * s[2 * k + 1];
+    }
+    (l, r)
 }
 
 #[cfg(test)]
@@ -263,7 +269,7 @@ mod tests {
                 env *= (left / c.fade_out as f64) as f32;
             }
             let src = (c.offset + rel) * spb * fsr * c.rate;
-            let (x, y) = a.sample(src);
+            let (x, y) = read(a, src);
             out_l[i] += x * env * pl;
             out_r[i] += y * env * pr;
         }

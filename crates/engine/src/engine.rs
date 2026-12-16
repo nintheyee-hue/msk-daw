@@ -675,6 +675,8 @@ const TAKE_HANDLE_SECONDS: f64 = 1.0;
 
 impl Engine {
     pub fn new(mut project: Project, factory: Arc<dyn PluginFactory>) -> Arc<Self> {
+        // the clip interpolation table, built here so the audio thread only reads it
+        crate::sinc::warm();
         project.migrate();
         let mut sources = SourceStore::default();
         load_library_sources(&project, &mut sources);
