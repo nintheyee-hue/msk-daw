@@ -17,3 +17,18 @@ describe('moveClips', () => {
     expect(moveClips([clip({})], 0, 2)[0].insert).toBeUndefined();
   });
 });
+
+describe('moveClips onto another track', () => {
+  const tracks = [{ insert: 1 }, { insert: 2 }, { insert: 3 }, { insert: 5 }] as never;
+  it('a vocal playing through its track insert keeps that insert on the new track', () => {
+    const [m] = moveClips([clip({ track: 1 })], 0, 2, tracks);
+    expect(m.track).toBe(3);
+    expect(m.insert).toBe(2);
+  });
+  it('sliding in time on the same track pins nothing', () => {
+    expect(moveClips([clip({ track: 1 })], 4, 0, tracks)[0].insert).toBeUndefined();
+  });
+  it('a pattern clip still follows the track', () => {
+    expect(moveClips([clip({ kind: 'pat', track: 1 })], 0, 2, tracks)[0].insert).toBeUndefined();
+  });
+});

@@ -24,8 +24,17 @@ export function clampMove(orig: Clip[], d: number, dt: number, nTracks: number):
   return [clamp(d, -minS, Math.max(0, TOTAL - maxE)), clamp(dt, -minT, nTracks - 1 - maxT)];
 }
 
-export function moveClips(orig: Clip[], d: number, dt: number): Clip[] {
-  return orig.map(c => ({ ...c, start: c.start + d, track: c.track + dt }));
+export function moveClips(orig: Clip[], d: number, dt: number, tracks?: readonly Track[]): Clip[] {
+  return orig.map(c => {
+    const m = { ...c, start: c.start + d, track: c.track + dt };
+    // an audio clip keeps the mixer insert it plays through when it moves to another track
+    // (FL: the audio clip's channel decides its insert, not the Playlist track it sits on)
+    if (dt !== 0 && tracks && (c.kind === 'audio' || c.kind === 'comp') && c.insert == null) {
+      const was = tracks[c.track]?.insert, now = tracks[m.track]?.insert;
+      if (was != null && was !== now) m.insert = was;
+    }
+    return m;
+  });
 }
 
 /** Place another instance of an existing clip, keeping the exact source region and its
