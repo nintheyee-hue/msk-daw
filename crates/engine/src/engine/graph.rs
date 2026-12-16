@@ -7,18 +7,32 @@ impl Engine {
     /// Drops every plugin-instrument instance (the next sync makes new ones from the saved
     /// states). The audio thread's are removed by command (a rebuilt stream has none).
     pub(crate) fn forget_plugs(&self, c: &mut Core) {
+        self.forget_plugs_except(c, &std::collections::HashSet::new());
+    }
+
+    /// [`Engine::forget_plugs`], keeping the factory's instances of `carried` (a rebuilt
+    /// stream gives them a new audio-thread side, see [`PluginFactory::carry_over`]).
+    pub(crate) fn forget_plugs_except(&self, c: &mut Core, carried: &std::collections::HashSet<Id>) {
         c.plugin_gen += 1; // every hosted instance goes away; in-flight latency reports are stale
         for id in c.plugs.drain().map(|(id, _)| id).collect::<Vec<_>>() {
-            self.factory.release(id);
+            if !carried.contains(&id) {
+                self.factory.release(id);
+            }
             c.fx_errors.remove(&id);
             send(c, Cmd::PlugRemove(id));
         }
     }
 
     pub(crate) fn snapshot_plugin_states(&self, project: &mut Project) {
+        self.snapshot_plugin_states_except(project, &std::collections::HashSet::new());
+    }
+
+    /// [`Engine::snapshot_plugin_states`] but for `keep`: instances that go on running (a
+    /// plugin is asked for its state on the UI thread; a big one takes a while).
+    pub(crate) fn snapshot_plugin_states_except(&self, project: &mut Project, keep: &std::collections::HashSet<Id>) {
         let factory = &self.factory;
         for m in project.inserts.iter_mut() {
-            for f in m.fx.iter_mut() {
+            for f in m.fx.iter_mut().filter(|f| !keep.contains(&f.id)) {
                 if let Some(pl) = f.plugin.as_mut() {
                     if let Some(st) = factory.state(f.id) {
                         pl.state = Some(st);
@@ -26,7 +40,7 @@ impl Engine {
                 }
             }
         }
-        for ch in project.channels.iter_mut() {
+        for ch in project.channels.iter_mut().filter(|ch| !keep.contains(&ch.id)) {
             if let ChannelSrc::Plugin { plugin } = &mut ch.src {
                 if let Some(st) = factory.state(ch.id) {
                     plugin.state = Some(st);

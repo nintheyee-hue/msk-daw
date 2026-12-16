@@ -106,6 +106,15 @@ impl ParamMailbox {
         (mailbox, consumer)
     }
 
+    /// A new overflow ring for a new drainer: the audio-thread side that held the old
+    /// consumer is gone (a rebuilt audio stream). Values still in the old ring are dropped.
+    /// Allocates; call it off the audio thread.
+    pub(crate) fn renew_unlisted(&self) -> rtrb::Consumer<(ParamID, ParamValue)> {
+        let (producer, consumer) = rtrb::RingBuffer::new(UNLISTED_RING);
+        *self.unlisted.lock() = Some(producer);
+        consumer
+    }
+
     /// Post a value for a listed id. Lock-free and allocation-free (RT-safe);
     /// `false` for an id that was not listed.
     pub(crate) fn post_listed(&self, id: ParamID, value: ParamValue) -> bool {

@@ -80,6 +80,18 @@ pub trait PluginFactory: Send + Sync {
     fn prewarm(&self, _plugins: &[(Id, &PluginRef, bool)], _sample_rate: f32, _max_block: usize) {}
     /// The effect left the project (or the engine is rebuilding everything).
     fn release(&self, _fx_id: Id) {}
+    /// A new audio stream is being built (another device, buffer size or sample rate) and the
+    /// old one is gone with every instance's audio-thread side. Of these live instances
+    /// (`instrument` per id), the ids the factory carries over: the `create` /
+    /// `create_instrument` the rebuild then makes for one gives the running plugin a new
+    /// audio-thread side at the new rate instead of loading it again, so the plugin, its window
+    /// and its sound stay (FL Studio). The engine releases the others, which load again from
+    /// their saved states. Default: none.
+    fn carry_over(&self, _live: &[(Id, &PluginRef, bool)]) -> Vec<Id> {
+        Vec::new()
+    }
+    /// The rebuild is done: a carried-over instance it did not ask for again is released.
+    fn carry_over_done(&self) {}
     /// Current opaque state of a live instance (base64), for saving.
     fn state(&self, _fx_id: Id) -> Option<String> {
         None
@@ -939,10 +951,24 @@ impl Engine {
         *self.mask.lock() = Some(MaskWires { taps: mask_rx, detector: crate::masking::Detector::new(sample_rate), rev: u64::MAX });
         self.collisions.lock().clear();
         let mut c = self.core.lock();
-        // everything is rebuilt for the new rate: hosted plugins keep their state through the project
-        self.snapshot_plugin_states(&mut c.project);
+        // everything is rebuilt for the new rate. A hosted plugin the factory can carry over keeps
+        // running (only its audio-thread side is new): a buffer-size change reloading two heavy
+        // synths took tens of seconds, with every edit and Play waiting on this lock. The others
+        // load again and keep their state through the project.
+        let live: Vec<(Id, PluginRef, bool)> = c
+            .live_fx
+            .iter()
+            .filter(|(_, k)| **k == FxKind::Plugin)
+            .filter_map(|(id, _)| c.project.find_fx(*id).and_then(|(_, f)| f.plugin.clone()).map(|p| (*id, p, false)))
+            .chain(c.plugs.iter().map(|(id, p)| (*id, p.clone(), true)))
+            .collect();
+        let carried: std::collections::HashSet<Id> =
+            self.factory.carry_over(&live.iter().map(|(id, p, inst)| (*id, p, *inst)).collect::<Vec<_>>()).into_iter().collect();
+        self.snapshot_plugin_states_except(&mut c.project, &carried);
         for id in c.live_fx.drain().map(|(id, _)| id).collect::<Vec<_>>() {
-            self.factory.release(id);
+            if !carried.contains(&id) {
+                self.factory.release(id);
+            }
         }
         c.plugin_lat.clear();
         c.sent_params.clear();
@@ -950,7 +976,7 @@ impl Engine {
         c.sent_racks.clear();
         c.sent_clip_audio.clear();
         c.synths.clear();
-        self.forget_plugs(&mut c);
+        self.forget_plugs_except(&mut c, &carried);
         // the old stream is gone: keep what it captured instead of orphaning the take
         if let Err(e) = self.finalize_take(&mut c) {
             log::error!("{e}");
@@ -968,6 +994,7 @@ impl Engine {
         });
         c.auto_overrides.clear(); // before the rebuild: the new stream starts clean
         self.sync(&mut c, Dirty { timeline: true, mixer: true, params: true });
+        self.factory.carry_over_done();
         // the new stream's bindings start inert (above): the anchors the UI armed are handed
         // over here, so a rebuilt stream picks up where the old one did — each only to the
         // binding it was armed for; one whose CC was re-learned meanwhile is dropped

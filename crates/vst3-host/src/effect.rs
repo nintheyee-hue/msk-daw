@@ -11,11 +11,16 @@
 //!      ccid == cid or none  -> single component: query IEditController off it
 //!      otherwise            -> createInstance(ccid) + initialize + connect the two IConnectionPoints
 //!  controller->setComponentHandler(host)
+//!  component->getState -> controller->setComponentState   (editor shows real values)
 //!  state given?   component->setState, controller->setComponentState + setState
-//!  otherwise      component->getState -> controller->setComponentState   (editor shows real values)
 //!  check: IAudioProcessor, 32-bit float, stereo main in + out
 //!  setBusArrangements(stereo) -> setupProcessing -> activateBus -> setActive(1) -> setProcessing(1)
 //! ```
+//!
+//! The first `getState` -> `setComponentState` comes before any saved state, as in Steinberg's
+//! own host (`PlugProvider`): some plugins finish setting up there. ZENOLOGY 2.0.2 links its
+//! processor to its controller on it; a `setState` before that reads a null pointer and takes
+//! the whole app down (every project open, recovery or audio restart with a ZENOLOGY in it).
 //!
 //! # Threading
 //!
@@ -332,10 +337,7 @@ impl Instance {
         instance.processor = Some(processor);
         instance.layout = read_bus_layout(instance.component());
         instance.layout.check(role).map_err(|message| layout_error(role, &name, message))?;
-        match state {
-            Some(bytes) => instance.restore_state(bytes)?,
-            None => instance.sync_controller_from_component(),
-        }
+        load_state(instance.component(), instance.controller.as_ref(), &name, state)?;
         Ok((instance, class.to_info()))
     }
 
@@ -354,50 +356,6 @@ impl Instance {
                 })
                 .collect()
         }
-    }
-
-    /// Copy the component's state into the controller, so the editor opens
-    /// showing what the processor holds rather than class defaults.
-    fn sync_controller_from_component(&self) {
-        let Some(controller) = self.controller.as_ref() else {
-            return;
-        };
-        let stream = MemoryStream::empty();
-        let Some(bstream) = stream.as_com_ref::<IBStream>() else {
-            return;
-        };
-        // SAFETY: live objects; the stream outlives both calls.
-        unsafe {
-            if self.component().getState(bstream.as_ptr()) == kResultOk && !stream.is_empty() {
-                stream.rewind();
-                let _ = controller.setComponentState(bstream.as_ptr());
-            }
-        }
-    }
-
-    fn restore_state(&self, bytes: &[u8]) -> Result<(), Vst3Error> {
-        let (component_bytes, controller_bytes) = crate::state::decode(bytes)?;
-        let stream = MemoryStream::reading(component_bytes);
-        let bstream = stream.as_com_ref::<IBStream>().ok_or_else(|| Vst3Error::InvalidState("no state stream".to_owned()))?;
-        // SAFETY: live objects; each stream outlives the calls reading it. The
-        // rewind matters: `setState` leaves the cursor at the end.
-        unsafe {
-            let result = self.component().setState(bstream.as_ptr());
-            if result != kResultOk {
-                return Err(Vst3Error::State { name: self.name.clone(), direction: "restore", result });
-            }
-            if let Some(controller) = self.controller.as_ref() {
-                stream.rewind();
-                let _ = controller.setComponentState(bstream.as_ptr());
-                if !controller_bytes.is_empty() {
-                    let editor_stream = MemoryStream::reading(controller_bytes);
-                    if let Some(editor_stream) = editor_stream.as_com_ref::<IBStream>() {
-                        let _ = controller.setState(editor_stream.as_ptr());
-                    }
-                }
-            }
-        }
-        Ok(())
     }
 
     fn save_state(&self) -> Result<Vec<u8>, Vst3Error> {
@@ -1055,6 +1013,47 @@ pub struct Vst3Handle {
 }
 
 impl Vst3Handle {
+    /// A new audio-thread effect for this live instance at `sample_rate` / `max_block`, without
+    /// loading the plugin again: for a rebuilt audio stream (another buffer size, sample rate or
+    /// device), as FL Studio keeps a plugin, its window and its sound through such a change. The
+    /// previous audio-thread side must be gone (dropped with the old stream).
+    pub fn renew_effect(&self, sample_rate: f32, max_block: usize) -> Result<Box<dyn Processor>, Vst3Error> {
+        let parts = renew_parts(&self.shared, sample_rate, max_block, Role::Effect)?;
+        Ok(Box::new(Vst3Effect {
+            processor: parts.processor,
+            io: Io::new(&parts.layout, max_block),
+            input_changes: ParameterChanges::new(),
+            output_changes: ParameterChanges::new(),
+            events: EmptyEventList::new(),
+            unlisted: parts.unlisted,
+            sample_rate: parts.sample_rate,
+            max_block,
+            continuous_samples: 0,
+            failed: false,
+            shared: parts.shared,
+        }))
+    }
+
+    /// [`Vst3Handle::renew_effect`] for a live (not offline) instrument.
+    pub fn renew_instrument(&self, sample_rate: f32, max_block: usize) -> Result<Box<dyn Instrument>, Vst3Error> {
+        let parts = renew_parts(&self.shared, sample_rate, max_block, Role::Instrument)?;
+        Ok(Box::new(Vst3Instrument {
+            processor: parts.processor,
+            io: Io::new(&parts.layout, max_block),
+            input_changes: ParameterChanges::new(),
+            output_changes: ParameterChanges::new(),
+            events: NoteEventList::new(MAX_INST_EVENTS),
+            unlisted: parts.unlisted,
+            controllers: parts.controllers,
+            sample_rate: parts.sample_rate,
+            max_block,
+            continuous_samples: 0,
+            offline: false,
+            failed: false,
+            shared: parts.shared,
+        }))
+    }
+
     /// What was instantiated.
     pub fn info(&self) -> &PluginInfo {
         &self.shared.info
@@ -1341,6 +1340,72 @@ fn create_parts(
     Ok(Parts { shared, processor, layout, unlisted, controllers, sample_rate })
 }
 
+/// A new instance's state: first the component's own state into the controller (so the editor
+/// opens showing what the processor holds), then the saved `state` if there is one. The first
+/// step is not skipped when a saved state follows: Steinberg's own host does it that way, and
+/// ZENOLOGY 2.0.2 links its processor to its controller there (see the module documentation).
+fn load_state(
+    component: &ComPtr<IComponent>,
+    controller: Option<&ComPtr<IEditController>>,
+    name: &str,
+    state: Option<&[u8]>,
+) -> Result<(), Vst3Error> {
+    if let Some(controller) = controller {
+        let stream = MemoryStream::empty();
+        if let Some(bstream) = stream.as_com_ref::<IBStream>() {
+            // SAFETY: live objects; the stream outlives both calls.
+            unsafe {
+                if component.getState(bstream.as_ptr()) == kResultOk && !stream.is_empty() {
+                    stream.rewind();
+                    let _ = controller.setComponentState(bstream.as_ptr());
+                }
+            }
+        }
+    }
+    let Some(bytes) = state else { return Ok(()) };
+    let (component_bytes, controller_bytes) = crate::state::decode(bytes)?;
+    let stream = MemoryStream::reading(component_bytes);
+    let bstream = stream.as_com_ref::<IBStream>().ok_or_else(|| Vst3Error::InvalidState("no state stream".to_owned()))?;
+    // SAFETY: live objects; each stream outlives the calls reading it. The rewind matters:
+    // `setState` leaves the cursor at the end.
+    unsafe {
+        let result = component.setState(bstream.as_ptr());
+        if result != kResultOk {
+            return Err(Vst3Error::State { name: name.to_owned(), direction: "restore", result });
+        }
+        if let Some(controller) = controller {
+            stream.rewind();
+            let _ = controller.setComponentState(bstream.as_ptr());
+            if !controller_bytes.is_empty() {
+                let editor_stream = MemoryStream::reading(controller_bytes);
+                if let Some(editor_stream) = editor_stream.as_com_ref::<IBStream>() {
+                    let _ = controller.setState(editor_stream.as_ptr());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The parts of a new audio-thread side for the instance `shared` already holds, activated at
+/// `sample_rate` / `max_block`: what a rebuilt audio stream (another buffer size, sample rate or
+/// device) needs, without loading the plugin again. Its window, its state and anything it loaded
+/// stay. The previous audio-thread side must be gone: two would process one instance at once.
+fn renew_parts(shared: &Arc<Shared>, sample_rate: f32, max_block: usize, role: Role) -> Result<Parts, Vst3Error> {
+    let sample_rate = f64::from(sample_rate);
+    let job = Arc::clone(shared);
+    let (layout, processor, latency, controllers) = main_thread::run("being re-activated", move || {
+        let mut guard = job.instance.lock();
+        let instance = guard.as_mut().ok_or(Vst3Error::Closed)?;
+        let layout = instance.activate(sample_rate, max_block)?;
+        let controllers = if role == Role::Instrument { instance.midi_controllers() } else { Box::new([None; CONTROLLERS]) };
+        Ok::<_, Vst3Error>((layout, instance.processor().clone(), instance.latency(), controllers))
+    })??;
+    shared.latency.store(latency, Ordering::Release);
+    let unlisted = shared.inbox.renew_unlisted();
+    Ok(Parts { shared: Arc::clone(shared), processor, layout, unlisted, controllers, sample_rate })
+}
+
 // ---------------------------------------------------------------------------
 // Instruments
 // ---------------------------------------------------------------------------
@@ -1585,6 +1650,156 @@ pub fn instantiate_instrument(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::cell::{Cell, RefCell};
+    use std::ffi::c_void;
+    use std::rc::Rc;
+    use vst3::Steinberg::Vst::{BusDirection, IComponentHandler, IoMode, MediaType, ParamValue, RoutingInfo, TChar};
+    use vst3::Steinberg::{int32, kInternalError, tresult, FIDString, FUnknown, IBStreamTrait, IPlugView, TBool};
+    use vst3::{Class, ComRef, ComWrapper};
+
+    /// The state calls two plugin halves see. Like ZENOLOGY, the processor only links to its
+    /// controller in the controller's first `setComponentState`, and `setState` before that
+    /// fails (ZENOLOGY reads a null pointer there and takes the host down).
+    #[derive(Default)]
+    struct StateLog {
+        calls: RefCell<Vec<&'static str>>,
+        linked: Cell<bool>,
+    }
+    struct FakeComponent(Rc<StateLog>);
+    struct FakeController(Rc<StateLog>);
+    impl Class for FakeComponent {
+        type Interfaces = (IComponent,);
+    }
+    impl Class for FakeController {
+        type Interfaces = (IEditController,);
+    }
+    impl IPluginBaseTrait for FakeComponent {
+        unsafe fn initialize(&self, _: *mut FUnknown) -> tresult {
+            kResultOk
+        }
+        unsafe fn terminate(&self) -> tresult {
+            kResultOk
+        }
+    }
+    impl IComponentTrait for FakeComponent {
+        unsafe fn getControllerClassId(&self, _: *mut TUID) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn setIoMode(&self, _: IoMode) -> tresult {
+            kResultOk
+        }
+        unsafe fn getBusCount(&self, _: MediaType, _: BusDirection) -> int32 {
+            0
+        }
+        unsafe fn getBusInfo(&self, _: MediaType, _: BusDirection, _: int32, _: *mut BusInfo) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn getRoutingInfo(&self, _: *mut RoutingInfo, _: *mut RoutingInfo) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn activateBus(&self, _: MediaType, _: BusDirection, _: int32, _: TBool) -> tresult {
+            kResultOk
+        }
+        unsafe fn setActive(&self, _: TBool) -> tresult {
+            kResultOk
+        }
+        unsafe fn setState(&self, _: *mut IBStream) -> tresult {
+            self.0.calls.borrow_mut().push("component.setState");
+            if self.0.linked.get() {
+                kResultOk
+            } else {
+                kInternalError
+            }
+        }
+        unsafe fn getState(&self, state: *mut IBStream) -> tresult {
+            self.0.calls.borrow_mut().push("component.getState");
+            let mut written = 0;
+            ComRef::<IBStream>::from_raw(state).unwrap().write(b"defaults".as_ptr() as *mut c_void, 8, &mut written);
+            kResultOk
+        }
+    }
+    impl IPluginBaseTrait for FakeController {
+        unsafe fn initialize(&self, _: *mut FUnknown) -> tresult {
+            kResultOk
+        }
+        unsafe fn terminate(&self) -> tresult {
+            kResultOk
+        }
+    }
+    impl IEditControllerTrait for FakeController {
+        unsafe fn setComponentState(&self, _: *mut IBStream) -> tresult {
+            self.0.calls.borrow_mut().push("controller.setComponentState");
+            self.0.linked.set(true);
+            kResultOk
+        }
+        unsafe fn setState(&self, _: *mut IBStream) -> tresult {
+            self.0.calls.borrow_mut().push("controller.setState");
+            kResultOk
+        }
+        unsafe fn getState(&self, _: *mut IBStream) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn getParameterCount(&self) -> int32 {
+            0
+        }
+        unsafe fn getParameterInfo(&self, _: int32, _: *mut ParameterInfo) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn getParamStringByValue(&self, _: ParamID, _: ParamValue, _: *mut String128) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn getParamValueByString(&self, _: ParamID, _: *mut TChar, _: *mut ParamValue) -> tresult {
+            kNotImplemented
+        }
+        unsafe fn normalizedParamToPlain(&self, _: ParamID, value: ParamValue) -> ParamValue {
+            value
+        }
+        unsafe fn plainParamToNormalized(&self, _: ParamID, value: ParamValue) -> ParamValue {
+            value
+        }
+        unsafe fn getParamNormalized(&self, _: ParamID) -> ParamValue {
+            0.0
+        }
+        unsafe fn setParamNormalized(&self, _: ParamID, _: ParamValue) -> tresult {
+            kResultOk
+        }
+        unsafe fn setComponentHandler(&self, _: *mut IComponentHandler) -> tresult {
+            kResultOk
+        }
+        unsafe fn createView(&self, _: FIDString) -> *mut IPlugView {
+            std::ptr::null_mut()
+        }
+    }
+
+    fn halves() -> (Rc<StateLog>, ComPtr<IComponent>, ComPtr<IEditController>) {
+        let log = Rc::new(StateLog::default());
+        let component = ComWrapper::new(FakeComponent(Rc::clone(&log))).to_com_ptr::<IComponent>().unwrap();
+        let controller = ComWrapper::new(FakeController(Rc::clone(&log))).to_com_ptr::<IEditController>().unwrap();
+        (log, component, controller)
+    }
+
+    #[test]
+    fn a_saved_state_loads_only_after_the_controller_has_the_components_own_state() {
+        let (log, component, controller) = halves();
+        let saved = crate::state::encode(b"patch", b"view").unwrap();
+        load_state(&component, Some(&controller), "Fake", Some(&saved)).expect("the saved state loads");
+        assert_eq!(
+            *log.calls.borrow(),
+            [
+                "component.getState",
+                "controller.setComponentState",
+                "component.setState",
+                "controller.setComponentState",
+                "controller.setState"
+            ],
+            "Steinberg's order: sync first, then the saved state into both halves"
+        );
+
+        let (log, component, controller) = halves();
+        load_state(&component, Some(&controller), "Fake", None).unwrap();
+        assert_eq!(*log.calls.borrow(), ["component.getState", "controller.setComponentState"], "no saved state: only the sync");
+    }
 
     fn stereo() -> BusLayout {
         BusLayout { inputs: vec![2], outputs: vec![2], event_inputs: 0 }

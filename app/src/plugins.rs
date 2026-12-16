@@ -139,6 +139,9 @@ pub struct Plugins {
     /// Instances made ahead, outside the engine lock (`PluginFactory::prewarm`), waiting for
     /// the edit that adds them.
     warm: Mutex<HashMap<Id, Warm>>,
+    /// Live VST3 instances a rebuilt audio stream keeps (`PluginFactory::carry_over`) and has
+    /// not asked for again yet.
+    carry: Mutex<std::collections::HashSet<Id>>,
 }
 
 /// A live instance made before the engine asked for it.
@@ -236,6 +239,10 @@ impl Factory {
 
 impl PluginFactory for Factory {
     fn create(&self, fx_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Processor>, String> {
+        // a rebuilt audio stream: the running plugin gets a new audio-thread side (no reload)
+        if let Some(proc) = live.then(|| self.0.renew(fx_id, |h| h.renew_effect(sr, max_block))).flatten() {
+            return Ok(proc);
+        }
         // an instance `prewarm` made already (live only: an offline render makes its own)
         let warm = if live { self.0.take_warm(fx_id, p, sr, max_block) } else { None };
         let (proc, handle) = match warm {
@@ -249,6 +256,9 @@ impl PluginFactory for Factory {
         Ok(proc)
     }
     fn create_instrument(&self, chan_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Instrument>, String> {
+        if let Some(inst) = live.then(|| self.0.renew(chan_id, |h| h.renew_instrument(sr, max_block))).flatten() {
+            return Ok(inst);
+        }
         let warm = if live { self.0.take_warm(chan_id, p, sr, max_block) } else { None };
         let (inst, handle) = match warm {
             Some((Made::Inst(inst), h)) => (inst, h),
@@ -303,6 +313,29 @@ impl PluginFactory for Factory {
     fn release(&self, fx_id: Id) {
         self.0.handles.lock().remove(&fx_id);
         self.0.live_released(fx_id);
+    }
+    fn carry_over(&self, live: &[(Id, &PluginRef, bool)]) -> Vec<Id> {
+        // VST3 re-activates at a new rate and block size in place; VST2 and LV2 instances load again
+        let ids: Vec<Id> = {
+            let handles = self.0.handles.lock();
+            let loaded = self.0.live.lock();
+            live.iter()
+                .filter(|(id, p, _)| {
+                    p.format == PluginRef::VST3
+                        && matches!(handles.get(id), Some(Handle::Vst3(_)))
+                        && loaded.get(id).is_some_and(|s| s.format == p.format && s.cid.eq_ignore_ascii_case(&p.cid))
+                })
+                .map(|(id, _, _)| *id)
+                .collect()
+        };
+        *self.0.carry.lock() = ids.iter().copied().collect();
+        ids
+    }
+    fn carry_over_done(&self) {
+        let left: Vec<Id> = self.0.carry.lock().drain().collect();
+        for id in left {
+            self.release(id);
+        }
     }
     fn state(&self, fx_id: Id) -> Option<String> {
         let h = self.0.handles.lock().get(&fx_id).cloned()?;
@@ -359,6 +392,26 @@ impl Plugins {
             marker,
             safety: Arc::new(safety),
             warm: Mutex::new(HashMap::new()),
+            carry: Mutex::new(std::collections::HashSet::new()),
+        }
+    }
+
+    /// The new audio-thread side `make` gives carried-over instance `id` (see
+    /// `PluginFactory::carry_over`), or `None`: it was not carried over, or re-activating it
+    /// failed (it is released and loads again from its saved state).
+    fn renew<T>(&self, id: Id, make: impl FnOnce(&wave_vst3::Vst3Handle) -> Result<T, wave_vst3::Vst3Error>) -> Option<T> {
+        if !self.carry.lock().remove(&id) {
+            return None;
+        }
+        let Some(Handle::Vst3(h)) = self.handles.lock().get(&id).cloned() else { return None };
+        match make(&h) {
+            Ok(made) => Some(made),
+            Err(e) => {
+                log::warn!("plugin {id} could not carry over to the new audio stream ({e}); it loads again");
+                self.handles.lock().remove(&id);
+                self.live_released(id);
+                None
+            }
         }
     }
 
