@@ -403,6 +403,16 @@ export async function offerRecovery() {
     const a = await confirmRecover(r.savedMs, S.path, r.project ?? null);
     if (a === 'later') return;
     if (a === 'discard') { await be().recoveryDiscard(r.id).catch(e => say(t('d.act.err', { err: String(e) }))); continue; }
+    if (a === 'lastSave' && r.project) {
+      // the saved file as it was, e.g. when the backup itself brings the app down: the backup
+      // goes only once the file is open (a failed or cancelled open keeps it for next time)
+      await projectOpen(r.project);
+      if (samePath(r.project, S.path)) {
+        await be().recoveryDiscard(r.id).catch(e => say(t('d.act.err', { err: String(e) })));
+        say(t('d.act.lastSaveOpened', { name: r.project.split(/[\\/]/).pop()! }));
+      }
+      return;
+    }
     if (!(await guardUnsaved(t('d.act.guard.open'), { archiveDraft: false }))) return;
     try {
       const res = await enqueue(() => be().recoveryRestore(r.id));

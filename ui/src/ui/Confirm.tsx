@@ -20,7 +20,8 @@ export function confirmUnsaved(what: string): Promise<Answer | 'busy'> {
   return new Promise(res => setAsk({ what, done: a => { setAsk(null); res(a); } }));
 }
 
-export type RecoverAnswer = 'restore' | 'discard' | 'later';
+/** `lastSave`: open the project's own file as last saved instead (a named project only). */
+export type RecoverAnswer = 'restore' | 'discard' | 'later' | 'lastSave';
 const [askRec, setAskRec] = createSignal<{ savedMs: number; openPath: string | null; project: string | null; done: (a: RecoverAnswer) => void } | null>(null);
 
 /**
@@ -99,6 +100,9 @@ export function ConfirmDialog() {
               <button class="smallbtn danger quiet" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
               <span class="ipgrow" />
               <button class="smallbtn" title={t('d.ui.recover.later.tip')} onClick={() => q().done('later')}>{t('d.ui.recover.later')}</button>
+              <Show when={q().project}>{p => (
+                <button class="smallbtn" title={t('d.ui.recover.lastSave.tip', { name: fileName(p()) })} onClick={() => q().done('lastSave')}>{t('d.ui.recover.lastSave')}</button>
+              )}</Show>
               <button class="smallbtn primary" data-autofocus onClick={() => q().done('restore')}>{t('d.ui.recover.restore')}</button>
             </div>
           </div>

@@ -3,7 +3,7 @@ import type { MockBackend } from '../api/mock';
 
 // The real actions against the mock backend, which replies like the engine's commands.
 let answer: 'save' | 'discard' | 'cancel' | 'busy' = 'discard';
-let recAnswer: 'restore' | 'discard' | 'later' = 'restore';
+let recAnswer: 'restore' | 'discard' | 'later' | 'lastSave' = 'restore';
 let recAsked = 0;
 let recPath: string | null = null;
 let recProject: string | null = null;
@@ -302,6 +302,37 @@ describe('crash recovery (the autosave)', () => {
     expect(store.S.project.bpm).toBe(99);
     expect(store.S.dirty).toBe(true);
     expect((await mock.recoveryList()).length).toBe(1); // still offered at the next start
+  });
+  it('opens a named project as last saved on "Open last save", and only then drops the backup', async () => {
+    expect(await A.projectSave(false)).toBe(true);
+    const file = store.S.path!;
+    const savedBpm = store.S.project.bpm;
+    await mock.applyOps([{ op: 'setBpm', bpm: 151 }]);
+    store.replaceState(await mock.getState());
+    await A.recoveryTick();
+    mock.simulateCrash();
+    store.replaceState(await mock.getState());
+    recAnswer = 'lastSave';
+    await A.offerRecovery();
+    expect(recProject).toBe(file);
+    expect(store.S.path).toBe(file);
+    expect(store.S.project.bpm).toBe(savedBpm);
+    expect(store.S.dirty).toBe(false);
+    expect(await mock.recoveryList()).toEqual([]);
+  });
+  it('keeps the backup when the last save cannot be opened', async () => {
+    expect(await A.projectSave(false)).toBe(true);
+    await mock.applyOps([{ op: 'setBpm', bpm: 151 }]);
+    store.replaceState(await mock.getState());
+    await A.recoveryTick();
+    mock.simulateCrash();
+    store.replaceState(await mock.getState());
+    const open = mock.projectOpen.bind(mock);
+    mock.projectOpen = async () => { throw new Error('file gone'); };
+    recAnswer = 'lastSave';
+    await A.offerRecovery();
+    mock.projectOpen = open;
+    expect((await mock.recoveryList()).length).toBe(1);
   });
   it('asks nothing after a normal session', async () => {
     await A.offerRecovery();
