@@ -4485,3 +4485,26 @@ button.chip { color: var(--fg); }
 .os-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 420px; text-align: center; color: #8b8e95; font-size: 14px; line-height: 1.5; }
 .os-foot { position: absolute; left: 22px; right: 22px; bottom: 10px; display: flex; gap: 18px; justify-content: space-between; color: #5f5a53; font-size: 11px; pointer-events: none; }
 .os-clashnote { color: #ff8a7a; }
+
+/* Gravity */
+.os-grav { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.os-bar { display: flex; align-items: center; gap: 16px; padding: 10px 22px 6px; flex: none; flex-wrap: wrap; row-gap: 6px; }
+.os-grp { display: flex; align-items: center; gap: 8px; }
+.os-sounds { flex-wrap: wrap; row-gap: 4px; max-width: 46%; }
+.os-fill { flex: 1; }
+.os-dim { color: #6f6a62; font-size: 11px; }
+.os-txt { background: none; border: 0; padding: 3px 0; color: #8b8e95; font: 400 12px var(--inf-sans, 'DM Sans', sans-serif); cursor: pointer; border-bottom: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px; }
+.os-txt:hover:not(:disabled) { color: #e9e7e3; }
+.os-txt.on { color: var(--ia-acc, #e9b872); border-bottom-color: var(--ia-acc, #e9b872); }
+.os-txt:disabled { opacity: .4; cursor: default; }
+.os-txt:focus-visible { outline: 1px solid var(--ia-acc, #e9b872); outline-offset: 3px; }
+.os-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); display: inline-block; }
+.os-chip.on { color: #e9e7e3; border-bottom-color: var(--chip); }
+.os-run { font-weight: 500; color: #e9e7e3; }
+.os-rec.on { color: #ff6b5a; border-bottom-color: #ff6b5a; }
+.os-make { color: var(--ia-acc, #e9b872); }
+.os-take { min-width: 150px; }
+.os-world { position: relative; flex: 1; min-height: 0; }
+.os-canvas { display: block; cursor: crosshair; touch-action: none; }
+.os-hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 440px; text-align: center; color: #8b8e95; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.os-foot-static { position: static; padding: 4px 22px 10px; pointer-events: auto; align-items: center; }

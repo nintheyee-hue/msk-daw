@@ -378,6 +378,17 @@ export function newPattern() {
   setCurPattern(pt.id, true);
   say(t('b.st.newSay', { name: pt.name }));
 }
+/**
+ * A new pattern made of `notes` (a take from the other side), `bars` long, named `base` (or
+ * "base 2"...), made current: one undo step. Returns it.
+ */
+export function newPatternFrom(base: string, notes: Note[], bars: number, label: string): Pattern {
+  const n = S.project.patterns.length, bar = barBeatsAt(compiledSig(S.project.sigPoints), U.start);
+  const pt: Pattern = { id: allocId(), name: freshName(base), color: PCOLORS[n % PCOLORS.length], len: bar * bars, minLen: bar * bars, bar, notes: plainNotes(notes) };
+  commit([{ op: 'putPattern', pattern: pt }], label);
+  setCurPattern(pt.id, true);
+  return pt;
+}
 /** Shift+Ctrl+C (FL "Clone"): a copy of the pattern right after it, made current. */
 export function clonePattern(pt = curPat()) {
   if (!pt) return;
