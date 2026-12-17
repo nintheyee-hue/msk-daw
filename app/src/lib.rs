@@ -898,6 +898,33 @@ async fn stems_cancel(app: St<'_>) -> R<()> {
     Ok(())
 }
 
+/// Whether this build can offer cloud separation (its server endpoint is set). See
+/// `stems_actions::cloud_status`.
+#[tauri::command]
+async fn stems_cloud_status() -> R<stems_actions::CloudStatus> {
+    Ok(stems_actions::cloud_status())
+}
+
+/// "Extract stems" on the server instead of this machine: same `stems-progress` events and
+/// `{cancelled: true}` on `stems_cancel`. `token` is the account's access token the server checks.
+/// See `stems_actions::extract_cloud`.
+#[tauri::command]
+async fn extract_stems_cloud(app: St<'_>, handle: AppHandle, clip_id: u64, stems: Vec<String>, token: String) -> R<Value> {
+    app.stems_cancel.store(false, Ordering::Relaxed);
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let progress = |stage: &'static str, frac: f64| {
+            let _ = handle.emit("stems-progress", json!({ "clipId": clip_id, "stage": stage, "frac": frac }));
+        };
+        match stems_actions::extract_cloud(&a.engine, clip_id, &stems, &token, &a.stems_cancel, &progress)? {
+            Some(p) => Ok(stems_actions::placed_json(&p, a.engine.revision())),
+            None => Ok(json!({ "cancelled": true })),
+        }
+    })
+    .await
+    .map_err(es)?
+}
+
 #[tauri::command]
 async fn comp_audition(app: St<'_>, comp_id: u64, take_id: Option<u64>) -> R<()> {
     app.engine.audition(comp_id, take_id).map_err(es)
@@ -2167,6 +2194,8 @@ pub fn run(project_arg: Option<&str>) {
             stems_model_status,
             stems_model_install,
             extract_stems,
+            stems_cloud_status,
+            extract_stems_cloud,
             stems_cancel,
             music_analyze,
             project_key,

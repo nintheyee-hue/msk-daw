@@ -225,8 +225,9 @@ export interface Backend {
   stemsCloudStatus(): Promise<StemsCloudStatus>;
   /** Like `extractStems`, but the separation runs on our server (the model never ships to the user).
    *  Uploads the clip's audio, streams `stems-progress` (`upload`, then `separate`, then `place`), and
-   *  places the returned stems the same way `extractStems` does. `stemsCancel` stops it. */
-  extractStemsCloud(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }>;
+   *  places the returned stems the same way `extractStems` does. `stemsCancel` stops it.
+   *  `token` is the account's access token, which the server checks before it does the work. */
+  extractStemsCloud(clipId: Id, stems: StemId[], token: string): Promise<ExtractStemsResult | { cancelled: true }>;
   /** Stops a running `extractStems` or `stemsModelInstall`; nothing is left behind. */
   stemsCancel(): Promise<void>;
   /** Points sources at other files (decoded first), one undo step. Rejects when no file decodes. */
@@ -635,10 +636,11 @@ export function tauriBackend(): Backend {
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),
-    // Cloud separation isn't wired to the engine yet (it needs the deployed server + the upload/place
-    // command). Until then it reports unavailable, so the dialog never offers it in the real app.
-    stemsCloudStatus: () => Promise.resolve({ available: false, reason: 'Cloud separation isn’t set up yet.' }),
-    extractStemsCloud: (clipId, stems) => invoke('extract_stems_cloud', { clipId, stems }),
+    // Cloud separation is available only in a build whose stem-separation server endpoint is set
+    // (SYNKOPA_STEMS_CLOUD_URL at build time). Where it is not, the command reports unavailable and
+    // the dialog never offers the toggle, so only local separation runs.
+    stemsCloudStatus: () => invoke('stems_cloud_status'),
+    extractStemsCloud: (clipId, stems, token) => invoke('extract_stems_cloud', { clipId, stems, token }),
     stemsCancel: () => invoke('stems_cancel'),
     relinkSources: async items => (await invoke<{ relinked: Relinked[] }>('relink_sources', { args: { items } })).relinked,
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,

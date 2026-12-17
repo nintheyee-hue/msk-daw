@@ -8,10 +8,11 @@
 //! folder as the separator finishes them, and only then are they placed
 //! ([`wave_engine::Engine::place_stems`]), which checks that the clip is still there.
 
+use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use wave_engine::errors::ERR_NO_STEM_MODEL;
 use wave_engine::sources::Audio;
@@ -74,6 +75,17 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, _if_revision: Option<u64>) 
             let which = stems_arg(a)?;
             let e = app.engine();
             match extract(e, clip, &which, &AtomicBool::new(false), &|_, _| {})? {
+                Some(p) => Ok(placed_json(&p, e.revision())),
+                None => Ok(json!({ "cancelled": true })),
+            }
+        })(),
+        "stems_cloud_status" => Ok(json!(cloud_status())),
+        "extract_stems_cloud" => (|| {
+            let clip = need_u64(a, "clipId")?;
+            let which = stems_arg(a)?;
+            let token = arg(a, "token").and_then(Value::as_str).unwrap_or("");
+            let e = app.engine();
+            match extract_cloud(e, clip, &which, token, &AtomicBool::new(false), &|_, _| {})? {
                 Some(p) => Ok(placed_json(&p, e.revision())),
                 None => Ok(json!({ "cancelled": true })),
             }
@@ -245,4 +257,285 @@ fn fresh_path(dir: &Path, stem: &str) -> PathBuf {
         k += 1;
     }
     p
+}
+
+// --- Cloud separation ----------------------------------------------------------------------------
+//
+// The same journey as `extract`, but the separation runs on our server instead of on the user's
+// machine, so the model's weights never ship (a from-source build has no endpoint and falls back to
+// local). The clip's region is cut exactly as for local ([`Engine::stem_region`]) and the stems are
+// placed exactly as for local ([`Engine::place_stems`]); only the middle — "run HTDemucs here" —
+// becomes "upload the audio, let the server run it, download the stems".
+//
+// Protocol (what the deployed server must speak):
+//   POST {SYNKOPA_STEMS_CLOUD_URL}?stems=drums,bass,…&sr={rate}
+//     Authorization: Bearer {account access token}   (the server verifies the licence before any work)
+//     Content-Type: audio/wav                         (16-bit PCM, stereo, the region)
+//   200 -> { "stems": [ { "id": "drums", "url": "https://…/drums.wav" }, … ] }   (a URL per stem)
+//   4xx/5xx -> { "error": "…" }                       (shown to the user)
+// The endpoint is baked in at build time so an open-source build simply has no cloud (no dead toggle).
+
+/// The stem-separation server for this build, or `None` (then cloud separation is not offered and
+/// only local runs). Set `SYNKOPA_STEMS_CLOUD_URL` at build time to point the official build at it.
+pub fn cloud_url() -> Option<&'static str> {
+    match option_env!("SYNKOPA_STEMS_CLOUD_URL") {
+        Some(u) if !u.is_empty() => Some(u),
+        _ => None,
+    }
+}
+
+/// Whether the dialog may offer cloud separation (the server endpoint is set in this build). The
+/// account's entitlement is enforced by the server, not here.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudStatus {
+    pub available: bool,
+    pub reason: Option<String>,
+}
+
+pub fn cloud_status() -> CloudStatus {
+    match cloud_url() {
+        Some(_) => CloudStatus { available: true, reason: None },
+        None => CloudStatus { available: false, reason: Some("Cloud separation is not set up in this build.".into()) },
+    }
+}
+
+#[derive(Deserialize)]
+struct CloudStem {
+    id: String,
+    url: String,
+}
+
+#[derive(Deserialize)]
+struct CloudReply {
+    stems: Vec<CloudStem>,
+}
+
+/// Interleaved stereo `f32` [-1, 1] to a 16-bit PCM WAV in memory (half the bytes of float, ample
+/// for a separator's input, and what torchaudio/ffmpeg read without fuss).
+fn wav_i16(data: &[f32], sr: u32) -> R<Vec<u8>> {
+    let mut cur = Cursor::new(Vec::<u8>::new());
+    {
+        let spec = hound::WavSpec { channels: 2, sample_rate: sr, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+        let mut w = hound::WavWriter::new(&mut cur, spec).map_err(|e| e.to_string())?;
+        for &x in data {
+            w.write_sample((x.clamp(-1.0, 1.0) * 32767.0).round() as i16).map_err(|e| e.to_string())?;
+        }
+        w.finalize().map_err(|e| e.to_string())?;
+    }
+    Ok(cur.into_inner())
+}
+
+fn parse_reply(body: &str) -> R<Vec<CloudStem>> {
+    let reply: CloudReply = serde_json::from_str(body).map_err(|e| format!("cloud stem separation: the reply could not be read ({e})"))?;
+    if reply.stems.is_empty() {
+        return Err("cloud stem separation returned no stems".into());
+    }
+    Ok(reply.stems)
+}
+
+/// A non-2xx reply turned into a message the user can act on (the server's `error` text when it
+/// sends one).
+fn cloud_error(status: u16, body: &str) -> String {
+    let server = serde_json::from_str::<Value>(body).ok().and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_owned));
+    match (status, server) {
+        (401 | 403, m) => format!(
+            "cloud stem separation was refused{} — sign in again, or your plan may not include it",
+            m.map(|m| format!(" ({m})")).unwrap_or_default()
+        ),
+        (413, _) => "the clip is too long to separate in the cloud; split it first".into(),
+        (_, Some(m)) => format!("cloud stem separation failed: {m}"),
+        (_, None) => format!("cloud stem separation failed (HTTP {status})"),
+    }
+}
+
+/// Uploads the region and returns the server's per-stem URLs. Blocks until the server replies (the
+/// separation happens inside this call); there is no progress from the server yet, so the caller
+/// reports an indeterminate "separate" stage around it.
+fn cloud_separate(endpoint: &str, token: &str, wav: &[u8]) -> R<Vec<CloudStem>> {
+    let mut resp = crate::net::agent()
+        .post(endpoint)
+        .config()
+        .http_status_as_error(false)
+        .build()
+        .header("Authorization", &format!("Bearer {token}"))
+        .header("Content-Type", "audio/wav")
+        .send(wav)
+        .map_err(|e| format!("cloud stem separation failed: {}", crate::net::explain(&e)))?;
+    let status = resp.status().as_u16();
+    let body = resp.body_mut().read_to_string().map_err(|e| format!("cloud stem separation: reading the reply failed ({e})"))?;
+    if !(200..300).contains(&status) {
+        return Err(cloud_error(status, &body));
+    }
+    parse_reply(&body)
+}
+
+/// Streams a stem the server returned to `dst` (no checksum: the file is our own server's over
+/// HTTPS, and it is decoded right after). `Ok(false)` when `cancel` was raised; nothing is left.
+fn fetch_stem(url: &str, dst: &Path, cancel: &AtomicBool, limit: u64) -> R<bool> {
+    let scrub = |file: std::fs::File, dst: &Path| {
+        drop(file);
+        let _ = std::fs::remove_file(dst);
+    };
+    let mut resp = crate::net::agent().get(url).call().map_err(|e| format!("downloading a stem failed: {}", crate::net::explain(&e)))?;
+    let mut body = resp.body_mut().with_config().limit(limit).reader();
+    let mut file = std::fs::File::create(dst).map_err(|e| format!("{}: {e}", dst.display()))?;
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            scrub(file, dst);
+            return Ok(false);
+        }
+        let n = match body.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) => {
+                scrub(file, dst);
+                return Err(format!("downloading a stem failed: {e}"));
+            }
+        };
+        if let Err(e) = file.write_all(&buf[..n]) {
+            scrub(file, dst);
+            return Err(format!("{}: {e}", dst.display()));
+        }
+    }
+    Ok(true)
+}
+
+/// Separates clip `clip_id` into `which` on the server and places the stems (see the module docs
+/// and [`extract`]). `token` is the account's access token the server checks. `progress` reports
+/// `"upload"` (0..1), `"separate"` (0, indeterminate — the server streams none yet) and `"place"`.
+/// `Ok(None)` when `cancel` was raised: nothing is left behind.
+pub fn extract_cloud(
+    engine: &Engine,
+    clip_id: u64,
+    which: &[String],
+    token: &str,
+    cancel: &AtomicBool,
+    progress: &dyn Fn(&'static str, f64),
+) -> R<Option<PlacedStems>> {
+    let picked: Vec<usize> = (0..STEMS.len()).filter(|&i| which.iter().any(|w| w.eq_ignore_ascii_case(STEMS[i].0))).collect();
+    if let Some(bad) = which.iter().find(|w| !STEMS.iter().any(|s| s.0.eq_ignore_ascii_case(w))) {
+        return Err(format!("no stem called `{bad}` (drums, bass, other, vocals)"));
+    }
+    if picked.is_empty() {
+        return Err("pick at least one stem".into());
+    }
+    let Some(url) = cloud_url() else {
+        return Err("cloud stem separation is not available in this build".into());
+    };
+    let Ok(_one) = RUNNING.try_lock() else {
+        return Err("stems are already being extracted from another clip; wait for it or cancel it".into());
+    };
+    progress("upload", 0.0);
+    let region = engine.stem_region(clip_id, CONTEXT_S).map_err(|e| e.to_string())?;
+    let wav = wav_i16(&region.data, region.sr)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
+    let ids: Vec<&str> = picked.iter().map(|&i| STEMS[i].0).collect();
+    let endpoint = format!("{url}{}stems={}&sr={}", if url.contains('?') { "&" } else { "?" }, ids.join(","), region.sr);
+    progress("upload", 1.0);
+    progress("separate", 0.0);
+    let reply = cloud_separate(&endpoint, token, &wav)?;
+    // the uploaded audio is no longer needed; the stems are usually about this size
+    drop(wav);
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
+    progress("place", 1.0);
+    std::fs::create_dir_all(&region.dir).map_err(|e| format!("{}: {e}", region.dir.display()))?;
+    // a generous ceiling per stem so a wrong URL can't fill the disk: float stereo at the region's
+    // rate, doubled for safety, plus a header
+    let frames = (region.data.len() / 2) as u64;
+    let limit = frames.saturating_mul(8 * 2).saturating_add(1 << 20);
+    let mut paths: Vec<PathBuf> = Vec::with_capacity(picked.len());
+    let mut files = Vec::with_capacity(picked.len());
+    let cleanup = |paths: &[PathBuf]| {
+        for p in paths {
+            let _ = std::fs::remove_file(p);
+        }
+    };
+    for &i in &picked {
+        let Some(stem) = reply.iter().find(|s| s.id.eq_ignore_ascii_case(STEMS[i].0)) else {
+            cleanup(&paths);
+            return Err(format!("the server did not return the `{}` stem", STEMS[i].0));
+        };
+        let p = fresh_path(&region.dir, &format!("{} - {}", sanitize(&region.name), STEMS[i].1));
+        match fetch_stem(&stem.url, &p, cancel, limit) {
+            Ok(true) => {}
+            Ok(false) => {
+                cleanup(&paths);
+                return Ok(None);
+            }
+            Err(e) => {
+                cleanup(&paths);
+                return Err(e);
+            }
+        }
+        match Audio::load(&p) {
+            Ok(audio) => {
+                files.push(StemFile { label: STEMS[i].1.into(), color: STEMS[i].2.into(), path: p.clone(), audio });
+                paths.push(p);
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&p);
+                cleanup(&paths);
+                return Err(format!("{}: {e}", p.display()));
+            }
+        }
+    }
+    match engine.place_stems(&region, files) {
+        Ok(p) => Ok(Some(p)),
+        Err(e) => {
+            cleanup(&paths);
+            Err(e.to_string())
+        }
+    }
+}
+
+#[cfg(test)]
+mod cloud_tests {
+    use super::*;
+
+    #[test]
+    fn a_from_source_build_has_no_cloud() {
+        // this test build sets no SYNKOPA_STEMS_CLOUD_URL, so cloud is off and the toggle is hidden
+        assert!(cloud_url().is_none());
+        let s = cloud_status();
+        assert!(!s.available);
+        assert!(s.reason.is_some());
+    }
+
+    #[test]
+    fn the_wav_is_a_valid_16_bit_stereo_file_at_the_region_rate() {
+        // interleaved L,R; clamps out-of-range; decodes back to the same frames
+        let data = [0.0f32, 1.0, -1.0, 0.5, 2.0, -2.0];
+        let bytes = wav_i16(&data, 48_000).unwrap();
+        let mut r = hound::WavReader::new(Cursor::new(bytes)).unwrap();
+        assert_eq!(r.spec().channels, 2);
+        assert_eq!(r.spec().sample_rate, 48_000);
+        assert_eq!(r.spec().bits_per_sample, 16);
+        let got: Vec<i16> = r.samples::<i16>().map(Result::unwrap).collect();
+        assert_eq!(got, vec![0, 32767, -32767, 16384, 32767, -32767]);
+    }
+
+    #[test]
+    fn the_reply_is_the_stem_urls_or_a_clear_error() {
+        let ok = parse_reply(r#"{"stems":[{"id":"drums","url":"https://x/d.wav"},{"id":"vocals","url":"https://x/v.wav"}]}"#).unwrap();
+        assert_eq!(ok.len(), 2);
+        assert_eq!(ok[0].id, "drums");
+        assert_eq!(ok[1].url, "https://x/v.wav");
+        assert!(parse_reply(r#"{"stems":[]}"#).is_err());
+        assert!(parse_reply("not json").is_err());
+    }
+
+    #[test]
+    fn server_errors_become_messages_the_user_can_act_on() {
+        assert!(cloud_error(403, r#"{"error":"device limit reached"}"#).contains("device limit reached"));
+        assert!(cloud_error(401, "").contains("sign in"));
+        assert!(cloud_error(413, "").contains("too long"));
+        assert!(cloud_error(500, r#"{"error":"boom"}"#).contains("boom"));
+        assert!(cloud_error(502, "<html>").contains("502"));
+    }
 }

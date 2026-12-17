@@ -3,6 +3,7 @@
 // last error. The job is not queued behind edits (`enqueue`): it takes minutes and edits must go on.
 import { createStore } from '../lib/reactive';
 import { be } from '../api/backend';
+import { authAccessToken } from './auth';
 import { ERR_NO_STEM_MODEL } from '../api/errors';
 import type { Id, StemId, StemModelStatus, StemsProgress } from '../api/types';
 import { t } from '../lib/i18n';
@@ -84,7 +85,7 @@ export async function runStems(clipId: Id) {
     // the engine reads the clip as it is: edits made so far must have reached it
     endWheelGestures();
     await enqueue(async () => {});
-    const r = cloud ? await be().extractStemsCloud(clipId, stems) : await be().extractStems(clipId, stems);
+    const r = cloud ? await be().extractStemsCloud(clipId, stems, authAccessToken() ?? '') : await be().extractStems(clipId, stems);
     if ('cancelled' in r) { say(t('d.stems.say.cancelled')); return; }
     await enqueue(async () => {});
     await resync();
