@@ -63,9 +63,10 @@ export function StartScreen() {
       requestAnimationFrame(() => openRack());
     } else if (what === 'mix') showMixer();
     else {
-      if (S.project.tracks[0] && !S.project.tracks[0].arm) A.armTrack(0);
+      // nothing is armed (FL Studio): a take goes to the first free track, so a beat dropped on
+      // Track 1 later is never recorded over or left sitting on an armed track
       showMixer();
-      say('Track 1 is armed: press record (the red dot at the bottom) when you are ready');
+      say('Press record (the red dot at the bottom) when you are ready: the take goes on the first free track');
     }
   };
   const setBpm = (b: number) => void commit([{ op: 'setBpm', bpm: b }], 'Tempo');
@@ -83,7 +84,7 @@ export function StartScreen() {
           <p>{Math.round(S.project.bpm)} bpm · {root() == null ? 'no key yet' : NOTE_NAMES[root()!] + (minor() ? ' minor' : ' major')} · pick one to start, or start empty</p>
         </div>
         <div class="st-choices">
-          {([['beat', 'Make a beat', 'Channel Rack, pads, 808s and patterns'], ['vox', 'Record vocals', 'Track 1 armed and ready to record'], ['mix', 'Mix & finish', 'Mixer, buses and effects']] as const).map(([id, title, sub]) => (
+          {([['beat', 'Make a beat', 'Channel Rack, pads, 808s and patterns'], ['vox', 'Record vocals', 'Takes go on the first free track'], ['mix', 'Mix & finish', 'Mixer, buses and effects']] as const).map(([id, title, sub]) => (
             <button type="button" class={['st-choice', { on: hover() === id }]} style={{ '--sc': C[id] }} onPointerEnter={() => setHover(id)} onFocus={() => setHover(id)} onClick={() => go(id)}>
               <Wave color={C[id]} on={hover() === id} />
               <b>{title}</b>
