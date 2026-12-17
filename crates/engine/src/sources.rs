@@ -82,19 +82,20 @@ impl Audio {
         &self.data[a..a + self.frames * 2]
     }
 
-    /// Stereo frame `pos` (fractional, in the file's frames), cubic-interpolated. RT-safe.
+    /// Stereo frame `pos` (fractional, in the file's frames), band-limited (the 32-tap sinc of
+    /// [`crate::sinc`], FL Studio's default is a 24-point sinc). Every sampler voice, preview and
+    /// comp reads through here: the 4-point cubic it used before dulled the top octave (−2.1 dB at
+    /// 16 kHz for a 44.1 kHz sample on a 48 kHz interface), so hats and vocals lost their air. A
+    /// whole position reads the sample itself, so a sample at its own rate and pitch plays bit for
+    /// bit. RT-safe once [`crate::sinc::warm`] ran (engine start).
     #[inline]
     pub fn sample(&self, pos: f64) -> (f32, f32) {
-        if pos < 0.0 || pos >= self.frames as f64 {
-            return (0.0, 0.0);
+        if pos >= 0.0 && pos < self.frames as f64 && pos.fract() == 0.0 {
+            // on the grid: the sample itself (a one-shot at its own rate and pitch)
+            let b = (pos as usize + wave_audio_file::PAD_LEAD) * 2;
+            return (self.data[b], self.data[b + 1]);
         }
-        let i = pos as usize;
-        let x = (pos - i as f64) as f32;
-        let idx = i;
-        (
-            wave_audio_file::cubic(wave_audio_file::taps(&self.data, idx, 0), x),
-            wave_audio_file::cubic(wave_audio_file::taps(&self.data, idx, 1), x),
-        )
+        crate::sinc::sample(&self.data, wave_audio_file::PAD_LEAD, self.frames, pos)
     }
 
     pub fn peak(&self) -> f32 {
@@ -1195,6 +1196,95 @@ pub fn write_flac(path: &Path, interleaved: &[f32], sr: u32, bits: u16, dither: 
 
 #[cfg(test)]
 mod tests {
+    /// Level (dB) of a sine at `f` Hz in a 44.1 kHz file, read for a 48 kHz output.
+    fn sampler_gain_db(f: f64) -> f64 {
+        crate::sinc::warm();
+        let n = 44_100;
+        let x: Vec<f32> = (0..n)
+            .flat_map(|i| {
+                let v = (std::f64::consts::TAU * f * i as f64 / 44_100.0).sin() as f32;
+                [v, v]
+            })
+            .collect();
+        let a = Audio::from_stereo(x, 44_100, 2);
+        let step = 44_100.0 / 48_000.0;
+        let (mut acc, mut ref_acc, mut m) = (0f64, 0f64, 0);
+        let mut pos = 4_000.0;
+        while pos < 40_000.0 {
+            let (l, _) = a.sample(pos);
+            let want = (std::f64::consts::TAU * f * pos / 44_100.0).sin();
+            acc += (l as f64) * (l as f64);
+            ref_acc += want * want;
+            m += 1;
+            pos += step;
+        }
+        let _ = m;
+        10.0 * (acc / ref_acc).log10()
+    }
+
+    #[test]
+    fn sampler_playback_keeps_the_top_octave() {
+        // the cubic it replaced: −1.3 dB at 14 kHz, −2.1 dB at 16 kHz
+        for f in [1_000.0, 10_000.0, 14_000.0, 16_000.0, 18_000.0] {
+            let g = sampler_gain_db(f);
+            assert!(g.abs() < 0.15, "{f} Hz at {g:.2} dB");
+        }
+    }
+
+    /// CPU of a pitched sampler read, cubic (before) against the sinc: `cargo test --release -p
+    /// wave-engine --lib sources::tests::sampler_read_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn sampler_read_cost() {
+        crate::sinc::warm();
+        let x: Vec<f32> = (0..96_000).map(|i| (i as f32 * 0.37).sin()).collect();
+        let a = Audio::from_stereo(x, 44_100, 2);
+        let n = 20_000_000usize;
+        let step = 44_100.0 / 48_000.0 * 1.0595; // a semitone up on a 48 kHz interface
+        let t = std::time::Instant::now();
+        let (mut acc, mut pos) = (0f32, 0f64);
+        for _ in 0..n {
+            let i = pos as usize;
+            let f = (pos - i as f64) as f32;
+            acc += wave_audio_file::cubic(wave_audio_file::taps(&a.data, i, 0), f)
+                + wave_audio_file::cubic(wave_audio_file::taps(&a.data, i, 1), f);
+            pos += step;
+            if pos >= 45_000.0 {
+                pos -= 45_000.0;
+            }
+        }
+        let cubic = t.elapsed().as_secs_f64();
+        let t = std::time::Instant::now();
+        pos = 0.0;
+        for _ in 0..n {
+            let (l, r) = a.sample(pos);
+            acc += l + r;
+            pos += step;
+            if pos >= 45_000.0 {
+                pos -= 45_000.0;
+            }
+        }
+        let sinc = t.elapsed().as_secs_f64();
+        let per_voice = |s: f64| s / n as f64 * 48_000.0 * 100.0; // % of one core for one voice
+        println!(
+            "cubic {:.1} ns/sample ({:.3}% core/voice), sinc {:.1} ns/sample ({:.3}% core/voice), acc {acc}",
+            cubic / n as f64 * 1e9,
+            per_voice(cubic),
+            sinc / n as f64 * 1e9,
+            per_voice(sinc)
+        );
+    }
+
+    #[test]
+    fn a_sample_at_its_own_rate_plays_bit_for_bit() {
+        crate::sinc::warm();
+        let x: Vec<f32> = (0..2000).map(|i| ((i * 7919) % 2001) as f32 / 1000.0 - 1.0).collect();
+        let a = Audio::from_stereo(x.clone(), 48_000, 2);
+        for i in 0..1000 {
+            assert_eq!(a.sample(i as f64), (x[2 * i], x[2 * i + 1]));
+        }
+    }
+
     #[test]
     fn wave_tile_level_zero_is_the_overview() {
         // 2.5 s of a decaying tone at 44.1 kHz: 250 overview columns

@@ -16,6 +16,7 @@ mod asio;
 mod control;
 mod jitter;
 mod probe;
+mod safe;
 #[cfg(windows)]
 mod wasapi_excl;
 
@@ -1387,6 +1388,8 @@ fn make_render(
     // the program volume, smoothed (~10 ms) so a knob move does not zipper
     let mut prog = w.shared.program_gain();
     let prog_k = 1.0 - (-1.0 / (0.010 * rate as f32)).exp();
+    // overs are limited, not clipped at the sound card (FL's safe overloads)
+    let mut safe = safe::SafeOut::new(rate);
     let mut l = vec![0f32; MAX_CALLBACK];
     let mut r = vec![0f32; MAX_CALLBACK];
     let mut il = vec![0f32; MAX_CALLBACK];
@@ -1446,6 +1449,7 @@ fn make_render(
             }
             rt.process(&mut l[..n], &mut r[..n], Some((&il[..n], &ir[..n])));
             program_volume(&mut l[..n], &mut r[..n], &mut prog, w.shared.program_gain(), prog_k);
+            safe.process(&mut l[..n], &mut r[..n]);
             // a latency measurement plays its clicks instead of the mix and keeps the input
             if let Some(p) = probe.as_mut() {
                 for i in 0..n {
