@@ -152,17 +152,19 @@ fn default_scene() -> Vec<f32> {
 fn default_settings_sound_as_before() {
     // captured from the sampler before the loop, filter, modulation and fit-to-tempo settings
     // existed (bit-identical on the machine it was taken on; the tolerance only absorbs libm
-    // differences between platforms, far below any audible change)
+    // differences between platforms, far below any audible change). Taken again when the sampler
+    // moved to the band-limited sinc (the pitched note keeps its top octave) and FL's Circular pan
+    // law (the note panned to -0.5 keeps its power instead of losing its far side): both on purpose.
     let out = default_scene();
     assert_eq!(out.len(), 1_071_668);
     let sum: f64 = out.iter().map(|&x| x as f64).sum();
     let energy: f64 = out.iter().map(|&x| x as f64 * x as f64).sum();
     let abs: f64 = out.iter().map(|&x| x.abs() as f64).sum();
-    assert!((sum - 84.2517877550313).abs() < 1e-3, "sum {sum}");
-    assert!((energy - 65222.69605520889).abs() < 1e-3, "energy {energy}");
-    assert!((abs - 190061.0948657228).abs() < 1e-3, "abs {abs}");
+    assert!((sum - 88.30434952849191).abs() < 1e-3, "sum {sum}");
+    assert!((energy - 69824.98900093042).abs() < 1e-3, "energy {energy}");
+    assert!((abs - 197521.12648232735).abs() < 1e-3, "abs {abs}");
     for (i, want) in
-        [(1000, 0.22721733152866364), (123457, 0.4931371212005615), (400001, 0.0522640161216259), (777777, 0.09436818212270737)]
+        [(1000, 0.22721733152866364), (123457, 0.4931371212005615), (400001, 0.0522640161216259), (777777, 0.09439314901828766)]
     {
         assert!((out[i] as f64 - want).abs() < 1e-6, "sample {i}: {} vs {want}", out[i]);
     }

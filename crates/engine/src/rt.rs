@@ -3955,7 +3955,7 @@ impl Rt {
                     cp.render_add(first, c.start - c.offset, sr, bl, br, tempo);
                     let dur = (c.end - c.start) * spb;
                     let g = 10f32.powf(c.gain / 20.0) * track_gain;
-                    let (pl, pr) = (if c.pan > 0.0 { 1.0 - c.pan } else { 1.0 }, if c.pan < 0.0 { 1.0 + c.pan } else { 1.0 });
+                    let (pl, pr) = crate::synth::pan_gains(c.pan);
                     let (tl_l, tl_r) = match c.insert {
                         Some(k) => {
                             let ins = &mut self.graph.inserts[k];

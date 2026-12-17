@@ -316,10 +316,30 @@ pub fn mtof(key: f32) -> f32 {
     440.0 * 2f32.powf((key - 69.0) / 12.0)
 }
 
-/// Balance pan law shared with the mixer: the far side is attenuated linearly.
+/// FL Studio's Circular pan law (its sampler channels and audio clips follow it): constant power,
+/// so a sound keeps its loudness as it moves across, where a balance law made it quieter. FL puts
+/// the centre at -3 dB; here the same curve is anchored at the centre instead (0 dB each side
+/// there, the near side +3 dB when panned hard, the far side silent), so a centred sound, which is
+/// most of every song, plays exactly as before and as recorded. Between centre and sides it
+/// behaves as FL does. Used by every Channel Rack channel and by audio clips (mixer strips keep
+/// their balance pan).
 #[inline]
 pub fn pan_gains(pan: f32) -> (f32, f32) {
-    (if pan > 0.0 { 1.0 - pan } else { 1.0 }, if pan < 0.0 { 1.0 + pan } else { 1.0 })
+    let t = (pan.clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4; // 0 (left) .. pi/2 (right)
+    if pan == 0.0 {
+        return (1.0, 1.0); // exactly, not 0.99999…: a centred sound is bit for bit as recorded
+    }
+    let k = std::f32::consts::SQRT_2;
+    (k * quarter_sin(std::f32::consts::FRAC_PI_2 - t), k * quarter_sin(t))
+}
+
+/// sin(x) for x in 0..pi/2, within 4e-6 (0.00003 dB) and exactly 0 at 0: a short odd polynomial,
+/// cheap enough for a pan that moves every sample of every voice.
+#[inline(always)]
+fn quarter_sin(x: f32) -> f32 {
+    let x = x.max(0.0);
+    let x2 = x * x;
+    x * (1.0 + x2 * (-1.0 / 6.0 + x2 * (1.0 / 120.0 + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0)))))
 }
 
 /// Ends a held voice: its release (the channel's release time) starts now. A sampler with its
@@ -1412,4 +1432,33 @@ pub(crate) fn region(start: f32, end: f32, frames: usize) -> (f64, f64) {
     let lo = (start as f64 * n).floor().clamp(0.0, (n - 1.0).max(0.0));
     let hi = (end as f64 * n).ceil().clamp(lo + 1.0, n.max(lo + 1.0));
     (lo, hi)
+}
+
+#[cfg(test)]
+mod pan_tests {
+    use super::pan_gains;
+
+    #[test]
+    fn circular_law_keeps_the_centre_at_unity_and_lifts_the_near_side_3_db() {
+        assert_eq!(pan_gains(0.0), (1.0, 1.0));
+        assert_eq!(pan_gains(-1.0).1, 0.0);
+        assert_eq!(pan_gains(1.0).0, 0.0);
+        let k = std::f32::consts::SQRT_2;
+        assert!((pan_gains(-1.0).0 - k).abs() < 1e-5);
+        assert!((pan_gains(1.0).1 - k).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_sound_keeps_its_power_as_it_moves_and_the_law_is_symmetric() {
+        for k in -20..=20 {
+            let p = k as f32 / 20.0;
+            let (l, r) = pan_gains(p);
+            assert!((l * l + r * r - 2.0).abs() < 4e-5, "power at {p}: {}", l * l + r * r);
+            let (l2, r2) = pan_gains(-p);
+            assert!((l - r2).abs() < 1e-5 && (r - l2).abs() < 1e-5);
+            assert!((l - std::f32::consts::SQRT_2 * ((p + 1.0) * std::f32::consts::FRAC_PI_4).cos()).abs() < 2e-5, "accuracy at {p}");
+        }
+        // out of range clamps
+        assert_eq!(pan_gains(2.0), pan_gains(1.0));
+    }
 }

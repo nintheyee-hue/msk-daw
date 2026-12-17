@@ -60,7 +60,7 @@ pub(crate) fn mix_audio_clip_at(
     let sign = if invert { -1.0 } else { 1.0 };
     let g = sign * 10f32.powf(c.gain / 20.0);
     let pans = |p: f32| {
-        let (l, r) = (if p > 0.0 { 1.0 - p } else { 1.0 }, if p < 0.0 { 1.0 + p } else { 1.0 });
+        let (l, r) = crate::synth::pan_gains(p);
         if flip {
             (r, l)
         } else {
@@ -251,7 +251,7 @@ mod tests {
     fn reference(c: &ClipRt, a: &Audio, b0: f64, bps: f64, spb: f64, n: usize, out_l: &mut [f32], out_r: &mut [f32]) {
         let dur = (c.end - c.start) * spb;
         let g = 10f32.powf(c.gain / 20.0);
-        let (pl, pr) = (if c.pan > 0.0 { 1.0 - c.pan } else { 1.0 }, if c.pan < 0.0 { 1.0 + c.pan } else { 1.0 });
+        let (pl, pr) = crate::synth::pan_gains(c.pan);
         let fsr = a.sr as f64;
         for i in 0..n {
             let bt = b0 + i as f64 * bps;
