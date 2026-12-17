@@ -2117,12 +2117,18 @@ export class MockBackend implements Backend {
   /** stems_actions.rs `extract` + engine.rs `stem_region`/`place_stems`: the region under the clip plus 3 s either side is
    *  "separated" (fake stems: the source's waveform, scaled per stem), then one track per stem right below the clip, a clip at
    *  the same place playing the same part the same way, the clip muted — one undo step. */
-  async extractStems(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }> {
+  /** Cloud separation is always offered in the preview/mock, so the Local/Cloud toggle can be tried. */
+  async stemsCloudStatus(): Promise<{ available: boolean; reason?: string }> { return { available: true }; }
+  extractStems(clipId: Id, stems: StemId[]) { return this.doExtract(clipId, stems, false); }
+  /** The same result as `extractStems`, but "on the server": no local model needed, and the progress
+   *  runs upload → separate → place (what the real cloud path reports). */
+  extractStemsCloud(clipId: Id, stems: StemId[]) { return this.doExtract(clipId, stems, true); }
+  private async doExtract(clipId: Id, stems: StemId[], cloud: boolean): Promise<ExtractStemsResult | { cancelled: true }> {
     const picked = STEM_IDS.filter(s => stems.includes(s));
     const bad = stems.find(s => !STEM_IDS.includes(s));
     if (bad) throw new Error(`no stem called \`${bad}\` (drums, bass, other, vocals)`);
     if (!picked.length) throw new Error('pick at least one stem');
-    if (!this.stemModel) throw new Error(`${ERR_NO_STEM_MODEL} the stem separation model is not installed (90 MB download)`);
+    if (!cloud && !this.stemModel) throw new Error(`${ERR_NO_STEM_MODEL} the stem separation model is not installed (90 MB download)`);
     if (this.stemsBusy) throw new Error('stems are already being extracted from another clip; wait for it or cancel it');
     const c0 = this.p.clips.find(x => x.id === clipId);
     if (!c0) throw new Error('no such clip');
@@ -2137,8 +2143,12 @@ export class MockBackend implements Backend {
     this.stemsBusy = true; this.stemsCancelled = false;
     try {
       const prog = (stage: StemsProgress['stage'], frac: number) => this.emit('stems-progress', { clipId, stage, frac });
-      prog('prepare', 0); await delay(40);
-      prog('load', 0); await delay(120);
+      if (cloud) {
+        for (let k = 0; k <= 8; k++) { if (this.stemsCancelled) return { cancelled: true }; prog('upload', k / 8); await delay(70); }
+      } else {
+        prog('prepare', 0); await delay(40);
+        prog('load', 0); await delay(120);
+      }
       const steps = Math.max(4, Math.min(30, Math.ceil((toS - fromS) / 5.85)));
       for (let k = 0; k < steps; k++) {
         if (this.stemsCancelled) return { cancelled: true };

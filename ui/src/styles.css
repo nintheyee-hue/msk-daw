@@ -2308,6 +2308,13 @@ button.chip { color: var(--fg); }
 .stems-x { flex-shrink: 0; border: 0; background: transparent; color: var(--fg4); cursor: pointer; font-size: 18px; line-height: 1; width: 24px; height: 24px; border-radius: 4px; margin: -2px -6px 0 0; }
 .stems-x:hover { background: var(--line); color: var(--fg); }
 .stems-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 18px; }
+/* Where to separate: local vs cloud (shown only when cloud is available) */
+.stems-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 18px 0; }
+.stems-modebtn { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 6px; background: transparent; color: var(--fg3); cursor: pointer; transition: background-color .09s, border-color .09s, color .09s; }
+.stems-modebtn:hover { border-color: var(--line3); background: var(--bg1); }
+.stems-modebtn.on { border-color: var(--gold, #e0a44a); color: var(--fg-hi); background: color-mix(in srgb, var(--gold, #e0a44a) 10%, transparent); }
+.stems-modename { font: 500 12px var(--sans); }
+.stems-modehint { font: 11px var(--sans); color: var(--fg4); }
 .stem-pick { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 9px; row-gap: 1px; align-items: center; text-align: left; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 6px; background: transparent; color: var(--fg3); font: 12px var(--sans); cursor: pointer; transition: background-color .09s, border-color .09s, color .09s; }
 .stem-pick:hover:not(:disabled) { border-color: var(--line3); background: var(--bg1); }
 .stem-pick:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }

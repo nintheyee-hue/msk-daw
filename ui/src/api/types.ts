@@ -504,7 +504,9 @@ export interface StemModelStatus {
 }
 /** `stems-progress` while `extractStems` runs: `prepare` (copying/resampling the region), `load` (the model),
  *  `separate` (`frac` 0..1, once per 5.85 s of audio), `place` (the stems go into the playlist). */
-export interface StemsProgress { clipId: Id; stage: 'prepare' | 'load' | 'separate' | 'place'; frac: number }
+export interface StemsProgress { clipId: Id; stage: 'prepare' | 'load' | 'separate' | 'place' | 'upload'; frac: number }
+/** Whether cloud stem separation is available (endpoint configured + the account is licensed). */
+export interface StemsCloudStatus { available: boolean; reason?: string }
 /** What `extractStems` made: one source, track and clip per stem in the model's order; `track` = the first new track. */
 export interface ExtractStemsResult { sourceIds: Id[]; clipIds: Id[]; track: number; mutedClip: Id; revision: number }
 export interface TempoCandidate { bpm: number; score: number }

@@ -8,7 +8,7 @@ import type { MidiMap,
   ClipSample, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Relinked, RelinkSearch,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginParam, PluginCrashSuspect,
-  AudioToMidiArgs, AudioToMidiResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress, ChordAnalysis, ChordDetail, ChordModelStatus, ChordsToPatternResult,
+  AudioToMidiArgs, AudioToMidiResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress, StemsCloudStatus, ChordAnalysis, ChordDetail, ChordModelStatus, ChordsToPatternResult,
 } from './types';
 
 /** A key pressed (`down`) or released in a focused plugin window that Synkopa answers (`KeyboardEvent.code` / `.key`). */
@@ -220,6 +220,13 @@ export interface Backend {
    *  right below the clip with a clip at the same place playing the same part the same way; the clip is muted. One
    *  undo step. Rejects with `ERR_NO_STEM_MODEL` when the model is missing; `stemsCancel` stops it (`cancelled`). */
   extractStems(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }>;
+  /** Whether cloud separation can be offered: the server endpoint is set and the account is licensed.
+   *  When false the dialog shows no Local/Cloud toggle and only local separation runs. */
+  stemsCloudStatus(): Promise<StemsCloudStatus>;
+  /** Like `extractStems`, but the separation runs on our server (the model never ships to the user).
+   *  Uploads the clip's audio, streams `stems-progress` (`upload`, then `separate`, then `place`), and
+   *  places the returned stems the same way `extractStems` does. `stemsCancel` stops it. */
+  extractStemsCloud(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }>;
   /** Stops a running `extractStems` or `stemsModelInstall`; nothing is left behind. */
   stemsCancel(): Promise<void>;
   /** Points sources at other files (decoded first), one undo step. Rejects when no file decodes. */
@@ -628,6 +635,10 @@ export function tauriBackend(): Backend {
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),
+    // Cloud separation isn't wired to the engine yet (it needs the deployed server + the upload/place
+    // command). Until then it reports unavailable, so the dialog never offers it in the real app.
+    stemsCloudStatus: () => Promise.resolve({ available: false, reason: 'Cloud separation isn’t set up yet.' }),
+    extractStemsCloud: (clipId, stems) => invoke('extract_stems_cloud', { clipId, stems }),
     stemsCancel: () => invoke('stems_cancel'),
     relinkSources: async items => (await invoke<{ relinked: Relinked[] }>('relink_sources', { args: { items } })).relinked,
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,

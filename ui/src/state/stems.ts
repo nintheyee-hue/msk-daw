@@ -15,7 +15,7 @@ export const STEM_IDS: StemId[] = ['drums', 'bass', 'other', 'vocals'];
 export const STEM_COLORS: Record<StemId, string> = { drums: '#e8a33d', bass: '#8f6ee8', other: '#47b8a8', vocals: '#e05a8a' };
 
 export type StemsStage = 'download' | StemsProgress['stage'];
-export interface StemsJob { clipId: Id; name: string; stems: StemId[]; stage: StemsStage; frac: number }
+export interface StemsJob { clipId: Id; name: string; stems: StemId[]; stage: StemsStage; frac: number; cloud: boolean }
 
 interface StemsState {
   /** The clip whose dialog is open (`null` = closed; a running job then shows as a chip). */
@@ -27,18 +27,26 @@ interface StemsState {
   model: StemModelStatus | null;
   /** The stems ticked in the dialog (kept between uses, like FL). */
   picked: StemId[];
+  /** Whether cloud separation can be offered (server set + licensed); the toggle shows only then. */
+  cloudAvailable: boolean;
+  /** The chosen mode: true = separate on the server, false = on this computer. */
+  cloud: boolean;
 }
 
-const [st, setSt] = createStore<StemsState>({ win: null, job: null, error: null, errorClip: null, model: null, picked: [...STEM_IDS] });
+const [st, setSt] = createStore<StemsState>({ win: null, job: null, error: null, errorClip: null, model: null, picked: [...STEM_IDS], cloudAvailable: false, cloud: false });
 export const STEMS = st;
 
 export function refreshStemModel() {
   be().stemsModelStatus().then(m => setSt('model', m)).catch(() => {});
 }
 
+export const setStemsMode = (cloud: boolean) => setSt('cloud', cloud);
+
 export function openStems(clipId: Id) {
   setSt({ win: clipId, ...(st.errorClip !== clipId ? { error: null, errorClip: null } : {}) });
   refreshStemModel();
+  // cloud is offered only where it works; if it stops being available, fall back to local
+  be().stemsCloudStatus().then(s => setSt({ cloudAvailable: s.available, cloud: s.available && st.cloud })).catch(() => setSt({ cloudAvailable: false, cloud: false }));
 }
 /** Hides the dialog; a running job goes on (its chip brings the dialog back). */
 export const closeStems = () => setSt('win', null);
@@ -56,8 +64,9 @@ export async function runStems(clipId: Id) {
   const stems = STEM_IDS.filter(s => st.picked.includes(s));
   if (!stems.length) return;
   const name = sourceName(clipId);
-  const needModel = !st.model?.installed;
-  setSt({ job: { clipId, name, stems, stage: needModel ? 'download' : 'prepare', frac: 0 }, error: null, errorClip: null });
+  const cloud = st.cloud && st.cloudAvailable;
+  const needModel = !cloud && !st.model?.installed; // the cloud path needs no local model
+  setSt({ job: { clipId, name, stems, stage: cloud ? 'upload' : needModel ? 'download' : 'prepare', frac: 0, cloud }, error: null, errorClip: null });
   const offP = be().on('stems-progress', p => { if (st.job?.clipId === p.clipId) setSt('job', { stage: p.stage, frac: p.frac }); });
   const offM = be().on('model-progress', p => { if (p.id === 'htdemucs' && st.job?.stage === 'download' && p.total > 0) setSt('job', 'frac', p.done / p.total); });
   const fail = (msg: string) => {
@@ -75,7 +84,7 @@ export async function runStems(clipId: Id) {
     // the engine reads the clip as it is: edits made so far must have reached it
     endWheelGestures();
     await enqueue(async () => {});
-    const r = await be().extractStems(clipId, stems);
+    const r = cloud ? await be().extractStemsCloud(clipId, stems) : await be().extractStems(clipId, stems);
     if ('cancelled' in r) { say(t('d.stems.say.cancelled')); return; }
     await enqueue(async () => {});
     await resync();

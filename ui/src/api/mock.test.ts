@@ -279,6 +279,30 @@ describe('extract stems in the mock', () => {
     await expect(be.stemsModelInstall()).rejects.toThrow(/download failed/);
     expect((await be.stemsModelStatus()).installed).toBe(false);
   });
+  it('separates in the cloud with no local model: upload then separate then place', async () => {
+    const { be, clipId } = await setup();
+    expect((await be.stemsCloudStatus()).available).toBe(true);
+    // no stemsModelInstall(): the cloud path needs no local model
+    const before = structuredClone((await be.getState()).project);
+    const stages: string[] = [];
+    await be.on('stems-progress', p => stages.push(p.stage));
+    const r = await be.extractStemsCloud(clipId, ['vocals', 'drums']);
+    if ('cancelled' in r) throw new Error('cancelled');
+    expect(stages[0]).toBe('upload');
+    expect(stages).toContain('separate');
+    expect(stages.at(-1)).toBe('place');
+    const p = (await be.getState()).project;
+    expect(p.tracks.slice(2, 4).map(t => t.name)).toEqual(['song (3 min) – Drums', 'song (3 min) – Vocals']);
+    expect(p.clips.find(x => x.id === clipId)!.muted).toBe(true);
+    await be.undo();
+    expect((await be.getState()).project).toEqual(before);
+  });
+  it('cloud separation can be cancelled during upload', async () => {
+    const { be, clipId } = await setup();
+    const job = be.extractStemsCloud(clipId, ['bass']);
+    await be.stemsCancel();
+    expect(await job).toEqual({ cancelled: true });
+  });
 });
 
 describe('routing channels to inserts in the mock (like the engine)', () => {
