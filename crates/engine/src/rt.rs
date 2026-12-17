@@ -3112,8 +3112,7 @@ impl Rt {
         }
         // the pre-roll is not this callback's load (the meter would only show its spike)
         let load = (spent - pre).max(0.0) / period.max(1e-6);
-        let prev = fget(&self.shared.cpu);
-        fset(&self.shared.cpu, if load > prev { load } else { prev * 0.95 + load * 0.05 });
+        fset(&self.shared.cpu, cpu_meter(fget(&self.shared.cpu), load, period));
     }
 
     /// Renders pre-roll frames before this callback's own `n` while the deadline allows:
@@ -5051,5 +5050,58 @@ mod underrun_tests {
         s.add_underrun();
         s.add_underrun();
         assert_eq!(s.underruns(), 2);
+    }
+}
+
+/// How long the CPU meter averages over, in seconds (whatever the buffer size).
+const CPU_METER_S: f32 = 0.5;
+
+/// The CPU meter's next value: the share of the time budget the audio thread uses, averaged over
+/// about half a second, as FL Studio's meter reads. It used to jump to the slowest block and decay
+/// per block, so at a 32-sample buffer (1500 blocks a second) any one late block (the system
+/// stealing the core for a moment) pinned it high while the real load was a fraction of that.
+/// A missed block still counts as an underrun and flashes the meter (see `missed_deadline`).
+pub fn cpu_meter(prev: f32, load: f32, period: f32) -> f32 {
+    if !prev.is_finite() {
+        return load;
+    }
+    let a = 1.0 - (-period.max(0.0) / CPU_METER_S).exp();
+    prev + (load - prev) * a
+}
+
+#[cfg(test)]
+mod cpu_meter_tests {
+    use super::cpu_meter;
+
+    /// The meter after `secs` of blocks of `block` samples at 48 kHz, every `spike_every`-th block
+    /// taking `spike` of its budget and the rest `base`.
+    fn run(block: usize, secs: f32, base: f32, spike: f32, spike_every: usize) -> f32 {
+        let period = block as f32 / 48_000.0;
+        let n = (secs / period) as usize;
+        let mut m = 0.0;
+        for i in 0..n {
+            m = cpu_meter(m, if i % spike_every == spike_every - 1 { spike } else { base }, period);
+        }
+        m
+    }
+
+    #[test]
+    fn reads_the_average_load_not_the_one_late_block() {
+        // 15 % load, one block in 500 twice over its budget: about what the demo song costs at 32
+        let m = run(32, 5.0, 0.15, 2.0, 500);
+        assert!((m - 0.15).abs() < 0.03, "{m}");
+    }
+
+    #[test]
+    fn reads_the_same_at_any_buffer_size() {
+        let (small, big) = (run(32, 5.0, 0.4, 0.4, 1_000_000), run(512, 5.0, 0.4, 0.4, 1_000_000));
+        assert!((small - 0.4).abs() < 1e-3 && (big - 0.4).abs() < 1e-3, "{small} {big}");
+        // and it follows a change within about a second at both
+        let p32 = 32.0 / 48_000.0;
+        let mut m = 0.1;
+        for _ in 0..(1.0 / p32) as usize {
+            m = cpu_meter(m, 0.6, p32);
+        }
+        assert!(m > 0.5, "{m}");
     }
 }

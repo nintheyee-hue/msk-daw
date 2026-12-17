@@ -194,7 +194,7 @@
           <p>Synkopa computes sound in small chunks, the <dfn>buffer</dfn>. A larger buffer gives the computer more time per chunk, so it crackles less, but everything you play or sing comes back a little later. That delay is called <dfn>latency</dfn>. Pick the smallest buffer that plays without crackles.</p>
 
           <h3>Playback crackles or drops out</h3>
-          <p>A crackle happens when a chunk is not ready in time. Synkopa counts each one as an <dfn>underrun</dfn>. The CPU meter in the toolbar flashes red when one happens.</p>
+          <p>A crackle happens when a chunk is not ready in time. Synkopa counts each one as an <dfn>underrun</dfn>. The CPU meter in the toolbar flashes red when one happens. The meter's number is how much of each chunk's time the sound takes to compute, averaged over about half a second, as in FL Studio. It reads the same at any buffer size. With a small buffer one late chunk is enough to crackle even when the average is low, which is why the underrun count tells you more than the number.</p>
           <ol>
             <li>Play the busiest part of your song in a loop.</li>
             <li>Open <strong>File → Settings… → Audio</strong> and look at <strong>Underruns</strong>. Click <strong>Reset</strong> next to it if it shows a count.</li>
