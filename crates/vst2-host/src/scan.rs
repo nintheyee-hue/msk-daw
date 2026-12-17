@@ -242,7 +242,7 @@ mod tests {
         std::fs::write(dir.join("Keyscape.DLL"), b"x").unwrap();
         std::fs::write(dir.join("Thing.vst3").join("Contents").join("inner.dll"), b"x").unwrap();
         std::fs::write(dir.join("readme.txt"), b"x").unwrap();
-        let found = module_paths(&[dir.clone()]);
+        let found = module_paths(std::slice::from_ref(&dir));
         let names: Vec<String> = found.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
         assert_eq!(names.len(), 2, "{names:?}");
         assert!(names.contains(&"Pro-Q 3.dll".to_owned()) && names.contains(&"Keyscape.DLL".to_owned()));

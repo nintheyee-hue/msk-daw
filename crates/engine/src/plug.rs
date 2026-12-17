@@ -266,7 +266,7 @@ impl PlugInst {
             }
             self.inst.process(&self.batch, l, r, &c);
             let held = !self.sounding.is_empty() || self.pedal || self.live.iter().any(|&id| id != 0);
-            let silent = l.iter().chain(r.iter()).all(|v| !(v.abs() > SILENT));
+            let silent = l.iter().chain(r.iter()).all(|v| v.abs() <= SILENT);
             if held || editors || !self.batch.is_empty() || !silent {
                 self.quiet = 0;
             } else {
@@ -398,6 +398,7 @@ impl PlugBank {
 
     /// Mixes each instance where its notes were played. Before the first host note, use the
     /// channel's audition route so the plugin's own keyboard can sound.
+    #[allow(clippy::too_many_arguments)]
     pub fn render(
         &mut self,
         n: usize,

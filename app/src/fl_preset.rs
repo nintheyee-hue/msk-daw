@@ -119,9 +119,9 @@ const EV_DATA: u8 = 213;
 
 /// FL writes text as UTF-16LE since FL 11.5, as 8-bit before.
 fn text(b: &[u8]) -> String {
-    let utf16 = b.len() >= 2 && b.len() % 2 == 0 && b.iter().skip(1).step_by(2).filter(|&&c| c == 0).count() * 2 >= b.len() / 2;
+    let utf16 = b.len() >= 2 && b.len().is_multiple_of(2) && b.iter().skip(1).step_by(2).filter(|&&c| c == 0).count() * 2 >= b.len() / 2;
     let s = if utf16 {
-        let u: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
         String::from_utf16_lossy(&u)
     } else {
         String::from_utf8_lossy(b).into_owned()
@@ -169,7 +169,7 @@ fn find_flhd(d: &[u8]) -> Option<usize> {
 
 /// A VST's name from its file when the wrapper did not store one ("C:\\VST\\Pro-Q 3.dll" → "Pro-Q 3").
 fn name_from_path(path: &str) -> Option<String> {
-    let file = path.rsplit(|c: char| c == '\\' || c == '/').next()?;
+    let file = path.rsplit(['\\', '/']).next()?;
     let stem = file.rsplit_once('.').map_or(file, |(a, _)| a).trim();
     Some(stem.to_string()).filter(|s| !s.is_empty())
 }
@@ -256,7 +256,9 @@ fn read_at(bytes: &[u8], depth: u32) -> Result<Vec<FlPlugin>, String> {
                             }
                         }
                     } else if p.ints.is_none() {
-                        p.ints = Some(v.chunks_exact(4).take(MAX_INTS).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
+                        p.ints = Some(
+                            v.as_chunks::<4>().0.iter().take(MAX_INTS).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(),
+                        );
                     }
                 }
             }
@@ -273,8 +275,12 @@ fn read_at(bytes: &[u8], depth: u32) -> Result<Vec<FlPlugin>, String> {
 /// plus insert × 64 plus slot. 0 slot on, 1 slot mix (12800 = 100%), 192 fader (12800 = 0 dB),
 /// 193 pan (±6400), 208..210 and 216..218 the insert EQ's gains and frequencies (PyFLP).
 fn apply_mixer(m: &[u8], out: &mut [FlPlugin]) {
-    let recs: Vec<(u8, u16, i32)> =
-        m.chunks_exact(12).map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]]))).collect();
+    let recs: Vec<(u8, u16, i32)> = m
+        .as_chunks::<12>()
+        .0
+        .iter()
+        .map(|r| (r[4], u16::from_le_bytes([r[6], r[7]]), i32::from_le_bytes([r[8], r[9], r[10], r[11]])))
+        .collect();
     // the base: the lowest insert's fader; a mixer-track preset without fader records still has
     // its slots' records, whose lowest `where` rounds down to the same base
     let Some(base) =

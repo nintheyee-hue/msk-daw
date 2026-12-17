@@ -789,7 +789,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         let opened = wasapi_excl::open_output(Some(&out_name), want_rate, cfg.buffer_size.unwrap_or(0), error.clone(), |info| {
             let mut w = wires.take().expect("the output wires are taken once");
             w.buffer = info.period;
-            let mut rt = start_rt(&engine, info.rate as f32, (info.period as usize).clamp(64, 2048), &mut w);
+            let mut rt = start_rt(engine, info.rate as f32, (info.period as usize).clamp(64, 2048), &mut w);
             rt.set_instant_start(Some(0.7));
             excl_render(info, rt, w)
         });

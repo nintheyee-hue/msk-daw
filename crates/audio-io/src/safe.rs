@@ -69,6 +69,7 @@ impl SafeOut {
     }
 
     /// How many samples were turned down since the last call, and resets the count.
+    #[allow(dead_code)]
     pub fn take_engaged(&mut self) -> u32 {
         std::mem::take(&mut self.engaged)
     }
