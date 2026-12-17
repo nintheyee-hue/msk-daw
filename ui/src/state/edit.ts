@@ -341,5 +341,5 @@ function closeWheel(key: string) {
   const w = wheelG.get(key); if (!w) return;
   clearTimeout(w.t); wheelG.delete(key); w.g.end();
 }
-/** Gestures do not nest in the engine: close any open wheel gesture first. */
-export function endWheelGestures() { for (const k of [...wheelG.keys()]) closeWheel(k); }
+/** Gestures do not nest in the engine: close any open wheel gesture first. True when one was open. */
+export function endWheelGestures(): boolean { const open = wheelG.size > 0; for (const k of [...wheelG.keys()]) closeWheel(k); return open; }

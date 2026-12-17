@@ -77,6 +77,7 @@
       <nav class="contents" aria-label="On this page">
         <a href="#routing">Give a sound its own fader</a>
         <a href="#levels">Balance the levels</a>
+        <a href="#stage">Balance on the Stage</a>
         <a href="#track-eq">Shape a track with its EQ</a>
         <a href="#effects">Add an effect</a>
         <a href="#sends">Group sounds on a bus</a>
@@ -129,6 +130,21 @@
           </ol>
           <p>Double-click a fader to reset it to 0 dB, or a pan knob to center it (<kbd>Alt</kbd>-click and a middle click do the same). Hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> while dragging a fader or knob for fine steps. The pointer hides while you drag and comes back on the control when you let go, so a long or a fine drag never runs off the control or into the edge of the screen. (On Linux the pointer stays visible and moves with the drag.) Click the light above each fader to toggle the strip. Green means on, and dim red means manually muted. Right-click, middle-click or <kbd>Ctrl</kbd>-click to solo a strip. Its light turns amber with a ring. Strips silenced by solo turn grey. When you solo a bus, its audible sources stay green. Click another dark light to add that strip to the solo. Right-click the last soloed strip to release solo. Other manual mutes stay in place. The Master light only controls mute. When there are more strips than fit, the mouse wheel over the Mixer scrolls them sideways; over a fader or knob it changes that control instead. In the docked Mixer the <strong>Master</strong> strip stays pinned at the left while the others scroll; the maximized Mix view scrolls it with the rest.</p>
           <p>If moving one fader also changes a sound you did not mean to touch, both sounds share that insert. Give one of them its own insert.</p>
+        </section>
+
+        <section>
+          <h2 id="stage">Balance on the Stage</h2>
+          <p>The Stage shows the whole mix as a room seen from where you stand. Every insert that plays in the song is a glowing orb on a half-circle in front of you, and the Master is you. The nearer an orb, the louder it is; how far left or right it sits is its pan. You can see the balance at a glance, and you change it by moving the sounds. Every move is the Mixer's own fader and pan, so the Mixer shows the same values.</p>
+          <ol>
+            <li>Click <strong>∞ other side</strong> in the top bar (or <strong>Studio → Panel layout → The other side</strong> in the main menu).<span class="result">The studio steps aside and <strong>The Stage</strong> opens. The transport stays, so you can play the song while you mix.</span></li>
+            <li>Drag an orb nearer to raise its fader, or further back to lower it. The rings are 0, −12, −24 and −36 dB; the far edge is the fader at its bottom (off).</li>
+            <li>Drag it left or right to pan it. Hold <kbd>Shift</kbd> to change only the pan, or <kbd>Ctrl</kbd> to change only the level.</li>
+            <li>Roll the mouse wheel over an orb to make it brighter or darker.<span class="result">This is the insert's strip EQ high band, in 1 dB steps; a ring around the orb shows it (dotted when darker).</span></li>
+            <li>Press <kbd>Esc</kbd> or click <strong>back to the studio</strong> when you are done.</li>
+          </ol>
+          <p>Orbs swell with their sound while it plays. A muted or solo-silenced orb is dim. Orbs that share a spot (in a new song, every insert starts at 0 dB, centre) fan out around it, each with a thin thread to where it really sits. When the mix assistant hears two sounds covering each other (see <a href="#masking">Fix two sounds that clash</a>), both orbs turn red with a dashed line between them, and the bottom line names the frequency range.</p>
+          <p>Right-click an orb to mute, solo, reset it to 0 dB and centre, or open it in the Mixer; double-click opens it in the Mixer too, and <kbd>Alt</kbd>-click resets it. With the keyboard, press <kbd>Tab</kbd> to move between orbs, the arrow keys to pan (<kbd>←</kbd> <kbd>→</kbd>) and move it nearer or back (<kbd>↑</kbd> <kbd>↓</kbd>), <kbd>Shift</kbd> for bigger steps, <kbd>M</kbd> to mute, <kbd>S</kbd> to solo and <kbd>Enter</kbd> to open it in the Mixer. Each drag is one undo step. While the Stage is open, <kbd>Space</kbd>, <kbd>Ctrl</kbd> + <kbd>Z</kbd>, <kbd>Ctrl</kbd> + <kbd>Y</kbd> and <kbd>Ctrl</kbd> + <kbd>S</kbd> work as usual; other studio shortcuts wait until you go back, so they never change something you cannot see.</p>
+          <p>Limitations: an insert with volume or pan automation cannot be moved here; change it on the Playlist or delete the automation first. If an insert's strip EQ is switched off, switch it on in the Mixer before changing its brightness. Floating windows (plugins, the Mixer, the editors) are hidden while the Stage is open and come back when you leave.</p>
         </section>
 
         <section>

@@ -20,6 +20,7 @@ import { closeMenu, docked, openRename, say, setU, tucked, U } from './state/ui'
 import { StartScreen } from './views/StartScreen';
 import { SmartSession } from './views/SmartSession';
 import { VocalSuite } from './views/VocalSuite';
+import { closeOtherSide, OtherSide, otherSideOpen } from './views/otherSide/OtherSide';
 import { consoleOnce, floatPane } from './state/docking';
 import { isCanvasLook } from './ui/theme';
 import { DETACHED } from './lib/detached';
@@ -179,6 +180,16 @@ function onKey(e: KeyboardEvent) {
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyT') { e.preventDefault(); return setTypingOn(!typingOn()); }
   // FL's "Stop sound" (panic): stop, and cut every tail still ringing
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyH') { e.preventDefault(); return void (U.playing || U.patPlaying ? A.stop().then(() => A.silence()) : A.silence()); }
+  // the other side covers the studio: its keys must not edit what you cannot see (a Delete on hidden
+  // clips). Esc goes back; play (above), undo, redo and save still work; the rest is the world's own.
+  if (otherSideOpen()) {
+    if (e.key === 'Escape') { if (U.menu) return closeMenu(); e.preventDefault(); return closeOtherSide(); }
+    if (m && !e.altKey && (k === 'z' || k === 'y' || k === 's')) {
+      e.preventDefault();
+      return void (k === 's' ? A.projectSave(e.shiftKey) : k === 'y' || e.shiftKey ? A.redo() : A.undo());
+    }
+    return;
+  }
   if (typingDown(e, typingTarget)) return;
   if (e.key === 'Escape') {
     if (U.menu) return closeMenu();
@@ -445,6 +456,7 @@ export function App() {
         <Show when={U.mixView}>
           <WindowBoundary name={tl('c.mv.mixer')} class="mixview" close={leaveMixView}><MixView /></WindowBoundary>
         </Show>
+        <OtherSide />
       </div>
       {/* Infinite Canvas look: the opening screen, over the empty new song */}
       <StartScreen />
@@ -452,12 +464,12 @@ export function App() {
       <VocalSuite />
       {/* the editors float outside the window layer (own z order, see outerZ); F5 tucks them away too */}
       {/* each window steps behind the workspace on its own (`tucked`): it stays mounted, only not drawn */}
-      <div class="outerwins">
+      <div class={['outerwins', { os: otherSideOpen() }]}>
         <div class={['tuck', { hidden: tucked(U.editor?.z) }]}><SampleEditor /></div>
         <div class={['tuck', { hidden: tucked(win()?.z) }]}><ChannelWindow /></div>
         <div class={['tuck', { hidden: tucked(U.pitchEd?.z) }]}><PitchEditor /></div>
       </div>
-      <div class={['winlayer', { mv: U.mixView }]}>
+      <div class={['winlayer', { mv: U.mixView, os: otherSideOpen() }]}>
         {/* a failure of a window itself (its title bar, its body) keeps a frame that moves and closes */}
         <For each={U.plugs}>{pw => (
           <div class={['tuck', { hidden: tucked(pw.z) }]}>

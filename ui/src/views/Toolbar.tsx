@@ -37,6 +37,7 @@ import { toggleFlow } from './SignalFlow';
 import { openStart, startShown } from './StartScreen';
 import { DnaLine } from './SessionDna';
 import { openSmartSession } from './SmartSession';
+import { otherSideOpen, toggleOtherSide } from './otherSide/OtherSide';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -513,6 +514,7 @@ export function Toolbar() {
             <Show when={trackViewOf() != null && S.project.tracks[trackViewOf()!]}>{tr => <><i>/</i><b>{tr().name}</b></>}</Show>
           </span>
           <button type="button" class="tbc inf-smart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>✦ Smart Session</button>
+          <button type="button" class={['tbc', 'inf-smart', 'inf-other', { on: otherSideOpen() }]} aria-pressed={otherSideOpen() ? 'true' : 'false'} title="The other side: whole new ways to work on this song (Esc goes back)" onClick={toggleOtherSide}>∞ other side</button>
         </Show>
         <div class="tbc tbfill tbfill0" data-drag />
         {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
@@ -725,6 +727,7 @@ function MenuBar() {
         { t: 'sep' },
         { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
         { t: 'sep' },
+        { t: 'item', label: 'The other side', checked: otherSideOpen(), act: toggleOtherSide },
         { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
         { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
         { t: 'item', label: 'Open the demo song (sections like the drawings)', act: () => void A.projectNew(true) },

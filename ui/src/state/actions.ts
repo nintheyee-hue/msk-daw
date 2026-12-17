@@ -237,7 +237,9 @@ export function toggleMonitor() {
 }
 
 // ---------- history / project ----------
-export async function undo() { if (!S.canUndo) return say(t('d.act.noUndo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().undo())); say(t('d.act.undone')); }
+// a wheel or arrow-key edit still open (it closes 450 ms after the last step) may be the only change:
+// close it first, then it is what undo takes back
+export async function undo() { flushNotebook(); if (!endWheelGestures() && !S.canUndo) return say(t('d.act.noUndo')); acceptReply(await enqueue(() => be().undo())); say(t('d.act.undone')); }
 export async function redo() { if (!S.canRedo) return say(t('d.act.noRedo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().redo())); say(t('d.act.redone')); }
 /** Ask about unsaved changes; false = the user cancelled (or the save failed). */
 export async function guardUnsaved(what: string, { archiveDraft = true } = {}): Promise<boolean> {
