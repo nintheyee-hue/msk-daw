@@ -4508,3 +4508,14 @@ button.chip { color: var(--fg); }
 .os-canvas { display: block; cursor: crosshair; touch-action: none; }
 .os-hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 440px; text-align: center; color: #8b8e95; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .os-foot-static { position: static; padding: 4px 22px 10px; pointer-events: auto; align-items: center; }
+
+/* Song Flight */
+.os-flight { position: absolute; inset: 0; overflow: hidden; }
+.os-hud { position: absolute; right: 26px; top: 14px; text-align: right; pointer-events: none; }
+.os-hud-sec { color: var(--ia-acc, #e9b872); font: 300 26px var(--inf-sans, 'DM Sans', sans-serif); }
+.os-hud-bar { color: #8b8e95; font: 12px var(--inf-mono, monospace); letter-spacing: 1px; margin-top: 2px; }
+.os-energy { display: flex; gap: 3px; justify-content: flex-end; margin-top: 8px; }
+.os-energy i { width: 7px; height: 4px; background: #2a2620; }
+.os-energy i.on { background: var(--ia-acc, #e9b872); }
+.os-wheel { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; gap: 26px; justify-content: center; align-items: center; }
+.os-wheel .os-txt { font-size: 13px; }

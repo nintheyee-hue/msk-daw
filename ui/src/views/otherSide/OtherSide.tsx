@@ -4,13 +4,15 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from '../../lib/reactive';
+import { Flight } from './Flight';
 import { Gravity } from './Gravity';
 import { Stage } from './Stage';
 
-export type World = 'stage' | 'gravity';
+export type World = 'stage' | 'gravity' | 'flight';
 const WORLDS: { id: World; name: string; tip: string; view: (leave: () => void) => JSX.Element }[] = [
   { id: 'stage', name: 'The Stage', tip: 'Mix by moving sounds around you: nearer is louder, sideways is the pan', view: leave => <Stage leave={leave} /> },
   { id: 'gravity', name: 'Gravity', tip: 'Beats made by physics: draw lines, balls bounce off them and play their sounds', view: () => <Gravity /> },
+  { id: 'flight', name: 'Song Flight', tip: 'Drive through your song: ← cuts the bar you are in, → repeats it, ↓ drops the beat', view: () => <Flight /> },
 ];
 
 const [open, setOpen] = createSignal(false);

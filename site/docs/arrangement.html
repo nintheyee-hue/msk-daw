@@ -77,6 +77,7 @@
       <nav class="contents" aria-label="On this page">
         <a href="#place-patterns">Place and vary clips</a>
         <a href="#timeline">Mark and loop sections</a>
+        <a href="#song-flight">Drive through the song</a>
         <a href="#tempo-key">Tempo and song key</a>
         <a href="#time-signatures">Change time signature</a>
         <a href="#tempo-map">Change tempo during the song</a>
@@ -288,6 +289,22 @@
           <p>Move <strong>Loop start</strong> to slip the audio inside the fixed-length window. The arrow keys adjust it by one millisecond. <strong>Auto</strong> restores the suggested downbeat. <strong>Add to Playlist</strong> places the chosen edit at its original level on the first free track. Undo removes the clip. Closing Sketchpad discards the unused takes.</p>
           <h3>First use</h3>
           <p>In a release build, click <strong>Install · 2.57 GB</strong> once. The app downloads and verifies three model files. You can cancel and resume with the files already completed. All generation runs locally after setup. For an unbundled source build, run <code>python scripts/install-loop-sketchpad.py</code> (Python 3, Git, CMake and a C++17 compiler).</p>
+        </section>
+        <section>
+          <h2 id="song-flight">Drive through the song (Song Flight)</h2>
+          <p>Song Flight shows your arrangement as a road at night, seen from the playhead. Every track with clips is a lane, and its clips glow on it. A pattern's notes come at you as lit rungs, so you see the kicks coming. Bars are street lights; sections colour the ground and stand at the roadside as signs. The meter at the top right shows how many of your tracks play at that point. It is a fast way to feel whether a section drags, and to fix it from the driver's seat.</p>
+          <ol>
+            <li>Click <strong>∞ other side</strong> in the top bar, then <strong>Song Flight</strong>.</li>
+            <li>Click <strong>▶ drive</strong> (or press <kbd>Space</kbd>) to play from the playhead. When stopped, the mouse wheel or <kbd>PgUp</kbd> / <kbd>PgDn</kbd> rolls you a bar at a time.</li>
+            <li>Edit the bar you are in (the lit band across the road; the buttons name its number):
+              <ul>
+                <li><kbd>←</kbd> <strong>cut bar</strong>: the bar goes and the rest of the song closes up behind it. Clips that run through it lose that bar; markers, tempo and time-signature changes after it move back.</li>
+                <li><kbd>→</kbd> <strong>repeat bar</strong>: a copy of the bar follows straight after it and the rest of the song moves on by a bar.</li>
+                <li><kbd>↓</kbd> <strong>drop the beat</strong>: everything except the vocals is muted for that bar only (clips are cut at the bar's edges and the middle piece is muted). Vocal tracks are those holding a recorded take or named like vocal, vox, rap, adlib, lead or hook.</li>
+              </ul>
+            </li>
+          </ol>
+          <p>Each move is one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) and changes the real arrangement, so it shows on the Playlist straight away. The road shows up to 12 lanes, the first 12 tracks that have clips. With no clips on the Playlist the road is empty.</p>
         </section>
       </article>
     </main>
