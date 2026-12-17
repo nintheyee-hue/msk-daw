@@ -91,6 +91,14 @@ async function refresh(atStart: boolean) {
 /** At start: tries the saved session (nothing to do when accounts are not connected). */
 export function restoreSession() { if (authConfigured()) void refresh(true); }
 
+/** The current account's access token (a Supabase JWT), for authorizing calls to our own Edge
+ *  Functions (licensing). Null when signed out. Not a secret to the account's owner, but it proves
+ *  who they are to the server, so it is sent only to our own Supabase project over HTTPS. */
+export function authAccessToken(): string | null {
+  const s = read();
+  return s && s.expires > Date.now() - 60_000 ? s.access : s?.access ?? null;
+}
+
 /** Friendly words for what Supabase answers. */
 export function authMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);

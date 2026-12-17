@@ -4054,6 +4054,17 @@ button.chip { color: var(--fg); }
 .login .lg-btn.alt { background: #1b1a23; color: #e8e6f0; box-shadow: none; border: 1px solid #2f2d3c; }
 .login .lg-or { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 600 11px var(--sans); color: #6a6780; }
 .login .lg-or span { flex: 1; height: 1px; background: #2a2836; }
+/* Activation: the devices a full key is on, so the user can free a seat; and a centred link */
+.login .lg-center { display: block; margin: 12px auto 0; text-align: center; }
+.login .lg-devs { margin-top: 12px; padding: 10px; border-radius: 8px; background: rgba(224, 164, 74, .08); border: 1px solid rgba(224, 164, 74, .3); }
+.login .lg-devs-h { font: 500 12px var(--sans); color: #f0c9b6; margin-bottom: 8px; }
+.login .lg-dev { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.login .lg-dev:first-of-type { border-top: 0; }
+.login .lg-dev-i { flex: none; color: #9a93a8; display: inline-flex; }
+.login .lg-dev-n { flex: 1; min-width: 0; font: 600 12px var(--sans); color: #e8e6f0; display: flex; flex-direction: column; }
+.login .lg-dev-n small { font: 400 10.5px var(--sans); color: #8a8699; }
+.login .lg-dev-x { flex: none; border: 1px solid #3a2d2d; background: #241a1a; color: #fda4af; font: 600 11px var(--sans); padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.login .lg-dev-x:disabled { opacity: .5; cursor: default; }
 .login .lg-spin { margin-top: 18px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #2a2836; border-top-color: var(--x-acc, #22d3b6); animation: lgspin .8s linear infinite; }
 @keyframes lgspin { to { transform: rotate(360deg); } }
 @media (max-width: 720px) { .login .lg-art { display: none; } .login .lg-form { border-left: 0; } }

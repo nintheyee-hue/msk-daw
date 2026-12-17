@@ -72,6 +72,9 @@ import { PianoPop } from './views/PianoPop';
 import { SpacePickerHost } from './views/SpacePicker';
 import { SkullWheelHost } from './views/SkullWheel';
 import { LoginGate } from './views/LoginGate';
+import { ActivateGate } from './views/ActivateGate';
+import { authState } from './state/auth';
+import { check as checkLicense, clearLicense } from './state/license';
 
 /** Closes one floating window. */
 function closeFloating(f: Floating) {
@@ -355,6 +358,9 @@ export function App() {
   // bindings. ONE watcher in the component body (effects cannot be created inside onMount),
   // so no writer of the field can bypass it and none double-sends
   watch(() => U.selCh, id => { void be().setSelectedChannel(id ?? null).catch(() => {}); });
+  // Licensing: once the account signs in, check this device's licence (the ActivateGate shows if there
+  // is none); on sign-out, forget it. Runs only in the desktop app with accounts connected.
+  watch(authState, s => { if (s === 'in') void checkLicense(true); else if (s === 'out') clearLicense(); });
   // FL monitoring: picking an input on a mixer insert opens the line and you hear it right away, through the
   // insert's effects and its routing. There is no separate Monitor switch: the transport's flag just follows
   // whether any insert has an input picked (or is armed), on every pick, undo and project load
@@ -501,6 +507,7 @@ export function App() {
       <SpacePickerHost />
       <SkullWheelHost />
       <LoginGate />
+      <ActivateGate />
       <PianoPop />
       <ConfirmDialog />
       <Export />
