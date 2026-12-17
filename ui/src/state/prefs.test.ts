@@ -97,3 +97,17 @@ describe('channel rack icons preference', () => {
     expect(JSON.parse(store.get('wave.prefs')!).rackIcons).toBe(false);
   });
 });
+
+describe('the automatic interface size', () => {
+  it('shows a full HD screen a step larger than 100 %, so the small labels are readable', async () => {
+    const m = await boot({});
+    expect(m.autoScale({ w: 1700, h: 960 })).toBe(1.1); // 1920 × 1080 at 100 %, frame and taskbar off
+    expect(m.autoScale({ w: 1550, h: 870 })).toBe(1);
+  });
+  it('still shrinks a laptop window to fit, and stays within its limits', async () => {
+    const m = await boot({});
+    expect(m.autoScale({ w: 1366, h: 700 })).toBe(0.8);
+    expect(m.autoScale({ w: 800, h: 400 })).toBe(0.65); // the 67 % floor, in 5 % steps
+    expect(m.autoScale({ w: 3800, h: 2000 })).toBe(1.25);
+  });
+});

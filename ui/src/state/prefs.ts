@@ -155,13 +155,14 @@ const baseSize = () => {
   return { w: (typeof innerWidth === 'number' ? innerWidth : 1600) * k, h: (typeof innerHeight === 'number' ? innerHeight : 900) * k };
 };
 /**
- * The zoom that fits this screen: the studio is laid out for about 1700 × 960 CSS pixels (a
- * 1920 × 1080 screen at 100 %, the window's frame and taskbar taken off); a smaller window (a
+ * The zoom that fits this screen: the studio is laid out for about 1550 × 870 CSS pixels, so a
+ * 1920 × 1080 screen at 100 % (the window's frame and taskbar taken off) shows it at 110 %: the
+ * 10–11 px labels were hard to read at 100 %, and the layout fits at that size. A smaller window (a
  * laptop, Windows at 125–150 %) zooms out to fit, a large one (1440p, 4K at 100–150 %) zooms in
  * a little. In 5 % steps, 67 %..125 %.
  */
 export function autoScale(size = baseSize()): number {
-  const fit = Math.min(size.w / 1700, size.h / 960);
+  const fit = Math.min(size.w / 1550, size.h / 870);
   return Math.round(Math.min(1.25, Math.max(0.67, fit)) * 20) / 20;
 }
 let refit = 0;
