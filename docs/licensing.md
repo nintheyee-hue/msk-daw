@@ -72,10 +72,39 @@ It prints the keys. Hand one to each buyer.
 - **Your own testing:** the owner bypass is still there — press `Ctrl+Shift+Alt+M` on the sign-in or
   activation screen to open the studio without a licence, for this run only.
 
+## Selling hands-off with Stripe
+
+`supabase/functions/stripe-webhook` mints a key and emails it on each paid Checkout, so you never touch
+an order. The flow: buyer pays on a Stripe Checkout / Payment Link → Stripe calls the webhook → it
+verifies the call, inserts a `licenses` row, and emails the key → buyer pastes it into the app.
+
+Set up once:
+
+1. **Schema:** run `supabase/migrations/0002_stripe.sql` (adds `stripe_session` for idempotency, so a
+   retried webhook reuses the same key instead of minting a second).
+2. **A product:** in Stripe, create a product + price and a **Payment Link** (or a Checkout session). To
+   vary the licence, set metadata on the *price*: `max_devices`, `plan`, `expires_days` (defaults: 2,
+   `pro`, perpetual).
+3. **Deploy the webhook with JWT off** (Stripe isn't a signed-in user; the Stripe signature is the auth):
+   ```sh
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+4. **Add the Stripe endpoint:** Stripe → Developers → Webhooks → add
+   `https://aswwqjqtnspthkgeextf.supabase.co/functions/v1/stripe-webhook`, event
+   `checkout.session.completed`. Stripe shows a signing secret (`whsec_…`).
+5. **Set the secrets** (never in the app or this repo):
+   ```sh
+   supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_...
+   supabase secrets set RESEND_API_KEY=re_... LICENSE_FROM="Infinite Audios <keys@yourdomain>"
+   ```
+   `RESEND_API_KEY` / `LICENSE_FROM` are optional — without them the key is still stored (look it up by
+   buyer email in the `licenses` table), it just isn't auto-emailed. [Resend](https://resend.com) is one
+   simple email provider; swap `emailKey()` for any other.
+
+Test it with Stripe test mode (`sk_test_…`, a test Payment Link, card `4242 4242 4242 4242`) before
+going live. The manual `make-license-keys.mjs` still works alongside this for comps and support.
+
 ## Where to take it next
 
-- **Stripe → auto-issue keys.** A Stripe webhook (another Edge Function) can insert a `licenses` row on
-  each paid order and email the key, so sales are hands-off. The `make-license-keys` logic is the body
-  of that function.
 - **Server-side value.** The one genuinely un-pirateable part is a feature that runs on your server and
   never ships to the client. The account + entitlement system here is the foundation for that.
