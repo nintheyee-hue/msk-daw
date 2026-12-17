@@ -87,7 +87,7 @@ fn a_saved_chain_loads_into_another_project_exactly_and_leaves_the_insert_alone(
     assert_eq!(
         listed,
         [json!({ "name": "Vocal chain", "effects": [
-        { "type": "eq", "name": "Parametric EQ" }, { "type": "comp", "name": "Compressor" },
+        { "type": "eq", "name": "Infinite EQ" }, { "type": "comp", "name": "Compressor" },
         { "type": "delay", "name": "Delay" }, { "type": "plugin", "name": "Nowhere Verb" }], "plugins": 1 })],
         "{listed:?}"
     );

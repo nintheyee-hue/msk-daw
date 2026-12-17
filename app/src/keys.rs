@@ -346,14 +346,14 @@ mod tests {
     fn a_missing_bank_refuses_the_bounce_with_the_kit_hint() {
         let e = verdict(piano(), Phase::Missing, None).unwrap_err();
         assert!(e.starts_with("KEYS_MISSING"), "{e}");
-        assert!(e.contains("Grand Piano") && e.contains("would be silent"), "{e}");
+        assert!(e.contains("Infinite Grand") && e.contains("would be silent"), "{e}");
     }
 
     #[test]
     fn a_failed_load_reports_its_cause() {
         assert_eq!(
             verdict(piano(), Phase::Error, Some("disk full")).unwrap_err(),
-            "KEYS_ERROR: Infinite Instruments Grand Piano: disk full"
+            "KEYS_ERROR: Infinite Instruments Infinite Grand: disk full"
         );
     }
 

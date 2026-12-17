@@ -275,7 +275,7 @@ fn plugin_add_refuses_bad_formats_and_plugins_it_never_scanned() {
     let h = Headless::new(Project::sketch());
     let insert = h.engine().project().inserts[0].id;
     let e = control(&h, "plugin_add", &json!({ "insertId": insert, "format": "clap", "path": "x", "cid": "abc" }), None, None).unwrap_err();
-    assert_eq!(e, "unknown plugin format `clap` (vst3, lv2)", "{e}");
+    assert_eq!(e, "unknown plugin format `clap` (vst3, vst2, lv2)", "{e}");
     let e = control(&h, "plugin_add", &json!({ "insertId": insert, "format": "vst3", "cid": "abc" }), None, None).unwrap_err();
     assert_eq!(e, "`path` is required for a VST3 plugin", "{e}");
     let e = control(&h, "plugin_add", &json!({ "insertId": 4242, "format": "vst3", "path": "x", "cid": "abc" }), None, None).unwrap_err();
