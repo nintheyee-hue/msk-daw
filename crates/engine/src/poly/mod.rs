@@ -169,6 +169,8 @@ impl Lfo {
 /// One synth channel's sound engine.
 pub struct SynthInst {
     pub chan: Id,
+    /// Seconds spent rendering since the CPU readout last took them (see `PlugInst::cost`).
+    pub cost: f64,
     sr: f32,
     target: Patch,
     cur: Patch,
@@ -231,6 +233,7 @@ impl SynthInst {
         tables::bank();
         Self {
             chan,
+            cost: 0.0,
             sr,
             target: patch,
             cur: patch,
@@ -693,6 +696,20 @@ impl SynthInst {
         gl: f32,
         gr: f32,
         keys: Option<&KeysBank>,
+        sink: impl FnMut(usize, &[f32], &[f32]),
+    ) {
+        let t = std::time::Instant::now();
+        self.process_layered_inner(n, bpm, gl, gr, keys, sink);
+        self.cost += t.elapsed().as_secs_f64();
+    }
+
+    fn process_layered_inner(
+        &mut self,
+        n: usize,
+        bpm: f64,
+        gl: f32,
+        gr: f32,
+        keys: Option<&KeysBank>,
         mut sink: impl FnMut(usize, &[f32], &[f32]),
     ) {
         let id = keys.map_or(0, |k| k as *const KeysBank as usize);
@@ -813,6 +830,13 @@ impl Default for SynthBank {
 }
 
 impl SynthBank {
+    /// Each instance's channel and the seconds it took since the last call; resets them.
+    pub fn take_costs(&mut self, mut f: impl FnMut(Id, f64)) {
+        for s in self.insts.iter_mut() {
+            f(s.chan, std::mem::take(&mut s.cost));
+        }
+    }
+
     /// Takes an instance; returns what has to be thrown away (a replaced one, or this one
     /// when the bank is full).
     pub fn add(&mut self, inst: Box<SynthInst>) -> Option<Box<SynthInst>> {

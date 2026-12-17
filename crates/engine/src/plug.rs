@@ -27,6 +27,9 @@ pub const CC_SUSTAIN: u8 = 64;
 /// One plugin-instrument channel's instance and its event schedule.
 pub struct PlugInst {
     pub chan: Id,
+    /// Seconds spent in this instrument since the CPU readout last took them (owned by the
+    /// thread that renders it; the audio thread reads and resets it between blocks).
+    pub cost: f64,
     inst: Box<dyn Instrument>,
     /// Where the output goes: where the latest note was played.
     pub dest: Option<Dest>,
@@ -64,6 +67,7 @@ impl PlugInst {
     pub fn new(chan: Id, inst: Box<dyn Instrument>, max_block: usize) -> Self {
         Self {
             chan,
+            cost: 0.0,
             inst,
             dest: None,
             now: 0,
@@ -197,7 +201,14 @@ impl PlugInst {
 
     /// Renders `n` frames and hands them to `sink`, scaled by the output gains (gliding from
     /// the previous call's).
-    pub fn process(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, mut sink: impl FnMut(usize, &[f32], &[f32])) {
+    /// Renders `n` samples (see [`Self::process_inner`]) and adds the time it took to `cost`.
+    pub fn process(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, sink: impl FnMut(usize, &[f32], &[f32])) {
+        let t = std::time::Instant::now();
+        self.process_inner(n, ctx, gl, gr, sink);
+        self.cost += t.elapsed().as_secs_f64();
+    }
+
+    fn process_inner(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, mut sink: impl FnMut(usize, &[f32], &[f32])) {
         let max = self.bl.len();
         let (gl, gr) = (gl * self.route, gr * self.route);
         let mut done = 0;
@@ -313,6 +324,13 @@ impl Default for PlugBank {
 }
 
 impl PlugBank {
+    /// Each instrument's channel and the seconds it took since the last call; resets them.
+    pub fn take_costs(&mut self, mut f: impl FnMut(Id, f64)) {
+        for s in self.insts.iter_mut() {
+            f(s.chan, std::mem::take(&mut s.cost));
+        }
+    }
+
     /// Takes an instance; returns what has to be thrown away (a replaced one, or this one
     /// when the bank is full).
     pub fn add(&mut self, inst: Box<PlugInst>) -> Option<Box<PlugInst>> {

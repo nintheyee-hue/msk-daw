@@ -65,6 +65,10 @@ pub struct Shared {
     /// Output underruns since the engine started: callbacks that took longer than the audio
     /// they rendered lasts (the device ran dry, a click), plus xruns the driver reported.
     underruns: AtomicU32,
+    /// The CPU readout: each effect's and instrument's share of real time over the last
+    /// [`COST_WINDOW_S`], packed as (tag | id) << 32 | f32 bits, the first `cost_n` valid.
+    costs: Vec<AtomicU64>,
+    cost_n: AtomicU32,
     preview_pos: AtomicU32,
     /// Beats into the previewed pattern (f64 bits); negative when no pattern preview runs.
     pat_beat: AtomicU64,
@@ -154,6 +158,8 @@ impl Shared {
             assist: AtomicBool::new(true),
             cpu: AtomicU32::new(0),
             underruns: AtomicU32::new(0),
+            costs: (0..COST_SLOTS).map(|_| AtomicU64::new(0)).collect(),
+            cost_n: AtomicU32::new(0),
             preview_pos: AtomicU32::new((-1f32).to_bits()),
             pat_beat: AtomicU64::new((-1f64).to_bits()),
             pat_gen: AtomicU64::new(0),
@@ -233,6 +239,18 @@ impl Shared {
     }
     pub fn cpu(&self) -> f32 {
         fget(&self.cpu)
+    }
+    /// The CPU readout (telemetry thread; allocates): (id, is an instrument, share of one core).
+    /// An effect's id is its own; an instrument's is its Channel Rack channel's.
+    pub fn costs(&self) -> Vec<(u32, bool, f32)> {
+        let n = (self.cost_n.load(Relaxed) as usize).min(COST_SLOTS);
+        (0..n)
+            .map(|i| {
+                let v = self.costs[i].load(Relaxed);
+                let tagged = (v >> 32) as u32;
+                (tagged & !COST_INST, tagged & COST_INST != 0, f32::from_bits(v as u32))
+            })
+            .collect()
     }
     /// Output underruns counted since the engine started (late callbacks + driver xruns).
     /// Never reset here: the UI shows the count since its own reset.
@@ -352,6 +370,9 @@ pub struct FxSlot {
     /// Sidechain: index of the insert whose post-fader output (`Graph::keys`) this effect
     /// listens to (`Processor::process_keyed`).
     pub key: Option<usize>,
+    /// Seconds this effect spent processing since the CPU readout last took them (owned by the
+    /// thread running the chain; the audio thread reads and resets it between blocks).
+    pub cost: f64,
 }
 
 impl FxSlot {
@@ -378,6 +399,7 @@ impl FxSlot {
             dly_r: vec![0.0; latency],
             dly_w: 0,
             key: None,
+            cost: 0.0,
         }
     }
 
@@ -1757,6 +1779,8 @@ pub struct Rt {
     block_t0: std::time::Instant,
     /// Worker threads for the synth instances and insert chains (`None` = this thread only).
     pool: Option<crate::pool::RtPool>,
+    /// Seconds of audio since the CPU readout was last published.
+    cost_clock: f64,
     /// Instant start (live streams, see [`Rt::set_instant_start`]): the share of a callback
     /// period the audio thread may fill while pre-rolling, `None` = off (offline renders
     /// drop the latency themselves).
@@ -1942,6 +1966,7 @@ impl Rt {
             clock_started: false,
             block_t0: std::time::Instant::now(),
             pool: None,
+            cost_clock: 0.0,
             instant: None,
             preroll: 0,
             pre_cost: 0.0,
@@ -3113,6 +3138,10 @@ impl Rt {
         // the pre-roll is not this callback's load (the meter would only show its spike)
         let load = (spent - pre).max(0.0) / period.max(1e-6);
         fset(&self.shared.cpu, cpu_meter(fget(&self.shared.cpu), load, period));
+        self.cost_clock += period as f64;
+        if self.cost_clock >= COST_WINDOW_S {
+            self.publish_costs();
+        }
     }
 
     /// Renders pre-roll frames before this callback's own `n` while the deadline allows:
@@ -4466,6 +4495,41 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, watch: &[Id]) -> Gate {
     }
 }
 
+impl Rt {
+    /// Hands the CPU readout to the telemetry thread: every effect's and instrument's time over
+    /// the window as a share of it, then starts the next window. Runs on the audio thread
+    /// between blocks (the workers are parked): no allocation, a bounded loop, relaxed atomics.
+    fn publish_costs(&mut self) {
+        let window = self.cost_clock.max(1e-6);
+        self.cost_clock = 0.0;
+        let shared = &self.shared;
+        let mut k = 0usize;
+        let mut put = |id: Id, inst: bool, secs: f64| {
+            if k < COST_SLOTS {
+                let tagged = (id as u32 & !COST_INST) | if inst { COST_INST } else { 0 };
+                let share = (secs / window) as f32;
+                shared.costs[k].store((tagged as u64) << 32 | share.to_bits() as u64, Relaxed);
+                k += 1;
+            }
+        };
+        for ins in self.graph.inserts.iter_mut() {
+            for slot in ins.fx.iter_mut() {
+                put(slot.id, false, std::mem::take(&mut slot.cost));
+            }
+        }
+        self.plugs.take_costs(|chan, secs| put(chan, true, secs));
+        self.synths.take_costs(|chan, secs| put(chan, true, secs));
+        shared.cost_n.store(k as u32, Relaxed);
+    }
+}
+
+/// How often the CPU readout is taken (seconds of audio).
+pub const COST_WINDOW_S: f64 = 0.25;
+/// Most effects and instruments the readout holds.
+pub const COST_SLOTS: usize = 1024;
+/// Tag bit of an instrument's entry in the readout (the rest is its channel id).
+const COST_INST: u32 = 1 << 31;
+
 fn run_chain(ins: &mut InsertRt, n: usize, ctx: &ProcessCtx, watch: &[Id], taps: &mut Taps, shared: &Shared, keys: &[Vec<f32>]) {
     let low_lat = ins.low_lat;
     // bypass declick: the wet contribution ramps over ~5 ms in either direction, so flipping
@@ -4518,10 +4582,12 @@ fn run_chain(ins: &mut InsertRt, n: usize, ctx: &ProcessCtx, watch: &[Id], taps:
                     ins.dry_l[..n].copy_from_slice(&ins.l[..n]);
                     ins.dry_r[..n].copy_from_slice(&ins.r[..n]);
                 }
+                let t = std::time::Instant::now();
                 match slot.key.and_then(|k| keys.get(k)).filter(|key| key.len() >= n) {
                     Some(key) => p.process_keyed(&mut ins.l[..n], &mut ins.r[..n], &key[..n], ctx),
                     None => p.process(&mut ins.l[..n], &mut ins.r[..n], ctx),
                 }
+                slot.cost += t.elapsed().as_secs_f64();
                 // a misbehaving (hosted) effect must not poison the effects after it and the
                 // mix: a filter fed one NaN stays NaN for good
                 finite_or_silent(&mut ins.l[..n]);

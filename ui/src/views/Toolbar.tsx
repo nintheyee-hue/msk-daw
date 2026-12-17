@@ -1,4 +1,5 @@
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
+import { heaviestChan } from '../state/cpuReadout';
 import { openVocalSuite } from './VocalSuite';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
 import { patternMenu } from './patternShared';
@@ -1128,8 +1129,8 @@ export function OutDeck() {
 
 /**
  * Freeze tip: when the engine stays over 80 % for 3 s while playing, a chip offers to freeze an
- * instrument channel (plugins first, then the one with the most notes). The engine does not report
- * CPU per plugin, so this is a guess at the heaviest; × hides the tip until the app restarts.
+ * instrument channel: the one the engine measures as heaviest (its per-plugin CPU readout), or
+ * before a reading, plugins first, then the one with the most notes. × hides the tip until restart.
  */
 function FreezeTip() {
   const [hotFor, setHotFor] = createSignal(0);
@@ -1144,6 +1145,8 @@ function FreezeTip() {
   const pick = () => {
     const notes = (id: number) => S.project.patterns.reduce((n, p) => n + p.notes.filter(x => x.ch === id).length, 0);
     const cands = (S.project.channels ?? []).filter(c => c.kind !== 'sample' && !c.func?.frozen && !c.midiOut && notes(c.id) > 0);
+    const top = heaviestChan(id => cands.some(c => c.id === id));
+    if (top && top.share > 0) return cands.find(c => c.id === top.id) ?? null;
     return cands.sort((a, b) => Number(b.kind === 'plugin') - Number(a.kind === 'plugin') || notes(b.id) - notes(a.id))[0] ?? null;
   };
   return (

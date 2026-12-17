@@ -153,5 +153,13 @@ pub fn frame(
             }
         }
     }
+    // trailing: the CPU readout, each effect's and instrument's share of one core over the
+    // last quarter second: count, then {u32 id | 1 << 31 for an instrument (its channel id), f32}
+    let costs = shared.costs();
+    w.u32(costs.len() as u32);
+    for (id, inst, share) in costs {
+        w.u32(id | if inst { 1 << 31 } else { 0 });
+        w.f32(share);
+    }
     w.0
 }

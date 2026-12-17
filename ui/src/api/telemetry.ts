@@ -13,6 +13,8 @@
 //   u32 patRec (0 | 1 + {u32 pattern, u32 serial, u32 offset, u32 nDone × note, u32 nHeld × note}): a pattern
 //       recording's notes — the finished ones not sent before (from index `offset` of the take) and the held ones,
 //       each note {u32 channel, u32 key, f32 velocity 0..1, f32 step, f32 len (steps)}
+//   u32 nCost × {u32 id (| 1<<31: an instrument, the id is its channel's), f32 share of one core over the last
+//       quarter second} (the CPU readout per effect and instrument; absent in old frames)
 //
 // The decoder writes into long-lived objects so a 60 Hz stream does not allocate per frame.
 
@@ -64,6 +66,10 @@ export interface Frame {
   patCount: number;
   /** The pattern recording's notes in this frame, or null when none runs. */
   patRec: PatRecF | null;
+  /** CPU readout: each effect's share of one core (by effect id), refilled every frame. */
+  cpuFx: Map<number, number>;
+  /** CPU readout: each instrument's share of one core (by its Channel Rack channel id). */
+  cpuChan: Map<number, number>;
   /** Per insert: peak L/R since the last frame, and the smoothed RMS L/R (engine-side ballistics). */
   ins: Map<number, { l: number; r: number; rl: number; rr: number }>;
   /** fx present in *this* frame (analysis frames only). */
@@ -74,7 +80,7 @@ export interface Frame {
 export class TelemetryDecoder {
   frame: Frame = {
     seq: 0, beat: 0, playing: false, recording: false, previewing: false,
-    inLevel: 0, previewPos: -1, cpu: 0, patBeat: -1, underruns: 0, collisions: [], patCount: 0, patRec: null, ins: new Map(), fxIds: [], rec: null,
+    inLevel: 0, previewPos: -1, cpu: 0, patBeat: -1, underruns: 0, collisions: [], patCount: 0, patRec: null, cpuFx: new Map(), cpuChan: new Map(), ins: new Map(), fxIds: [], rec: null,
   };
   /** Latest analysis per fx id (persists across frames that carry no fx). */
   fx = new Map<number, FxFrame>();
@@ -197,6 +203,15 @@ export class TelemetryDecoder {
         }
         f.patRec = r;
       } else f.patRec = null;
+      const nCost = o + 4 <= buf.byteLength ? v.getUint32(o, true) : 0; o += 4;
+      if (nCost && o + nCost * 8 > buf.byteLength) return false;
+      f.cpuFx.clear();
+      f.cpuChan.clear();
+      for (let i = 0; i < nCost; i++, o += 8) {
+        const tagged = v.getUint32(o, true), share = v.getFloat32(o + 4, true);
+        if (tagged & 0x80000000) f.cpuChan.set((tagged & 0x7fffffff) >>> 0, share);
+        else f.cpuFx.set(tagged, share);
+      }
     } catch {
       return false;
     }
@@ -225,6 +240,8 @@ export interface EncFrame {
   collisions?: Collision[];
   patCount?: number;
   patRec?: PatRecF | null;
+  /** CPU readout entries: id, whether it is an instrument (id = its channel), share of one core. */
+  costs?: { id: number; inst: boolean; share: number }[];
   ins: { id: number; l: number; r: number; rl?: number; rr?: number }[];
   fx: EncFx[];
   rec: null | { track: number; clipStart: number; seconds: number; peakOffset: number; peaks: ArrayLike<number> };
@@ -235,7 +252,8 @@ export function encodeFrame(f: EncFrame): ArrayBuffer {
   const xyBytes = f.fx.reduce((a, e) => a + (e.xy?.length ?? 0) * 4, 0);
   const nCol = f.collisions?.length ?? 0;
   const prBytes = f.patRec ? 12 + 8 + (f.patRec.done.length + f.patRec.held.length) * 20 : 0;
-  const size = 36 + f.ins.length * 20 + 4 + f.fx.length * FX_BYTES + xyBytes + 4 + recBytes + 8 + 4 + 4 + nCol * 28 + 8 + 4 + prBytes;
+  const nCost = f.costs?.length ?? 0;
+  const size = 36 + f.ins.length * 20 + 4 + f.fx.length * FX_BYTES + xyBytes + 4 + recBytes + 8 + 4 + 4 + nCol * 28 + 8 + 4 + prBytes + 4 + nCost * 8;
   const buf = new ArrayBuffer(size);
   const v = new DataView(buf);
   v.setUint32(0, MAGIC, true);
@@ -295,6 +313,11 @@ export function encodeFrame(f: EncFrame): ArrayBuffer {
         o += 20;
       }
     }
+  }
+  v.setUint32(o, nCost, true); o += 4;
+  for (const c of f.costs ?? []) {
+    v.setUint32(o, (c.inst ? (c.id | 0x80000000) : c.id) >>> 0, true); v.setFloat32(o + 4, c.share, true);
+    o += 8;
   }
   return buf;
 }

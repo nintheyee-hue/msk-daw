@@ -618,7 +618,21 @@ export class MockBackend implements Backend {
     if (playing && this.assist) this.assistHeard += 1 / 60;
     this.teleCb(encodeFrame({ seq, beat, playing, recording: !!this.rec && this.rawBeat() >= (this.rec?.clipStart ?? 0), previewing: !!this.preview,
       inLevel, previewPos, cpu: playing ? 0.12 + 0.03 * Math.random() : 0.02, ins, fx, rec, patBeat, underruns: this.underrunTotal,
-      collisions: this.fakeCollisions(), patCount: this.patPlay ? this.patCount() : 0, patRec: this.patRecFrame() }));
+      collisions: this.fakeCollisions(), patCount: this.patPlay ? this.patCount() : 0, patRec: this.patRecFrame(), costs: this.fakeCosts(playing) }));
+  }
+
+  /** The engine's CPU readout (per effect and per synth or plugin channel), made up from the ids so it
+   *  is stable: effects a fraction of a percent each, a plugin instrument a few percent. Silence costs little. */
+  private fakeCosts(playing: boolean): { id: number; inst: boolean; share: number }[] {
+    const k = playing ? 1 : 0.15;
+    const hash = (id: number) => ((id * 2654435761) >>> 0) / 4294967296;
+    const out: { id: number; inst: boolean; share: number }[] = [];
+    for (const m of this.p.inserts) for (const f of m.fx) out.push({ id: f.id, inst: false, share: k * (0.002 + 0.012 * hash(f.id)) });
+    for (const c of this.p.channels ?? []) {
+      if (c.kind === 'plugin') out.push({ id: c.id, inst: true, share: k * (0.03 + 0.05 * hash(c.id)) });
+      else if (c.kind === 'synth') out.push({ id: c.id, inst: true, share: k * (0.008 + 0.01 * hash(c.id)) });
+    }
+    return out;
   }
   /** The pattern recording's notes for this frame (engine `pat_rec_frame`): finished ones once, held ones growing. */
   private patRecFrame() {

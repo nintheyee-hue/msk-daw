@@ -27,6 +27,8 @@ import { dragCursor, KNOB_TRAVEL, knobDblPress, knobDrag, lockDrag, track } from
 import { addFrameTask } from '../ui/frameLoop';
 import { FXMETA, Icon } from '../ui/icons';
 import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
+import { CpuTag, cpuTip } from '../ui/CpuTag';
+import { fxCpu } from '../state/cpuReadout';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
 import { ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
@@ -357,7 +359,7 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
     <div ref={el} class="sfx" style={{ flex: props.full ? `0 0 ${(FX_ROWS_FULL + 1) * FX_ROW}px` : `0 1 ${props.rows * FX_ROW}px` }}>
       <Show when={room() > 0}>
         <For each={props.m.fx.slice(0, fit())}>{f => (
-          <div class={['sfxr', { off: f.bypass, on: U.fxSel === f.id }]} title={A.fxName(f) + ' · ' + tr('c.mix.fxRowTip')}
+          <div class={['sfxr', { off: f.bypass, on: U.fxSel === f.id }]} title={A.fxName(f) + ' · ' + tr('c.mix.fxRowTip') + cpuTip(fxCpu(f.id))}
             onClick={() => { setU('fxSel', f.id); A.openPlug(f.id); }}>
             <Show when={isCanvasLook()} fallback={<DeviceIcon d={fxDevice(f)} size={14} dim={f.bypass} />}>
               {/* Infinite Canvas: each effect is a ring in its colour, full when on and fully wet */}
@@ -368,6 +370,7 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
               </svg>
             </Show>
             <span class="ell">{A.fxName(f)}</span>
+            <Show when={!f.bypass}><CpuTag share={fxCpu(f.id)} /></Show>
             <button class="sfxled" title={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')} aria-label={f.bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')}
               onPointerDown={stop} onClick={e => { e.stopPropagation(); A.toggleBypass(f.id); }}
               onContextMenu={e => { e.preventDefault(); e.stopPropagation(); paramMenu(e.clientX, e.clientY, { kind: 'mix', fxId: f.id }, null, FXMETA[f.type].color); }} />
@@ -738,7 +741,10 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
       <span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></g></svg></span>
       <DeviceIcon d={fxDevice(f())} size={22} dim={f().bypass} />
       <div style={{ flex: 1, 'min-width': 0, display: 'flex', 'flex-direction': 'column', gap: '1px' }}>
-        <span class="ell" style={{ font: '500 12px var(--sans)', color: f().bypass ? 'var(--fg4)' : 'var(--fg-hi)' }}>{A.fxName(f())}</span>
+        <span style={{ display: 'flex', 'align-items': 'baseline', gap: '6px', 'min-width': 0 }} title={cpuTip(fxCpu(f().id)).trim()}>
+          <span class="ell" style={{ font: '500 12px var(--sans)', color: f().bypass ? 'var(--fg4)' : 'var(--fg-hi)' }}>{A.fxName(f())}</span>
+          <Show when={!f().bypass}><CpuTag share={fxCpu(f().id)} /></Show>
+        </span>
         <Show when={S.fxErrors[f().id]} fallback={
           <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : tName(info().name) + (info().mod ? ' *' : '')}</span>
         }>

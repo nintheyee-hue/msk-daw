@@ -195,6 +195,14 @@
 
           <h3>Playback crackles or drops out</h3>
           <p>A crackle happens when a chunk is not ready in time. Synkopa counts each one as an <dfn>underrun</dfn>. The CPU meter in the toolbar flashes red when one happens. The meter's number is how much of each chunk's time the sound takes to compute, averaged over about half a second, as in FL Studio. It reads the same at any buffer size. With a small buffer one late chunk is enough to crackle even when the average is low, which is why the underrun count tells you more than the number.</p>
+          <p><strong>Find what uses the CPU.</strong> Every effect and every synth or plugin instrument shows its own CPU figure while the sound card runs: the share of one core it took over the last quarter second.</p>
+          <ul>
+            <li>In the Mixer, the figure sits next to the effect's name, in the strip and in the insert panel.</li>
+            <li>In the Channel Rack, it sits at the right of the channel's name.</li>
+            <li>Figures under 1 % are hidden. From 10 % a figure turns amber: that plugin is the likely reason a small buffer such as 32 crackles.</li>
+            <li>Hover an effect or channel to read its exact figure.</li>
+          </ul>
+          <p>To bring the load down, freeze the heaviest instrument (❄ in the Channel Rack), bypass the heavy effect while you record, or raise the buffer. Bypassed effects and frozen channels cost nothing and show no figure. When the engine stays above 80 % the toolbar offers to freeze the instrument it measures as the heaviest. Samples are not timed one by one: they cost very little.</p>
           <ol>
             <li>Play the busiest part of your song in a loop.</li>
             <li>Open <strong>File → Settings… → Audio</strong> and look at <strong>Underruns</strong>. Click <strong>Reset</strong> next to it if it shows a count.</li>

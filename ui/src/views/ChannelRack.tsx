@@ -1,4 +1,6 @@
 import { editMark } from '../ui/editMotion';
+import { CpuTag, cpuTip } from '../ui/CpuTag';
+import { chanCpu } from '../state/cpuReadout';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
 // The Channel Rack (F6), as in FL Studio: one row per channel of the project — mute LED, pan,
 // volume, mixer insert, name — and the current pattern's steps for it. A channel whose notes are
@@ -688,10 +690,11 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
         onPointerDown={insertBoxDown(() => chanInsertChoice(live()))} onClick={insClick}
         onWheel={e => wheelInsert(chanInsertChoice(c()), e)}>{insLabel(c())}</button>
       <button class={['cname', { sel: sel(), noicon: !prefs().rackIcons }]} style={{ '--cc': c().color }}
-        title={t(c().kind === 'plugin' ? 'b.pe.cnameTitlePlugin' : 'b.pe.cnameTitle', { name: c().name, kind: chanKindLabel(c()) }) + (S.fxErrors[c().id] ? '\n' + t('c.fx.instNotLoaded', { e: S.fxErrors[c().id] }) : '')}
+        title={t(c().kind === 'plugin' ? 'b.pe.cnameTitlePlugin' : 'b.pe.cnameTitle', { name: c().name, kind: chanKindLabel(c()) }) + (S.fxErrors[c().id] ? '\n' + t('c.fx.instNotLoaded', { e: S.fxErrors[c().id] }) : '') + (c().func?.frozen ? '' : cpuTip(chanCpu(c().id)))}
         onPointerDown={nameDown}>
         <Show when={prefs().rackIcons}><span class="cicon" style={{ color: c().color }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span></Show>
         <span class="ell">{c().name}</span>
+        <Show when={!c().func?.frozen}><CpuTag share={chanCpu(c().id)} /></Show>
         {/* the icon and the tooltip already say what kind of channel this is: the name gets the room,
             and only a plugin that failed to load is flagged */}
         <Show when={S.fxErrors[c().id]}><span class="ckind err" aria-label={t('c.fx.instNotLoaded', { e: S.fxErrors[c().id] })}>!</span></Show>
