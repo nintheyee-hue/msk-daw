@@ -246,7 +246,7 @@ export function openRoll(ch?: Id) {
 function fullArea() {
   // a CSS interface zoom (browser fallback, see prefs.applyScale) scales what the screen measures:
   // the window's own size is set in unzoomed pixels
-  const z = parseFloat((document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom) || 1;
+  const z = parseFloat((document.documentElement?.style as (CSSStyleDeclaration & { zoom: string }) | undefined)?.zoom ?? '') || 1;
   const W = window.innerWidth / z, H = window.innerHeight / z;
   const y = Math.round((document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54 * z) / z);
   // the transport bar at the bottom (Infinite look) stays visible: the roll ends above it, so its
@@ -259,7 +259,9 @@ let rollRestore: { x: number; y: number; w: number; h: number } | null = null;
 /** Double-click on the floating Piano roll's title bar: go back to the size before, or fill the screen again. Docked, it has no such size. */
 export function toggleRollMax() {
   const w = U.rollWin; if (!w || docked('roll')) return;
-  if (!U.rollMax) { rollRestore = { x: w.x, y: w.y, w: w.w, h: w.h }; setU('rollMax', true); setU('rollWin', v => v && { ...v, ...fullArea() }); return; }
+  // filling the screen brings it to the front too (FL), so a Channel Rack raised in front of it
+  // does not stay on top of the maximised roll
+  if (!U.rollMax) { rollRestore = { x: w.x, y: w.y, w: w.w, h: w.h }; const z = U.zTop + 1; setU({ zTop: z, rollMax: true }); setU('rollWin', v => v && { ...v, ...fullArea(), z }); return; }
   const W = window.innerWidth, H = window.innerHeight;
   const b = rollRestore ?? { w: clamp(Math.round(W * 0.62), 640, W - 40), h: clamp(Math.round(H * 0.58), 360, H - 100), x: Math.round(W * 0.19), y: 96 };
   setU('rollMax', false);

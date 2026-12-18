@@ -67,6 +67,18 @@ describe('switching patterns shows them', () => {
   });
 });
 
+describe('maximising the Piano roll', () => {
+  it('brings it in front of a Channel Rack that was raised over it', () => {
+    // a smaller, floating roll with the rack raised in front of it (higher z)
+    ui.setU({ zTop: 5, rollMax: false, rollWin: { x: 100, y: 100, w: 640, h: 360, z: 4 }, rackWin: { x: 0, y: 0, w: 400, h: 300, z: 5 } });
+    P.toggleRollMax();
+    expect(ui.U.rollMax).toBe(true);
+    // the maximised roll now sits on top of the rack, not behind it
+    expect(ui.U.rollWin!.z).toBe(ui.U.zTop);
+    expect(ui.U.rollWin!.z).toBeGreaterThan(ui.U.rackWin!.z);
+  });
+});
+
 describe('double-click on a pattern clip (the Piano roll setting)', () => {
   const last = () => store.S.project.patterns[store.S.project.patterns.length - 1];
   /** A pattern at the end of the list with a note on each of `chs` (a fresh one when the last has notes). */
