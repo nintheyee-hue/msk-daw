@@ -1647,6 +1647,9 @@ pub fn instantiate_instrument(
     Ok((Box::new(instrument), Vst3Handle { shared: parts.shared }))
 }
 
+/// The smallest `maxSamplesPerBlock` a plugin is activated with (see `activate`).
+const FLOOR_MAX_BLOCK: usize = 1024;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1906,6 +1909,3 @@ mod tests {
         assert_eq!(json, serde_json::json!({"id": 3, "name": "Gain", "value": 0.5, "display": "-6.0 dB", "def": 1.0}));
     }
 }
-
-/// The smallest `maxSamplesPerBlock` a plugin is activated with (see `activate`).
-const FLOOR_MAX_BLOCK: usize = 1024;

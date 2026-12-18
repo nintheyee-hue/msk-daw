@@ -70,6 +70,9 @@ fn where_the_spikes_are() {
     let slow: Vec<usize> = (0..n).filter(|&i| times[i] > 0.5).collect();
     println!("{} blocks over 50% of budget, {} over 100%", slow.len(), times.iter().filter(|&&t| t > 1.0).count());
     let gaps: Vec<usize> = slow.windows(2).map(|w| w[1] - w[0]).collect();
-    println!("first slow blocks (index, % budget): {:?}", slow.iter().take(24).map(|&i| (i, (times[i] * 100.0) as u32)).collect::<Vec<_>>());
+    println!(
+        "first slow blocks (index, % budget): {:?}",
+        slow.iter().take(24).map(|&i| (i, (times[i] * 100.0) as u32)).collect::<Vec<_>>()
+    );
     println!("gaps between them (blocks): {:?}", gaps.iter().take(40).collect::<Vec<_>>());
 }

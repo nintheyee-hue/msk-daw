@@ -1082,7 +1082,7 @@ mod tests {
         ];
         let mut bv = vec![0.0f32; DBANK_N];
         bv.copy_from_slice(&InfDelayBank::default().p);
-        bv[1 * BANK_P] = 1.0;
+        bv[BANK_P] = 1.0;
         bv[7] = 60.0;
         let mut bank: Box<dyn Processor> = Box::new(InfDelayBank::default());
         bank.prepare(SR, 512);

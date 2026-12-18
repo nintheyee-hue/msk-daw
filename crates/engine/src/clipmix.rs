@@ -199,7 +199,8 @@ fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32]
             let w = crate::sinc::weights(src0 - i0 as f64);
             let fits = i0 + 1 >= crate::sinc::HALF && i0 + m + crate::sinc::HALF < a.frames;
             for k in 0..m {
-                let (xl, xr) = if fits { taps(d, i0 + k + wave_audio_file::PAD_LEAD + 1 - crate::sinc::HALF, &w) } else { read(a, src0 + k as f64) };
+                let (xl, xr) =
+                    if fits { taps(d, i0 + k + wave_audio_file::PAD_LEAD + 1 - crate::sinc::HALF, &w) } else { read(a, src0 + k as f64) };
                 let e = env(k);
                 out_l[k] += xl * e * pl;
                 out_r[k] += xr * e * pr;

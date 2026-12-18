@@ -21,7 +21,9 @@ fn builtin_kinds() -> Vec<FxKind> {
     for k in all {
         match k {
             Eq | Comp | Sat | Delay | Reverb | Limit | Fet | Deess | Tune | Denoise | Voice | Rider | Half | Warp | Chorus | Phaser
-            | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Plugin => {}
+            | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Ilimit | Ireverb | Imax | Iclip | Iflang | Imb
+            | Idly1 | Idly2 | Idly3 | Idbank | Iflanger | Ichorus | Iphaser | Irevc | Iblood | Ifdist | Iwshape | Ipeak | Ishaper
+            | Isqueeze | Ivocoder | Imaximus | Ipatch | Plugin => {}
         }
     }
     all.to_vec()
