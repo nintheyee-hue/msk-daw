@@ -37,6 +37,9 @@ export function snapRes(snap: number, pxPerBeat: number): number {
 export const FREE_PER_BEAT = 256;
 /** `b` beats on the free resolution. */
 export const freeRound = (b: number): number => Math.round(b * FREE_PER_BEAT) / FREE_PER_BEAT;
+/** The finest note length/position off the grid, in steps (quarter beats): one free tick. The
+ * floor a free (Alt / "none" snap) resize or length-draw stops at — FL lets notes get this short. */
+export const FREE_STEP = 4 / FREE_PER_BEAT;
 
 export function snapRound(b: number, unit: number): number {
   return unit ? Math.round(b / unit) * unit : freeRound(b);

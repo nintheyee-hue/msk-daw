@@ -194,10 +194,12 @@ describe('piano roll math', () => {
     // free (Alt): no rounding
     expect(moveNotes(line, [1], 0.3, 0, 0, bass)[1].step).toBe(4.296875);
   });
-  it('resizes with a snapped end and a minimum of one grid unit', () => {
+  it('resizes with a snapped end and a minimum of one grid cell, or one free tick off the grid', () => {
     expect(resizeNotes(line, [0], 1.6, 1)[0].len).toBe(5);
     expect(resizeNotes(line, [0], -10, 2)[0].len).toBe(2);
-    expect(resizeNotes(line, [0], -10, 0)[0].len).toBe(0.25);
+    // off the grid (free) a note gets down to one free tick (1/64 step), like FL — not the old 1/64-note floor
+    expect(resizeNotes(line, [0], -10, 0)[0].len).toBe(1 / 64);
+    expect(resizeNotes(line, [0], -2.97, 0)[0].len).toBe(0.03125);
     expect(resizeNotes(line, [0, 1], 2, 2).slice(0, 2).map(n => n.len)).toEqual([6, 4]);
   });
   it('wraps selected starts within their own 3/4 bars and preserves fractional timing and expression', () => {

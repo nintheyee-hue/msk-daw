@@ -3,6 +3,7 @@
 import { t } from '../../lib/i18n';
 import { cloneNotes } from '../../lib/noteClone';
 import { keyOf, moveNotes, notesText, resizeNotes, snapStep, transpose } from '../../lib/pattern';
+import { FREE_STEP } from '../../lib/snap';
 import { MAX_STEP } from '../../lib/rollEdit';
 import type { Note } from '../../api/types';
 import { noteShape, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, type RollGesture, type RollPtr, type RollMove, type RollTool } from './types';
@@ -151,7 +152,7 @@ function lenFollowDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, i: number, star
     const q = m.p;
     if (!moved && Math.hypot(q.x - p0.x, q.y - p0.y) < 3) return;
     if (!moved) { moved = true; ctx.setDragCursor('ew-resize'); }
-    const u = unitOf(ctx, m), min = u || 0.25;
+    const u = unitOf(ctx, m), min = u || FREE_STEP;
     const end = Math.max(snapStep(q.step, u), start + min);
     const len = Math.min(end - start, MAX_STEP - start);
     notes = notes.slice();

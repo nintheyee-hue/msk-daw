@@ -243,6 +243,45 @@ fn comp_of_three_takes_plays_each_region_with_crossfades() {
 }
 
 #[test]
+fn deleting_a_take_while_the_comp_loops_does_not_hang() {
+    // The reported freeze: playing/looping a comp, then deleting a take from its take lane.
+    // Build a three-take comp, loop over it, and mid-loop delete the middle take (like the
+    // take-lane "Delete take"): the engine must rebuild and keep rendering, never spin.
+    let dir = tmp("loopdel");
+    let mut p = dry_project();
+    p.loop_range = Some(LoopRange { a: 0.0, b: 8.0 });
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let srcs = three_takes(&e, &dir);
+    let comp = comp_with(&srcs, vec![r(9001, 0.0, 3.0), r(9002, 3.0, 5.0), r(9003, 5.0, 8.0)]);
+    e.apply(&[Op::PutComp { comp }, Op::PutClips { clips: vec![comp_clip(0.0)] }], false, None).unwrap();
+    let mut rt = e.create_rt(SR as f32, 256);
+    e.set_transport(None, Some(false), Some(false), None); // playback only, no record / count-in
+    e.play(0.0);
+    let bpm = e.project().bpm;
+    let one_pass = frame_at(8.0, bpm);
+    let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+    let mut done = 0;
+    let mut edited = false;
+    // play about three loop passes; halfway through the second, delete the middle take
+    while done < one_pass * 3 {
+        rt.process(&mut l, &mut r, None);
+        done += 256;
+        assert!(l.iter().chain(&r).all(|v| v.is_finite()), "non-finite output after the edit");
+        if !edited && done >= one_pass + one_pass / 2 {
+            edited = true;
+            // what the take lane's "Delete take" does: drop the take and the regions on it
+            let mut c = e.project().comps[0].clone();
+            c.takes.retain(|t| t.id != 9002);
+            c.regions.retain(|rg| rg.take != 9002);
+            e.apply(&[Op::PutComp { comp: c }], false, None).unwrap();
+        }
+    }
+    let _ = e.stop();
+    assert_eq!(e.project().comps[0].takes.len(), 2, "the take was removed");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn comp_edits_undo_and_redo() {
     let dir = tmp("undo");
     let e = Engine::new(dry_project(), Arc::new(NoPlugins));

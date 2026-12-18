@@ -4,7 +4,7 @@
 // Units: pattern `len` in beats; note `step`/`len` in 16ths ("steps"); `p` MIDI key
 // (absent = the channel's root); `v` velocity 0..1 (absent = 1).
 import { t, type TranslationKey } from './i18n';
-import { freeRound } from './snap';
+import { freeRound, FREE_STEP } from './snap';
 import { migrateSatParams } from './saturator';
 import { mod } from './format';
 import { keysRange } from './keysKnobs';
@@ -571,10 +571,12 @@ export function moveNotes(orig: readonly Note[], idx: readonly number[], dStep: 
   return out;
 }
 
-/** Resizes notes `idx` by `dLen` steps (end snapped to the grid); never shorter than one grid unit (1/64 free). */
+/** Resizes notes `idx` by `dLen` steps (end snapped to the grid); never shorter than one grid cell, or one free tick off the grid. */
 export function resizeNotes(orig: readonly Note[], idx: readonly number[], dLen: number, unit: number): Note[] {
   const out = orig.slice();
-  const min = unit || 0.25;
+  // Off the grid (Alt / free snap) a note gets as short as one free tick, like FL; on a grid it
+  // never shrinks below one cell.
+  const min = unit || FREE_STEP;
   for (const i of idx) {
     const n = orig[i];
     const end = snapStep(n.step + (n.trig ? 0 : n.len) + dLen, unit);
