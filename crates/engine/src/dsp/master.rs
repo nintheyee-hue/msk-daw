@@ -361,6 +361,10 @@ impl Master {
         v[limiter_v2::idx::LOOK] = LOOK_MS;
         v[limiter_v2::idx::LINK] = 100.0;
         v[limiter_v2::idx::OUT] = 0.0;
+        // The master bus never gates: a mastering limiter must pass quiet passages untouched.
+        // The limiter reads an unset (0 dB) gate as its −20 dB minimum, which would silence
+        // everything under −20 dBFS, so pin it to the off sentinel.
+        v[limiter_v2::idx::GATE] = -80.0;
         self.limiter.set_params(&self.lim_block);
     }
 }

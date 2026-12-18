@@ -36,12 +36,25 @@ fn rms_db(x: &[f32]) -> f32 {
 
 #[test]
 fn idle_master_passes_every_frequency_at_unity() {
-    // default params: no tone, no glue, no clip, drive 0 under the ceiling: an all-pass
+    // default params: no tone, no glue, no clip, drive 0 under the ceiling: an all-pass. The
+    // tone is quiet (−40 dBFS) on purpose: the master must not gate quiet passages.
     for hz in [40.0, 120.0, 1000.0, 2800.0, 9000.0, 16000.0] {
-        let x = sine(hz, -20.0, 1.0);
+        let x = sine(hz, -40.0, 1.0);
         let (ol, _, _) = run(&[], &x, &x);
         let d = rms_db(&ol[24000..]) - rms_db(&x[24000..]);
         assert!(d.abs() < 0.05, "{hz} Hz: {d:.3} dB");
+    }
+}
+
+#[test]
+fn the_master_bus_never_gates() {
+    // A mastering chain must pass quiet material untouched. The limiter has an (off-by-default)
+    // noise gate; the master must keep it off, or everything under its −20 dB floor vanishes.
+    for db in [-6.0f32, -24.0, -40.0, -60.0, -80.0] {
+        let x = sine(1000.0, db, 1.0);
+        let (ol, _, _) = run(&[], &x, &x);
+        let d = rms_db(&ol[24000..]) - rms_db(&x[24000..]);
+        assert!(d.abs() < 0.1, "{db} dBFS tone came out {d:.2} dB off — the bus is gating");
     }
 }
 
