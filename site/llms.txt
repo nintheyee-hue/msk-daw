@@ -41,13 +41,13 @@ The rules that decide which features, built-in plugins, factory content and pull
 
 ## Links
 
-- [Download](https://github.com/miskibin/synkopa/releases/latest): installers for Windows, macOS and Linux
+- [Download](https://github.com/nintheyee-hue/msk-daw/releases/latest): installers for Windows, macOS and Linux
 - [Source code and README](https://github.com/miskibin/synkopa)
 - [Command line reference](https://github.com/miskibin/synkopa/blob/main/docs/cli.md): every `synkopa` command an agent can run
 - [Synkopa Instruments](https://github.com/miskibin/synkopa/blob/main/docs/keys.md): the 11 sampled instruments, articulations and credits
 - [Benchmarks vs FL Studio](https://github.com/miskibin/synkopa/blob/main/perf/realworld/README.md): real-world desktop timings and methodology
 - [Architecture](https://github.com/miskibin/synkopa/blob/main/docs/architecture.md): engine, ops and undo, telemetry, UI boundaries
-- [How the Rust audio engine and the SolidJS UI talk](https://miskibin.github.io/synkopa/blog/rust-audio-engine-web-ui.html): command rings, graph swaps, binary telemetry, one frame loop
-- [Synkopa vs FL Studio vs LMMS vs Zrythm](https://miskibin.github.io/synkopa/compare.html): one table with sources: operating systems, licence, pattern workflow, recording, VST3, vocal tuning, stems, CLI and AI control
-- [Changelog](https://github.com/miskibin/synkopa/blob/main/CHANGELOG.md): what changed in each release
+- [How the Rust audio engine and the SolidJS UI talk](https://nintheyee-hue.github.io/msk-daw/blog/rust-audio-engine-web-ui.html): command rings, graph swaps, binary telemetry, one frame loop
+- [Synkopa vs FL Studio vs LMMS vs Zrythm](https://nintheyee-hue.github.io/msk-daw/compare.html): one table with sources: operating systems, licence, pattern workflow, recording, VST3, vocal tuning, stems, CLI and AI control
+- [Changelog](https://github.com/nintheyee-hue/msk-daw/blob/main/CHANGELOG.md): what changed in each release
 - [Video](https://www.youtube.com/watch?v=wtuHDyIQpYk)

@@ -16,6 +16,8 @@ import { applyAudioConfig, audioApplyError, audioBusy, audioStatus, audioTabRequ
 import { DEFAULT_FIXED_VELOCITY, keyName, midiClockPorts, midiFlash, midiFollow, midiOutputs, midiStatus, refreshMidiOutputs, selectMidiDevice, setMidiClockPorts, setMidiFollow, setMidiTarget, setMidiVelocity } from '../state/midi';
 import { S } from '../state/store';
 import { say, setU, U } from '../state/ui';
+import { authConfigured, authState, authUser, openCloudKey, openSignIn, signOut } from '../state/auth';
+import { licenseState } from '../state/license';
 import './Settings.css';
 import { PREF_DEFAULTS, prefs, resetPrefs, setPref, UI_SCALES, type Prefs } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
@@ -250,6 +252,22 @@ function StudioTab() {
             options={AUTOSAVE.map(m => ({ v: m, label: m ? t('d.set.min', { n: m }) : t('d.set.off') }))} />
         </Row>
       </Group>
+      <Show when={authConfigured()}>
+        <Group tab="general" title={t('d.set.sec.account')}>
+          <Row label={t('d.set.account')} desc={authState() === 'in' ? (authUser()?.email ?? '') : t('d.set.account.desc')}>
+            <Show when={authState() === 'in'} fallback={<button class="smallbtn" onClick={() => openSignIn()}>{t('d.set.signIn')}</button>}>
+              <button class="smallbtn" onClick={() => void signOut()}>{t('d.set.signOut')}</button>
+            </Show>
+          </Row>
+          <Show when={authState() === 'in'}>
+            <Row label={t('d.set.cloud')} desc={t('d.set.cloud.desc')}>
+              <Show when={licenseState() === 'active'} fallback={<button class="smallbtn" onClick={() => openCloudKey()}>{t('d.set.cloud.get')}</button>}>
+                <span class="setswitch" role="status" aria-live="polite">{t('d.set.cloud.active')}</span>
+              </Show>
+            </Row>
+          </Show>
+        </Group>
+      </Show>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
         <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('canvas'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>

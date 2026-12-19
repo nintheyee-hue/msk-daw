@@ -1,10 +1,11 @@
 # Licensing & activation (owner guide)
 
-Infinite Audios gates the studio on **account sign-in + an active licence on this device**. A licence
-is a key you sell; the first account to redeem a key owns it, and it activates on up to **2 devices**.
-This stops the piracy that actually happens — shared cracked copies and one login shared with the
-world. (It is not literally uncrackable: the app is open source under AGPL-3.0, so someone building
-from source can strip the check. The durable protection is value that lives on your server.)
+The studio is **free**: Infinite Audios opens with no account and no licence. What a licence key
+unlocks is **cloud stem separation** — the one feature that costs you money to run (GPU time on the
+server). Separation on the user's own computer, and everything else, stays free. A key is sold once;
+the first account to redeem it owns it, and it works on up to **2 devices**. The server verifies the
+key on every cloud job, so the value lives where it can't be pirated: on your server, not in the
+open-source (AGPL-3.0) client.
 
 Everything the app talks to lives on your existing Supabase project (the same one that holds accounts,
 in `ui/src/auth.config.ts`). **No secrets go in the app or this repo** — the Edge Functions use the
@@ -15,8 +16,8 @@ service-role key, which Supabase injects into them.
 - `supabase/migrations/0001_licensing.sql` — the `licenses` and `activations` tables, with row-level
   security so an account can only *read* its own licence, never grant itself one.
 - `supabase/functions/activate` — redeem a key + bind this device + enforce the 2-device limit.
-- `supabase/functions/entitlement` — "is this account licensed on this device?" (the app checks this
-  at start and every 6 hours).
+- `supabase/functions/entitlement` — "does this account have cloud access on this device?" (the app
+  checks this after sign-in and every 6 hours, to show cloud separation as unlocked).
 - `supabase/functions/deactivate` — free a device seat.
 - `scripts/make-license-keys.mjs` — generate keys (run locally with your service key).
 
@@ -69,8 +70,9 @@ It prints the keys. Hand one to each buyer.
   checked in.
 - **A buyer got a new computer:** they free a seat themselves on the activation screen (Remove), or you
   delete the old `activations` row.
-- **Your own testing:** the owner bypass is still there — press `Ctrl+Shift+Alt+M` on the sign-in or
-  activation screen to open the studio without a licence, for this run only.
+- **Your own testing:** the studio is free, so it opens with no account. To try cloud separation
+  without buying, make a key with `make-license-keys.mjs` and redeem it on the Account screen
+  (Settings → Account, or Extract stems → Cloud → Unlock cloud separation).
 
 ## Selling hands-off with Stripe
 

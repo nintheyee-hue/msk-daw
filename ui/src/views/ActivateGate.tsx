@@ -4,18 +4,13 @@
 import { For, Show, Switch, Match } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { authState, authUser, signOut } from '../state/auth';
+import { authGateMode, authUser, closeAuthGate, signOut } from '../state/auth';
 import {
-  bypassLicense, deactivateDevice, type Device, entitlement, errorDevices,
+  deactivateDevice, type Device, entitlement, errorDevices,
   licenseMessage, licenseState, redeemKey,
 } from '../state/license';
 import { Icon } from '../ui/icons';
-import { be } from '../api/backend';
-import * as A from '../state/actions';
-import { programVolume } from '../state/programVolume';
-import { setPref } from '../state/prefs';
 
-const studioSize = () => setPref('uiScale', 0.8);
 const ago = (ms: number) => {
   if (!ms) return '';
   const d = Math.floor((Date.now() - ms) / 86_400_000);
@@ -26,7 +21,7 @@ const ago = (ms: number) => {
 };
 
 export function ActivateGate() {
-  return <Show when={authState() === 'in' && licenseState() !== 'active'}><Gate /></Show>;
+  return <Show when={authGateMode() === 'activate'}><Gate /></Show>;
 }
 
 function Gate() {
@@ -37,16 +32,10 @@ function Gate() {
   // devices shown when a key hit its limit (from the refusal), so the user can free one here
   const [full, setFull] = createSignal<Device[]>([]);
 
-  // signed in but not licensed: keep the studio behind this silent and locked, like the login does
-  onMount(() => {
-    void A.stop().catch(() => {});
-    A.stopSamplePreview();
-    void be().setProgramVolume(0, false).catch(() => {});
-    onCleanup(() => { void be().setProgramVolume(programVolume(), false).catch(() => {}); });
-  });
+  // an optional modal the user opened for cloud access: Escape closes it and the studio keeps playing
   onMount(() => {
     const stop = (e: KeyboardEvent) => {
-      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); e.stopPropagation(); studioSize(); bypassLicense(); return; }
+      if (e.type === 'keydown' && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAuthGate(); return; }
       e.stopPropagation(); if (!root.contains(e.target as Node)) e.preventDefault();
     };
     window.addEventListener('keydown', stop, true);
@@ -60,7 +49,7 @@ function Gate() {
     setErr(''); setFull([]);
     if (key().trim().length < 8) return setErr('Enter your licence key.');
     setBusy(true);
-    try { await redeemKey(key()); studioSize(); }
+    try { await redeemKey(key()); closeAuthGate(); }
     catch (x) { setErr(licenseMessage(x)); setFull(errorDevices(x)); }
     finally { setBusy(false); }
   };
@@ -73,7 +62,7 @@ function Gate() {
   };
 
   return (
-    <div class="login" ref={root} role="dialog" aria-modal="true" aria-label="Activate Infinite Audios">
+    <div class="login" ref={root} role="dialog" aria-modal="true" aria-label="Unlock cloud stem separation">
       <div class="lg-card">
         <div class="lg-art">
           <div class="lg-neb" />
@@ -81,9 +70,9 @@ function Gate() {
             <img src="/infinite-logo.png" alt="Infinite Audios by MSK" draggable={false} />
             <div class="lg-tag">{t('d.login.tag')}</div>
             <div class="lg-feats">
-              <span><Icon d="M12 2 2 7l10 5 10-5z M2 17l10 5 10-5 M2 12l10 5 10-5" size={13} />One key, up to 2 devices</span>
-              <span><Icon d="M12 2a7 7 0 0 0-7 7v3l-2 4h18l-2-4V9a7 7 0 0 0-7-7z" size={13} />Works offline once activated</span>
-              <span><Icon d="M20 6 9 17l-5-5" size={13} />Yours for good, no monthly fee</span>
+              <span><Icon d="M12 2 2 7l10 5 10-5z M2 17l10 5 10-5 M2 12l10 5 10-5" size={13} />Separation on a GPU, in seconds</span>
+              <span><Icon d="M12 2a7 7 0 0 0-7 7v3l-2 4h18l-2-4V9a7 7 0 0 0-7-7z" size={13} />Separation on your own computer stays free</span>
+              <span><Icon d="M20 6 9 17l-5-5" size={13} />One-time key, no subscription</span>
             </div>
           </div>
         </div>
@@ -95,9 +84,9 @@ function Gate() {
               <div class="lg-spin" />
             </Match>
             <Match when={true}>
-              <div class="lg-h">Activate Infinite Audios</div>
+              <div class="lg-h">Unlock cloud stem separation</div>
               <div class="lg-sub">
-                Signed in as {authUser()?.name || authUser()?.email}. Enter your licence key to unlock the studio on this device.
+                Signed in as {authUser()?.name || authUser()?.email}. Enter a key to turn on cloud separation, or buy one below. Separating on your own computer is always free and needs no key.
               </div>
               <label class="lg-fld"><span>Licence key</span>
                 <input value={key()} onInput={e => setKey(e.currentTarget.value)} spellcheck={false} autocapitalize="characters"
@@ -117,9 +106,10 @@ function Gate() {
               </Show>
 
               <Show when={err()}><div class="lg-err" role="alert">{err()}</div></Show>
-              <button type="submit" class="lg-btn" disabled={busy()}>{busy() ? 'Working…' : 'Activate'}</button>
+              <button type="submit" class="lg-btn" disabled={busy()}>{busy() ? 'Working…' : 'Unlock cloud'}</button>
               <div class="lg-or"><span />need a key?<span /></div>
-              <a class="lg-btn alt" href="https://infiniteaudios.app" target="_blank" rel="noopener">Get a licence</a>
+              <a class="lg-btn alt" href="https://nintheyee-hue.github.io/msk-daw/#cloud" target="_blank" rel="noopener">Buy a cloud key</a>
+              <button type="button" class="lg-link lg-center" onClick={closeAuthGate}>Not now — keep using the free studio</button>
               <button type="button" class="lg-link lg-center" onClick={() => void signOut()}>Sign in with a different account</button>
             </Match>
           </Switch>

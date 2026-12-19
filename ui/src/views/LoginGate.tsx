@@ -4,20 +4,14 @@
 import { Match, Show, Switch } from 'solid-js';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { authMessage, authState, bypassLogin, sendReset, signIn, signUp } from '../state/auth';
+import { authGateMode, authMessage, authState, closeAuthGate, cloudIntent, sendReset, showActivateGate, signIn, signUp } from '../state/auth';
+import { licenseState } from '../state/license';
 import { Icon } from '../ui/icons';
-import { be } from '../api/backend';
-import * as A from '../state/actions';
-import { programVolume } from '../state/programVolume';
-import { setPref } from '../state/prefs';
-
-/** Infinite Audios: past the login screen the studio opens at 80 % interface size. */
-const studioSize = () => setPref('uiScale', 0.8);
 
 type Mode = 'in' | 'up' | 'reset';
 
 export function LoginGate() {
-  return <Show when={authState() !== 'in'}><Gate /></Show>;
+  return <Show when={authGateMode() === 'login'}><Gate /></Show>;
 }
 
 function Gate() {
@@ -31,24 +25,18 @@ function Gate() {
   const [busy, setBusy] = createSignal(false);
   const [err, setErr] = createSignal('');
   const [note, setNote] = createSignal('');
-  // signed out = silent: the song stops, previews stop, and the output (input monitoring too) is
-  // muted until someone signs in; the main volume comes back as it was (nothing is saved)
-  onMount(() => {
-    void A.stop().catch(() => {});
-    A.stopSamplePreview();
-    void be().setProgramVolume(0, false).catch(() => {});
-    onCleanup(() => { void be().setProgramVolume(programVolume(), false).catch(() => {}); });
-  });
-  // keys stop here: typing in the form works, the studio's shortcuts behind it never fire
+  // an optional modal the user opened: typing in the form works and the studio's shortcuts behind it
+  // do not fire; Escape closes it and leaves the studio exactly as it was (it keeps playing).
   onMount(() => {
     const stop = (e: KeyboardEvent) => {
-      // the owner's bypass: Ctrl+Shift+Alt+M
-      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); e.stopPropagation(); studioSize(); bypassLogin(); return; }
+      if (e.type === 'keydown' && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAuthGate(); return; }
       e.stopPropagation(); if (!root.contains(e.target as Node)) e.preventDefault(); };
     window.addEventListener('keydown', stop, true);
     window.addEventListener('keyup', stop, true);
     onCleanup(() => { window.removeEventListener('keydown', stop, true); window.removeEventListener('keyup', stop, true); });
   });
+  // after signing in: continue to the cloud-key screen when that was the intent, else back to the studio
+  const done = () => { if (cloudIntent() && licenseState() !== 'active') showActivateGate(); else closeAuthGate(); };
   const go = (m: Mode) => { setMode(m); setErr(''); setNote(''); };
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -59,8 +47,8 @@ function Gate() {
     if (mode() === 'up' && !name().trim()) return setErr(t('d.login.noName'));
     setBusy(true);
     try {
-      if (mode() === 'in') { await signIn(email(), pw(), keep()); studioSize(); }
-      else if (mode() === 'up') { const r = await signUp(name(), email(), pw(), keep()); if (r === 'in') studioSize(); if (r === 'confirm') { setNote(t('d.login.confirmSent', { email: email().trim() })); setMode('in'); } }
+      if (mode() === 'in') { await signIn(email(), pw(), keep()); done(); }
+      else if (mode() === 'up') { const r = await signUp(name(), email(), pw(), keep()); if (r === 'in') done(); if (r === 'confirm') { setNote(t('d.login.confirmSent', { email: email().trim() })); setMode('in'); } }
       else { await sendReset(email()); setNote(t('d.login.resetSent', { email: email().trim() })); setMode('in'); }
     } catch (x) { setErr(authMessage(x)); } finally { setBusy(false); }
   };
@@ -118,6 +106,7 @@ function Gate() {
               <button type="button" class="lg-btn alt" onClick={() => go(mode() === 'in' ? 'up' : 'in')}>
                 {t(mode() === 'in' ? 'd.login.toUp' : 'd.login.toIn')}
               </button>
+              <button type="button" class="lg-link lg-center" onClick={closeAuthGate}>{t('d.login.notNow')}</button>
             </Match>
           </Switch>
         </form>

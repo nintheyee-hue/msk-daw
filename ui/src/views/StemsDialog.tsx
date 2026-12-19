@@ -7,6 +7,8 @@ import { t } from '../lib/i18n';
 import { fmtBytes } from '../lib/format';
 import { S } from '../state/store';
 import { cancelStems, closeStems, fmtEta, fmtSpan, openStems, runStems, setStemsMode, STEM_COLORS, STEM_IDS, STEMS, stemsEta, toggleStem } from '../state/stems';
+import { authState, openCloudKey } from '../state/auth';
+import { licenseState } from '../state/license';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
 
@@ -42,6 +44,11 @@ export function StemsDialog() {
   // the download and the separation fill one bar each; the other stages are short, shown as an indeterminate sliver
   const barFrac = () => { const j = job(); return !j ? 0 : j.stage === 'download' || j.stage === 'separate' || j.stage === 'upload' ? j.frac : j.stage === 'place' ? 1 : 0.02; };
   const failed = () => !!STEMS.error && STEMS.errorClip === clip()?.id && !mine();
+  // cloud separation needs an account with an active key; separating on your own computer is always
+  // free. (The browser preview and the tests configure neither auth nor licensing, so both read
+  // "ready" and cloud just works there — the same way the account gates are skipped.)
+  const cloudEntitled = () => authState() === 'in' && licenseState() === 'active';
+  const cloudLocked = () => STEMS.cloud && STEMS.cloudAvailable && !cloudEntitled();
 
   return (
     <>
@@ -105,6 +112,9 @@ export function StemsDialog() {
                   </div>
                 </div>
               </Show>
+              <Show when={!mine() && cloudLocked()}>
+                <div class="stems-box">{t('d.stems.cloudLocked')}</div>
+              </Show>
               <Show when={needModel() && !mine()}>
                 <div class="stems-box">
                   <span>{t('d.stems.modelNeeded', { size: size() })}</span>
@@ -118,9 +128,15 @@ export function StemsDialog() {
                 <Show when={mine()} fallback={
                   <>
                     <button class="smallbtn" onClick={closeStems}>{t('d.stems.close')}</button>
-                    <button class="smallbtn primary" data-autofocus disabled={!!blocked() || (!STEMS.cloud && STEMS.model == null)} title={blocked() ?? ''} onClick={go} data-stems-go>
-                      {failed() ? t('d.stems.retry') : label()}
-                    </button>
+                    <Show when={cloudLocked()} fallback={
+                      <button class="smallbtn primary" data-autofocus disabled={!!blocked() || (!STEMS.cloud && STEMS.model == null)} title={blocked() ?? ''} onClick={go} data-stems-go>
+                        {failed() ? t('d.stems.retry') : label()}
+                      </button>
+                    }>
+                      <button class="smallbtn primary" data-autofocus onClick={() => openCloudKey()} data-stems-unlock>
+                        {authState() !== 'in' ? t('d.stems.cloudSignIn') : t('d.stems.cloudUnlock')}
+                      </button>
+                    </Show>
                   </>
                 }>
                   <button class="smallbtn" title={t('d.stems.backgroundTip')} onClick={closeStems}>{t('d.stems.background')}</button>

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://miskibin.github.io/synkopa/sitemap.xml
-Sitemap: https://miskibin.github.io/synkopa/docs/sitemap.xml
+Sitemap: https://nintheyee-hue.github.io/msk-daw/sitemap.xml
+Sitemap: https://nintheyee-hue.github.io/msk-daw/docs/sitemap.xml

@@ -23,6 +23,26 @@ export const authUser = user;
 let bypassed = false;
 export function bypassLogin() { bypassed = true; setState('in'); }
 
+// The studio is free: it opens without an account or a licence. The sign-in and cloud-unlock screens
+// are no longer forced at startup — they open on demand, from Settings or when a cloud feature (cloud
+// stem separation) needs an account. `null` = the studio is in front and neither screen shows.
+const [gate, setGate] = createSignal<'login' | 'activate' | null>(null);
+/** Which optional account screen is open now, or `null`. */
+export const authGateMode = gate;
+// set when sign-in was opened on the way to cloud separation, so after signing in we continue to the
+// cloud-key screen rather than dropping the user back into the studio half-way through buying access
+let forCloud = false;
+/** Whether the open sign-in screen is on the path to cloud separation. */
+export const cloudIntent = () => forCloud;
+/** Open the sign-in screen on its own (Settings → Account). */
+export function openSignIn() { forCloud = false; setGate('login'); }
+/** Ask for cloud access: sign in first when signed out, else go straight to the cloud-key screen. */
+export function openCloudKey() { forCloud = true; setGate(state() === 'in' ? 'activate' : 'login'); }
+/** The sign-in screen calls this once signed in, to continue to the cloud-key screen. */
+export function showActivateGate() { setGate('activate'); }
+/** Close whichever account screen is open and return to the studio. */
+export function closeAuthGate() { forCloud = false; setGate(null); }
+
 const read = (): Stored | null => {
   for (const s of [localStorage, sessionStorage]) {
     try { const v = s.getItem(KEY); if (v) return JSON.parse(v) as Stored; } catch { /* unavailable */ }
