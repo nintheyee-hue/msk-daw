@@ -1634,6 +1634,10 @@ pub enum Cmd {
         /// A preview (the piano roll, the typing keyboard): at key-up a sample stops at once,
         /// as in FL Studio, instead of ringing out to its end.
         cut: bool,
+        /// A preview being replaced by the next one during a piano-roll drag: at key-up the
+        /// synth voice is declicked too (not only samples), so a drag across keys does not pile
+        /// up release tails. A plain key-up leaves `false` so a held note keeps its release.
+        choke: bool,
     },
     /// Live MIDI sustain pedal.
     MidiSustain(bool),
@@ -2526,7 +2530,7 @@ impl Rt {
                         );
                     }
                 }
-                Cmd::MidiNote { chan, key, vel, on, ins, cut } => {
+                Cmd::MidiNote { chan, key, vel, on, ins, cut, choke } => {
                     let tl = &*self.timeline;
                     if on {
                         if let Some(i) = tl.chans.iter().position(|c| c.id == chan) {
@@ -2581,6 +2585,9 @@ impl Rt {
                         }
                         if cut {
                             self.voices.cut_held(chan, key);
+                        }
+                        if choke {
+                            self.synths.cut_key(chan, key);
                         }
                         if self.live.owns(chan) {
                             let mut o = crate::chanfunc::Out {

@@ -598,7 +598,10 @@ function Roll(props: { z: number; docked?: boolean }) {
   // While recording, a held key would be written into the take, so it falls back to the short audition.
   let held: { ch: Id; key: number } | null = null;
   const holdNote = (key: number | null, vel = 1) => {
-    if (held) { const h = held; held = null; be().typingNote({ ch: h.ch, key: h.key, on: false }).catch(() => {}); }
+    // replacing one preview with another (a drag chasing across keys): declick the old synth
+    // voice instead of leaving its release tail, so a drag does not pile up overlapping sounds
+    // (FL's roll chases one preview at a time). A plain let-go (key == null) keeps the release.
+    if (held) { const h = held; held = null; be().typingNote({ ch: h.ch, key: h.key, on: false, choke: key != null }).catch(() => {}); }
     if (key == null || !prefs().noteAudition) return;
     if (S.transport.rec) { audition(ch().id, key, vel); return; }
     held = { ch: ch().id, key };

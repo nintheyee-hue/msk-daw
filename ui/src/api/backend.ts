@@ -92,6 +92,9 @@ export interface EventMap {
   'midi-note': MidiNoteEvent;
   /** A controller change arrived (MIDI learn binds the next one). */
   'midi-cc': { cc: number; value: number };
+  /** A loaded plugin faulted during audio processing and was disabled by the crash guard; it
+   *  stays silent (an instrument) or passes the dry signal (an effect) until it is reloaded. */
+  'plugin-crashed': { id: Id; name: string };
 }
 
 export interface Backend {
@@ -292,8 +295,10 @@ export interface Backend {
   previewSource(id: Id): Promise<PreviewWave>;
   /** Play one note of a channel now (not an edit). `key` MIDI (default: the channel's root), `vel` 0..1, `pattern`: the one being edited (routing). */
   noteAudition(args: { ch: Id; key?: number; vel?: number; pattern?: Id }): Promise<void>;
-  /** Computer keyboard as a piano: key down (`on`) / up on a channel. */
-  typingNote(args: { ch: Id; key: number; vel?: number; on: boolean }): Promise<void>;
+  /** Computer keyboard / piano-roll preview: key down (`on`) / up on a channel. `choke` on a
+   *  key-up declicks a synth preview too (the roll chases one preview at a time while dragging),
+   *  instead of leaving its release tail; a plain key-up keeps the release. */
+  typingNote(args: { ch: Id; key: number; vel?: number; on: boolean; choke?: boolean }): Promise<void>;
   /** Loop one pattern on its own (null stops), from `from` beats into it (default 0) and only
    *  over `range` (beats; none = the whole pattern). Exclusive with the song transport. Starting
    *  the pattern that plays again jumps to `from`. */
@@ -694,7 +699,7 @@ export function tauriBackend(): Backend {
     previewSynthPreset: (ch, name) => invoke('preview_synth_preset', { ch, name }),
     previewStop: () => invoke('preview_stop'),
     previewSource: id => invoke('preview_source', { id }),
-    typingNote: a => invoke('typing_note', { ch: a.ch, key: a.key, vel: a.vel ?? null, on: a.on }),
+    typingNote: a => invoke('typing_note', { ch: a.ch, key: a.key, vel: a.vel ?? null, on: a.on, choke: a.choke ?? null }),
     noteAudition: a => invoke('note_audition', { ch: a.ch, key: a.key ?? null, vel: a.vel ?? null, pattern: a.pattern ?? null }),
     patternPlay: (pattern, o) => invoke('pattern_play', { pattern, from: o?.from ?? null, range: o?.range ? [o.range.a, o.range.b] : null }),
     patternLoop: range => invoke('pattern_loop', { range: range ? [range.a, range.b] : null }),

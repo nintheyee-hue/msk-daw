@@ -641,6 +641,13 @@ pub(crate) struct Shared {
     /// What `IAudioProcessor::getLatencySamples` said at the last (re)activation or
     /// latency-change request.
     latency: AtomicU32,
+    /// The plugin faulted during `process` on the audio thread (an access violation
+    /// or kin) and the SEH guard caught it: it is disabled and feeds the dry signal
+    /// (an effect) or silence (an instrument), and is never called again. Sticky
+    /// until the plugin is reloaded. The app polls it via [`Vst3Handle::crashed`] to
+    /// warn the user, so one bad plugin cannot take the whole DAW -- and the unsaved
+    /// song -- down with it.
+    crashed: AtomicBool,
 }
 
 /// `IComponentHandler::restartComponent` flag: the plugin's latency changed.
@@ -813,6 +820,11 @@ unsafe impl Send for Vst3Effect {}
 impl Vst3Effect {
     fn run_block(&mut self, l: &mut [f32], r: &mut [f32], key: Option<&[f32]>, ctx: &ProcessCtx, offset: usize) {
         let frames = l.len();
+        // A plugin that faulted earlier is disabled: leave l/r untouched so the dry
+        // signal passes through, and never call the plugin again. See `Shared::crashed`.
+        if self.shared.crashed.load(Ordering::Relaxed) {
+            return;
+        }
         if self.io.in_channels.first().is_some_and(|channels| *channels == 1) {
             // a mono input hears both sides
             for ((m, a), b) in self.io.main_in[0][..frames].iter_mut().zip(l.iter()).zip(r.iter()) {
@@ -864,15 +876,27 @@ impl Vst3Effect {
         // the previous block (that is a buzz). The buffers are the plugin's, not yet in `data`.
         self.io.main_out[0][..frames].fill(0.0);
         self.io.main_out[1][..frames].fill(0.0);
-        let result = unsafe { self.processor.process(&mut data) };
+        // The plugin runs under a structured-exception guard: a fault (e.g. an access
+        // violation) disables it instead of crashing the app. On a fault nothing is
+        // copied back, so l/r keep the dry signal -- the same passthrough a returned
+        // error gives. No logging here: this is the audio thread.
+        let mut result = kResultOk;
+        let ran = crate::seh::guard(|| result = unsafe { self.processor.process(&mut data) });
         self.continuous_samples += frames as i64;
-        if result == kResultOk {
-            l.copy_from_slice(&self.io.main_out[0][..frames]);
-            // a mono output plays on both sides
-            let stereo = self.io.out_channels.first().is_some_and(|channels| *channels >= 2);
-            r.copy_from_slice(&self.io.main_out[usize::from(stereo)][..frames]);
-        } else {
-            self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+        match ran {
+            Ok(()) if result == kResultOk => {
+                l.copy_from_slice(&self.io.main_out[0][..frames]);
+                // a mono output plays on both sides
+                let stereo = self.io.out_channels.first().is_some_and(|channels| *channels >= 2);
+                r.copy_from_slice(&self.io.main_out[usize::from(stereo)][..frames]);
+            }
+            Ok(()) => {
+                self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+            }
+            Err(_code) => {
+                self.shared.crashed.store(true, Ordering::Release);
+                self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+            }
         }
         let shared = &self.shared;
         self.output_changes.for_each_last(|id, value| {
@@ -1147,6 +1171,15 @@ impl Vst3Handle {
         self.shared.editor_open.load(Ordering::Acquire)
     }
 
+    /// Whether the plugin faulted during audio processing and was disabled by the
+    /// crash guard (see [`crate::seh`]). `false` until a fault; once `true` it stays,
+    /// and the plugin feeds the dry signal (effect) or silence (instrument). The app
+    /// polls this per plugin to tell the user the plugin stopped and that reloading it
+    /// -- or reopening the project -- is needed.
+    pub fn crashed(&self) -> bool {
+        self.shared.crashed.load(Ordering::Acquire)
+    }
+
     /// Open the plugin's editor in its own native window, or bring it to the
     /// front if already open. **UI thread only** (the thread that created
     /// `windows`); from Tauri, call it inside `AppHandle::run_on_main_thread`.
@@ -1334,6 +1367,7 @@ fn create_parts(
         counters: Counters::default(),
         editor_open: AtomicBool::new(false),
         latency: AtomicU32::new(latency),
+        crashed: AtomicBool::new(false),
     });
     // Restoring a state is not an edit.
     shared.flags.dirty.store(false, Ordering::Release);
@@ -1464,6 +1498,12 @@ impl Vst3Instrument {
     /// host block's sorted `events`, those inside this chunk are delivered.
     fn run_block(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx, offset: usize) {
         let frames = l.len();
+        // A plugin that faulted earlier is disabled: feed silence and never call it again.
+        if self.shared.crashed.load(Ordering::Relaxed) {
+            l.fill(0.0);
+            r.fill(0.0);
+            return;
+        }
         for buffer in &mut self.io.main_in {
             buffer[..frames].fill(0.0);
         }
@@ -1522,16 +1562,28 @@ impl Vst3Instrument {
         // as in `Vst3Effect::run_block`: a plugin that skips writing must not replay the last block
         self.io.main_out[0][..frames].fill(0.0);
         self.io.main_out[1][..frames].fill(0.0);
-        let result = unsafe { self.processor.process(&mut data) };
+        // Guarded like the effect: a structured-exception fault disables the plugin
+        // and feeds silence instead of crashing the app. No logging on the audio thread.
+        let mut result = kResultOk;
+        let ran = crate::seh::guard(|| result = unsafe { self.processor.process(&mut data) });
         self.continuous_samples += frames as i64;
-        if result == kResultOk {
-            l.copy_from_slice(&self.io.main_out[0][..frames]);
-            let stereo = self.io.out_channels.first().is_some_and(|channels| *channels >= 2);
-            r.copy_from_slice(&self.io.main_out[usize::from(stereo)][..frames]);
-        } else {
-            l.fill(0.0);
-            r.fill(0.0);
-            self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+        match ran {
+            Ok(()) if result == kResultOk => {
+                l.copy_from_slice(&self.io.main_out[0][..frames]);
+                let stereo = self.io.out_channels.first().is_some_and(|channels| *channels >= 2);
+                r.copy_from_slice(&self.io.main_out[usize::from(stereo)][..frames]);
+            }
+            Ok(()) => {
+                l.fill(0.0);
+                r.fill(0.0);
+                self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+            }
+            Err(_code) => {
+                l.fill(0.0);
+                r.fill(0.0);
+                self.shared.crashed.store(true, Ordering::Release);
+                self.shared.counters.process_errors.fetch_add(1, Ordering::Relaxed);
+            }
         }
         let shared = &self.shared;
         self.output_changes.for_each_last(|id, value| {

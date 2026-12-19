@@ -2237,7 +2237,7 @@ export class MockBackend implements Backend {
     const ins = this.patPlay ? c.insert ?? 0 : c.insert ?? (a.pattern != null ? this.patHome(a.pattern) : null) ?? (heard ? this.patHome(heard.id) : null) ?? 0;
     this.flash.set(ins, performance.now());
   }
-  async typingNote(a: { ch: Id; key: number; vel?: number; on: boolean }) {
+  async typingNote(a: { ch: Id; key: number; vel?: number; on: boolean; choke?: boolean }) {
     // like the engine: while a pattern recording runs, the computer keyboard plays into it
     const r = this.patRec;
     if (r && this.patPlay?.id === r.id) {
@@ -2994,6 +2994,9 @@ export class MockBackend implements Backend {
   }
   /** Test hook: the gear in a plugin window's header. */
   pressEditorSettings(fxId: Id) { this.emit('plugin-settings', { id: fxId }); }
+  /** Like the app when wave_vst3's crash guard disables a faulting plugin: tells listeners it
+   *  crashed so the UI shows the notice. */
+  simulatePluginCrash(fxId: Id, name: string) { this.emit('plugin-crashed', { id: fxId, name }); }
   /** Test hook: the pin in a plugin window's header (toggles, like the real header). */
   pressEditorPin(fxId: Id) { const pinned = !this.editorPins.get(fxId); this.editorPins.set(fxId, pinned); this.emit('plugin-pin', { id: fxId, pinned }); }
   async pluginState(fxId: Id): Promise<string> {

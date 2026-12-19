@@ -391,6 +391,27 @@ impl SynthInst {
         }
     }
 
+    /// A previewed key is being replaced by the next one in a piano-roll drag (FL's roll
+    /// chases one preview at a time). Its voice stops with a short declick instead of its
+    /// release tail, so a drag across many keys does not pile up overlapping tails. The pedal
+    /// still holds, and a retargeted mono voice (a key still down) is left alone.
+    pub fn cut_key(&mut self, key: u8) {
+        if self.pedal {
+            return;
+        }
+        let k = key as usize & 127;
+        let id = self.live[k];
+        if id == 0 {
+            return;
+        }
+        self.note_stop(id);
+        self.live[k] = 0;
+        let step = 1.0 / (STOP_S * self.sr);
+        for v in self.voices.iter_mut().filter(|v| v.note == id && v.fade_step == 0.0) {
+            v.fade_step = step;
+        }
+    }
+
     pub fn sustain(&mut self, down: bool) {
         self.pedal = down;
         if !down {
@@ -874,6 +895,13 @@ impl SynthBank {
         }
     }
 
+    /// Declick a previewed key being replaced mid-drag (see [`SynthInst::cut_key`]).
+    pub fn cut_key(&mut self, chan: Id, key: u8) {
+        if let Some(s) = self.get(chan) {
+            s.cut_key(key);
+        }
+    }
+
     pub fn sustain(&mut self, down: bool) {
         self.insts.iter_mut().for_each(|s| s.sustain(down));
     }
@@ -1040,4 +1068,78 @@ pub fn preset_state(name: &str) -> Option<crate::model::SynthState> {
         preset: Some(p.name.to_owned()),
         params: rounded_params(&p.patch, false).map(|(k, v)| (k.to_owned(), v)).collect(),
     })
+}
+
+#[cfg(test)]
+mod cut_key_tests {
+    use super::*;
+
+    const SR: f32 = 48_000.0;
+
+    fn rms(x: &[f32]) -> f32 {
+        (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
+    }
+
+    // Render `n` samples in 64-frame blocks and return the mono mix.
+    fn render(s: &mut SynthInst, n: usize) -> Vec<f32> {
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        let mut i = 0;
+        while i < n {
+            let m = 64.min(n - i);
+            s.render_into(&mut l[i..i + m], &mut r[i..i + m], 120.0);
+            i += m;
+        }
+        l.iter().zip(&r).map(|(a, b)| (a + b) * 0.5).collect()
+    }
+
+    // The default patch sustains at full level (amp sustain 100%), so a held preview keeps
+    // sounding until it is let go — the case a drag chase leaves ringing.
+    fn held_and_sounding() -> SynthInst {
+        let mut s = SynthInst::new(1, crate::poly::params::defaults(), SR);
+        s.key_down(60, 1.0, Dest::Click);
+        let on = render(&mut s, (0.2 * SR) as usize);
+        assert!(rms(&on) > 1e-3, "the held preview should be sounding, got {}", rms(&on));
+        s
+    }
+
+    #[test]
+    fn cut_key_declicks_a_held_preview_to_silence() {
+        let mut s = held_and_sounding();
+        s.cut_key(60);
+        let after = render(&mut s, (0.08 * SR) as usize);
+        // the declick is ~STOP_S (6 ms); past 20 ms the tail is gone, with no later resurgence
+        let tail = &after[(0.02 * SR) as usize..];
+        assert!(rms(tail) < 1e-4, "cut_key should leave silence, got {}", rms(tail));
+    }
+
+    #[test]
+    fn cut_key_dies_faster_than_the_patchs_own_release() {
+        // the same preview, let go two ways; compare the window past the ~6 ms declick
+        let tail = (0.015 * SR) as usize;
+        let mut released = held_and_sounding();
+        released.key_up(60);
+        let a = render(&mut released, (0.05 * SR) as usize);
+
+        let mut choked = held_and_sounding();
+        choked.cut_key(60);
+        let b = render(&mut choked, (0.05 * SR) as usize);
+
+        // the 200 ms release is still ringing where the chase cut has already gone quiet
+        assert!(rms(&a[tail..]) > 1e-3, "the patch release should still ring, got {}", rms(&a[tail..]));
+        assert!(
+            rms(&b[tail..]) < rms(&a[tail..]) * 0.1,
+            "cut tail {} should be far quieter than release tail {}",
+            rms(&b[tail..]),
+            rms(&a[tail..])
+        );
+    }
+
+    #[test]
+    fn the_sustain_pedal_holds_a_cut_key() {
+        let mut s = held_and_sounding();
+        s.sustain(true);
+        s.cut_key(60);
+        let after = render(&mut s, (0.05 * SR) as usize);
+        assert!(rms(&after) > 1e-3, "with the pedal down the note should keep sounding, got {}", rms(&after));
+    }
 }

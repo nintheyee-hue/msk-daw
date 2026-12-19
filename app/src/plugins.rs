@@ -457,6 +457,21 @@ impl Plugins {
         self.crash_suspects.lock().clone()
     }
 
+    /// The VST3 plugins that faulted during audio processing this session and were disabled by
+    /// the crash guard (`wave_vst3`'s SEH catch), as (fx/channel id, plugin name). The app polls
+    /// this so the UI can warn the user the plugin stopped, rather than it just going quiet. VST2
+    /// and LV2 are not guarded yet, so they never appear here.
+    pub fn crashed(&self) -> Vec<(Id, String)> {
+        self.handles
+            .lock()
+            .iter()
+            .filter_map(|(id, h)| match h {
+                Handle::Vst3(v) if v.crashed() => Some((*id, v.info().name.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// A clean exit: nothing is suspected any more.
     pub fn clear_crash_suspects(&self) {
         self.crash_suspects.lock().clear();

@@ -255,7 +255,7 @@ fn live_keys_play_where_the_song_plays_the_channel_not_through_the_armed_track()
     let heard = |p: Project, key: u8| {
         let e = engine(p);
         let mut rt = e.create_rt(SR as f32, BLOCK);
-        e.typing_note(id, key, 0.8, true);
+        e.typing_note(id, key, 0.8, true, false);
         run(&mut rt, SR as usize / 4)
     };
     assert!(heard(p.clone(), 45) > 0.01, "the channel's track (the piano roll's path) is silent");
@@ -476,9 +476,9 @@ fn a_typed_key_before_the_new_loop_is_live_is_not_recorded() {
     e.pattern_play(None, 0.0, None).unwrap();
     e.pattern_play(Some(7001), 0.0, None).unwrap();
     // no block has run: the audio thread still answers for the first loop
-    e.typing_note(ch, 64, 0.8, true);
+    e.typing_note(ch, 64, 0.8, true, false);
     run(&mut rt, beat(0.5));
-    e.typing_note(ch, 64, 0.0, false);
+    e.typing_note(ch, 64, 0.0, false, false);
     e.pattern_play(None, 0.0, None).unwrap();
     let p = e.project();
     for id in [pid, 7001] {
@@ -635,9 +635,9 @@ fn the_computer_keyboard_records_without_a_midi_device_and_input_quantize_snaps_
     e.set_transport(None, Some(false), Some(true), None);
     e.pattern_play(Some(pid), 0.0, None).unwrap();
     run(&mut rt, beat(1.07)); // a little late for beat 1
-    e.typing_note(other, 60, 0.8, true);
+    e.typing_note(other, 60, 0.8, true, false);
     run(&mut rt, beat(0.5));
-    e.typing_note(other, 60, 0.0, false);
+    e.typing_note(other, 60, 0.0, false, false);
     run(&mut rt, beat(0.2));
     e.pattern_play(None, 0.0, None).unwrap();
     let pat = e.project().patterns.into_iter().find(|x| x.id == pid).unwrap();
@@ -662,9 +662,9 @@ fn the_computer_keyboard_records_a_midi_take_in_the_song() {
     e.set_transport(None, Some(false), Some(true), None);
     e.play(0.0);
     run(&mut rt, beat(2.0));
-    e.typing_note(ch, 64, 1.0, true);
+    e.typing_note(ch, 64, 1.0, true, false);
     run(&mut rt, beat(1.0));
-    e.typing_note(ch, 64, 0.0, false);
+    e.typing_note(ch, 64, 0.0, false, false);
     run(&mut rt, beat(0.5));
     let _ = e.stop();
     let p = e.project();
@@ -747,9 +747,9 @@ fn a_midi_take_under_seven_eight_keeps_the_bar_it_was_played_in() {
     e.set_transport(None, Some(false), Some(true), None);
     e.play(0.0);
     run(&mut rt, beat(4.5));
-    e.typing_note(ch, 64, 1.0, true);
+    e.typing_note(ch, 64, 1.0, true, false);
     run(&mut rt, beat(3.5)); // held to beat 8: past the 7.0 bar line
-    e.typing_note(ch, 64, 0.0, false);
+    e.typing_note(ch, 64, 0.0, false, false);
     run(&mut rt, beat(0.5));
     let _ = e.stop();
     let p = e.project();

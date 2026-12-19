@@ -204,14 +204,14 @@ impl Engine {
 
     /// A note from the computer keyboard used as a piano (FL "typing keyboard"): plays `chan`
     /// like a MIDI key, through the same lock-free ring, whether or not a MIDI device is connected.
-    pub fn typing_note(&self, chan: Id, key: u8, vel: f32, on: bool) {
+    pub fn typing_note(&self, chan: Id, key: u8, vel: f32, on: bool, choke: bool) {
         let ins = match self.midi_fast.ins.load(Relaxed) {
             usize::MAX => None,
             i => Some(i),
         };
         let vel = if on { vel.clamp(0.0, 1.0) } else { 0.0 };
         let key = key.min(127);
-        self.midi_fast.send(Cmd::MidiNote { chan, key, vel, on, ins: if on { ins } else { None }, cut: true });
+        self.midi_fast.send(Cmd::MidiNote { chan, key, vel, on, ins: if on { ins } else { None }, cut: true, choke });
         // while a take records notes, the computer keyboard plays into it like a MIDI keyboard
         // one snapshot, the loop generation first (as in `midi_event`): a pattern take armed
         // before the audio thread runs its loop must not timestamp keys on the previous loop
@@ -267,7 +267,7 @@ impl Engine {
         match m {
             MidiMsg::NoteOn { key, vel, .. } => {
                 let Some(chan) = chan else { return };
-                mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, cut: false });
+                mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, cut: false, choke: false });
                 let mut t = self.midi_take.lock();
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
@@ -280,7 +280,7 @@ impl Engine {
             }
             MidiMsg::NoteOff { key, .. } => {
                 let Some(chan) = chan else { return };
-                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, cut: false });
+                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, cut: false, choke: false });
                 let mut t = self.midi_take.lock();
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);

@@ -64,6 +64,7 @@ import { PianoRoll } from './views/PianoRoll';
 import { renameCurrent } from './views/patternShared';
 import { NotebookHost } from './views/Notebook';
 import { toggleNotebook } from './state/notebook';
+import { notify } from './state/notice';
 import { clonePattern, closeRack, closeRoll, nextEmptyPattern, patMode, pickPatternNum, rackFloating, rollFloating, stepPattern, toggleRack, toggleRoll } from './state/pattern';
 import { anyTucked, mixFloating, topFloating, win, type Floating } from './state/winOrder';
 import { Help, Toolbar, TOOLS } from './views/Toolbar';
@@ -385,6 +386,12 @@ export function App() {
       else if (findFx(id)) A.plugSettings(id);
     });
     onCleanup(() => void offSettings.then(off => off()));
+    // A plugin disabled by the crash guard (wave_vst3's SEH catch) keeps the app alive but goes
+    // quiet; warn the user it stopped. Main window only, so detached panels don't double the toast.
+    if (!DETACHED) {
+      const offCrash = be().on('plugin-crashed', ({ name }) => notify(tl('d.plugin.crashed', { name }), [], 15000));
+      onCleanup(() => void offCrash.then(off => off()));
+    }
     // the strip in a plugin window's header (LED, pan, volume, mixer box; an effect's mix): ops, and the values back
     startHeaderSync();
     startClickAway();

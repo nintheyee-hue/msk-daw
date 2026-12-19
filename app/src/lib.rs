@@ -352,8 +352,12 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
 
 /// WebView2 switches for every window (must equal tauri.conf.json's `additionalBrowserArgs`):
 /// Tauri's defaults plus GPU rasterization and no background throttling, so meters, the playhead
-/// and knobs stay smooth like FL even when another window has focus.
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist";
+/// and knobs stay smooth like FL even when another window has focus. GPU rasterization still
+/// honours Chromium's driver blocklist: on a GPU/driver it flags as unsafe the webview falls back
+/// to software rendering instead of crashing OPENGL32.dll (seen on low-end PCs), which is why we
+/// do NOT pass --ignore-gpu-blocklist — capable GPUs keep acceleration, flaky ones stop killing
+/// the app.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --enable-gpu-rasterization --enable-zero-copy";
 
 /// The plugins inside an FL Studio preset (`.fst`) or project (`.flp`) dropped on the window.
 #[tauri::command]
@@ -977,8 +981,8 @@ async fn note_audition(app: St<'_>, ch: u64, key: Option<u8>, vel: Option<f32>, 
 /// Computer keyboard as a piano: key down / up on a Channel Rack channel.
 /// Handle these IPC calls in order, including when a plugin window releases keys on blur.
 #[tauri::command]
-fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool) -> R<()> {
-    app.engine.typing_note(ch, key, vel.unwrap_or(0.8), on);
+fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool, choke: Option<bool>) -> R<()> {
+    app.engine.typing_note(ch, key, vel.unwrap_or(0.8), on, choke.unwrap_or(false));
     Ok(())
 }
 
@@ -2450,6 +2454,29 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
             *a.model_error.lock() = Some(e);
         }
     });
+    // A plugin the crash guard (wave_vst3's SEH catch) disables keeps the app alive but goes
+    // quiet; poll for it and emit `plugin-crashed` so the UI tells the user why a plugin like
+    // Zenology stopped. Crashes are rare and one-shot, so a relaxed poll is plenty.
+    {
+        let plugins = app.plugins.clone();
+        let ev = events.clone();
+        std::thread::spawn(move || {
+            let mut reported: std::collections::HashSet<wave_engine::Id> = std::collections::HashSet::new();
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(750));
+                let crashed = plugins.crashed();
+                let live: std::collections::HashSet<wave_engine::Id> = crashed.iter().map(|(id, _)| *id).collect();
+                // a reloaded plugin (a fresh instance at the same id) may crash again and warn again
+                reported.retain(|id| live.contains(id));
+                let Some(h) = ev.get() else { continue };
+                for (id, name) in crashed {
+                    if reported.insert(id) {
+                        let _ = h.emit("plugin-crashed", json!({ "id": id, "name": name }));
+                    }
+                }
+            }
+        });
+    }
 
     tapp.manage(app.clone());
     // Linux: GTK's loop reads the plugin windows' X11 connection and serves the plugins' IRunLoop

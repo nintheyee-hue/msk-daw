@@ -196,6 +196,7 @@
             </tbody>
           </table></div>
           <p>With nothing selected, quantize, legato, duplicate and the arrow keys act on every note of the channel. Delete only removes a selection.</p>
+          <p>Placing a note, or dragging one up and down the keys, plays it so you hear the pitch. As in FL Studio the roll chases one preview at a time: moving to a new key cuts the previous sound cleanly instead of leaving it ringing, so a quick drag across many notes stays crisp rather than piling into a blur. Letting go of a single held note keeps the instrument's own release. Turn previews off with the <strong>Hear notes while editing</strong> setting.</p>
 
           <h3 id="keys-mixer">Mixer</h3>
           <div class="table"><table>
@@ -337,6 +338,7 @@
           <p>To add a folder outside the standard ones, open <strong>File → Settings… → Plugins → VST3 search folders → Add folder…</strong>. On Linux, “LV2 is unavailable” means the <code>lilv</code> library is missing: install <code>liblilv-0-0</code> (Debian, Ubuntu), <code>lilv-libs</code> (Fedora) or <code>lilv</code> (Arch) and restart Synkopa.</p>
           <h3>A plugin says it is not loaded</h3>
           <p>Synkopa tests each new plugin in a separate process first. If the test crashes, the plugin is not loaded: an effect lets the sound pass through unchanged, an instrument stays silent, and its settings stay in the project. Update the plugin, or click its slot: the click loads it anyway (from now on, in every project) and opens its window. Right-clicking the slot and choosing <strong>Load anyway</strong> does the same. To keep a plugin out of future scans, block it in <strong>Settings → Plugins</strong>. A plugin you loaded anyway that was loaded during that crash is not loaded again, so the project (also when it reopens at start) opens without it instead of crashing once more; choose <strong>Load anyway</strong> again to retry it.</p>
+          <p>A plugin can also fault <em>while you are playing</em>, after it passed that first check — a known issue with some heavy synths. Synkopa catches that too: the plugin is switched off instead of the whole app closing, so your unsaved song is safe. A short notice names the plugin that stopped; a disabled effect passes the sound through unchanged and a disabled instrument goes silent. It stays off until you reload it — remove and re-add it, or reopen the project. This applies to VST3 plugins.</p>
           <p>If Synkopa closes while it is opening a project (at start, or from <strong>File → Open</strong>), the next start does not open that project again, and shows no message about it: Synkopa starts normally with an empty project, and the project stays in <strong>File → Open recent</strong> for you to open. Until you open it and save it again, Synkopa does not reopen that project by itself at start. You can add a fresh instance of the same plugin while its saved instances stay unloaded. Each saved slot has its own Load anyway action.</p>
         </section>
 

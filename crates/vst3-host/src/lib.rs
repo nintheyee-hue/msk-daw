@@ -135,6 +135,7 @@ mod message;
 mod module;
 mod run_loop;
 mod scan;
+mod seh;
 mod state;
 
 pub use effect::{instantiate, instantiate_instrument, ParamInfo, Vst3Effect, Vst3Handle, Vst3Instrument};
