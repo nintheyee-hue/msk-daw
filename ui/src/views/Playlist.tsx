@@ -83,7 +83,8 @@ function trackAtYClamped(y: number): number {
 export function gridPoint(clientX: number, clientY: number) {
   const r = geom.grid!.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
   const sr = geom.scroll!.getBoundingClientRect();
-  const inside = clientX >= Math.max(r.left, sr.left + U.headW) && clientX <= Math.min(r.right, sr.right) && clientY >= Math.max(r.top, sr.top + geom.top) && clientY <= Math.min(r.bottom, sr.bottom);
+  // in Layers a Playlist that lies in the stack takes no drop: it has to be open
+  const inside = !(U.layers && U.plHidden) && clientX >= Math.max(r.left, sr.left + U.headW) && clientX <= Math.min(r.right, sr.right) && clientY >= Math.max(r.top, sr.top + geom.top) && clientY <= Math.min(r.bottom, sr.bottom);
   return { beat: x / U.bw, track: trackAtY(y), x, y, inside };
 }
 const unit = (alt: boolean) => A.snapUnit(alt);

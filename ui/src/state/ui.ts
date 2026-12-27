@@ -7,6 +7,7 @@ import type { JSX } from '@solidjs/web';
 import type { MenuGlyph } from '../ui/menuIcons';
 import type { DeviceRef } from '../ui/deviceIcons';
 import { parseLayout, type Geo } from '../lib/layout';
+import type { SheetId } from '../lib/layers';
 import { defaultDock, defaultHomes, defaultSizes, isDocked, type DockHomes, type DockLayout, type PaneId, type PaneSizes } from '../lib/dock';
 export { parseLayout } from '../lib/layout';
 
@@ -125,6 +126,8 @@ export interface UiState {
   patSel: Id[];
   rackWin: PatWin | null;
   rollWin: PatWin | null;
+  /** Layers is on (`state/layers.ts`): the screens are sheets of one stack, `sheets` the ones out of it (none, one, or two with `sheetShare` of the height for the first); `sheetOver`: the one a dragged sound is held over. */
+  layers: boolean; sheets: SheetId[]; sheetShare: number; sheetOver: SheetId | null;
   /** Which panels (Channel Rack, Piano roll, Mixer) are docked and where (`lib/dock.ts`); the others float. */
   dock: DockLayout;
   /** The docked panels' wanted thickness per edge kind (the rack's `w` 0 = as wide as the pattern). */
@@ -179,6 +182,7 @@ export const [U, setU] = createStore<UiState>({
   headW: 138, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], rackWin: null, rollWin: null,
+  layers: false, sheets: [], sheetShare: 0.6, sheetOver: null,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
   rackGraph: null, rollLaneH: 92, patPlaying: false, takesOpen: {}, compSel: null, autoSel: null, zTop: 1, marquee: null,
   playing: false, previewing: false, previewPath: null, stretchMode: false,
@@ -205,8 +209,8 @@ createRoot(() => effect(() => {
 }));
 /** A floating window at stack place `z` is tucked behind the workspace (see `plugsHidden`). */
 export const tucked = (z: number | undefined) => U.plugsHidden && (z ?? 0) <= U.tuckZ;
-/** The panel is docked (anywhere); otherwise it floats as a window when open. */
-export const docked = (id: PaneId) => isDocked(U.dock, id);
+/** The panel is docked (anywhere); otherwise it floats as a window when open. In Layers every panel is a sheet of the main window: none floats. */
+export const docked = (id: PaneId) => U.layers || isDocked(U.dock, id);
 export const say = (msg: string) => { readoutPristine = false; setU('readout', msg); };
 export const closeMenu = () => { if (U.menu) setU('menu', null); };
 // ---- update 30: a popup detached (its ⧉, like FL's): a floating copy that stays open until its ✕

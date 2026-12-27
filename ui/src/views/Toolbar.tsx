@@ -30,6 +30,7 @@ import { curBeat, tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
+import { toggleLayers } from '../state/layers';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
 import { accentHex, isCanvasLook } from '../ui/theme';
@@ -721,20 +722,21 @@ function MenuBar() {
       { t: 'item', label: t('a.mb.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
       { t: 'item', label: t('a.mb.browser'), kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
       { t: 'item', label: t(anyTucked() ? 'a.mb.winsShow' : 'a.mb.winsHide'), glyph: G.windows, kbd: 'F5', disabled: !wins(), act: () => (anyTucked() ? A.showPlugs() : A.playlistFront()) },
+      { t: 'item', label: 'Layers (screens in a stack)', checked: U.layers, title: 'Every screen is a sheet of one stack: click one and it slides out. Off: panels and windows', act: toggleLayers },
       { t: 'sub', label: t('a.mb.layout'), glyph: G.windows, items: [
         { t: 'sec', label: t('a.mn.rack') }, ...dockMenu('rack'),
         { t: 'sec', label: t('a.mn.roll') }, ...dockMenu('roll'),
         { t: 'sec', label: t('a.mn.mixer') }, ...dockMenu('mix'),
         { t: 'sep' },
-        { t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() },
-        { t: 'sep' },
+        // the panels' own arrangements: not while the screens are a stack
+        ...(U.layers ? [] : [{ t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() }, { t: 'sep' }] as MenuItem[]),
         { t: 'item', label: 'The other side', checked: otherSideOpen(), act: toggleOtherSide },
         { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
         { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
         { t: 'item', label: 'Open the demo song (sections like the drawings)', act: () => void A.projectNew(true) },
         { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
         { t: 'item', label: 'Vocal Suite (one-knob vocal chain)', act: () => openVocalSuite() },
-        { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
+        ...(U.layers ? [] : [{ t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout }] as MenuItem[]),
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [
         { t: 'item', label: t('a.mn.playlist'), act: detachPlaylist },

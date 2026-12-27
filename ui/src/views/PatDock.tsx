@@ -163,7 +163,7 @@ export function Workspace() {
 }
 
 /** What a docked panel shows: the Channel Rack, the Piano roll (or why it cannot) or the Mixer. */
-function PaneBody(props: { id: PaneId }): JSX.Element {
+export function PaneBody(props: { id: PaneId }): JSX.Element {
   if (props.id === 'mix') {
     return (
       <WindowBoundary name={t('c.mv.mixer')} class="mixdock" docked close={hideMixer} closeTip={t('c.mv.hideTip')}>

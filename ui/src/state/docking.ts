@@ -13,6 +13,7 @@ import { track } from '../ui/drag';
 import type { MenuItem } from './ui';
 import { docked, openMenu, say, setU, U } from './ui';
 import { hideMixer, leaveMixView, mixFloated, mixFront, showMixer } from './mixView';
+import { layerMenu, pairButton } from './layers';
 import { DETACHED, type DetachedKind } from '../lib/detached';
 import { detachWindow, putBackHere } from './windowSync';
 import { closeRack, closeRoll, curPat, openRack, openRoll, patWinFloated, RACK_LEFT, RACK_MIN_W, RACK_FRAME_X, rollMoved, stepW } from './pattern';
@@ -99,6 +100,8 @@ export function dockMenu(id: PaneId): MenuItem[] {
   if (DETACHED) {
     return [{ t: 'item', label: 'Put back in main window', title: 'Close this window and show the ' + name + ' in the main window again', act: () => putBackPane(id) } as MenuItem];
   }
+  // Layers: the panel is a sheet of the stack, there is no edge to dock it to
+  if (U.layers) return [...layerMenu(id), ...rackItems(id)];
   const on = (e: Edge) => U.dock[e].some(s => s.some(p => p.id === id));
   const item = (e: Edge, label: TranslationKey, paletteLabel: TranslationKey): MenuItem => ({
     t: 'item', label: t(label), paletteLabel: t(paletteLabel, { name }), checked: on(e), act: () => dockPaneTo(id, e),
@@ -112,6 +115,12 @@ export function dockMenu(id: PaneId): MenuItem[] {
       t: 'item', label: 'Detach (own window)', paletteLabel: 'Detach ' + name + ' (own window)', title: 'Open the ' + name + ' in its own window: drag it onto another monitor (FL Studio: Detached)',
       act: () => detachPane(id),
     } as MenuItem,
+    ...rackItems(id),
+  ];
+}
+/** The Channel Rack's own choices, at the end of its menu wherever it is. */
+function rackItems(id: PaneId): MenuItem[] {
+  return [
     ...(id === 'rack' ? [{ t: 'sep' } as MenuItem, {
       t: 'item', label: t('b.dk.autoH'), title: t('b.dk.autoHTip'), checked: prefs().rackAutoH,
       act: () => { const on = !prefs().rackAutoH; setPref('rackAutoH', on); say(t(on ? 'b.dk.autoHOn' : 'b.dk.autoHOff')); },
@@ -168,6 +177,7 @@ function floatGeo(id: PaneId) {
 export function paneHeadDown(e: PointerEvent, id: PaneId) {
   if (e.button !== 0 || (e.target as HTMLElement).closest('button,select,input,.miniknob,.numf,.seg')) return;
   e.preventDefault();
+  if (U.layers) return; // a sheet of the stack stays in it
   const sx = e.clientX, sy = e.clientY, head = (e.currentTarget as HTMLElement).getBoundingClientRect();
   let off: { dx: number; dy: number } | null = null;
   const g = floatGeo(id);
@@ -218,6 +228,7 @@ const FLOAT_ICON = 'M9 9h11v10H9z M5 15H4V5h11v1';
 /** The dock / float switch of a panel's title bar (`WinControls`): its glyph shows the edge it docks to. */
 export function paneDock(id: PaneId) {
   if (DETACHED) return { docked: true, toggle: () => putBackPane(id), tip: 'Put back in main window', icon: DOCK_ICON.bottom };
+  if (U.layers) return pairButton(id);
   const d = docked(id);
   return { docked: d, toggle: () => toggleDock(id), tip: dockTip(id), icon: d ? FLOAT_ICON : DOCK_ICON[U.dockHome[id].edge] };
 }

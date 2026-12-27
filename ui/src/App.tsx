@@ -35,6 +35,8 @@ import { reportKeys, reportPin, startClickAway } from './state/pluginWindows';
 import { flipToSettings, onPluginChan, startHeaderSync } from './state/pluginHeader';
 import { playlistZoom } from './views/Playlist';
 import { DockGuides, Workspace } from './views/PatDock';
+import { LayersStage } from './views/LayersStage';
+import { dragOverSheets, sheetOpen, togglePlaylistSheet } from './state/layers';
 import { SampleEditor } from './views/SampleEditor';
 import { ChannelWindow } from './views/ChannelWindow';
 import { PitchEditor } from './views/PitchEditor';
@@ -119,7 +121,7 @@ let lastClickInWin = false;
  * to remove the clips still selected in the Playlist, often out of sight.
  */
 let clipKeysAway: HTMLElement | null = null;
-const clipKeysBlocked = () => !!clipKeysAway && clipKeysAway.isConnected && clipKeysAway.getClientRects().length > 0;
+const clipKeysBlocked = () => !!clipKeysAway && clipKeysAway.isConnected && clipKeysAway.getClientRects().length > 0 && !clipKeysAway.closest('.sheet:not(.open)');
 
 /** The channel the typing keyboard plays: the open channel window, the selected channel while the rack or the roll is open,
  * the channel feeding the top effect window's insert, the MIDI target, else the first instrument. */
@@ -233,7 +235,7 @@ function onKey(e: KeyboardEvent) {
   // FL: Alt+↑ / ↓ move the selected channel in the Channel Rack. The rack handles them itself while
   // it has the keyboard; here they reach it from anywhere else it is on screen (after a press in
   // the playlist or a channel's settings), except the Piano roll, which owns its arrows.
-  if (e.altKey && !m && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && rackKeys.move && !U.mixView && !patWinFocused()) {
+  if (e.altKey && !m && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && rackKeys.move && !U.mixView && (!U.layers || U.rackWin) && !patWinFocused()) {
     e.preventDefault();
     return rackKeys.move(e.key === 'ArrowUp' ? -1 : 1);
   }
@@ -259,6 +261,8 @@ function onKey(e: KeyboardEvent) {
   if (!m && !e.altKey && e.code === 'NumpadSubtract') { e.preventDefault(); return stepPattern(-1); }
   if (!m && !e.altKey && /^Numpad[1-9]$/.test(e.code)) { e.preventDefault(); return pickPatternNum(+e.code.slice(6)); }
   if (m && e.shiftKey && k === 'c') { e.preventDefault(); return clonePattern(); }
+  // Layers: F5 is the Playlist's sheet, out of the stack and back; with it out and windows open, the windows as ever
+  if (e.key === 'F5' && U.layers && !(sheetOpen('playlist') && (anyTucked() || topFloating()))) { e.preventDefault(); clipKeysAway = null; A.playlistFront(); return togglePlaylistSheet(); }
   if (e.key === 'F5') { e.preventDefault(); clipKeysAway = null; return anyTucked() ? A.showPlugs() : A.playlistFront(); }
   if (e.key === 'F9') { e.preventDefault(); return toggleMixer(); }
   // FL: route the selected Channel Rack channels to the selected mixer insert (Shift: one per insert from it on)
@@ -283,7 +287,7 @@ function onKey(e: KeyboardEvent) {
   const clipKey = (m && !e.altKey && 'abdcxv'.includes(k) && k.length === 1) || e.key === 'Delete' || e.key === 'Backspace' || (e.shiftKey && e.key.startsWith('Arrow')) || (e.altKey && !m && e.code === 'KeyM')
     // Ctrl+Up/Down swaps the take of the selected comp clip: a clip edit too
     || (m && !e.shiftKey && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'));
-  if (clipKey && (U.mixView || clipKeysBlocked())) {
+  if (clipKey && (U.mixView || clipKeysBlocked() || (U.layers && U.plHidden))) {
     e.preventDefault(); // also stops Ctrl+D / Ctrl+B reaching the browser (bookmarks)
     if (!U.mixView && (U.sel.length || (m && (k === 'v' || k === 'a')))) say(tl('a.app.clipKeysAway'));
     return;
@@ -370,9 +374,9 @@ export function App() {
   });
   onMount(() => {
     // Dec 12: the Console layout (Channel Rack + Mixer under the Playlist) once, when the song is in
-    setTimeout(() => { if (!U.openingProject) consoleOnce(); else setTimeout(consoleOnce, 3000); }, 1500);
+    setTimeout(() => { if (U.layers) return; if (!U.openingProject) consoleOnce(); else setTimeout(consoleOnce, 3000); }, 1500);
     // Infinite Canvas: the Mixer is a drawer over the Playlist, never a docked panel under it
-    setTimeout(() => { if (isCanvasLook() && !DETACHED && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
+    setTimeout(() => { if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
     startMidi();
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a
@@ -424,6 +428,7 @@ export function App() {
     be().onOsDrop(ev => {
       if (U.openingProject) return;
       // over the Channel Rack the row it lands on is marked; anywhere else the Playlist's drop hint shows
+      dragOverSheets(ev.type === 'over' ? ev.x : null, ev.type === 'over' ? ev.y : 0);
       if (ev.type === 'over') { const rack = osDragOver(ev.x, ev.y, ev.paths); if (U.dragOver === rack) setU('dragOver', !rack); }
       else if (ev.type === 'leave') { osDragEnd(); setU('dragOver', false); }
       else { setU('dragOver', false); if (ev.paths.length) osDrop(ev.paths, ev.x, ev.y, U.alt); else osDragEnd(); }
@@ -465,7 +470,7 @@ export function App() {
     <div class="app" inert={U.openingProject} onContextMenu={e => e.preventDefault()}>
       <Toolbar />
       <div class="stage">
-        <Workspace />
+        <Show when={U.layers} fallback={<Workspace />}><LayersStage /></Show>
         <Show when={U.mixView}>
           <WindowBoundary name={tl('c.mv.mixer')} class="mixview" close={leaveMixView}><MixView /></WindowBoundary>
         </Show>

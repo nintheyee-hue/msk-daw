@@ -4,6 +4,13 @@ What changed in each release of Synkopa (called WAVE up to 0.9.21). The newest v
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## Unreleased
+
+### Added
+
+- **Layers.** The Mixer, Playlist, Piano roll and Channel Rack are now a stack of see-through sheets. Click one and it slides out flat; press its key or button again (**F5**, **F6**, **F7**, **F9**) to go back to the stack. **Shift+click** a second one to have both on screen. To go back to separate windows, open the **∞** menu → **Studio** and click **Layers (screens in a stack)**.
+- **A new start-up screen.** Notes fly past from the side, then line up into the infinity mark and the name, which fills in as the app loads. Click or press a key to skip it once the app is ready.
+
 ## 0.9.48 — 2026-12-04
 
 ### Added

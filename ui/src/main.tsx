@@ -3,6 +3,7 @@ import { installNativeFeel } from './lib/nativeFeel';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
 import './infinite.css';
+import './layers.css';
 import { render } from '@solidjs/web';
 import { getBackend } from './api/backend';
 import { setPointerLock, setPointerWarp } from './ui/drag';
@@ -23,6 +24,7 @@ import { toggleChannelWindow } from './views/ChannelWindow';
 import { TOOLS } from './views/Toolbar';
 import { t as tl } from './lib/i18n';
 import { startWindowSync } from './state/windowSync';
+import { startLayers } from './state/layers';
 import { closeRack, closeRoll, openRoll } from './state/pattern';
 import { watch, createDetachedRoot } from './lib/reactive';
 import { typingIn } from './lib/keys';
@@ -83,13 +85,15 @@ async function boot() {
   setU('cur', p ? { kind: 'pat', ref: p.id, clipId: null } : S.project.sources[0] ? { kind: 'audio', ref: S.project.sources[0].id, clipId: null } : null);
   setU('playing', S.transport.playing);
   splash?.stage('Building the studio');
+  startLayers(); // the screens as a stack of sheets, as it was left
   const root = document.getElementById('root')!;
   root.replaceChildren();
   // the last guard: a render failure no panel caught shows a full-window message (retry, reload)
   // instead of a frozen window
   render(() => <AppBoundary><App /></AppBoundary>, root);
   // nothing on the playlist yet: start on the Channel Rack, where a beat begins (FL)
-  if (!S.project.clips.length && S.project.patterns.length) openRack();
+  // (Layers starts on its stack: every screen is in sight there)
+  if (!U.layers && !S.project.clips.length && S.project.patterns.length) openRack();
   splash?.ready();
   const updatesReady = initUpdates(); // version, "What's new" after an update, the first automatic check
   let offerStartupRecovery = true;

@@ -79,7 +79,7 @@ export function mixFront() {
 export function showMixer() {
   // Infinite Canvas: the Mixer is a drawer that slides up over the Playlist (a floating window
   // the look pins to the bottom), so a docked one floats out first
-  if (isCanvasLook() && !DETACHED && docked('mix')) { floatPane('mix'); return; }
+  if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { floatPane('mix'); return; }
   if (U.mixMin) setU('mixMin', false);
   mixFront();
 }

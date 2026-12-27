@@ -280,6 +280,22 @@ edge its effect chain goes under the strips. Dock layout, sizes, homes and the f
 are per user in `localStorage` (`wave.layout`, validated by `parseLayout`; a layout from before
 #90 — `rackDock` / `rollDock` / `mixDock` — is translated), never in the project.
 
+**Layers (on by default).** With `U.layers` the Mixer, Playlist, Piano roll and Channel Rack are sheets
+of one stack (`views/LayersStage.tsx`, drawn instead of `Workspace`; pure rules in `lib/layers.ts`,
+actions in `state/layers.ts`). Each real panel is mounted once at the size it has when open and is only
+moved with a CSS `transform`; a sheet in the stack is `inert`, an open one has `transform: none`. What is
+open still comes from `rackWin`, `rollWin`, `mixMin` and `plHidden`: one watcher keeps `U.sheets` (none,
+one or two ids) in step, so every existing way to open a panel works unchanged. `docked(id)` is always
+true, so nothing floats. Keys and drops that act on the Playlist are ignored while it is in the stack.
+The choice and the split are per user (`wave.layers` in `localStorage`); switching Layers off puts the
+panels back as they were. The docking and Mix view rules around this paragraph are for Layers off.
+
+**Start-up screen.** All of it is inline in `ui/index.html`, so it paints before any bundle loads. It cuts
+the infinity mark and the name into notes, gives each one a depth and swings a camera round until they
+line up. `main.tsx` drives it through `window.__mskSplash` (`stage`, `ready`, `fail`); it stays at least
+`SPLASH_MS`, a click or key skips it once the app is ready, reduced motion shows the still mark, and
+automated browsers (`navigator.webdriver`) and detached windows skip it.
+
 **The mixer: docked, and the Mix view (F9).** The docked mixer (`views/Mixer.tsx` `MixDockPane`)
 is a strip like the other panels (at the bottom by default). Alone in its strip, its splitter
 dragged below 110 px collapses it to its 28 px title bar (a turned-title column on a side edge) (`U.mixMin`; click, Enter / Space or drag the

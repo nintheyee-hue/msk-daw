@@ -208,6 +208,7 @@ function dockKey(k: WinKey, open: () => void, close: () => void) {
 }
 export function toggleRack() {
   if (leaveMixView()) return openRack(); // F6 in the Mix view: back to arrange, rack shown
+  if (U.layers) return U.rackWin ? closeRack() : openRack(); // Layers: out of the stack, back in it
   if (docked('rack')) return dockKey('rackWin', openRack, closeRack);
   if (onTop('rackWin')) closeRack(); else openRack();
 }
@@ -273,6 +274,7 @@ export function rollMoved() { if (U.rollMax) setU('rollMax', false); }
 export function closeRoll() { const w = U.rollWin; if (w) setU('rollFloat', { x: w.x, y: w.y, w: w.w, h: w.h }); setU('rollWin', null); }
 export function toggleRoll() {
   if (leaveMixView()) return openRoll();
+  if (U.layers) return U.rollWin ? closeRoll() : openRoll();
   if (docked('roll')) return dockKey('rollWin', () => openRoll(), closeRoll);
   if (onTop('rollWin')) closeRoll(); else openRoll();
 }

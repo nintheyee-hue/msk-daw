@@ -64,7 +64,8 @@ export const rackKeys: { move: ((d: number) => void) | null } = { move: null };
 export function ChannelRack(props: { z: number; docked?: boolean }) {
   // a failure of the window itself (its title bar, its body) keeps a frame that moves and closes
   return (
-    <Show when={U.rackWin && curPat()}>
+    // in Layers the rack is drawn in the stack too, while it is not the screen that is open
+    <Show when={(U.rackWin || U.layers) && curPat()}>
       <WindowBoundary name={t('a.mn.rack')} class="patwin rackwin" docked={props.docked} z={props.z} front={rackFront} close={closeRack}
         closeTip={t(props.docked ? 'b.dk.closeRack' : 'b.pe.close')} geom={() => U.rackWin} move={(x, y) => patGeom('rackWin').setGeom({ x, y })}>
         <Rack z={props.z} docked={props.docked} />
@@ -299,7 +300,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   const fitHeight = () => {
     fitRaf = 0;
     const frame = gridWrap?.closest<HTMLElement>('.patwin');
-    if (!frame || !gridWrap.isConnected || !prefs().rackAutoH || hold() || U.mixView) return;
+    if (!frame || !gridWrap.isConnected || !prefs().rackAutoH || hold() || U.mixView || U.layers) return;
     const want = frame.offsetHeight - gridWrap.clientHeight + contentH();
     if (!props.docked) {
       const w = U.rackWin; if (!w) return;

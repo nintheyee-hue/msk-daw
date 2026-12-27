@@ -1413,7 +1413,8 @@ function MixBar(props: { docked?: boolean }) {
       <MixHead />
       <div style={{ flex: 1 }} />
       {/* MSK: the output lives here (the top bar has none): master level, main volume, CPU */}
-      <OutDeck />
+      {/* a sheet of the stack has the title bar of the Mixer's window, which shows none of this */}
+      <Show when={!(props.docked && U.layers)}><OutDeck /></Show>
       <div style={{ flex: 1 }} />
       <MixControls />
     </div>
@@ -1433,7 +1434,7 @@ export function MixDockPane() {
     <div class="mixdock">
       <MixBar docked />
       {/* on a side edge the mixer is narrow and tall: the effect chain goes under the strips */}
-      <div class={['mixer docked', { side: findPane(U.dock, 'mix')?.edge !== 'bottom' }]}>
+      <div class={['mixer docked', { side: !U.layers && findPane(U.dock, 'mix')?.edge !== 'bottom' }]}>
         <Show when={!U.mixView}>
           <PanelBoundary name={tr('c.mv.mixer')}>
             <Strips full={false} />

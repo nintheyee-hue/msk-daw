@@ -91,7 +91,8 @@ const TOOLS: { id: Tool; key: string; label: Parameters<typeof t>[0]; icon: stri
 export function PianoRoll(props: { z: number; docked?: boolean }) {
   // a failure of the window itself (its title bar, its body) keeps a frame that moves and closes
   return (
-    <Show when={U.rollWin && curPat() && selChan()}>
+    // in Layers the roll is drawn in the stack too, while it is not the screen that is open
+    <Show when={(U.rollWin || U.layers) && curPat() && selChan()}>
       <WindowBoundary name={t('a.mn.roll')} class="patwin rollwin" docked={props.docked} z={props.z} front={rollFront} close={closeRoll}
         closeTip={t(props.docked ? 'b.dk.closeRoll' : 'b.pe.close')} geom={() => U.rollWin} move={(x, y) => patGeom('rollWin').setGeom({ x, y })}>
         <Roll z={props.z} docked={props.docked} />
