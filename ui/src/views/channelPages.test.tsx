@@ -148,24 +148,24 @@ describe('the sampler', () => {
     A.closeEditor(); settle();
   });
 
-  it('the Shape page: quick sounds set the lanes, a second click undoes them; the filter kinds', async () => {
+  it('the Functions and Envelope strips: only the Envelope switch turns the envelope on', async () => {
     A.openSampleEditor({ kind: 'channel', id: sampler().id }); settle();
     const win = document.querySelector('.smpwin')!;
-    // the Sampler has pages of its own: Functions is one of its tabs, and its header has no gear
+    // Functions is one of the Sampler's strips, so its header has no gear
     expect(win.querySelector('.winhd [data-func-gear]')).toBeNull();
-    // MSK Studio Strip: Functions is a bar that opens on the same page as Shape
-    if (!win.querySelector('.fnpage')) { fireEvent.click(byText(win, '.sshd', 'Functions')); settle(); }
+    if (!win.querySelector('.fnpage')) { fireEvent.click(byText(win, '.sshd b', 'Functions')); settle(); }
     expect(win.querySelector('.fnpage')).not.toBeNull();
-    fireEvent.click(byText(win, '.shq', 'Pluck')); await sync();
-    expect(sampler().sampler.filterType).toBe(1);
-    expect(sampler().sampler.filterEnv?.on).toBe(true);
-    expect(byText(win, '.shq', 'Pluck').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(byText(win, '.shkinds [role=radio]', 'Thin')); await sync();
-    expect(sampler().sampler.filterType).toBe(3);
-    fireEvent.click(byText(win, '.shq', 'Vibrato')); await sync();
-    expect(sampler().sampler.pitchLfo?.on).toBe(true);
-    fireEvent.click(byText(win, '.shq', 'Vibrato')); await sync();
-    expect(sampler().sampler.pitchLfo?.on).toBe(false);
+    const strip = () => win.querySelector<HTMLElement>('.sssec[data-strip="shape"]')!;
+    if (!strip().querySelector('.envgraph')) { fireEvent.click(byText(strip(), '.sshd b', 'Envelope')); settle(); }
+    const sw = () => strip().querySelector<HTMLElement>('.smptog')!;
+    const was = sampler().sampler.env;
+    expect(sw().getAttribute('aria-pressed')).toBe(String(was));
+    fireEvent.click(sw()); await sync();
+    expect(sampler().sampler.env).toBe(!was);
+    expect(sw().getAttribute('aria-pressed')).toBe(String(!was));
+    expect(strip().querySelector('.envgraph')!.classList.contains('off')).toBe(was);
+    fireEvent.click(sw()); await sync();
+    expect(sampler().sampler.env).toBe(was);
     A.closeEditor(); settle();
   });
 });

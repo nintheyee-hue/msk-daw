@@ -1546,7 +1546,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .strip .sfxr.on { box-shadow: inset 0 0 0 1px var(--sel-ring); }
 .strip .sfxr .ell { flex: 1; min-width: 0; }
 /* a plugin's CPU share (shown from 1 % of a core): quiet until it is a reason a small buffer crackles */
-.cputag { flex: none; font-size: 9.5px; color: var(--fg4); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cputag { flex: none; font-size: 10px; color: var(--fg4); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .cputag.hot { color: var(--amber); }
 .cname .cputag { margin-left: auto; }
 .strip .sfxr.off { color: var(--fg5); text-decoration: line-through; }

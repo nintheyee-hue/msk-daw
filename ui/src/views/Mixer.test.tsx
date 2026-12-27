@@ -160,11 +160,11 @@ describe('a strip shows less in a shorter mixer', () => {
   it('the send port row costs the next thing down when the docked lane shows (#437)', async () => {
     const { stripLayout } = await import('./Mixer');
     const all = { fx: true, eq: true, vals: true, foot: true, routing: true };
-    // at 248 px the docked strips keep their full knobs without the lane; with it, the port row (26 px) drops them to the small row
-    expect(stripLayout('normal', 248, false, all)).toMatchObject({ knobs: 'full' });
-    expect(stripLayout('normal', 248, false, all, true)).toMatchObject({ knobs: 'mini', foot: true });
+    // at 300 px the docked strips keep their full knobs without the lane; with it, the port row (26 px) drops them to the small row
+    expect(stripLayout('normal', 300, false, all)).toMatchObject({ knobs: 'full' });
+    expect(stripLayout('normal', 300, false, all, true)).toMatchObject({ knobs: 'mini', foot: true });
     // routing switched off: no port row is carried, however tall the lane setting
-    expect(stripLayout('normal', 248, false, { ...all, routing: false }, true)).toMatchObject({ knobs: 'full' });
+    expect(stripLayout('normal', 300, false, { ...all, routing: false }, true)).toMatchObject({ knobs: 'full' });
     // and the ladder stays monotonic with the port row too
     const rank = (l: ReturnType<typeof stripLayout>) => +l.foot + ['none', 'mini', 'full'].indexOf(l.knobs) + +l.scale + +l.fx + ['none', 'line', 'knobs'].indexOf(l.eq);
     for (const size of ['compact', 'normal', 'wide'] as const) {
@@ -334,8 +334,14 @@ describe("the docked mixer's cable lane (#437)", () => {
   it("draws only the selected insert's cable to the Master; right-click cuts it, a drag onto the Master restores it", async () => {
     const { kick, bass } = await routedPair();
     ui.setU({ mixView: true, mixSel: 0 });
+    // jsdom has no layout: without places of their own every strip would sit at x 0 and every cable on one curve
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const i = this.matches('.strip') ? [...this.parentElement!.children].indexOf(this) : 0;
+      return new DOMRect(i * 80, 0, 80, 300);
+    });
     render(() => <MixView />);
     settle();
+    rects.mockRestore();
     const master = () => document.querySelectorAll('.mixview .routelane .cable.master');
     // the Master selected: no cable to itself, and none for the unselected inserts
     expect(master().length).toBe(0);

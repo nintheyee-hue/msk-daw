@@ -7,6 +7,7 @@ import type { MockBackend } from '../api/mock';
 import type { AutoTarget } from '../api/types';
 import { t } from '../lib/i18n';
 import { syncEngine } from '../test/engine';
+import { cardButton } from '../test/paramCard';
 import { settle } from '../test/settle';
 
 vi.mock('../ui/Confirm', () => ({ confirmUnsaved: async () => 'discard', confirmRecover: async () => 'later' }));
@@ -39,7 +40,6 @@ function rightClick(el: Element) {
   settle();
 }
 const menuTitle = () => (ui.U.menu?.items[0] as { label?: string } | undefined)?.label;
-const menuLabels = () => (ui.U.menu?.items ?? []).map(i => (i as { label?: string }).label);
 const autoOf = (target: AutoTarget) => store.S.project.automations?.filter(a => JSON.stringify(a.target) === JSON.stringify(target)) ?? [];
 
 describe('automation menus', () => {
@@ -54,13 +54,13 @@ describe('automation menus', () => {
 
     rightClick(vol);
     expect(menuTitle()).toBe(ch.name + ' · ' + t('a.au.vol'));
-    expect(menuLabels()).toContain(t('a.au.automate'));
-    expect(menuLabels()).toContain(t('a.au.learnCc'));
+    expect(cardButton(ui.U.menu?.items, t('a.au.btnAutomate'))).toBeDefined();
+    expect(cardButton(ui.U.menu?.items, t('a.au.btnLearn'))?.disabled).toBe(false);
 
     rightClick(pan);
     expect(menuTitle()).toBe(ch.name + ' · ' + t('a.au.pan'));
-    const automate = ui.U.menu!.items.find(i => (i as { label?: string }).label === t('a.au.automate')) as { act: () => void };
-    automate.act();
+    const automate = cardButton(ui.U.menu?.items, t('a.au.btnAutomate'))!;
+    automate.click();
     await syncEngine(mock, store, edit);
     expect(autoOf({ kind: 'chanPan', id: ch.id })).toHaveLength(1);
 
@@ -80,9 +80,9 @@ describe('automation menus', () => {
 
     rightClick(dial);
     expect(menuTitle()).toBe(ins.name + ' · ' + t('a.au.width'));
-    expect(menuLabels()).toContain(t('a.au.learnCc'));
-    const automate = ui.U.menu!.items.find(i => (i as { label?: string }).label === t('a.au.automate')) as { act: () => void };
-    automate.act();
+    expect(cardButton(ui.U.menu?.items, t('a.au.btnLearn'))?.disabled).toBe(false);
+    const automate = cardButton(ui.U.menu?.items, t('a.au.btnAutomate'))!;
+    automate.click();
     await syncEngine(mock, store, edit);
     const target = { kind: 'insertWidth', id: ins.id } as const;
     const [a] = autoOf(target);

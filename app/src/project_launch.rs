@@ -1,16 +1,16 @@
 use std::path::{Component, Path, PathBuf};
 
+/// The extensions a project file can have: `.msk`, and the ones older versions saved with.
+/// The first is what new projects are saved as.
+pub const PROJECT_EXTENSIONS: [&str; 3] = ["msk", "synkopa", "wave"];
+
 /// The shell supplies an absolute path, while a terminal can supply a path
 /// relative to the directory of the process that received it (`.\Song.wave`).
 /// The result is normalized so the same file always reads as the same path:
 /// the UI compares it with the open project's path to avoid reopening it.
 pub fn project_path(arg: &str, cwd: Option<&Path>) -> Option<String> {
     let path = Path::new(arg);
-    if arg.starts_with('-')
-        || !path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("msk") || ext.eq_ignore_ascii_case("synkopa") || ext.eq_ignore_ascii_case("wave"))
-    {
+    if arg.starts_with('-') || !path.extension().is_some_and(|ext| PROJECT_EXTENSIONS.iter().any(|known| ext.eq_ignore_ascii_case(known))) {
         return None;
     }
     let absolute = if path.is_absolute() { path.to_path_buf() } else { cwd?.join(path) };
@@ -85,7 +85,7 @@ mod tests {
     #[test]
     fn opens_projects_saved_before_and_after_the_rename() {
         let cwd = std::env::temp_dir();
-        for name in ["Song.synkopa", "Song.SYNKOPA", "Song.wave"] {
+        for name in ["Song.msk", "Song.MSK", "Song.synkopa", "Song.SYNKOPA", "Song.wave"] {
             assert_eq!(project_path(name, Some(&cwd)).as_deref(), cwd.join(name).to_str(), "{name}");
         }
         assert_eq!(project_path("Song.synkopa.bak", Some(&cwd)), None);

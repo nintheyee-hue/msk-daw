@@ -71,6 +71,7 @@ let base: StateDto;
 
 beforeEach(async () => {
   reported = []; bomb.keys.clear();
+  localStorage.setItem('inf.console', '1'); // the one-time start layout would move panels mid-test
   vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(cb => { Promise.resolve().then(() => { try { cb(); } catch (e) { reported.push(e); } }); });
   const backend = await import('../api/backend');
   mock = (await backend.getBackend()) as MockBackend;
@@ -222,8 +223,8 @@ describe('panels in the main window', () => {
   });
 
   it('Toolbar: the menus', async () => journey({
-    cause: bombed('a.tb.mainVolTip'), where: '.tbmenus', text: 'Menus: error', retry: true, readout: false,
-    ok: () => { expect(document.querySelector('.tbmenus .mainvol')).toBeTruthy(); },
+    cause: bombed('a.mn.file'), where: '.tbmenus', text: 'Menus: error', retry: true,
+    ok: () => { expect(document.querySelector('.tbmenus .menubar .mbtn')).toBeTruthy(); },
   }));
 
   it('Toolbar: the panel buttons', async () => journey({
@@ -242,7 +243,7 @@ describe('windows', () => {
       // (an invalid key from the engine no longer breaks it: the song key reads any scale id)
       cause: rollBomb, retry: true,
       where: '.rollwin', frame: '.rollwin .winhd .closebtn', text: 'Piano roll stopped because of an error',
-      ok: () => { expect(document.querySelector('.rollwin .keybadge')).not.toBeNull(); },
+      ok: () => { expect(document.querySelector('.rollwin canvas')).not.toBeNull(); },
     });
     rollBomb.make(); tryAgain(document.querySelector('.rollwin')!); await ticks();
     expect(alertIn('.rollwin')).not.toBeNull();
@@ -315,7 +316,7 @@ describe('windows', () => {
       open: () => { pat.openRoll(); settle(); if (!document.querySelector('.rollwin.docked')) dk.dockPaneTo('roll', 'bottom'); },
       cause: rollBomb, retry: true,
       where: '.rollwin.docked', frame: '.rollwin.docked .winhd .closebtn', text: 'Piano roll stopped because of an error',
-      ok: () => { expect(document.querySelector('.rollwin.docked .keybadge')).not.toBeNull(); },
+      ok: () => { expect(document.querySelector('.rollwin.docked canvas')).not.toBeNull(); },
     });
     dk.resetLayout(); pat.closeRoll(); settle();
   });
@@ -430,17 +431,6 @@ describe('dialogs: a failed dialog says so, closes with Esc, and opens again wor
     fireEvent.click(screen.getByRole('alertdialog').querySelector('.acts .smallbtn:not(.primary)')!);
     await expect(answer).resolves.toBe('cancel');
   });
-
-  it('Welcome', async () => {
-    const up = await import('../state/updates');
-    await up.initUpdates();
-    bomb.keys.add('d.welcome.body');
-    up.offerWelcome(true); settle(); await ticks();
-    const dlg = screen.getByRole('alertdialog', { name: 'Welcome to Synkopa' });
-    fireEvent.click(dlg.querySelector('.acts .smallbtn:not(.primary)')!);
-    settle();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
 });
 
 describe('small surfaces', () => {
@@ -485,7 +475,7 @@ describe('the whole app', () => {
     ui.setU('openingProject', true); settle(); await ticks();
     const alert = document.querySelector('.apperr')!;
     expect(alert).not.toBeNull();
-    expect(alert.textContent).toContain('Synkopa’s window stopped because of an error');
+    expect(alert.textContent).toContain('Infinite Audios’ window stopped because of an error');
     expect(errs()).toContain('render bug: d.act.opening');
     ui.setU('openingProject', false); settle();
     await stillSaves();

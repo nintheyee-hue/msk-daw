@@ -374,9 +374,10 @@ export function App() {
   });
   onMount(() => {
     // Dec 12: the Console layout (Channel Rack + Mixer under the Playlist) once, when the song is in
-    setTimeout(() => { if (U.layers) return; if (!U.openingProject) consoleOnce(); else setTimeout(consoleOnce, 3000); }, 1500);
+    let consoleTimer = setTimeout(() => { if (U.layers) return; if (!U.openingProject) consoleOnce(); else consoleTimer = setTimeout(consoleOnce, 3000); }, 1500);
     // Infinite Canvas: the Mixer is a drawer over the Playlist, never a docked panel under it
-    setTimeout(() => { if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
+    const drawerTimer = setTimeout(() => { if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
+    onCleanup(() => { clearTimeout(consoleTimer); clearTimeout(drawerTimer); });
     startMidi();
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a

@@ -140,7 +140,8 @@ export function applyOp(p: Project, op: Op): void {
       if (fx.type === 'eq' && (!fx.bands || fx.bands.length > MAX_BANDS)) throw new OpError(`an EQ has 0..${MAX_BANDS} bands`);
       if (fx.type === 'plugin' && !fx.plugin) throw new OpError('a plugin slot needs `plugin`');
       if (fx.type === 'warp' && !fx.maps) throw new OpError('a Warp needs `maps` (see fx_catalog().warp for the factory slots)');
-      if (fx.type !== 'warp' && fx.maps) throw new OpError('only a Warp has `maps`');
+      // Infinite WaveShaper keeps its curve in `maps.vol[0]`; without one it is a straight line
+      if (fx.type !== 'warp' && fx.type !== 'iwshape' && fx.maps) throw new OpError('only a Warp or an Infinite WaveShaper has `maps`');
       for (const [k, v] of Object.entries(fx.params)) if (!isFinite(v)) throw new OpError(`parameter ${k} is not a number`);
       const keyWhy = keyError(p, op.insertId, fx);
       if (keyWhy) throw new OpError(keyWhy);

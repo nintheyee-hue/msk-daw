@@ -26,18 +26,18 @@ describe('library search', () => {
     expect(matches(snare, searchTerms('werble'), () => 'Werble')).toBe(true);
     expect(matches(snare, searchTerms('werble'))).toBe(false);
   });
-  it('finds the 808 basses in the standard library, and not the hidden groups', () => {
+  it('finds sounds in the standard library by name and group, and not the hidden groups', () => {
     expect(groupFiles(std, searchTerms('orchestra hit'))).toEqual([]);
-    expect(groupFiles(std, searchTerms('808 bass'))[0].files.map(f => f.name)).toEqual(['808 Bass', '808 Bass Short']);
-    expect(groupFiles(std, searchTerms('808 zay')).map(g => g.name)).toEqual(['808']);
-    expect(groupFiles(std, searchTerms('zzz'))).toEqual([]);
+    expect(groupFiles(std, searchTerms('808 kobe')).map(g => [g.name, g.files.map(f => f.name)])).toEqual([['808', ['808 kobe']]]);
+    expect(groupFiles(std, searchTerms('808 mafia')).map(g => g.name).sort()).toEqual(['808', 'Hats']);
+    expect(groupFiles(std, searchTerms('no such sound'))).toEqual([]);
   });
 });
 
 describe('library groups', () => {
   it('keeps the order of the list and counts every file', () => {
     const groups = groupFiles(std);
-    expect(groups.map(g => g.name)).toEqual(['Kicks', 'Snares', 'Claps', 'Hats', 'Toms', '808', 'Tonal', 'Loops']);
+    expect(groups.map(g => g.name)).toEqual(['Kicks', 'Snares', 'Claps', 'Hats', 'Open Hats', '808']);
     expect(groups.reduce((n, g) => n + g.total, 0)).toBe(std.length);
   });
   it('keeps every file of a huge folder: the list is virtualized, not cut', () => {
@@ -89,8 +89,8 @@ describe('the drawn row model (virtualized list)', () => {
   it('draws the rows the viewport shows (overscan included) and nothing past the end', () => {
     const r = rows();
     // no overscan: a viewport over the Kicks files, then one spanning into the next header
-    expect(windowRange(r, 30, 80, 0)).toEqual([1, 3]);
-    expect(windowRange(r, 60, 100, 0)).toEqual([2, 4]);
+    expect(windowRange(r, GHEAD_H + 1, GHEAD_H + 2 * ROW_H + 1, 0)).toEqual([1, 3]);
+    expect(windowRange(r, GHEAD_H + ROW_H + 1, GHEAD_H + 3 * ROW_H + 1, 0)).toEqual([2, 4]);
     // past the end → an empty run
     expect(windowRange(r, 500, 600, 0)).toEqual([0, -1]);
     // the whole list below the viewport → an empty run
@@ -166,8 +166,8 @@ describe('library icons', () => {
   });
   it('lists which standard-library files play a note', () => {
     const pitched = std.filter(x => x.pitched).map(x => x.group);
-    expect(new Set(pitched)).toEqual(new Set(['808', 'Tonal']));
-    expect(std.find(x => x.name === '808 Kick')?.pitched).toBe(false);
-    expect(std.find(x => x.name === '808 Bass')?.pitched).toBe(true);
+    expect(new Set(pitched)).toEqual(new Set(['808']));
+    expect(std.find(x => x.group === 'Kicks')?.pitched).toBe(false);
+    expect(std.find(x => x.name === '808 kobe')?.pitched).toBe(true);
   });
 });

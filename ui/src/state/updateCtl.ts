@@ -141,7 +141,8 @@ export class UpdateController {
   /** The popup's one button: download, install and restart (asks about unsaved changes first). */
   async update(): Promise<void> {
     if (this.state.phase === 'available') await this.start(false);
-    if (this.state.phase === 'ready' && !this.state.error) await this.install();
+    // also after a failed install ("Try again"): the download is kept, only the install runs again
+    if (this.state.phase === 'ready') await this.install();
   }
 
   /**

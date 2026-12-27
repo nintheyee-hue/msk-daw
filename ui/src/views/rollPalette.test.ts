@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { rollPalette } from './patternDraw';
-import { setTheme, THEMES } from '../ui/theme';
+import { CANVAS_THEMES, setTheme } from '../ui/theme';
 
 // "rgb(r,g,b)", "rgba(r,g,b,a)" or "#rrggbb" → [r, g, b, a]
 function parse(c: string): [number, number, number, number] {
@@ -15,9 +15,9 @@ const lstar = (c: string) => { const y = lum(c); return y > 0.008856 ? 116 * Mat
 const alpha = (c: string) => parse(c)[3];
 
 describe('Piano roll grid palette', () => {
-  afterAll(() => setTheme('dark'));
+  afterAll(() => setTheme('canvas'));
 
-  for (const th of THEMES) {
+  for (const th of CANVAS_THEMES) {
     it(`${th.id}: black-key rows are a clear step darker than white-key rows`, () => {
       setTheme(th.id);
       const P = rollPalette();

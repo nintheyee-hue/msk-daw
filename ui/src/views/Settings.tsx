@@ -34,6 +34,8 @@ import { Icon } from '../ui/icons';
 
 const RATES = [44100, 48000, 88200, 96000];
 const BUFFERS = [32, 64, 128, 256, 512, 1024, 2048];
+/** The output really playing; the chosen one while stopped. */
+const outName = (s: AudioStatus) => (s.running && s.actualOutput) || s.output || 'System default output';
 /** An ASIO driver that runs at one size only (UA's Apollo driver: the size set in UA Console). */
 const asioLocked = (s: AudioStatus) => s.host === 'asio' && (s.bufferMin == null || s.bufferMin === s.bufferMax);
 /** Windows audio through its mixer: every buffer runs at the mixer's fixed period (10 ms). */
@@ -414,7 +416,7 @@ function AudioTab() {
         <>
           {/* template "Settings A": the sound card's state in big numbers first */}
           <div class="setstats">
-            <div class="setstat iadev"><small>{s().running ? (s().host || 'audio') : t('d.set.stopped')}</small><b title={s().output || 'System default output'}>{s().output || 'System default output'}</b>
+            <div class="setstat iadev"><small>{s().running ? (s().host || 'audio') : t('d.set.stopped')}</small><b title={outName(s())}>{outName(s())}</b>
               <em>{s().running && s().actualRate ? (s().actualRate / 1000).toFixed(s().actualRate % 1000 ? 1 : 0) + ' kHz' : '—'}</em></div>
             <div class="setstat"><small>Buffer (real)</small><b>{s().running && s().actualBuffer ? s().actualBuffer : '—'}<em>{s().running && s().actualRate ? (s().actualBuffer / s().actualRate * 1000).toFixed(1) + ' ms' : ''}</em></b></div>
             <div class={['setstat', { warn: underruns() > 0 }]}><small>Dropouts</small><b>{underruns()}</b></div>
@@ -434,7 +436,8 @@ function AudioTab() {
             <Show when={!s().asioCompiled}><span class="note warn snote">{t('d.set.noasio')}</span></Show>
             <Row label={t('d.set.output')}>
               <select aria-label={t('d.set.output')} ref={outSel} class="sel" value={kept(outSel, opt(s().output))} disabled={busy()} onChange={e => applyAudio({ output: e.currentTarget.value || null })}>
-                <option value="">{t('d.set.default')}</option>
+                {/* the device Default found: a slow driver must not hide behind the word */}
+                <option value="">{!s().output && s().running && s().actualOutput ? t('d.set.defaultIs', { dev: s().actualOutput! }) : t('d.set.default')}</option>
                 <Show when={s().output}>{output => <Show when={!devs().outputs.includes(output())}>
                   <option value={output()}>{output()}</option>
                 </Show>}</Show>

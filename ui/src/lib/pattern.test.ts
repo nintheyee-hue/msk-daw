@@ -286,7 +286,7 @@ describe('mock engine ops (mirror of ops.rs)', () => {
     expect(samplerError(samplerDefault())).toBeNull();
     const ok = put({ start: 0.25, end: 0.75, reverse: true, semi: -12, fine: 50, env: true, delay: 10, attack: 5, hold: 30, decay: 200, sustain: 0.5, release: 300, attackTension: 0.5, decayTension: -1, releaseTension: 1, cut: 8 });
     expect(ok.channels![0]).toMatchObject({ kind: 'sample', sampler: { start: 0.25, cut: 8 } });
-    for (const bad of [{ start: 0.5, end: 0.5 }, { end: 1.2 }, { start: NaN }, { semi: 25 }, { semi: 1.5 }, { fine: -101 }, { attack: -1 }, { decay: 5001 }, { sustain: 1.1 }, { release: 0 }, { delay: 5001 }, { hold: -1 }, { attackTension: 1.01 }, { releaseTension: NaN }, { cut: 9 }, { cut: -1 }])
+    for (const bad of [{ start: 0.5, end: 0.5 }, { end: 1.2 }, { start: NaN }, { semi: 25 }, { semi: 1.5 }, { fine: -101 }, { attack: -1 }, { decay: 5001 }, { sustain: 1.1 }, { release: -1 }, { delay: 5001 }, { hold: -1 }, { attackTension: 1.01 }, { releaseTension: NaN }, { cut: 9 }, { cut: -1 }])
       expect(() => put(bad), JSON.stringify(bad)).toThrow();
     // a sampler needs its source
     expect(() => applyAll(p, [{ op: 'putChannel', channel: { ...kick, source: 4242 } as Channel }])).toThrow();
@@ -378,22 +378,23 @@ describe('channel loops (FL 20.1 channel looping)', () => {
     ({ id: 2, name: 'P', color: '#fff', len, minLen: 4, notes, channelLoops: loops } as Pattern);
   const hat = (step: number, v = 1): Note => ({ ch: BASS, step, len: 1, trig: true, ...(v === 1 ? {} : { v }) });
 
-  it('setChannelLoop keeps the cell and trims the rest; clear keeps the cell', () => {
+  it('setChannelLoop keeps the steps past the loop (silent while it is on); clear brings them back', () => {
     const p1 = setChannelLoop(mkPt([hat(0), hat(1), hat(5)]), BASS, 3);
-    expect(steps(p1.notes, BASS)).toEqual([0, 1]);
+    expect(steps(p1.notes, BASS)).toEqual([0, 1, 5]);
     expect(p1.channelLoops).toEqual({ [String(BASS)]: 3 });
     const p2 = setChannelLoop(p1, BASS, 0);
-    expect(steps(p2.notes, BASS)).toEqual([0, 1]);
+    expect(steps(p2.notes, BASS)).toEqual([0, 1, 5]);
     expect(p2.channelLoops).toBeUndefined();
-    // setting on a channel with no notes is fine (an empty cell loops as silence)
+    // a loop over an empty cell lights step 1, so it is heard straight away
     const p3 = setChannelLoop(mkPt([]), BASS, 4);
     expect(p3.channelLoops).toEqual({ [String(BASS)]: 4 });
+    expect(steps(p3.notes, BASS)).toEqual([0]);
+    expect(steps(setChannelLoop(mkPt([hat(5)]), BASS, 4).notes, BASS)).toEqual([0, 5]);
   });
 
-  it('setChannelLoop raises minLen only when the trim would shorten the pattern', () => {
-    // another channel's late note holds the length: setting a loop on BASS trims nothing
-    // that matters, so minLen stays the user's — and a later deletion of that late note
-    // shrinks the pattern again
+  it('setChannelLoop leaves the pattern length and minLen alone', () => {
+    // another channel's late note holds the length: minLen stays the user's, and a later
+    // deletion of that late note shrinks the pattern again
     const other: Note = { ch: 999, step: 24, len: 1, trig: false };
     const p1 = setChannelLoop({ ...mkPt([hat(0), other]), len: 8 }, BASS, 3);
     expect(steps(p1.notes, BASS)).toEqual([0]);
@@ -401,9 +402,9 @@ describe('channel loops (FL 20.1 channel looping)', () => {
     expect(fitLen(structuredClone(p1)).len).toBe(8);
     const later = { ...p1, notes: p1.notes.filter(n => n.ch !== 999) };
     expect(fitLen(structuredClone(later)).len).toBe(4);
-    // a trim that WOULD shorten holds the length the pattern had as the minimum
+    // the looped channel's own late note is kept, so it still holds the length
     const p3 = setChannelLoop({ ...mkPt([hat(0), hat(24)]), len: 8 }, BASS, 3);
-    expect(p3.minLen).toBe(8);
+    expect(p3.minLen).toBe(4);
     expect(fitLen(structuredClone(p3)).len).toBe(8);
   });
 

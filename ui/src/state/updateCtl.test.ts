@@ -95,32 +95,49 @@ describe('What\'s new', () => {
 });
 
 describe('automatic updates', () => {
-  it('an automatic check downloads in the background and only then shows Restart to update', async () => {
+  it('a found release pops up and downloads nothing until the user updates', async () => {
     let restarted = 0;
     const { a } = api({ restart: () => { restarted++; } });
     const { c, seen } = make(a);
     await c.init();
     await c.check(false);
-    expect(c.state.phase).toBe('ready');
-    expect(c.state.dialog).toBe(false);
-    expect(seen.some(s => s.phase === 'downloading' && s.quiet)).toBe(true); // no button while it downloads
-    expect(c.state.quiet).toBe(false);
+    expect(c.state.phase).toBe('available');
+    expect(c.state.dialog).toBe(true);
+    expect(seen.some(s => s.phase === 'downloading')).toBe(false);
     expect(restarted).toBe(0); // never restarts by itself
-    await c.install();
+    await c.update(); // the popup's one button
+    expect(seen.some(s => s.phase === 'downloading')).toBe(true);
     expect(restarted).toBe(1);
   });
 
-  it('a failed background download waits quietly and the next check tries again', async () => {
+  it('a failed download says why and keeps the update; a dismissed popup does not come back for the same release', async () => {
     const { a } = api();
     let fail = true;
     const flaky: UpdatesApi = { ...a, updateDownload: async () => { if (fail) throw new Error('connection reset'); return a.updateDownload(); } };
     const { c } = make(flaky);
     await c.init();
     await c.check(false);
-    expect(c.state.phase).toBe('available'); expect(c.state.dialog).toBe(false); expect(c.state.quiet).toBe(false);
-    fail = false;
+    await c.update();
+    expect(c.state.phase).toBe('available'); expect(c.state.error).toBe('connection reset');
+    c.closeDialog();
     await c.check(false);
+    expect(c.state.phase).toBe('available'); expect(c.state.dialog).toBe(false);
+    fail = false;
+    await c.start();
     expect(c.state.phase).toBe('ready'); expect(c.state.error).toBeNull();
+  });
+
+  it('Try again after a failed install installs again without a second download', async () => {
+    const { a } = api();
+    let installs = 0, downloads = 0;
+    const flaky: UpdatesApi = { ...a, updateDownload: () => { downloads++; return a.updateDownload(); }, updateInstall: async () => { if (++installs === 1) throw new Error('installer failed'); } };
+    const { c } = make(flaky);
+    await c.init(); await c.check(false);
+    await c.update();
+    expect(c.state.phase).toBe('ready'); expect(c.state.error).toBe('installer failed');
+    await c.update();
+    expect(c.state.phase).toBe('installing'); expect(c.state.error).toBeNull();
+    expect([downloads, installs]).toEqual([1, 2]);
   });
 
   it('with the switch off nothing is downloaded without a click', async () => {
@@ -142,7 +159,7 @@ describe('update journey', () => {
     await c.check(false);
     expect(c.state.phase).toBe('available');
     expect(c.state.info?.version).toBe(MOCK_NEXT);
-    expect(c.state.dialog).toBe(false); // an automatic check never interrupts
+    expect(c.state.dialog).toBe(true); // a new release pops up, also from an automatic check
     await c.start();
     expect(c.state.phase).toBe('ready');
     expect(c.state.total).toBeGreaterThan(0);
@@ -170,8 +187,7 @@ describe('update journey', () => {
     const { c } = make(a); await c.init();
     await c.check(true);
     expect(c.state.dialog).toBe(true);
-    expect(c.state.phase).toBe('ready'); // downloaded while the dialog showed the progress
-    expect(c.state.quiet).toBe(false);
+    expect(c.state.phase).toBe('available'); // the download waits for Update now
     c.closeDialog();
     store.set('wave.mock.version', MOCK_NEXT);
     const u = make(a).c; await u.init();
@@ -191,7 +207,7 @@ describe('update journey', () => {
     const { a } = api();
     let ask = 0;
     const { c } = make(a, async () => { ask++; return false; });
-    await c.init(); await c.check(false);
+    await c.init(); await c.check(false); await c.start();
     expect(c.state.phase).toBe('ready');
     await c.install();
     expect(ask).toBe(1);

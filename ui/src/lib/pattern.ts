@@ -28,7 +28,7 @@ export function samplerError(s: SamplerState | undefined): string | null {
   if (!(Number.isInteger(s.semi) && within(s.semi, SAMPLER.semi.min, SAMPLER.semi.max) && within(s.fine, SAMPLER.fine.min, SAMPLER.fine.max))) return 'sampler pitch is -24..24 semitones and -100..100 cents';
   if (!(within(s.delay, SAMPLER.delay.min, SAMPLER.delay.max) && within(s.attack, SAMPLER.attack.min, SAMPLER.attack.max) && within(s.hold, SAMPLER.hold.min, SAMPLER.hold.max)
     && within(s.decay, SAMPLER.decay.min, SAMPLER.decay.max) && within(s.sustain, 0, 1) && within(s.release, SAMPLER.release.min, SAMPLER.release.max)))
-    return 'sampler envelope: delay 0..5000 ms, attack 0..2000 ms, hold 0..5000 ms, decay 0..5000 ms, sustain 0..1, release 1..5000 ms';
+    return 'sampler envelope: delay 0..5000 ms, attack 0..2000 ms, hold 0..5000 ms, decay 0..5000 ms, sustain 0..1, release 0..5000 ms';
   if (![s.attackTension, s.decayTension, s.releaseTension].every(k => within(k, -1, 1))) return 'sampler envelope tensions are -1..1';
   if (!(within(s.fadeInMs ?? 0, 0, SAMPLER.fadeMaxMs) && within(s.fadeOutMs ?? 0, 0, SAMPLER.fadeMaxMs))) return 'sampler fades must be 0..5000 ms';
   if (!(Number.isInteger(s.cut) && within(s.cut, 0, SAMPLER.cutGroups))) return 'sampler cut group is 0 (none) or 1..8';
@@ -42,7 +42,7 @@ export function samplerError(s: SamplerState | undefined): string | null {
   for (const e of [s.filterEnv, s.pitchEnv, s.panEnv]) {
     if (e && !(within(e.attack, SAMPLER.attack.min, SAMPLER.attack.max) && within(e.hold, SAMPLER.hold.min, SAMPLER.hold.max) && within(e.decay, SAMPLER.decay.min, SAMPLER.decay.max)
       && within(e.sustain, 0, 1) && within(e.release, SAMPLER.release.min, SAMPLER.release.max) && within(e.amount, -1, 1)))
-      return 'sampler modulation envelope: attack 0..2000 ms, hold and decay 0..5000 ms, sustain 0..1, release 1..5000 ms, amount -1..1';
+      return 'sampler modulation envelope: attack 0..2000 ms, hold and decay 0..5000 ms, sustain 0..1, release 0..5000 ms, amount -1..1';
   }
   for (const l of [s.volLfo, s.filterLfo, s.pitchLfo, s.panLfo]) {
     if (l && !(Number.isInteger(l.shape) && Number.isInteger(l.rate) && within(l.shape, 0, 3) && within(l.rate, 0, RATES.length - 1) && within(l.amount, -1, 1) && within(l.delayMs, SAMPLER.delay.min, SAMPLER.delay.max)))

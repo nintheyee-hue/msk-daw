@@ -1247,7 +1247,7 @@ Projects without `comps` open unchanged (`#[serde(default)]`).
   never overwrites an existing one (`Take 2 1234 (2).wav`).
 * **Saving and crash recovery** (`Engine::save`, `app/src/recovery.rs`). A save
   writes a temp file and renames it over the project, after copying the file it
-  replaces to `<name> (backup).synkopa` (an ordinary project, so File > Open opens
+  replaces to `<name> (backup).msk` (an ordinary project, so File > Open opens
   it). The autosave timer (Settings, default 2 min) saves a project that has a
   file; one that was never saved goes to `Engine::save_copy` in the Recovery
   folder instead (recordings stay in the scratch folder, so the copy finds them).

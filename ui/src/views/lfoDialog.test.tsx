@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockBackend } from '../api/mock';
 import { t } from '../lib/i18n';
 import { syncEngine } from '../test/engine';
+import { cardButton } from '../test/paramCard';
 import { settle } from '../test/settle';
 
 vi.mock('../ui/Confirm', () => ({ confirmUnsaved: async () => 'discard', confirmRecover: async () => 'later' }));
@@ -30,18 +31,12 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const menuItems = () => (ui.U.menu?.items ?? []).map(i => (i as { label?: string }).label ?? '');
 function rightClick(el: Element) {
   const at = { bubbles: true, cancelable: true, button: 2, clientX: 40, clientY: 40 };
   el.dispatchEvent(new PointerEvent('pointerdown', at));
   el.dispatchEvent(new MouseEvent('contextmenu', at));
   settle();
 }
-const clickItem = (label: string) => {
-  const item = ui.U.menu!.items.find(i => (i as { label?: string }).label === label) as { act: () => void };
-  expect(item, 'menu item ' + label).toBeTruthy();
-  item.act();
-};
 
 describe('the LFO tool', () => {
   it('creates a shaped driving clip from a knob menu, in one op batch', async () => {
@@ -52,8 +47,7 @@ describe('the LFO tool', () => {
     const row = document.querySelector(`.crow[data-ch="${ch.id}"]`)!;
     const knob = [...row.querySelectorAll('.miniknob')][1]; // volume, like the Automate test
     rightClick(knob);
-    expect(menuItems()).toContain(t('a.au.lfoCreate'));
-    clickItem(t('a.au.lfoCreate'));
+    cardButton(ui.U.menu?.items, 'LFO')!.click();
     expect(ui.U.lfo?.mode).toBe('create');
     settle();
 
@@ -91,7 +85,7 @@ describe('the LFO tool', () => {
     const row = document.querySelector(`.crow[data-ch="${ch.id}"]`)!;
     const knob = [...row.querySelectorAll('.miniknob')][0]; // pan: a different target than test 1 (the mock persists within the file)
     rightClick(knob);
-    clickItem(t('a.au.automate'));
+    cardButton(ui.U.menu?.items, t('a.au.btnAutomate'))!.click();
     await syncEngine(mock, store, edit);
     const before = store.S.project.automations!.find(x => x.target.kind === 'chanPan' && (x.target as { id: number }).id === ch.id)!;
     const flat = before.points.length; // the plain two-point envelope

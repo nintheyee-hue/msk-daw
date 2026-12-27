@@ -66,8 +66,8 @@ describe('the analyser tilt', () => {
   it('is flat at 1 kHz, falls to the left, rises to the right (4.5 dB/oct)', () => {
     const k1k = BAND_F.findIndex(f => f >= 1000);
     expect(specTilt(k1k)).toBeCloseTo(0, 1);
-    expect(specTilt(0)).toBeCloseTo(4.5 * Math.log2(20 / 1000), 6);
-    expect(specTilt(127)).toBeCloseTo(4.5 * Math.log2(20000 / 1000), 6);
+    expect(specTilt(0)).toBeCloseTo(4.5 * Math.log2(BAND_F[0] / 1000), 6);
+    expect(specTilt(127)).toBeCloseTo(4.5 * Math.log2(BAND_F[127] / 1000), 6);
     expect(specTilt(k1k - 1)).toBeLessThan(0);
     expect(specTilt(k1k + 1)).toBeGreaterThan(0);
   });

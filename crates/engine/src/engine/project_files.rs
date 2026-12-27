@@ -288,9 +288,9 @@ pub(crate) fn load_library_sources(p: &Project, store: &mut SourceStore) {
     }
 }
 
-/// `Song.synkopa` -> `Song (backup).synkopa`: the previous save, kept next to the project.
-/// The backup keeps the project's own extension, so a `.wave` project from before the rename
-/// gets a `.wave` backup.
+/// `Song.msk` -> `Song (backup).msk`: the previous save, kept next to the project.
+/// The backup keeps the project's own extension, so a `.synkopa` or `.wave` project
+/// from an older version gets a backup of the same kind.
 /// It is an ordinary project file, so File > Open shows and opens it.
 pub fn backup_path(path: &Path) -> PathBuf {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();

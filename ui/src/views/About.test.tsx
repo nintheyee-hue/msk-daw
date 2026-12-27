@@ -52,7 +52,7 @@ describe('About Synkopa', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: t('a.about.copy') }));
     await breathe();
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^Synkopa ${MOCK_START.replace(/\./g, '\\.')} \\(released 2026-11-10\\)`)));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^Infinite Audios ${MOCK_START.replace(/\./g, '\\.')} \\(released 2026-11-10\\)`)));
     expect(screen.getByRole('button', { name: t('a.about.copied') })).toBeTruthy();
   });
 

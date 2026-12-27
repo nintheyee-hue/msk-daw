@@ -6,12 +6,12 @@ const calls: boolean[] = [];
 vi.mock('../api/backend', () => ({
   be: () => ({ win: { isFullscreen: async () => full, setFullscreen: async (on: boolean) => { calls.push(on); full = on; }, onResized: async () => () => {} } }),
 }));
-let keyHandler: ((e: KeyboardEvent) => void) | null = null;
-vi.stubGlobal('window', { addEventListener: (t: string, h: (e: KeyboardEvent) => void) => { if (t === 'keydown') keyHandler = h; } });
+const keyHandlers: ((e: KeyboardEvent) => void)[] = [];
+vi.stubGlobal('window', { addEventListener: (t: string, h: (e: KeyboardEvent) => void) => { if (t === 'keydown') keyHandlers.push(h); } });
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) => {
   const e = { key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...mods } as unknown as KeyboardEvent;
-  keyHandler!(e);
+  for (const h of keyHandlers) h(e);
   return e;
 };
 const settle = () => new Promise(r => setTimeout(r, 0));

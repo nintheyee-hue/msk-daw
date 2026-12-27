@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockBackend } from '../api/mock';
 import { edgeTarget } from '../lib/dock';
+import { t } from '../lib/i18n';
 import { syncEngine } from '../test/engine';
 
 // Docking the Channel Rack, the Piano roll and the Mixer: the dock button and its menu, the
@@ -114,7 +115,7 @@ describe('dockMenu', () => {
 
   it('the Channel Rack\u2019s menu has the automatic height toggle, and flipping it is said', () => {
     const items = D.dockMenu('rack');
-    const autoH = items.find(i => i.t === 'item' && i.title);
+    const autoH = items.find(i => i.t === 'item' && i.label === t('b.dk.autoH'));
     expect(autoH).toBeTruthy();
     (autoH as { act: () => void }).act();
     expect(ui.U.readout).toMatch(/height|wysoko/);

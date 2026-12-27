@@ -232,8 +232,9 @@ fn pitch_transposes_and_keeps_the_length() {
     // octave up read the audio at its own speed
     put(&e, Clip { pitch: 12.0, stretch: 2.0, len: 8.0, resample: true, ..clip.clone() }).unwrap();
     let out = left(&e.render(0.0, 12.0, 0.0, SR).unwrap());
-    let f1 = freq(&out, sec(0.4), sec(1.6));
-    assert!(cents(f1, 440.0).abs() < 10.0, "half speed an octave up = 440 Hz: {f1} Hz");
+    let (f1, f2) = (freq(&out, sec(0.2), sec(0.8)), freq(&out, sec(1.2), sec(1.8)));
+    assert!(cents(f1, 440.0).abs() < 10.0, "half speed an octave up, first second: {f1} Hz");
+    assert!(cents(f2, 880.0).abs() < 10.0, "half speed an octave up, second second: {f2} Hz");
 
     // back to 0: the source again, exactly
     put(&e, clip.clone()).unwrap();

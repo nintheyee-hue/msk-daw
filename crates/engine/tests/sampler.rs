@@ -541,6 +541,10 @@ fn settings_out_of_range_are_refused() {
     assert_eq!((sampler.start, sampler.cut), (0.0, 8));
     e.undo();
     let ChannelSrc::Sample { sampler, .. } = e.project().channel(ch).unwrap().src else { panic!() };
+    // back to the accepted edit before it
+    assert_eq!((sampler.release, sampler.cut), (0.0, 0));
+    e.undo();
+    let ChannelSrc::Sample { sampler, .. } = e.project().channel(ch).unwrap().src else { panic!() };
     assert_eq!((sampler.start, sampler.cut), (0.6, 0));
 }
 

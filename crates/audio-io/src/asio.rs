@@ -19,6 +19,19 @@ pub(crate) fn focusrite_usb_present() -> Option<bool> {
     None
 }
 
+/// Whether the USB interface that belongs to `driver` is plugged in and running. `None`: not a
+/// driver whose maker is known here, or Windows could not say.
+pub(crate) fn interface_present(driver: &str) -> Option<bool> {
+    if driver.eq_ignore_ascii_case(FOCUSRITE_USB) {
+        return focusrite_usb_present();
+    }
+    #[cfg(all(windows, feature = "asio"))]
+    if driver.eq_ignore_ascii_case("Universal Audio USB") {
+        return windows::usb_vendor_present("USB\\VID_2B5A&PID_").ok();
+    }
+    None
+}
+
 #[cfg(all(windows, feature = "asio"))]
 mod windows {
     use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
@@ -32,15 +45,22 @@ mod windows {
         // The software root and its audio endpoints can remain after unplugging.
         let service = windows_sys::w!("FocusriteUsb");
         let by_service = CM_GETIDLIST_FILTER_SERVICE | CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE;
-        if present_with(service, by_service)? {
+        if present_with(service, by_service, FOCUSRITE)? {
             return Ok(true);
         }
         // Some models and driver versions name the service differently: a started Focusrite USB
         // device (vendor id 1235) among all present devices is the interface just the same.
-        present_with(std::ptr::null(), CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE)
+        usb_vendor_present(FOCUSRITE)
     }
 
-    fn present_with(filter: *const u16, flags: u32) -> Result<bool, CONFIGRET> {
+    const FOCUSRITE: &str = "USB\\VID_1235&PID_";
+
+    /// A started USB device whose id begins with `prefix` (a vendor) among all present devices.
+    pub(super) fn usb_vendor_present(prefix: &str) -> Result<bool, CONFIGRET> {
+        present_with(std::ptr::null(), CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_DONOTGENERATE, prefix)
+    }
+
+    fn present_with(filter: *const u16, flags: u32, prefix: &str) -> Result<bool, CONFIGRET> {
         // Both calls take lengths in UTF-16 code units. The device list can
         // grow between calls, so retry a bounded number of times.
         for _ in 0..3 {
@@ -58,7 +78,7 @@ mod windows {
                 result => return Err(result),
             }
             for id in ids.split_inclusive(|&c| c == 0).take_while(|id| id[0] != 0) {
-                if !String::from_utf16_lossy(id).starts_with("USB\\VID_1235&PID_") || id.last() != Some(&0) {
+                if !String::from_utf16_lossy(id).starts_with(prefix) || id.last() != Some(&0) {
                     continue;
                 }
                 let mut dev = 0;

@@ -667,11 +667,13 @@ impl Voice {
         };
         let free = p[ix::AN_PHASE] > 0.5;
         if n_uni > 1 || free {
-            // free-running oscillators (or unison copies): every note meets them mid-cycle
+            // free-running oscillators (or unison copies): every note meets them mid-cycle. Osc 3
+            // has its own stream, so a patch without it keeps the phases it always had
+            let mut r3 = seed.rotate_left(8) ^ 0xBB67_AE85 | 1;
             for k in 0..n_uni {
                 self.ph1[k] = xorshift(&mut rng) * 0.5 + 0.5;
                 self.ph2[k] = xorshift(&mut rng) * 0.5 + 0.5;
-                self.ph3[k] = xorshift(&mut rng) * 0.5 + 0.5;
+                self.ph3[k] = xorshift(&mut r3) * 0.5 + 0.5;
             }
         } else if self.wave2 != SINE && self.wave2 != tables::TRI && self.warp1 != warp::FM {
             // a single osc 1 starts at phase 0 (a clean, repeatable attack, 808s); osc 2 at a

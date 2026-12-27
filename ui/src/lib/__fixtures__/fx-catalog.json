@@ -6,7 +6,8 @@
     "rider.look",
     "deess.look",
     "sat.hq",
-    "limit.look"
+    "limit.look",
+    "ilimit.latt"
   ],
   "order": [
     "denoise",
@@ -20,18 +21,40 @@
     "comp",
     "fet",
     "multiband",
+    "imb",
     "sat",
+    "iclip",
+    "iblood",
+    "ifdist",
+    "iwshape",
+    "isqueeze",
+    "ipeak",
     "delay",
+    "idly1",
+    "idly2",
+    "idly3",
+    "idbank",
     "half",
     "warp",
     "chorus",
     "phaser",
+    "iflang",
+    "iflanger",
+    "ichorus",
+    "iphaser",
     "patina",
     "bloom",
     "stereo",
+    "ishaper",
     "reverb",
+    "ireverb",
+    "irevc",
     "limit",
+    "ilimit",
+    "imax",
     "master",
+    "ivocoder",
+    "imaximus",
     "analyzer"
   ],
   "presets": {
@@ -2445,12 +2468,917 @@
         }
       }
     ],
+    "iblood": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Boost",
+        "params": {
+          "color": 60.0,
+          "postfilter": 20.0,
+          "postgain": 80.0,
+          "preamp": 35.0,
+          "preband": 30.0
+        }
+      },
+      {
+        "name": "Crunch",
+        "params": {
+          "color": 55.0,
+          "postfilter": 35.0,
+          "postgain": 60.0,
+          "preamp": 70.0,
+          "preband": 50.0
+        }
+      },
+      {
+        "name": "Fuzz x100",
+        "params": {
+          "color": 45.0,
+          "postfilter": 45.0,
+          "postgain": 35.0,
+          "preamp": 50.0,
+          "preband": 40.0,
+          "x100": 1.0
+        }
+      }
+    ],
+    "ichorus": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Wide pad",
+        "params": {
+          "delay": 22.0,
+          "depth": 8.0,
+          "stereo": 180.0
+        }
+      },
+      {
+        "name": "Keep the lows tight",
+        "params": {
+          "ccut": 300.0,
+          "ctype": 1.0
+        }
+      },
+      {
+        "name": "Send: wet only",
+        "params": {
+          "wetonly": 1.0
+        }
+      }
+    ],
+    "iclip": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Gentle",
+        "params": {
+          "thres": -3.0
+        }
+      },
+      {
+        "name": "Drums: shave peaks",
+        "params": {
+          "post": 2.0,
+          "thres": -6.0
+        }
+      },
+      {
+        "name": "Before the limiter",
+        "params": {
+          "thres": -2.0
+        }
+      },
+      {
+        "name": "Hard clip",
+        "params": {
+          "hard": 1.0,
+          "post": 1.0,
+          "thres": -4.0
+        }
+      }
+    ],
+    "idbank": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Three taps",
+        "params": {
+          "b2fb": 30.0,
+          "b2on": 1.0,
+          "b2opan": -60.0,
+          "b2time": 1.5,
+          "b3fb": 20.0,
+          "b3on": 1.0,
+          "b3opan": 60.0,
+          "b3time": 6.0
+        }
+      },
+      {
+        "name": "Chain into darkness",
+        "params": {
+          "b1next": 70.0,
+          "b2cut": 2500.0,
+          "b2on": 1.0,
+          "b2time": 4.0
+        }
+      }
+    ],
+    "idly1": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Ping pong 1/8",
+        "params": {
+          "fb": 45.0,
+          "mode": 2.0,
+          "steps": 2.0
+        }
+      },
+      {
+        "name": "Dark dotted",
+        "params": {
+          "cut": 2500.0,
+          "fb": 55.0,
+          "steps": 3.0
+        }
+      },
+      {
+        "name": "Slapback",
+        "params": {
+          "fb": 10.0,
+          "steps": 1.0
+        }
+      }
+    ],
+    "idly2": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Ping pong",
+        "params": {
+          "fbmode": 2.0,
+          "fbvol": 45.0,
+          "time": 3.0
+        }
+      },
+      {
+        "name": "Wide offset",
+        "params": {
+          "fbcut": 6000.0,
+          "ofs": 40.0,
+          "time": 4.0
+        }
+      },
+      {
+        "name": "Send: wet only",
+        "params": {
+          "dry": 0.0,
+          "invol": 100.0
+        }
+      }
+    ],
+    "idly3": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Tape echo",
+        "params": {
+          "cut": 3500.0,
+          "dtype": 1.0,
+          "fb": 60.0,
+          "keep": 0.0,
+          "mrate": 0.8,
+          "mtime": 15.0,
+          "smooth": 40.0,
+          "xlevel": 35.0
+        }
+      },
+      {
+        "name": "Ping pong",
+        "params": {
+          "cut": 6000.0,
+          "fb": 55.0,
+          "model": 2.0
+        }
+      },
+      {
+        "name": "Lo-fi echo",
+        "params": {
+          "bits": 9.0,
+          "cut": 4000.0,
+          "fb": 50.0,
+          "srate": 9000.0
+        }
+      },
+      {
+        "name": "Dub spiral",
+        "params": {
+          "cut": 1800.0,
+          "dtype": 1.0,
+          "fb": 105.0,
+          "res": 40.0,
+          "xlevel": 50.0
+        }
+      },
+      {
+        "name": "Diffused wash",
+        "params": {
+          "dlevel": 70.0,
+          "dspread": 80.0,
+          "fb": 70.0,
+          "tone": 30.0
+        }
+      }
+    ],
+    "ifdist": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "808 grit",
+        "params": {
+          "mix": 60.0,
+          "post": 80.0,
+          "pre": 125.0,
+          "thres": 4.0
+        }
+      },
+      {
+        "name": "Kick punch",
+        "params": {
+          "kind": 1.0,
+          "mix": 45.0,
+          "pre": 115.0,
+          "thres": 6.0
+        }
+      },
+      {
+        "name": "Vocal warmth",
+        "params": {
+          "mix": 25.0,
+          "pre": 105.0,
+          "thres": 8.0
+        }
+      }
+    ],
+    "iflang": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Wide unison",
+        "params": {
+          "cross": -30.0,
+          "del": 12.0,
+          "depth": 25.0,
+          "dry": 60.0,
+          "ord": 8.0,
+          "spd": 0.3,
+          "sprd": 90.0,
+          "wet": 80.0
+        }
+      },
+      {
+        "name": "Classic sweep",
+        "params": {
+          "del": 1.5,
+          "depth": 80.0,
+          "dry": 70.0,
+          "ord": 1.0,
+          "spd": 0.2,
+          "sprd": 0.0,
+          "wet": 70.0
+        }
+      },
+      {
+        "name": "Lush chorus",
+        "params": {
+          "del": 18.0,
+          "depth": 35.0,
+          "dry": 80.0,
+          "ord": 6.0,
+          "spd": 0.8,
+          "sprd": 70.0,
+          "wet": 50.0
+        }
+      },
+      {
+        "name": "Jet",
+        "params": {
+          "del": 0.8,
+          "depth": 100.0,
+          "dry": 70.0,
+          "ord": 2.0,
+          "spd": 0.1,
+          "sprd": 20.0,
+          "wet": -70.0
+        }
+      }
+    ],
+    "iflanger": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Jet sweep",
+        "params": {
+          "delay": 0.8,
+          "depth": 3.0,
+          "feed": 85.0,
+          "invwet": 1.0,
+          "rate": 0.1
+        }
+      },
+      {
+        "name": "Subtle wide",
+        "params": {
+          "delay": 3.0,
+          "depth": 0.6,
+          "feed": 20.0,
+          "phase": 10.0,
+          "rate": 0.2
+        }
+      },
+      {
+        "name": "Metallic",
+        "params": {
+          "delay": 1.0,
+          "depth": 1.0,
+          "feed": 95.0,
+          "invfb": 1.0,
+          "rate": 0.5
+        }
+      }
+    ],
+    "ilimit": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Master: loud and safe",
+        "params": {
+          "ceil": -0.3,
+          "gain": 4.0,
+          "latt": 2.0,
+          "lrel": 120.0,
+          "sat": -1.5
+        }
+      },
+      {
+        "name": "Vocal: comp 4:1",
+        "params": {
+          "catt": 5.0,
+          "ceil": -0.5,
+          "crel": 120.0,
+          "gain": 3.0,
+          "knee": 40.0,
+          "ratio": 4.0,
+          "tab": 1.0,
+          "thr": -18.0
+        }
+      },
+      {
+        "name": "Drums: punch",
+        "params": {
+          "catt": 20.0,
+          "crel": 80.0,
+          "gain": 2.0,
+          "ratio": 3.0,
+          "sat": -3.0,
+          "tab": 1.0,
+          "thr": -14.0
+        }
+      },
+      {
+        "name": "808: glue + saturate",
+        "params": {
+          "ceil": -0.5,
+          "gain": 3.0,
+          "latt": 1.0,
+          "lrel": 60.0,
+          "sat": -4.0
+        }
+      },
+      {
+        "name": "Gated snare",
+        "params": {
+          "ggain": 0.0,
+          "grel": 250.0,
+          "gthr": -30.0
+        }
+      }
+    ],
+    "imax": [
+      {
+        "name": "A · 808s, sub, kicks",
+        "params": {
+          "amount": 40.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "B · synths, warmth",
+        "params": {
+          "amount": 40.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "C · keys, strings, guitar",
+        "params": {
+          "amount": 40.0,
+          "mode": 2.0
+        }
+      },
+      {
+        "name": "D · just control",
+        "params": {
+          "amount": 40.0,
+          "mode": 3.0
+        }
+      }
+    ],
+    "imaximus": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Master: loud",
+        "params": {
+          "m_ceil": -0.3,
+          "m_pre": 6.0,
+          "m_thres": -6.0
+        }
+      },
+      {
+        "name": "Master: gentle glue",
+        "params": {
+          "m_att": 10.0,
+          "m_ceil": -0.5,
+          "m_rel": 250.0,
+          "m_thres": -10.0
+        }
+      },
+      {
+        "name": "Tight low end",
+        "params": {
+          "hi_mode": 1.0,
+          "lo_att": 5.0,
+          "lo_mode": 0.0,
+          "lo_rel": 120.0,
+          "lo_thres": -12.0,
+          "mid_mode": 1.0
+        }
+      },
+      {
+        "name": "Bright and loud",
+        "params": {
+          "hi_mode": 1.0,
+          "hi_post": 2.0,
+          "lo_mode": 1.0,
+          "m_ceil": -0.3,
+          "m_pre": 4.0,
+          "m_thres": -4.0,
+          "mid_mode": 1.0
+        }
+      }
+    ],
+    "imb": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Master glue",
+        "params": {
+          "hatt": 5.0,
+          "hratio": 2.0,
+          "hrel": 100.0,
+          "hthr": -22.0,
+          "latt": 20.0,
+          "lratio": 2.0,
+          "lrel": 200.0,
+          "lthr": -18.0,
+          "matt": 10.0,
+          "mratio": 1.8,
+          "mrel": 150.0,
+          "mthr": -20.0
+        }
+      },
+      {
+        "name": "Loud master",
+        "params": {
+          "gain": 3.0,
+          "hgain": 3.0,
+          "hratio": 3.0,
+          "hthr": -24.0,
+          "lgain": 3.0,
+          "lratio": 4.0,
+          "lthr": -24.0,
+          "mgain": 3.0,
+          "mratio": 3.0,
+          "mthr": -24.0
+        }
+      },
+      {
+        "name": "Tame the lows",
+        "params": {
+          "latt": 30.0,
+          "lratio": 5.0,
+          "lrel": 250.0,
+          "lthr": -24.0,
+          "xlh": 150.0,
+          "xml": 150.0
+        }
+      },
+      {
+        "name": "Soften harsh highs",
+        "params": {
+          "hatt": 1.0,
+          "hratio": 4.0,
+          "hrel": 60.0,
+          "hthr": -28.0,
+          "xhl": 5000.0,
+          "xmh": 5000.0
+        }
+      }
+    ],
+    "ipeak": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Sidechain duck",
+        "params": {
+          "base": 100.0,
+          "decay": 250.0,
+          "tension": 30.0,
+          "vol": -100.0
+        }
+      },
+      {
+        "name": "Follow the kick",
+        "params": {
+          "decay": 120.0,
+          "vol": 150.0
+        }
+      },
+      {
+        "name": "Slow LFO",
+        "params": {
+          "lbase": 20.0,
+          "lvol": 60.0,
+          "speed": 0.25,
+          "vol": 0.0
+        }
+      }
+    ],
+    "iphaser": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Classic 4 stage",
+        "params": {
+          "fb": 30.0,
+          "stages": 4.0
+        }
+      },
+      {
+        "name": "Deep 12",
+        "params": {
+          "dmax": 6000.0,
+          "dmin": 100.0,
+          "fb": 70.0,
+          "stages": 12.0
+        }
+      },
+      {
+        "name": "Fast wobble",
+        "params": {
+          "range": 1.0,
+          "stages": 6.0,
+          "sweep": 60.0
+        }
+      }
+    ],
+    "irevc": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Small room",
+        "params": {
+          "dec": 0.6,
+          "pre": 5.0,
+          "size": 20.0
+        }
+      },
+      {
+        "name": "Warm hall",
+        "params": {
+          "color": 4.0,
+          "dec": 3.5,
+          "pre": 30.0,
+          "size": 75.0
+        }
+      },
+      {
+        "name": "Bright plate",
+        "params": {
+          "color": 0.0,
+          "dec": 1.6,
+          "lcut": 200.0,
+          "size": 45.0
+        }
+      }
+    ],
+    "ireverb": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Small room",
+        "params": {
+          "damp": 7000.0,
+          "dec": 0.6,
+          "delay": 5.0,
+          "er": 45.0,
+          "size": 20.0,
+          "wet": 20.0
+        }
+      },
+      {
+        "name": "Vocal plate",
+        "params": {
+          "dec": 1.8,
+          "delay": 30.0,
+          "diff": 100.0,
+          "er": 15.0,
+          "hcut": 9000.0,
+          "lcut": 250.0,
+          "size": 45.0,
+          "wet": 22.0
+        }
+      },
+      {
+        "name": "Medium hall",
+        "params": {
+          "bass": 1.2,
+          "cross": 220.0,
+          "damp": 6500.0,
+          "dec": 2.4,
+          "delay": 24.0,
+          "er": 35.0,
+          "hcut": 8200.0,
+          "lcut": 180.0,
+          "size": 62.0,
+          "wet": 22.0
+        }
+      },
+      {
+        "name": "Large hall",
+        "params": {
+          "damp": 6000.0,
+          "dec": 4.5,
+          "delay": 40.0,
+          "er": 30.0,
+          "lcut": 150.0,
+          "size": 85.0,
+          "wet": 25.0
+        }
+      },
+      {
+        "name": "Cathedral",
+        "params": {
+          "bass": 1.4,
+          "damp": 5000.0,
+          "dec": 9.0,
+          "delay": 60.0,
+          "size": 100.0,
+          "wet": 28.0
+        }
+      },
+      {
+        "name": "Drum room",
+        "params": {
+          "dec": 0.9,
+          "delay": 2.0,
+          "diff": 80.0,
+          "er": 60.0,
+          "size": 30.0,
+          "wet": 18.0
+        }
+      },
+      {
+        "name": "Send: wet only",
+        "params": {
+          "dry": 0.0,
+          "er": 40.0,
+          "wet": 100.0
+        }
+      }
+    ],
+    "ishaper": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Swap sides",
+        "params": {
+          "ll": 0.0,
+          "lr": 100.0,
+          "rl": 100.0,
+          "rr": 0.0
+        }
+      },
+      {
+        "name": "Mono",
+        "params": {
+          "ll": 50.0,
+          "lr": 50.0,
+          "rl": 50.0,
+          "rr": 50.0
+        }
+      },
+      {
+        "name": "Sides only",
+        "params": {
+          "ll": 50.0,
+          "lr": -50.0,
+          "rl": -50.0,
+          "rr": 50.0
+        }
+      },
+      {
+        "name": "Haas wide (right 12 ms)",
+        "params": {
+          "delay": 12.0
+        }
+      },
+      {
+        "name": "Haas wide (left 8 ms)",
+        "params": {
+          "delay": -8.0
+        }
+      },
+      {
+        "name": "Mono to wide",
+        "params": {
+          "delay": 15.0,
+          "ll": 50.0,
+          "lr": 50.0,
+          "pre": 1.0,
+          "rl": 50.0,
+          "rr": 50.0
+        }
+      }
+    ],
+    "isqueeze": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Bit grit",
+        "params": {
+          "mix": 70.0,
+          "square": 55.0
+        }
+      },
+      {
+        "name": "Stutter crush",
+        "params": {
+          "amount": 8.0,
+          "mix": 80.0,
+          "preserve": 40.0,
+          "relation": 1.0
+        }
+      },
+      {
+        "name": "Lo-fi radio",
+        "params": {
+          "freq": 3200.0,
+          "post": 1.0,
+          "res": 30.0,
+          "square": 40.0
+        }
+      },
+      {
+        "name": "Telephone glitch",
+        "params": {
+          "amount": 5.0,
+          "freq": 2500.0,
+          "impact": 3.0,
+          "preserve": 12.0,
+          "res": 40.0,
+          "square": 70.0
+        }
+      }
+    ],
+    "ivocoder": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Classic robot",
+        "params": {
+          "att": 1.0,
+          "bands": 24.0,
+          "dec": 30.0
+        }
+      },
+      {
+        "name": "Clear voice (64 bands)",
+        "params": {
+          "att": 1.0,
+          "bands": 64.0,
+          "dec": 25.0,
+          "mod": 10.0,
+          "order": 1.0
+        }
+      },
+      {
+        "name": "Big choir",
+        "params": {
+          "bands": 48.0,
+          "bw": 180.0,
+          "dec": 90.0
+        }
+      },
+      {
+        "name": "Deep (formant down)",
+        "params": {
+          "formant": -5.0
+        }
+      },
+      {
+        "name": "Chipmunk (formant up)",
+        "params": {
+          "formant": 6.0
+        }
+      }
+    ],
+    "iwshape": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Bipolar",
+        "params": {
+          "bipolar": 1.0
+        }
+      },
+      {
+        "name": "Hot input",
+        "params": {
+          "post": -6.0,
+          "pre": 9.0
+        }
+      }
+    ],
     "limit": [
       {
         "name": "Bezpieczny",
         "params": {
           "ceil": -1.0,
           "gain": 0.0
+        }
+      },
+      {
+        "name": "Czysty wokal — bramka szumu",
+        "params": {
+          "ceil": -1.0,
+          "gain": 3.0,
+          "gate": -50.0
         }
       },
       {
@@ -4338,8 +5266,8 @@
           "id": "ratio",
           "label": "Ratio",
           "log": true,
-          "max": 20.0,
-          "min": 1.0,
+          "max": 30.0,
+          "min": 0.4,
           "unit": ":1"
         },
         {
@@ -4347,7 +5275,7 @@
           "id": "att",
           "label": "Attack",
           "log": true,
-          "max": 100.0,
+          "max": 400.0,
           "min": 0.1,
           "unit": "ms"
         },
@@ -4356,17 +5284,17 @@
           "id": "rel",
           "label": "Release",
           "log": true,
-          "max": 1000.0,
-          "min": 10.0,
+          "max": 4000.0,
+          "min": 1.0,
           "unit": "ms"
         },
         {
           "def": 0.0,
           "id": "gain",
-          "label": "Makeup",
+          "label": "Gain",
           "log": false,
-          "max": 24.0,
-          "min": 0.0,
+          "max": 30.0,
+          "min": -30.0,
           "unit": "dB"
         },
         {
@@ -4379,6 +5307,34 @@
           "options": [
             "Peak",
             "RMS"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "knee",
+          "label": "Type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Hard",
+            "Medium",
+            "Vintage",
+            "Soft"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tcr",
+          "label": "Smart release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
           ],
           "unit": ""
         }
@@ -4813,7 +5769,7 @@
       ]
     },
     "eq": {
-      "name": "Parametric EQ",
+      "name": "Infinite EQ",
       "params": [
         {
           "def": 0.0,
@@ -5307,6 +6263,3470 @@
         }
       ]
     },
+    "iblood": {
+      "name": "Infinite Blood Overdrive",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "preband",
+          "label": "Pre band",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "color",
+          "label": "Color",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "preamp",
+          "label": "Pre amp",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "x100",
+          "label": "x100",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "postfilter",
+          "label": "Post filter",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "postgain",
+          "label": "Post gain",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "ichorus": {
+      "name": "Infinite Chorus",
+      "params": [
+        {
+          "def": 15.0,
+          "id": "delay",
+          "label": "Delay",
+          "log": false,
+          "max": 30.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 5.0,
+          "id": "depth",
+          "label": "Depth",
+          "log": false,
+          "max": 20.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 90.0,
+          "id": "stereo",
+          "label": "Stereo",
+          "log": false,
+          "max": 360.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.4,
+          "id": "f1",
+          "label": "LFO 1 freq",
+          "log": true,
+          "max": 5.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.7,
+          "id": "f2",
+          "label": "LFO 2 freq",
+          "log": true,
+          "max": 5.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 1.1,
+          "id": "f3",
+          "label": "LFO 3 freq",
+          "log": true,
+          "max": 5.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 2.0,
+          "id": "w1",
+          "label": "LFO 1 wave",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Multi-sine"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "w2",
+          "label": "LFO 2 wave",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Multi-sine"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "w3",
+          "label": "LFO 3 wave",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Multi-sine"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "ctype",
+          "label": "Cross type",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Process LP",
+            "Process HP"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20.0,
+          "id": "ccut",
+          "label": "Cross cutoff",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "wetonly",
+          "label": "Wet only",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "iclip": {
+      "name": "Infinite Soft Clipper",
+      "params": [
+        {
+          "def": -6.0,
+          "id": "thres",
+          "label": "Threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "post",
+          "label": "Post gain",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "hard",
+          "label": "Knee",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Soft",
+            "Hard"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "idbank": {
+      "name": "Infinite Delay Bank",
+      "params": [
+        {
+          "def": 1.0,
+          "id": "b1on",
+          "label": "Bank 1",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b1in",
+          "label": "1 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b1pan",
+          "label": "1 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b1time",
+          "label": "1 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b1mode",
+          "label": "1 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b1fb",
+          "label": "1 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b1cut",
+          "label": "1 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b1next",
+          "label": "1 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b1out",
+          "label": "1 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b1opan",
+          "label": "1 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b2on",
+          "label": "Bank 2",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b2in",
+          "label": "2 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b2pan",
+          "label": "2 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b2time",
+          "label": "2 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b2mode",
+          "label": "2 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b2fb",
+          "label": "2 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b2cut",
+          "label": "2 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b2next",
+          "label": "2 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b2out",
+          "label": "2 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b2opan",
+          "label": "2 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b3on",
+          "label": "Bank 3",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b3in",
+          "label": "3 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b3pan",
+          "label": "3 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b3time",
+          "label": "3 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b3mode",
+          "label": "3 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b3fb",
+          "label": "3 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b3cut",
+          "label": "3 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b3next",
+          "label": "3 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b3out",
+          "label": "3 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b3opan",
+          "label": "3 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b4on",
+          "label": "Bank 4",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b4in",
+          "label": "4 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b4pan",
+          "label": "4 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b4time",
+          "label": "4 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b4mode",
+          "label": "4 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b4fb",
+          "label": "4 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b4cut",
+          "label": "4 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b4next",
+          "label": "4 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b4out",
+          "label": "4 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b4opan",
+          "label": "4 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b5on",
+          "label": "Bank 5",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b5in",
+          "label": "5 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b5pan",
+          "label": "5 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b5time",
+          "label": "5 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b5mode",
+          "label": "5 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b5fb",
+          "label": "5 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b5cut",
+          "label": "5 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b5next",
+          "label": "5 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b5out",
+          "label": "5 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b5opan",
+          "label": "5 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b6on",
+          "label": "Bank 6",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b6in",
+          "label": "6 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b6pan",
+          "label": "6 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b6time",
+          "label": "6 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b6mode",
+          "label": "6 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b6fb",
+          "label": "6 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b6cut",
+          "label": "6 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b6next",
+          "label": "6 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b6out",
+          "label": "6 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b6opan",
+          "label": "6 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b7on",
+          "label": "Bank 7",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b7in",
+          "label": "7 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b7pan",
+          "label": "7 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b7time",
+          "label": "7 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b7mode",
+          "label": "7 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b7fb",
+          "label": "7 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b7cut",
+          "label": "7 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b7next",
+          "label": "7 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b7out",
+          "label": "7 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b7opan",
+          "label": "7 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b8on",
+          "label": "Bank 8",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b8in",
+          "label": "8 in vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b8pan",
+          "label": "8 in pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "b8time",
+          "label": "8 time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 2.0,
+          "id": "b8mode",
+          "label": "8 feedback",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Inv",
+            "Norm",
+            "P.pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b8fb",
+          "label": "8 fb vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "b8cut",
+          "label": "8 fb cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b8next",
+          "label": "8 to next",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b8out",
+          "label": "8 out vol",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b8opan",
+          "label": "8 out pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "in",
+          "label": "Input",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "idly1": {
+      "name": "Infinite Delay",
+      "params": [
+        {
+          "def": 100.0,
+          "id": "input",
+          "label": "Input",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "cut",
+          "label": "Cutoff",
+          "log": true,
+          "max": 22000.0,
+          "min": 500.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "tempo",
+          "label": "Tempo",
+          "log": false,
+          "max": 300.0,
+          "min": 0.0,
+          "unit": "bpm"
+        },
+        {
+          "def": 3.0,
+          "id": "steps",
+          "label": "Steps",
+          "log": false,
+          "max": 16.0,
+          "min": 0.25,
+          "unit": "steps"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Normal",
+            "Inv stereo",
+            "Ping pong"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "idly2": {
+      "name": "Infinite Delay 2",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "inpan",
+          "label": "Input pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 80.0,
+          "id": "invol",
+          "label": "Input vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "fbmode",
+          "label": "Feedback mode",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Normal",
+            "Invert",
+            "Ping pong"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "fbvol",
+          "label": "Feedback vol",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 22000.0,
+          "id": "fbcut",
+          "label": "Feedback cut",
+          "log": true,
+          "max": 22000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 3.0,
+          "id": "time",
+          "label": "Time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 0.0,
+          "id": "ofs",
+          "label": "Stereo offset",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "idly3": {
+      "name": "Infinite Delay 3",
+      "params": [
+        {
+          "def": 100.0,
+          "id": "inwet",
+          "label": "Input",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "sync",
+          "label": "Tempo sync",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 300.0,
+          "id": "tms",
+          "label": "Time",
+          "log": true,
+          "max": 1000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "tsteps",
+          "label": "Time",
+          "log": false,
+          "max": 16.0,
+          "min": 0.02,
+          "unit": "steps"
+        },
+        {
+          "def": 1.0,
+          "id": "keep",
+          "label": "Keep pitch",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "smooth",
+          "label": "Smoothing",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "offset",
+          "label": "Offset",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "model",
+          "label": "Model",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Mono",
+            "Stereo",
+            "Ping pong",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "stereo",
+          "label": "Stereo",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 120.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 8000.0,
+          "id": "cut",
+          "label": "Cutoff",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "res",
+          "label": "Resonance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ftype",
+          "label": "Filter",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "LP",
+            "HP",
+            "BP",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 48000.0,
+          "id": "srate",
+          "label": "Sample rate",
+          "log": true,
+          "max": 48000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 24.0,
+          "id": "bits",
+          "label": "Bits",
+          "log": false,
+          "max": 24.0,
+          "min": 2.0,
+          "unit": ""
+        },
+        {
+          "def": 0.5,
+          "id": "mrate",
+          "label": "Mod rate",
+          "log": false,
+          "max": 20.0,
+          "min": 0.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "mtime",
+          "label": "Mod time",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "mcut",
+          "label": "Mod cutoff",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "dlevel",
+          "label": "Diffusion",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "dspread",
+          "label": "Diff spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "dtype",
+          "label": "Distortion",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Limit",
+            "Sat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20.0,
+          "id": "xlevel",
+          "label": "Dist level",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "knee",
+          "label": "Knee",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "sym",
+          "label": "Symmetry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tone",
+          "label": "Tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "ifdist": {
+      "name": "Infinite Fast Dist",
+      "params": [
+        {
+          "def": 100.0,
+          "id": "pre",
+          "label": "Pre",
+          "log": false,
+          "max": 150.0,
+          "min": 50.0,
+          "unit": "%"
+        },
+        {
+          "def": 10.0,
+          "id": "thres",
+          "label": "Threshold",
+          "log": false,
+          "max": 10.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "kind",
+          "label": "Type",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "A",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "post",
+          "label": "Post",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "iflang": {
+      "name": "Infinite Flangus",
+      "params": [
+        {
+          "def": 4.0,
+          "id": "ord",
+          "label": "Order",
+          "log": false,
+          "max": 16.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "depth",
+          "label": "Depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.5,
+          "id": "spd",
+          "label": "Speed",
+          "log": true,
+          "max": 10.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 5.0,
+          "id": "del",
+          "label": "Delay",
+          "log": true,
+          "max": 40.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 60.0,
+          "id": "sprd",
+          "label": "Spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "cross",
+          "label": "Stereo cross",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 70.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 70.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "iflanger": {
+      "name": "Infinite Flanger",
+      "params": [
+        {
+          "def": 2.5,
+          "id": "delay",
+          "label": "Delay",
+          "log": false,
+          "max": 20.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 1.0,
+          "id": "depth",
+          "label": "Depth",
+          "log": false,
+          "max": 10.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.3,
+          "id": "rate",
+          "label": "Rate",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 90.0,
+          "id": "phase",
+          "label": "Phase",
+          "log": false,
+          "max": 360.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.0,
+          "id": "damp",
+          "label": "Damp",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "shape",
+          "label": "Shape",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 60.0,
+          "id": "feed",
+          "label": "Feed",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "invfb",
+          "label": "Invert feedback",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "invwet",
+          "label": "Invert wet",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": -60.0,
+          "id": "cross",
+          "label": "Cross",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "ilimit": {
+      "name": "Infinite Limiter",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Gain",
+          "log": false,
+          "max": 24.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "sat",
+          "label": "Saturation",
+          "log": false,
+          "max": 0.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "ceil",
+          "label": "Ceiling",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "latt",
+          "label": "Attack",
+          "log": false,
+          "max": 10.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "lrel",
+          "label": "Release",
+          "log": true,
+          "max": 1000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "lsus",
+          "label": "Sustain",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "lacurve",
+          "label": "Attack curve",
+          "log": false,
+          "max": 8.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 3.0,
+          "id": "lrcurve",
+          "label": "Release curve",
+          "log": false,
+          "max": 8.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "thr",
+          "label": "Threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "knee",
+          "label": "Knee",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "ratio",
+          "label": "Ratio",
+          "log": true,
+          "max": 30.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 10.0,
+          "id": "catt",
+          "label": "Comp attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "crel",
+          "label": "Comp release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "csus",
+          "label": "Comp sustain",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "ccurve",
+          "label": "Comp curve",
+          "log": false,
+          "max": 8.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "ggain",
+          "label": "Gate gain",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": -80.0,
+          "id": "gthr",
+          "label": "Gate threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 50.0,
+          "id": "grel",
+          "label": "Gate release",
+          "log": true,
+          "max": 2000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "tab",
+          "label": "Page",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Limit",
+            "Comp"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "imax": {
+      "name": "Infinite Maximizer",
+      "params": [
+        {
+          "def": 50.0,
+          "id": "amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "match",
+          "label": "Level match",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "imaximus": {
+      "name": "Infinite Maximus",
+      "params": [
+        {
+          "def": 120.0,
+          "id": "lowf",
+          "label": "Low freq",
+          "log": true,
+          "max": 2000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 5000.0,
+          "id": "highf",
+          "label": "High freq",
+          "log": true,
+          "max": 16000.0,
+          "min": 500.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 100.0,
+          "id": "lmhmix",
+          "label": "LMH mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "lo_mode",
+          "label": "Low",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "On",
+            "Comp off",
+            "Muted",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lo_pre",
+          "label": "Low pre",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lo_post",
+          "label": "Low post",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lo_thres",
+          "label": "Low threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lo_ceil",
+          "label": "Low ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "lo_att",
+          "label": "Low attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "lo_rel",
+          "label": "Low release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "mid_mode",
+          "label": "Mid",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "On",
+            "Comp off",
+            "Muted",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "mid_pre",
+          "label": "Mid pre",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "mid_post",
+          "label": "Mid post",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "mid_thres",
+          "label": "Mid threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "mid_ceil",
+          "label": "Mid ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "mid_att",
+          "label": "Mid attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "mid_rel",
+          "label": "Mid release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "hi_mode",
+          "label": "High",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "On",
+            "Comp off",
+            "Muted",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "hi_pre",
+          "label": "High pre",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "hi_post",
+          "label": "High post",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "hi_thres",
+          "label": "High threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "hi_ceil",
+          "label": "High ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "hi_att",
+          "label": "High attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "hi_rel",
+          "label": "High release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "m_mode",
+          "label": "Master",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "On",
+            "Comp off",
+            "Muted",
+            "Off"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m_pre",
+          "label": "Master pre",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m_post",
+          "label": "Master post",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m_thres",
+          "label": "Master threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m_ceil",
+          "label": "Master ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "m_att",
+          "label": "Master attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "m_rel",
+          "label": "Master release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        }
+      ]
+    },
+    "imb": {
+      "name": "Infinite Multiband",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Input gain",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "limit",
+          "label": "Limiter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 200.0,
+          "id": "xlh",
+          "label": "Low band top",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 200.0,
+          "id": "xml",
+          "label": "Mid band bottom",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 3000.0,
+          "id": "xmh",
+          "label": "Mid band top",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 3000.0,
+          "id": "xhl",
+          "label": "High band bottom",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "lstate",
+          "label": "Low state",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Active",
+            "Muted",
+            "Bypass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lthr",
+          "label": "Low threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 2.0,
+          "id": "lratio",
+          "label": "Low ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 50.0,
+          "id": "lknee",
+          "label": "Low knee",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 10.0,
+          "id": "latt",
+          "label": "Low attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "lrel",
+          "label": "Low release",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "lgain",
+          "label": "Low gain",
+          "log": false,
+          "max": 17.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "mstate",
+          "label": "Mid state",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Active",
+            "Muted",
+            "Bypass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "mthr",
+          "label": "Mid threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 2.0,
+          "id": "mratio",
+          "label": "Mid ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 50.0,
+          "id": "mknee",
+          "label": "Mid knee",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 10.0,
+          "id": "matt",
+          "label": "Mid attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "mrel",
+          "label": "Mid release",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "mgain",
+          "label": "Mid gain",
+          "log": false,
+          "max": 17.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "hstate",
+          "label": "High state",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Active",
+            "Muted",
+            "Bypass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "hthr",
+          "label": "High threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 2.0,
+          "id": "hratio",
+          "label": "High ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 50.0,
+          "id": "hknee",
+          "label": "High knee",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 10.0,
+          "id": "hatt",
+          "label": "High attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "hrel",
+          "label": "High release",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "hgain",
+          "label": "High gain",
+          "log": false,
+          "max": 17.0,
+          "min": -60.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "ipeak": {
+      "name": "Infinite Peak Controller",
+      "params": [
+        {
+          "def": 1.0,
+          "id": "slot",
+          "label": "Link channel",
+          "log": false,
+          "max": 6.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "base",
+          "label": "Peak base",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "vol",
+          "label": "Peak volume",
+          "log": false,
+          "max": 200.0,
+          "min": -200.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tension",
+          "label": "Peak tension",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 200.0,
+          "id": "decay",
+          "label": "Decay",
+          "log": true,
+          "max": 2000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 1.0,
+          "id": "mute",
+          "label": "Mute",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lbase",
+          "label": "LFO base",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvol",
+          "label": "LFO volume",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ltension",
+          "label": "LFO tension",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "shape",
+          "label": "LFO shape",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Square",
+            "Saw",
+            "Random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "speed",
+          "label": "LFO speed",
+          "log": true,
+          "max": 20.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "phase",
+          "label": "LFO phase",
+          "log": false,
+          "max": 360.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.0,
+          "id": "ramp",
+          "label": "Ramp",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lsync",
+          "label": "LFO tempo sync",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "lbeats",
+          "label": "LFO cycle",
+          "log": true,
+          "max": 32.0,
+          "min": 0.25,
+          "unit": "beats"
+        }
+      ]
+    },
+    "iphaser": {
+      "name": "Infinite Phaser",
+      "params": [
+        {
+          "def": 25.0,
+          "id": "sweep",
+          "label": "Sweep freq",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 200.0,
+          "id": "dmin",
+          "label": "Min depth",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 4000.0,
+          "id": "dmax",
+          "label": "Max depth",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "range",
+          "label": "Freq range",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Small",
+            "Large"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 90.0,
+          "id": "stereo",
+          "label": "Stereo",
+          "log": false,
+          "max": 360.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 6.0,
+          "id": "stages",
+          "label": "Stages",
+          "log": false,
+          "max": 23.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 95.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "mix",
+          "label": "Dry-wet",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Out gain",
+          "log": false,
+          "max": 24.0,
+          "min": -12.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "irevc": {
+      "name": "Infinite Reverb Classic",
+      "params": [
+        {
+          "def": 20.0,
+          "id": "lcut",
+          "label": "Low cut",
+          "log": true,
+          "max": 1000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 10000.0,
+          "id": "hcut",
+          "label": "High cut",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 20.0,
+          "id": "pre",
+          "label": "Predelay",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 60.0,
+          "id": "size",
+          "label": "Room size",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "diff",
+          "label": "Diffusion",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 2.0,
+          "id": "color",
+          "label": "Color",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Brighter",
+            "Bright",
+            "Flat",
+            "Warm",
+            "Warmer"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "dec",
+          "label": "Decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.1,
+          "unit": "s"
+        },
+        {
+          "def": 8000.0,
+          "id": "hdamp",
+          "label": "High damping",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 25.0,
+          "id": "rev",
+          "label": "Reverb",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "ireverb": {
+      "name": "Infinite Reverb",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "side",
+          "label": "Mid / side",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20000.0,
+          "id": "hcut",
+          "label": "High cut",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 20.0,
+          "id": "lcut",
+          "label": "Low cut",
+          "log": true,
+          "max": 2000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 20.0,
+          "id": "delay",
+          "label": "Pre-delay",
+          "log": false,
+          "max": 300.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "tempo",
+          "label": "Tempo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "size",
+          "label": "Size",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "diff",
+          "label": "Diffusion",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 20.0,
+          "id": "mod",
+          "label": "Modulation",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.6,
+          "id": "speed",
+          "label": "Mod speed",
+          "log": true,
+          "max": 5.0,
+          "min": 0.05,
+          "unit": "Hz"
+        },
+        {
+          "def": 1.0,
+          "id": "bass",
+          "label": "Bass",
+          "log": false,
+          "max": 3.0,
+          "min": 0.2,
+          "unit": "×"
+        },
+        {
+          "def": 200.0,
+          "id": "cross",
+          "label": "Crossover",
+          "log": true,
+          "max": 1000.0,
+          "min": 50.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 2.5,
+          "id": "dec",
+          "label": "Decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.1,
+          "unit": "s"
+        },
+        {
+          "def": 8000.0,
+          "id": "damp",
+          "label": "Damping",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 30.0,
+          "id": "er",
+          "label": "Early",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 25.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "sep",
+          "label": "Separation",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        }
+      ]
+    },
+    "ishaper": {
+      "name": "Infinite Stereo Shaper",
+      "params": [
+        {
+          "def": 100.0,
+          "id": "ll",
+          "label": "Left",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rl",
+          "label": "Right on left",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lr",
+          "label": "Left on right",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "rr",
+          "label": "Right",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "delay",
+          "label": "Delay",
+          "log": false,
+          "max": 20.0,
+          "min": -20.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "pre",
+          "label": "Delay",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Pre",
+            "Post"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "phase",
+          "label": "Phase",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Normal",
+            "Invert left",
+            "Invert right"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Gain",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "isqueeze": {
+      "name": "Infinite Squeeze",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "square",
+          "label": "Squarize",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "preserve",
+          "label": "Preserve",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "impact",
+          "label": "Impact",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "relation",
+          "label": "Relation",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "Equal",
+            "Double",
+            "Half"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 20000.0,
+          "id": "freq",
+          "label": "Filter freq",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "res",
+          "label": "Resonance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "post",
+          "label": "Filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Pre",
+            "Post"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Gain",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "ivocoder": {
+      "name": "Infinite Vocoder",
+      "params": [
+        {
+          "def": 32.0,
+          "id": "bands",
+          "label": "Bands",
+          "log": false,
+          "max": 128.0,
+          "min": 4.0,
+          "unit": ""
+        },
+        {
+          "def": 80.0,
+          "id": "min",
+          "label": "Min",
+          "log": true,
+          "max": 2000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 12000.0,
+          "id": "max",
+          "label": "Max",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 100.0,
+          "id": "bw",
+          "label": "Bandwidth",
+          "log": true,
+          "max": 300.0,
+          "min": 10.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "order",
+          "label": "Filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "2nd order",
+            "4th order"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "att",
+          "label": "Attack",
+          "log": true,
+          "max": 100.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 40.0,
+          "id": "dec",
+          "label": "Decay",
+          "log": true,
+          "max": 1000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "swap",
+          "label": "Inputs",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "L voice · R carrier",
+            "L carrier · R voice"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "mod",
+          "label": "Voice level",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "car",
+          "label": "Carrier level",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "wet",
+          "label": "Vocoded",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Gain",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "iwshape": {
+      "name": "Infinite WaveShaper",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "pre",
+          "label": "Pre",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 100.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "post",
+          "label": "Post",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "bipolar",
+          "label": "Mode",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "os",
+          "label": "Oversample",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "2x",
+            "4x",
+            "8x",
+            "16x"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "center",
+          "label": "Center",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        }
+      ]
+    },
     "limit": {
       "name": "Limiter",
       "params": [
@@ -5375,6 +9795,15 @@
           "log": false,
           "max": 0.0,
           "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": -80.0,
+          "id": "gate",
+          "label": "Noise gate",
+          "log": false,
+          "max": -20.0,
+          "min": -80.0,
           "unit": "dB"
         }
       ]
@@ -6871,7 +11300,7 @@
       ]
     },
     "warp": {
-      "name": "Warp",
+      "name": "Infinite Time Travel",
       "params": [
         {
           "def": 0.0,

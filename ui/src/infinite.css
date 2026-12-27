@@ -516,11 +516,11 @@
 :root:root:root:root .chanwin .kcard-ph { font: 800 44px var(--inf-sans); color: color-mix(in srgb, var(--inf-accent) 70%, #fff); }
 :root:root:root:root .chanwin .kcard-txt { flex: 1; min-width: 0; padding: 4px 14px 12px; gap: 0; }
 :root:root:root:root .chanwin .kcard-hd .nm { font: 700 14px var(--inf-sans); color: var(--inf-fg); }
-:root:root:root:root .chanwin .kcard-on { padding: 2px 8px; border-radius: 99px; background: var(--inf-accent); color: var(--inf-on-accent); font: 800 9px var(--inf-sans); letter-spacing: .08em; text-transform: uppercase; }
-:root:root:root:root .chanwin .kcard-cat { margin-top: 3px; font: 700 9.5px var(--inf-sans); letter-spacing: .14em; color: var(--inf-accent); }
+:root:root:root:root .chanwin .kcard-on { padding: 2px 8px; border-radius: 99px; background: var(--inf-accent); color: var(--inf-on-accent); font: 800 10px var(--inf-sans); letter-spacing: .08em; text-transform: uppercase; }
+:root:root:root:root .chanwin .kcard-cat { margin-top: 3px; font: 700 10px var(--inf-sans); letter-spacing: .14em; color: var(--inf-accent); }
 :root:root:root:root .chanwin .kcard-desc { margin-top: 6px; font: 400 11px/1.4 var(--inf-sans); color: var(--inf-dim); }
 :root:root:root:root .chanwin .kcard-ft { margin-top: auto; padding-top: 6px; }
-:root:root:root:root .chanwin .kcard-st { padding: 2px 8px; border-radius: 99px; background: var(--inf-chip); font: 600 9.5px var(--inf-sans); letter-spacing: .06em; color: var(--inf-dim); }
+:root:root:root:root .chanwin .kcard-st { padding: 2px 8px; border-radius: 99px; background: var(--inf-chip); font: 600 10px var(--inf-sans); letter-spacing: .06em; color: var(--inf-dim); }
 :root:root:root:root .chanwin .kcard.off .kcard-art { filter: saturate(.5) brightness(.85); }
 :root:root:root:root .chanwin .kcard-bar { height: 5px; border-radius: 99px; }
 :root:root:root:root .chanwin .kcard-bar div { background: linear-gradient(90deg, var(--inf-accent), var(--inf-accent-hi)); }
@@ -677,7 +677,7 @@
 :root:root:root:root .win.chanwin > .winhd { min-height: 54px; gap: 12px; padding: 0 12px; background: linear-gradient(180deg, var(--inf-panel2), var(--inf-panel)); border-bottom: 1px solid var(--inf-line); }
 :root:root:root:root .win.chanwin > .winhd .chicon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, currentColor 16%, transparent); }
 :root:root:root:root .win.chanwin > .winhd .title { font: 800 14px var(--inf-sans); color: var(--inf-fg); }
-:root:root:root:root .win.chanwin > .winhd .sub { font: 700 9.5px var(--inf-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--inf-dim); }
+:root:root:root:root .win.chanwin > .winhd .sub { font: 700 10px var(--inf-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--inf-dim); }
 :root:root:root:root .win.chanwin > .winhd .winstrip { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 12px; background: var(--inf-bg); border: 1px solid var(--inf-line); }
 :root:root:root:root .win.chanwin > .winhd .fngear { width: 32px; height: 32px; border-radius: 9px; }
 :root:root:root:root .win.chanwin > .winhd .fngear.on { background: var(--inf-accent); color: var(--inf-on-accent); }
@@ -790,7 +790,7 @@
 :root:root:root:root .win.fxwin { max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
 :root:root:root:root .win.fxwin > .winhd { position: sticky; top: 0; z-index: 5; }
 /* Channel rack: each channel's volume as a number beside its knob */
-:root:root:root:root .rackwin .crow .cvol { flex: none; min-width: 42px; font: 600 9.5px var(--inf-mono); color: var(--inf-dim); text-align: left; white-space: nowrap; }
+:root:root:root:root .rackwin .crow .cvol { flex: none; min-width: 42px; font: 600 10px var(--inf-mono); color: var(--inf-dim); text-align: left; white-space: nowrap; }
 /* Detached windows (FL's Detached): the panel fills its own OS window */
 :root:root:root:root .detached-root { position: fixed; inset: 0; overflow: hidden; background: var(--inf-page); }
 :root:root:root:root .detached-root > .mixview { position: absolute; inset: 0; border-radius: 0; border: 0; box-shadow: none; }
@@ -820,17 +820,17 @@
 :root:root:root:root .eqrulers .eqrow { position: absolute; left: 0; right: 0; height: 14px; }
 :root:root:root:root .eqrulers .eqrow.notes { top: 0; }
 :root:root:root:root .eqrulers .eqrow.regions { top: 16px; }
-:root:root:root:root .eqrulers .eqrow span { position: absolute; top: 0; height: 14px; line-height: 14px; font: 600 9px/14px var(--mono, ui-monospace, monospace); color: var(--fg-mid, #9aa0b4); white-space: nowrap; }
+:root:root:root:root .eqrulers .eqrow span { position: absolute; top: 0; height: 14px; line-height: 14px; font: 600 10px/14px var(--mono, ui-monospace, monospace); color: var(--fg-mid, #9aa0b4); white-space: nowrap; }
 :root:root:root:root .eqrulers .eqrow.notes span { padding-left: 4px; border-left: 1px solid color-mix(in srgb, var(--fg-mid, #9aa0b4) 45%, transparent); }
-:root:root:root:root .eqrulers .eqrow.regions span { text-align: center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fg-mid, #9aa0b4) 12%, transparent); letter-spacing: .06em; }
+:root:root:root:root .eqrulers .eqrow.regions span { text-align: center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fg-mid, #9aa0b4) 12%, transparent); letter-spacing: -.08em; }
 :root:root:root:root .eqrulers .eqcompare { position: absolute; right: 0; top: -1px; display: flex; gap: 4px; }
-:root:root:root:root .eqrulers .eqcompare .chip { height: 15px; padding: 0 7px; font-size: 9.5px; line-height: 15px; }
+:root:root:root:root .eqrulers .eqcompare .chip { height: 15px; padding: 0 7px; font-size: 10px; line-height: 15px; }
 
 /* ---- Infinite EQ (board 11): graph with rulers + analyser bar, a channel per band ---- */
 :root:root:root:root .eqmain { height: auto; gap: 14px; padding: 12px; background: #0d0f14; align-items: stretch; }
 :root:root:root:root .eqmain .eqgraph { display: flex; flex-direction: column; gap: 6px; background: transparent; border: 0; box-shadow: none; overflow: visible; }
 :root:root:root:root .eqmain .eqgraph .vizcv, :root:root:root:root .eqmain .eqgraph canvas { border-radius: 12px; }
-:root:root:root:root .eqrulers .eqhq { height: 15px; padding: 0 8px; border-radius: 6px; font: 800 9.5px/15px Inter, var(--sans); color: #c8b8ff; background: rgba(143, 107, 255, .14); box-shadow: inset 0 0 0 1px #8f6bff; }
+:root:root:root:root .eqrulers .eqhq { height: 15px; padding: 0 8px; border-radius: 6px; font: 800 10px/15px Inter, var(--sans); color: #c8b8ff; background: rgba(143, 107, 255, .14); box-shadow: inset 0 0 0 1px #8f6bff; }
 :root:root:root:root .eqfoot { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
 :root:root:root:root .eqfoot .eqfl { font: 700 10px var(--sans); letter-spacing: .1em; color: var(--fg5, #6f7785); }
 :root:root:root:root .eqfoot .eqseg { display: flex; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px #2a2f38; }
@@ -848,7 +848,7 @@
 :root:root:root:root .eqstrip .eqshape { width: 44px; height: 26px; border-radius: 7px; background: #0e1015; color: var(--c); box-shadow: inset 0 0 0 1px #2a2f38; }
 :root:root:root:root .eqstrip .eqshape svg { width: 18px; height: 13px; }
 :root:root:root:root .eqstrip.picked .eqshape { box-shadow: inset 0 0 0 1px var(--c); }
-:root:root:root:root .eqstrip .eqtype { height: 9px; font: 700 7.5px Inter, var(--sans); letter-spacing: .06em; color: #7c8492; white-space: nowrap; }
+:root:root:root:root .eqstrip .eqtype { height: 11px; font: 600 10px/11px Inter, var(--sans); letter-spacing: -.02em; color: #7c8492; white-space: nowrap; }
 :root:root:root:root .eqstrip .eqpips { display: flex; gap: 3px; height: 5px; }
 :root:root:root:root .eqstrip .eqpips i { width: 5px; height: 5px; border-radius: 50%; background: #2a2f38; }
 :root:root:root:root .eqstrip .eqpips i.on { background: var(--c); }
@@ -859,10 +859,10 @@
 :root:root:root:root .eqbank .eqstrip .eqfader .fcap::after { content: ""; position: absolute; left: 5px; right: 5px; top: 6px; height: 2px; background: var(--c); }
 :root:root:root:root .eqstrip .eqgain { font: 600 10px var(--mono, ui-monospace, monospace); color: var(--c); }
 :root:root:root:root .eqstrip .eqk { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-:root:root:root:root .eqstrip .eqk .kl { font: 700 8.5px Inter, var(--sans); letter-spacing: .08em; color: #6f7785; }
-:root:root:root:root .eqstrip .eqk .kv { font: 600 9.5px var(--mono, ui-monospace, monospace); color: #c9ced8; white-space: nowrap; }
+:root:root:root:root .eqstrip .eqk .kl { font: 700 10px Inter, var(--sans); letter-spacing: .08em; color: #6f7785; }
+:root:root:root:root .eqstrip .eqk .kv { font: 600 10px var(--mono, ui-monospace, monospace); color: #c9ced8; white-space: nowrap; }
 :root:root:root:root .eqstrip .eqms { display: flex; gap: 4px; }
-:root:root:root:root .eqstrip .eqms button { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: #0e1015; box-shadow: inset 0 0 0 1px #2a2f38; color: #8b93a1; font: 800 9px Inter, var(--sans); cursor: pointer; }
+:root:root:root:root .eqstrip .eqms button { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: #0e1015; box-shadow: inset 0 0 0 1px #2a2f38; color: #8b93a1; font: 800 10px Inter, var(--sans); cursor: pointer; }
 :root:root:root:root .eqstrip .eqms button.on { color: #ff7a9a; box-shadow: inset 0 0 0 1px #ff7a9a; }
 :root:root:root:root .eqstrip .eqms button:last-child:active { color: var(--x-acc, #2fd6b5); background: rgba(var(--x-acc-rgb, 47, 214, 181), .14); box-shadow: inset 0 0 0 1px var(--x-acc, #2fd6b5); }
 :root:root:root:root .eqbank .eqout { width: 34px; padding: 8px 0; }
@@ -871,7 +871,7 @@
 :root:root:root:root .eqgraph.simple { border-radius: 8px; border: 1px solid rgba(255, 255, 255, .07); background: #101318; box-shadow: none; cursor: crosshair; }
 :root:root:root:root .eqgraph.simple .grid { stroke: rgba(255, 255, 255, .06); stroke-dasharray: none; }
 :root:root:root:root .eqgraph.simple .zero { stroke: rgba(255, 255, 255, .12); stroke-dasharray: none; }
-:root:root:root:root .eqgraph.simple .tick { fill: rgba(255, 255, 255, .35); font: 500 9.5px var(--sans); }
+:root:root:root:root .eqgraph.simple .tick { fill: rgba(255, 255, 255, .35); font: 500 10px var(--sans); }
 :root:root:root:root .eqgraph.simple .line { fill: none; stroke: #e8eaef; stroke-width: 1.6; filter: none; }
 :root:root:root:root .eqgraph.simple .area { fill: rgba(255, 255, 255, .05); opacity: 1; }
 :root:root:root:root .eqgraph.simple .eqh { width: 12px; min-width: 0; height: 12px; margin: -6px 0 0 -6px; padding: 0; border: 0; border-radius: 50%;
@@ -928,7 +928,7 @@
   background: var(--sv-bg); border-right: 1px solid var(--sv-line); }
 :root:root:root:root:root .browser .bbrand { height: 46px; padding: 0 14px; gap: 8px; border-bottom: 0 !important; background: none; }
 :root:root:root:root:root .browser .bbrand b { font: 800 13px var(--sans); letter-spacing: .12em; color: #fff; }
-:root:root:root:root:root .browser .bbrand > span:last-child { font: 700 9px var(--sans); letter-spacing: .2em; color: var(--sv-acc); }
+:root:root:root:root:root .browser .bbrand > span:last-child { font: 700 10px var(--sans); letter-spacing: .2em; color: var(--sv-acc); }
 :root:root:root:root:root .browser .btabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 10px 8px; padding: 3px; height: auto; border: 0 !important; border-radius: 10px; background: #0a0c10; box-shadow: inset 0 0 0 1px var(--sv-line); }
 :root:root:root:root:root .browser .btabs > button { height: 28px; min-width: 0; padding: 0 4px; gap: 5px; border: 0; border-radius: 8px; background: transparent; color: var(--sv-dim); font: 600 11px var(--sans); letter-spacing: .02em; text-transform: none; box-shadow: none; overflow: hidden; }
 :root:root:root:root:root .browser .btabs > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
@@ -994,7 +994,7 @@
 :root:root:root:root .lfo-dlg .form select { max-width: 100%; min-width: 0; }
 /* a plugin window's sidechain picker in its title bar */
 :root:root:root:root .fxwin .winhd .vstsc { flex: 0 1 150px; display: flex; align-items: center; gap: 5px; min-width: 0; }
-:root:root:root:root .fxwin .winhd .vstsc > b { flex: none; font: 800 9px var(--sans); letter-spacing: .12em; color: var(--fg5); }
+:root:root:root:root .fxwin .winhd .vstsc > b { flex: none; font: 800 10px var(--sans); letter-spacing: .12em; color: var(--fg5); }
 :root:root:root:root .fxwin .winhd .vstsc .scpick { min-width: 0; flex: 1; }
 :root:root:root:root .fxwin .winhd .vstsc .sclab { display: none; }
 :root:root:root:root .fxwin .winhd .vstsc .smallbtn { max-width: 130px; height: 22px; }
@@ -1069,7 +1069,7 @@
 .clp-wave { display: block; height: 72px; margin: 0 14px; width: calc(100% - 28px); border-radius: 10px; background: #0f1a19; }
 .clp-secs { display: flex; gap: 8px; padding: 0 14px; }
 .clp-sec { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: #11141a; border: 1px solid #222731; }
-.clp-h { font: 800 9.5px var(--sans); letter-spacing: .2em; color: var(--x-acc, #2fd6b5); }
+.clp-h { font: 800 10px var(--sans); letter-spacing: .2em; color: var(--x-acc, #2fd6b5); }
 .clp-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; font-size: 11px; color: #a9b0bc; }
 .clp-sl input { grid-column: 1 / -1; width: 100%; accent-color: var(--sc); height: 14px; margin: 0; }
 .clp-sl b { font: 600 10.5px var(--mono, monospace); color: #e6e9ee; }
@@ -1166,7 +1166,7 @@
 :root:root:root:root .toolbar .seg.tport button.rec.armed { background: #3a1512; }
 :root:root:root:root .toolbar .tbtempo { padding: 0 10px; border-left: 1px solid #1d1e21; }
 :root:root:root:root .toolbar .bpm { font: 500 18px var(--inf-mono); color: #e7d9b0; letter-spacing: .02em; }
-:root:root:root:root .toolbar .tbtempo .tag9 { display: inline; font: 700 9px var(--inf-sans); letter-spacing: .1em; color: #8c8c86; margin-left: 4px; }
+:root:root:root:root .toolbar .tbtempo .tag9 { display: inline; font: 700 10px var(--inf-sans); letter-spacing: .1em; color: #8c8c86; margin-left: 4px; }
 :root:root:root:root .toolbar .tbtime { padding-left: 10px; border-left: 0; }
 :root:root:root:root .toolbar .tbtime, :root:root:root:root .toolbar .tbtime * { font: 500 17px var(--inf-mono); color: #ecece8; }
 /* the mixer: every strip carries its track's colour as a bar across its top, full strength */
@@ -1626,16 +1626,12 @@
 .tv-vs { margin-left: 10px; height: 22px; padding: 0 10px; font-size: 11.5px; }
 @media (max-width: 760px) { .vs-body { grid-template-columns: 1fr; } .vs-sounds { grid-row: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; } .vs-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Infinite Canvas: the Mixer drawer. The floating Mixer is pinned to the bottom, full width, over
-   the Playlist; it slides up when it opens and back down when it closes */
+   the Playlist; it shows and hides at once, with no slide to wait for */
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) { position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 68px !important; width: auto !important;
-  height: min(46vh, 500px) !important; border: 0; border-top: 1px solid #26282d; border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .55); animation: inf-drawer-up .18s cubic-bezier(.2, .8, .2, 1); }
-:root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free).closing { animation: inf-drawer-down .16s ease-in forwards; }
+  height: min(46vh, 500px) !important; border: 0; border-top: 1px solid #26282d; border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .55); }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .resizer { display: none; }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .winhd { position: relative; height: 34px; background: var(--ia-bg1, #0f1013); border-bottom: 1px solid #1a1b1f; border-radius: 16px 16px 0 0; }
 :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) > .winhd::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 3px; margin-left: -19px; border-radius: 2px; background: #2f3136; }
-@keyframes inf-drawer-up { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes inf-drawer-down { from { transform: none; } to { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root[data-skin="canvas"] .win.mixwin:not(.docked):not(.free) { animation: none; } }
 
 /* Infinite Canvas polish: menus. Warm black, no borders inside, gold for what is on */
 :root:root:root:root[data-skin="canvas"] .menu { background: var(--ia-bg2, #15171b); border: 1px solid #26282e; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .6); padding: 6px; font-family: 'Infinite Text', 'DM Sans', sans-serif; backdrop-filter: none; }
@@ -1710,7 +1706,7 @@
 /* the energy line along the bottom of the Playlist */
 :root[data-skin="canvas"] .plwrap { position: relative; }
 .inf-energy { position: absolute; bottom: 14px; height: 44px; pointer-events: none; z-index: 6; overflow: visible; }
-.inf-energy text { fill: #55585e; font: 500 9.5px 'Infinite Text', 'DM Sans', sans-serif; letter-spacing: .14em; }
+.inf-energy text { fill: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; letter-spacing: .14em; }
 .inf-energy path { stroke-linejoin: round; stroke-linecap: round; }
 
 /* the transport bar's labels over its numbers: time, tempo, key, pattern (the drawings) */
@@ -1726,10 +1722,10 @@
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbkey b { font: 400 14px 'Fira Sans', sans-serif; color: #e9e7e3; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .bpm { font: 400 14px 'Fira Sans', sans-serif !important; color: #e9e7e3; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tag9 { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { margin-left: 6px; height: 18px; padding: 0 6px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .04); color: #6c6f76; font: 500 9.5px 'Infinite Text', 'DM Sans', sans-serif; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { margin-left: 6px; height: 18px; padding: 0 6px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .04); color: #6c6f76; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; }
 /* the switches with a word under each, like the drawings (click, 1 bar in) */
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count { position: relative; padding-bottom: 10px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 400 9.5px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; white-space: nowrap; }
+:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 400 10px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; white-space: nowrap; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after { content: 'click'; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { content: '1 bar in'; }
 :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.on::after { color: var(--ia-acc, #e9b872); }
@@ -1750,7 +1746,7 @@
 /* the drawings' transport: start, loop, follow as thin icons with a word under each */
 .inf-tpx { display: flex; gap: 14px; align-items: center; margin-left: 10px; }
 .inf-tpb { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #8b8e95; cursor: pointer; }
-.inf-tpb small { font: 400 9.5px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; }
+.inf-tpb small { font: 400 10px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; }
 .inf-tpb:hover { color: #f1efeb; }
 .inf-tpb.on, .inf-tpb.on small { color: var(--ia-acc, #e9b872); }
 /* inside a section (the drawings, picture 3): the sections beside it fade; a drum pattern's steps under its clip */
@@ -1802,7 +1798,7 @@
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .04) !important; box-shadow: inset 0 2px 0 var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .nmrow .num { background: none !important; border: 0 !important; color: #8b8e95 !important; font: 400 11px 'Fira Sans', sans-serif !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .vname { font: 400 10.5px 'Infinite Text', 'DM Sans', sans-serif !important; letter-spacing: .04em !important; color: #6c6f76 !important; }
-:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { width: 18px !important; height: 18px !important; padding: 0 !important; border: 1px solid #26282d !important; border-radius: 50% !important; background: none !important; color: #6c6f76 !important; font: 500 9px 'Infinite Text', 'DM Sans', sans-serif !important; box-shadow: none !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { width: 18px !important; height: 18px !important; padding: 0 !important; border: 1px solid #26282d !important; border-radius: 50% !important; background: none !important; color: #6c6f76 !important; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif !important; box-shadow: none !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.mute { border-color: #e5675f !important; color: #e5675f !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.solo { border-color: var(--ia-acc, #e9b872) !important; color: var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .armbtn { background: none !important; border: 0 !important; box-shadow: none !important; }
@@ -1916,7 +1912,7 @@
 :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem:hover .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.sel .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.playing .fshape { opacity: .95; }
 /* inside a section (drawing 3): M S under each track's name, and each track's level at the section's end */
 .inf-lane-ms { display: flex; gap: 8px; margin-top: 3px; }
-.inf-lane-ms button { padding: 0; border: 0; background: none; color: #55585e; font: 500 9.5px 'Infinite Text', 'DM Sans', sans-serif; cursor: pointer; }
+.inf-lane-ms button { padding: 0; border: 0; background: none; color: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; cursor: pointer; }
 .inf-lane-ms button:hover { color: #d9d7d2; }
 .inf-lane-ms button.on:first-child { color: #e5675f; }
 .inf-lane-ms button.on:last-child { color: var(--ia-acc, #e9b872); }

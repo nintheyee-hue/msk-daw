@@ -297,6 +297,7 @@ export function setsLatency(type: string, param: string): boolean {
   if (type === 'rider') return param === 'look' || param === 'speed';
   if (type === 'sat') return param === 'hq';
   if (type === 'tune') return param === 'lowlat';
+  if (type === 'ilimit') return param === 'latt';
   return false;
 }
 

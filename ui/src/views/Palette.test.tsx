@@ -44,7 +44,7 @@ describe('Palette', () => {
 
   it('typing filters by every word, in any order', () => {
     type('file audio');
-    expect(screen.getAllByRole('option').map(o => o.querySelector('.name')!.textContent)).toEqual(['Audio file', expect.stringContaining('file audio')]);
+    expect(screen.getAllByRole('option').map(o => o.querySelector('.name')!.textContent)).toEqual(['Audio file']);
   });
 
   it('arrows move the selection (wrapping) and Enter runs it, closing the palette', () => {
@@ -79,13 +79,11 @@ describe('Palette', () => {
     expect(paletteOpen()).toBe(false);
   });
 
-  it('with no match it offers to ask instead, and keys never reach the app shortcuts', () => {
+  it('with no match the list is empty, and keys never reach the app shortcuts', () => {
     type('how do I sidechain');
     // App.tsx's key handler asks the open modal first (ui/modal.ts)
     expect(modalOwnsKey(new KeyboardEvent('keydown', { key: 'Delete' }))).toBe(true);
-    const opts = screen.getAllByRole('option');
-    expect(opts).toHaveLength(1);
-    expect(opts[0].textContent).toContain('how do I sidechain');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
   });
 
   it('Ctrl+K and a press outside close it', () => {

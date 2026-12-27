@@ -138,7 +138,7 @@ const BUILTIN: Record<string, MenuGlyph> = {
 export const builtinGlyph = (inst: string): MenuGlyph => BUILTIN[inst] ?? INST_ICONS.drums;
 
 const LIB_GROUP: Record<string, MenuGlyph> = {
-  Kicks: g(faCircleDot), Snares: g(faDrum), Claps: g(faHandsClapping), Hats: g(faDrumSteelpan),
+  Kicks: g(faCircleDot), Snares: g(faDrum), Claps: g(faHandsClapping), Hats: g(faDrumSteelpan), 'Open Hats': g(faDrumSteelpan),
   Cymbals: g(faCompactDisc), Toms: INST_ICONS.drums, Percussion: g(faHandFist), 808: INST_ICONS.bass, Tonal: g(faMusic),
   Orchestra: g(faWind), FX: INST_ICONS.fx, 'Perc Loops': g(faRepeat), Loops: g(faRepeat),
 };

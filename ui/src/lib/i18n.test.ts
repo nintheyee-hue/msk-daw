@@ -5,6 +5,8 @@ import { initPrefs, prefs } from '../state/prefs';
 import { lang, setLang, t, tName } from './i18n';
 
 vi.mock('../state/actions', () => ({ projectSave: vi.fn() }));
+// the saved zoom waits for the backend, which never comes up here (the mock needs a window)
+vi.mock('../api/backend', () => ({ getBackend: () => new Promise(() => {}), be: () => ({}) }));
 
 afterEach(() => { setLang('en'); vi.unstubAllGlobals(); });
 

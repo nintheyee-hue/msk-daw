@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../test/settle';
+import { cardButton } from '../test/paramCard';
 import { t } from '../lib/i18n';
 import type { MockBackend } from '../api/mock';
 import type { Channel, Pattern } from '../api/types';
@@ -59,17 +60,17 @@ const menuOfFirst = () => {
   const el = screen.getAllByRole('slider')[0] as HTMLInputElement;
   fireEvent.contextMenu(el.closest('.vparam')!);
   const items = (ui.U.menu?.items ?? []) as MenuItem[] as MenuItemLike[];
-  return { name: el.getAttribute('aria-label')!, items, item: (label: string) => items.find(i => i.label === label) };
+  return { name: el.getAttribute('aria-label')!, items, card: (text: string) => cardButton(items, text) };
 };
 
 describe('plugin instrument parameters', () => {
   it('automate on the playlist: a clip that drives the parameter, next to the track playing the channel', async () => {
     const params = await mock.pluginParams(CH);
-    const { name, item } = menuOfFirst();
-    const automate = item(t('a.au.automate'));
+    const { name, card } = menuOfFirst();
+    const automate = card(t('a.au.btnAutomate'));
     expect(automate, 'offered').toBeTruthy();
     expect(automate!.disabled).toBeFalsy();
-    automate!.act!();
+    automate!.click();
     await flush();
     const p = (await mock.getState()).project;
     const auto = (p.automations ?? []).find(a => a.target.kind === 'pluginInst');
@@ -88,10 +89,10 @@ describe('plugin instrument parameters', () => {
     await learn.startCcLearn();
     const params = await mock.pluginParams(CH);
     const arm = vi.spyOn(mock, 'armMidiCc');
-    const { item } = menuOfFirst();
-    const l = item(t('a.au.learnCc'));
+    const { card } = menuOfFirst();
+    const l = card(t('a.au.btnLearn'));
     expect(l, 'offered').toBeTruthy();
-    l!.act!();
+    l!.click();
     expect(learn.ccLearning()?.target).toEqual({ kind: 'pluginInst', chanId: CH, paramId: params[0].id });
     mock.sendMidiCc(21, 90);
     await vi.waitFor(async () => { await flush(); expect(arm).toHaveBeenCalled(); }, { timeout: 5000 });
@@ -102,7 +103,7 @@ describe('plugin instrument parameters', () => {
   });
 
   it('replacing the plugin drops what drove the old plugin\'s parameters', async () => {
-    menuOfFirst().item(t('a.au.automate'))!.act!();
+    menuOfFirst().card(t('a.au.btnAutomate'))!.click();
     await flush();
     const before = (await mock.getState()).project;
     expect((before.automations ?? []).some(a => a.target.kind === 'pluginInst')).toBe(true);

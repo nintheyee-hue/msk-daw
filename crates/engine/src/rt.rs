@@ -471,6 +471,10 @@ pub struct InsertRt {
     /// effects with latency are skipped, its PDC delay runs *before* the chain (on the
     /// playback only, see `Graph::mon`) and the live input goes through undelayed.
     low_lat: bool,
+    /// Monitored through its look-ahead effects (not `low_lat`): the insert's own PDC line runs
+    /// *before* the chain, on the playback only. The live input is late by the effects alone, and
+    /// the playback still lines up with the other inserts.
+    pdc_pre: bool,
     /// Routing (see `crate::routing`): processed after every insert sending into it.
     pub level: usize,
     /// The output goes into the master (else only where it sends).
@@ -543,6 +547,7 @@ impl InsertRt {
             idle: false,
             dirty: false,
             low_lat: false,
+            pdc_pre: false,
             level: 0,
             to_master: true,
             sends: vec![],
@@ -3514,6 +3519,7 @@ impl Rt {
                     ins.pdc_l.fill(0.0);
                     ins.pdc_r.fill(0.0);
                     ins.low_lat = mon_ins == Some(k);
+                    ins.pdc_pre = false;
                 }
             }
             g.mon.0.clear();
@@ -3534,6 +3540,7 @@ impl Rt {
                     g.mon.1.clear();
                     ins.low_lat = want;
                 }
+                ins.pdc_pre = !want;
             }
         }
         if let Some((il, ir)) = input {
@@ -3576,8 +3583,18 @@ impl Rt {
             // input joins after the delay, scaled and muted by its track like the playback
             let ins = &mut g.inserts[k];
             ins.dirty = true;
-            g.mon.0.run(&mut ins.l[..n]);
-            g.mon.1.run(&mut ins.r[..n]);
+            if ins.low_lat {
+                g.mon.0.run(&mut ins.l[..n]);
+                g.mon.1.run(&mut ins.r[..n]);
+            } else if !ins.pdc_l.is_empty() {
+                let d = ins.pdc_l.len();
+                for i in 0..n {
+                    let w = ins.pdc_w;
+                    std::mem::swap(&mut ins.pdc_l[w], &mut ins.l[i]);
+                    std::mem::swap(&mut ins.pdc_r[w], &mut ins.r[i]);
+                    ins.pdc_w = if w + 1 == d { 0 } else { w + 1 };
+                }
+            }
             if let Some((il, ir)) = input {
                 // a playlist track routed to this very insert scales and mutes the live input like
                 // its playback; an armed insert with no such track takes it at unity
@@ -4337,7 +4354,7 @@ fn process_insert(
         ins.rec_l[..n].copy_from_slice(&ins.l[..n]);
         ins.rec_r[..n].copy_from_slice(&ins.r[..n]);
     }
-    if !ins.pdc_l.is_empty() && !ins.low_lat && (aligned || ins.pdc_on) {
+    if !ins.pdc_l.is_empty() && !ins.low_lat && !ins.pdc_pre && (aligned || ins.pdc_on) {
         let d = ins.pdc_l.len();
         // a stop switches from delayed to direct output: crossfade across this block instead of
         // jumping (tails still ringing would click). A start switches at once: the line is empty

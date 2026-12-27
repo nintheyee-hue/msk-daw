@@ -3,7 +3,7 @@ import { sketchProject, mockCatalog } from '../api/mockData';
 import type { Clip, ClipTune, EqBand, PitchAnalysis, RefTune } from '../api/types';
 import { applyAll, OpError } from './applyOps';
 import { automatedValue, createAutomationOps, denormalize, normalize, parseBandParam, valueAt } from './automation';
-import { bandCurve, eqCurve, FreqGrid, rbj, stagesOf, usedPlacements } from './eq';
+import { bandCurve, eqCurve, FreqGrid, matched, rbj, stageQ, stagesOf, usedPlacements } from './eq';
 import {
   addPencil, baseCurve, correctPitch, curveCenter, DEFAULT_REF, dragShift, editedCurve, follow, graphMidi, graphX, graphY, hzToMidi, initTune,
   lowConfidenceRuns, mergeNotes, midiToHz, noteAt, noteCenter, noteCenters, noteName, pencilAt, scaleMask, simpleTarget, snapNote, splitNear,
@@ -27,11 +27,13 @@ describe('EQ response (engine-exact)', () => {
     expect(at(band({ type: 'lowshelf', f: 200, g: -4, q: 0.71 }), 20)).toBeCloseTo(-4, 1);
     expect(at(band({ type: 'highshelf', f: 4000, g: 5, q: 0.71 }), 20000)).toBeCloseTo(5, 0);
   });
-  it('cut slopes are cascades: user Q on stage 1, 0.707 on the rest', () => {
+  it('cut slopes are Butterworth cascades of matched stages, the user Q on the most resonant one', () => {
     for (const slope of [12, 24, 36, 48]) {
       const b = band({ type: 'lowcut', f: 200, q: 1.2, slope });
       expect(stagesOf(b)).toBe(slope / 12);
-      const want = mag(rbj('hp', 200, 1.2, 0), 100) + (slope / 12 - 1) * mag(rbj('hp', 200, 0.707, 0), 100);
+      const n = slope / 12;
+      let want = 0;
+      for (let k = 0; k < n; k++) want += mag(matched('hp', 200, stageQ(k, n, 1.2), 0), 100);
       expect(at(b, 100)).toBeCloseTo(want, 4);
     }
     // an octave below the corner the 48 dB/oct cut is ~4× deeper than the 12 dB/oct one
@@ -268,9 +270,11 @@ describe('automation', () => {
   const cat = mockCatalog();
   it('normalises like the engine: log params logarithmically, bands, vol and pan', () => {
     const p = sketchProject(cat);
-    const rel = { kind: 'fx' as const, fxId: 903, param: 'rel' }; // comp release 10..1000 ms, log
-    expect(normalize(p, cat, rel, 100)).toBeCloseTo(0.5, 9);
-    expect(denormalize(p, cat, rel, 0.5)).toBeCloseTo(100, 6);
+    const rel = { kind: 'fx' as const, fxId: 903, param: 'rel' }; // comp release, log
+    const def = cat.types.comp!.params.find(x => x.id === 'rel')!, mid = Math.sqrt(def.min * def.max);
+    expect(def.log).toBe(true);
+    expect(normalize(p, cat, rel, mid)).toBeCloseTo(0.5, 9);
+    expect(denormalize(p, cat, rel, 0.5)).toBeCloseTo(mid, 6);
     expect(parseBandParam('band:3:g')).toEqual({ i: 3, k: 'g' });
     expect(normalize(p, cat, { kind: 'fx', fxId: 902, param: 'band:0:f' }, 632.455532)).toBeCloseTo(0.5, 5);
     expect(normalize(p, cat, { kind: 'fx', fxId: 902, param: 'band:0:g' }, 0)).toBeCloseTo(0.5, 9);

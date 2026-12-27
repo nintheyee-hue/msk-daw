@@ -216,11 +216,15 @@ fn focusrite_unavailable(cfg: &AudioConfig) -> AudioStatus {
 const CPAL_PICKS_ONE: bool = option_env!("INFINITE_CPAL_PATCHED").is_some();
 
 /// With the patched cpal, the one ASIO driver an open starts: the wanted one, or for "Default"
-/// the first driver that is not the Focusrite one (unless that is all there is).
+/// the first driver that is not the Focusrite one or a link between apps (unless that is all
+/// there is). `open_checked` goes through `auto_drivers` first, so this is only its last resort.
 fn asio_pick(wanted: Option<&str>, drivers: &[String]) -> Option<String> {
     match wanted {
         Some(name) => drivers.iter().find(|d| d.eq_ignore_ascii_case(name)).cloned(),
-        None => drivers.iter().find(|d| !is_focusrite_usb(d)).or(drivers.first()).cloned(),
+        None => {
+            let safe = || drivers.iter().filter(|d| !is_focusrite_usb(d));
+            safe().find(|d| !app_link_asio(d)).or_else(|| safe().next()).or(drivers.first()).cloned()
+        }
     }
 }
 
@@ -285,6 +289,31 @@ fn generic_asio(name: &str) -> bool {
         .any(|g| n.contains(g))
 }
 
+/// ASIO drivers that pass sound to another program and reach no speaker (Blue Cat's Connector):
+/// only used when chosen by name.
+fn app_link_asio(name: &str) -> bool {
+    name.to_ascii_lowercase().contains("bc connector")
+}
+
+/// The drivers to try, best first, when none is chosen by name: the interface that is plugged in,
+/// then the other makers' drivers (they stay installed after the interface is gone), then the
+/// wrappers over Windows audio, which add delay. A Focusrite USB driver is left out unless its
+/// interface is present.
+fn auto_drivers(drivers: &[String], present: impl Fn(&str) -> Option<bool>) -> Vec<String> {
+    let mut ranked: Vec<(u8, &String)> = drivers
+        .iter()
+        .filter(|d| !app_link_asio(d))
+        .filter_map(|d| match present(d) {
+            _ if generic_asio(d) => Some((2, d)),
+            Some(true) => Some((0, d)),
+            _ if is_focusrite_usb(d) => None,
+            _ => Some((1, d)),
+        })
+        .collect();
+    ranked.sort_by_key(|r| r.0); // stable: the registry's order within a rank
+    ranked.into_iter().map(|r| r.1.clone()).collect()
+}
+
 /// Opens the configured output; when that interface is not there (unplugged, another one plugged
 /// in instead), the other ASIO interfaces are tried in turn, then Windows audio, so the app picks up
 /// whatever is connected by itself. The saved choice is kept: the next open tries it first again.
@@ -292,14 +321,25 @@ fn open_checked(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, resta
     // no driver picked yet (a new install): an audio interface with its own ASIO driver is found
     // and used by itself, like a DAW set up for it; nothing found, or it won't start → Windows audio
     if cfg.host.is_empty() && asio_compiled() && CPAL_PICKS_ONE {
-        let iface = asio::driver_names()
-            .into_iter()
-            .find(|d| !generic_asio(d) && !(is_focusrite_usb(d) && asio::focusrite_usb_present() != Some(true)));
+        let iface = auto_drivers(&asio::driver_names(), asio::interface_present).into_iter().find(|d| !generic_asio(d));
         if let Some(d) = iface {
             let c = AudioConfig { host: "asio".into(), output: Some(d), input: None, ..cfg.clone() };
             let r = open_checked_one(engine, &c, want_input, restarts);
             if r.0.is_some() {
                 return r;
+            }
+        }
+    }
+    let named = cfg.output.as_deref().is_some_and(|o| !o.is_empty());
+    // ASIO with "Default": the interface that is plugged in, not the first name in the registry
+    // (alphabetically ASIO4ALL, which plays through Windows audio and so plays late)
+    if cfg.host == "asio" && !named && asio_compiled() && CPAL_PICKS_ONE {
+        for d in auto_drivers(&asio::driver_names(), asio::interface_present) {
+            let c = AudioConfig { output: Some(d), ..cfg.clone() };
+            let (run, st) = open_checked_one(engine, &c, want_input, restarts);
+            if run.is_some() {
+                // the choice stays "Default"; `actual_output` names the driver it found
+                return (run, AudioStatus { config: cfg.clone(), ..st });
             }
         }
     }
@@ -314,9 +354,10 @@ fn open_checked(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool, resta
         (run, st)
     };
     // the patched cpal starts only the driver asked for, so trying another one is safe
-    if CPAL_PICKS_ONE {
-        for d in asio::driver_names() {
-            if d.eq_ignore_ascii_case(&was) || generic_asio(&d) || (is_focusrite_usb(&d) && asio::focusrite_usb_present() != Some(true)) {
+    // ("Default" has tried them all above)
+    if CPAL_PICKS_ONE && named {
+        for d in auto_drivers(&asio::driver_names(), asio::interface_present) {
+            if d.eq_ignore_ascii_case(&was) || generic_asio(&d) {
                 continue;
             }
             let c = AudioConfig { output: Some(d.clone()), input: None, ..cfg.clone() };
@@ -2235,6 +2276,38 @@ mod tests {
         let gone = AudioConfig { output: Some("Removed ASIO".into()), ..ua.clone() };
         let st = check_asio_output_with(&gone, &drivers, true, || unreachable!()).unwrap();
         assert_eq!(st.unavailable_output.as_deref(), Some("Removed ASIO"));
+    }
+
+    #[test]
+    fn default_asio_prefers_the_interface_that_is_plugged_in() {
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // a real registry: wrappers and drivers left behind by other interfaces sort first
+        let drivers = names(&[
+            "ASIO4ALL v2",
+            "BC Connector ASIO",
+            "FL Studio ASIO",
+            "Focusrite Thunderbolt ASIO",
+            asio::FOCUSRITE_USB,
+            "Universal Audio Thunderbolt",
+            "Universal Audio USB",
+        ]);
+        let apollo = |d: &str| match d {
+            "Universal Audio USB" => Some(true),
+            asio::FOCUSRITE_USB => Some(false),
+            _ => None,
+        };
+        assert_eq!(
+            auto_drivers(&drivers, apollo),
+            names(&["Universal Audio USB", "Focusrite Thunderbolt ASIO", "Universal Audio Thunderbolt", "ASIO4ALL v2", "FL Studio ASIO"])
+        );
+        // nothing known to be plugged in: still never the Focusrite driver or a link between apps
+        let none = auto_drivers(&drivers, |_| None);
+        assert!(!none.iter().any(|d| is_focusrite_usb(d) || app_link_asio(d)));
+        // no interface at all: the wrapper still plays
+        assert_eq!(auto_drivers(&names(&["ASIO4ALL v2"]), |_| None), names(&["ASIO4ALL v2"]));
+        assert_eq!(asio_pick(None, &names(&["BC Connector ASIO", "FL Studio ASIO"])).as_deref(), Some("FL Studio ASIO"));
+        // chosen by name, it is still used
+        assert_eq!(asio_pick(Some("BC Connector ASIO"), &drivers).as_deref(), Some("BC Connector ASIO"));
     }
 
     #[test]

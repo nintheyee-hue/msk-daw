@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The update dialog and its chip: a check that finds nothing says so, a found release opens the
-// dialog with version and notes, a failed download or install shows the error and offers Retry,
-// and a finished download becomes "Restart to update". The controller is a per-process singleton,
+// The update popup and its chip: a check that finds nothing says so, a found release pops up with
+// its version and notes, "Update now" downloads and installs in one go, and a failed download or
+// install shows the error and offers Try again. The controller is a per-process singleton,
 // so the cases run in journey order and share its phase.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,9 +37,8 @@ afterEach(async () => {
   await nextTask();
 });
 
-const dlg = () => document.querySelector('.upddlg');
-const downloadBtn = () => [...dlg()!.querySelectorAll('button')].find(b => b.textContent === t('d.upd.btn.download') || b.textContent === t('d.upd.btn.retry'))!;
-const restartBtn = () => [...dlg()!.querySelectorAll('button')].find(b => b.textContent === t('d.upd.btn.restart'))!;
+const dlg = () => document.querySelector('.upd2');
+const goBtn = () => dlg()!.querySelector<HTMLButtonElement>('.upd2go')!;
 
 describe('the update dialog', () => {
   it('a check that finds nothing marks the app up to date and shows no chip', async () => {
@@ -62,9 +61,10 @@ describe('the update dialog', () => {
   it('a found release opens the dialog with the new version and its notes', async () => {
     await upd.checkUpdates(true);
     await tick(() => { expect(upd.upd().phase).toBe('available'); });
-    expect(dlg()!.textContent).toContain(t('d.upd.versions', { v: MOCK_NEXT, cur: MOCK_START }));
+    expect(dlg()!.querySelector('.upd2ver')!.textContent).toBe('v' + MOCK_NEXT + t('d.upd.from', { cur: MOCK_START }));
+    expect(goBtn().textContent).toBe(t('d.upd.btn.update'));
     expect(dlg()!.textContent).toContain("What's new after every update");
-    expect(dlg()!.textContent).toContain('2026-11-10');
+    expect(dlg()!.textContent).toContain(view.fmtDate('2026-11-10'));
   });
 
   const toAvailable = async () => {
@@ -75,36 +75,27 @@ describe('the update dialog', () => {
   it('a failed download shows the error and the button becomes Retry', async () => {
     await toAvailable();
     vi.spyOn(mock, 'updateDownload').mockRejectedValue(new Error('network gone'));
-    fireEvent.click(downloadBtn());
+    fireEvent.click(goBtn());
     await tick(() => { expect(upd.upd().error).toBe('network gone'); });
     const err = dlg()!.querySelector('[role="alert"]')!;
     expect(err.textContent).toContain('network gone');
-    expect(downloadBtn().textContent).toBe(t('d.upd.btn.retry'));
+    expect(goBtn().textContent).toBe(t('d.upd.btn.retry'));
   });
 
-  it('a finished download offers Restart to update', async () => {
+  it('Update now downloads and installs; a failed install keeps the download, and Try again installs it', async () => {
     await toAvailable();
-    vi.spyOn(mock, 'updateDownload').mockResolvedValue(undefined);
-    fireEvent.click(downloadBtn());
-    await tick(() => { expect(upd.upd().phase).toBe('ready'); });
-    expect(dlg()!.textContent).toContain(t('d.upd.ready.body'));
-    expect(restartBtn().textContent).toBe(t('d.upd.btn.restart'));
-    expect(document.querySelector('.updsw')!.getAttribute('aria-label')).toBe(t('d.upd.chip.ready'));
-  });
-
-  it('a failed install returns to ready with the error, the old version still running', async () => {
-    // reach 'ready' on its own; a check refuses from 'ready' (the controller's only way forward
-    // from there is the restart), so the download leg is skipped when one already completed
-    if (upd.upd().phase !== 'ready') {
-      await toAvailable();
-      vi.spyOn(mock, 'updateDownload').mockResolvedValue(undefined);
-      fireEvent.click(downloadBtn());
-      await tick(() => { expect(upd.upd().phase).toBe('ready'); });
-    }
-    vi.spyOn(mock, 'updateInstall').mockRejectedValue(new Error('restart failed'));
-    fireEvent.click(restartBtn());
+    const download = vi.spyOn(mock, 'updateDownload').mockResolvedValue(undefined);
+    const install = vi.spyOn(mock, 'updateInstall').mockRejectedValueOnce(new Error('restart failed')).mockResolvedValue(undefined);
+    fireEvent.click(goBtn());
     await tick(() => { expect(upd.upd().error).toBe('restart failed'); });
-    expect(upd.upd().phase).toBe('ready');
+    expect(upd.upd().phase).toBe('ready'); // the old version still runs
     expect(dlg()!.querySelector('[role="alert"]')!.textContent).toContain('restart failed');
+    expect(document.querySelector('.updsw')!.getAttribute('aria-label')).toBe(t('d.upd.chip.ready'));
+    expect(goBtn().textContent).toBe(t('d.upd.btn.retry'));
+    fireEvent.click(goBtn());
+    await tick(() => { expect(upd.upd().phase).toBe('installing'); });
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(install).toHaveBeenCalledTimes(2);
+    expect(dlg()!.textContent).toContain(t('d.upd.installing'));
   });
 });

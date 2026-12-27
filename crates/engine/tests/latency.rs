@@ -109,31 +109,46 @@ fn monitored_input_is_not_delayed_by_a_rider_on_another_insert() {
     assert_eq!(onset(&out, 0.1), Some(hit), "the singer hears themselves late");
 }
 
-#[test]
-fn monitoring_skips_look_ahead_on_its_own_insert_and_playback_stays_aligned() {
-    // verse 2 recorded on the track whose insert carries the Rider (Auto-wokal on verse 1):
-    // the live voice skips the look-ahead, the track's own clips still line up with the beat
+/// Verse 2 sung on track 0, whose insert holds `own`, with `other` on track 1's insert and a clip on
+/// beat 1 of track 0. The live voice goes through its insert's effects, so it comes out late by their
+/// latency and no more; the track's own clip still comes out where the whole mix puts beat 1.
+fn assert_monitored_through_its_effects(own: Fx, other: Option<Fx>, tag: &str) {
     let mut p = armed();
     let bpm = p.bpm;
-    add_fx(&mut p, 0, rider(7000, bpm));
+    add_fx(&mut p, 0, own);
+    let own_latency = wave_engine::engine::playback_latency(&p, SR as f32);
+    assert!(own_latency > 0);
+    if let Some(fx) = other {
+        add_fx(&mut p, 1, fx);
+    }
     let pdc = rider_latency(&p);
     let e = Engine::new(p, Arc::new(NoPlugins));
-    burst(&e, 0, 1.0, "own");
-    burst(&e, 1, 1.0, "own");
+    burst(&e, 0, 1.0, tag);
     let mut rt = e.create_rt(SR as f32, BLOCK);
     e.set_transport(None, None, None, Some(true));
     e.play(0.0);
     let hit = 3000;
-    let mut at = 0;
-    let out = run(&mut rt, &mut at, frames(1.0, bpm) + pdc + 4000, &|f| if f == hit { 0.9 } else { 0.0 });
-    assert_eq!(onset(&out, 0.1), Some(hit), "live input delayed on its own insert");
-    // both clips sound together, `pdc` after beat 1 was rendered: 0.4 + 0.4
     let beat1 = frames(1.0, bpm) + pdc;
-    let after = &out[hit + 10..];
-    let first = onset(after, 0.1).map(|i| i + hit + 10);
-    assert_eq!(first, Some(beat1), "playback is not compensated on the monitored insert");
-    let peak = out[beat1..beat1 + 150].iter().fold(0f32, |a, b| a.max(b.abs()));
-    assert!((peak - 0.8).abs() < 0.02, "the two clips do not line up (peak {peak})");
+    let mut at = 0;
+    let out = run(&mut rt, &mut at, beat1 + pdc + 4000, &|f| if f == hit { 0.9 } else { 0.0 });
+    let live = hit + own_latency;
+    assert_near(onset(&out, 0.1), live, "the live voice through its own effects");
+    let clip = onset(&out[live + 10..], 0.1).map(|i| i + live + 10);
+    assert_near(clip, beat1, "the clip on the monitored insert");
+}
+
+#[test]
+fn monitoring_runs_through_a_look_ahead_effect_and_playback_stays_aligned() {
+    let bpm = armed().bpm;
+    assert_monitored_through_its_effects(rider(7000, bpm), None, "own");
+}
+
+#[test]
+fn monitoring_is_not_delayed_by_a_longer_latency_elsewhere_and_playback_stays_aligned() {
+    let bpm = armed().bpm;
+    let mut short = rider(7000, bpm);
+    short.params.insert("look".into(), 0.0);
+    assert_monitored_through_its_effects(short, Some(rider(7001, bpm)), "both");
 }
 
 #[test]

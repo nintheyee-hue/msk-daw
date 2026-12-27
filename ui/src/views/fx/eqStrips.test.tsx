@@ -60,12 +60,12 @@ beforeEach(async () => {
 });
 
 describe('EqStrips', () => {
-  it('the bank shows the OUT strip and one strip per band, with the FREQ / BW row labels', async () => {
+  it('the bank shows the OUT strip and one strip per band, each with its FREQ and WIDTH knobs', async () => {
     await open();
     expect(document.querySelectorAll('.eqstrip').length).toBe(4);
     expect(document.querySelector('.eqout .outlab')!.textContent).toBe('OUT');
     expect([...document.querySelectorAll('[data-band]')].map(e => e.getAttribute('data-band'))).toEqual(['0', '1', '2']);
-    expect([...document.querySelectorAll('.eqrowlab span')].map(e => e.textContent)).toEqual(['FREQ', 'BW']);
+    for (const i of [0, 1, 2]) expect([...strip(i).querySelectorAll('.eqk .kl')].map(e => e.textContent)).toEqual(['FREQ', 'WIDTH']);
   });
 
   it('a switched-off band sits greyed in its strip; a cut\u2019s fader has no gain to set', async () => {
@@ -103,8 +103,8 @@ describe('EqStrips', () => {
   it('a wheel notch on the gain fader steps half a decibel', async () => {
     await open();
     fireEvent.wheel(strip(1).querySelector('.eqfader') as HTMLElement, { deltaY: -100 });
-    await tick();
-    expect((await engineFx()).bands![1].g).toBeCloseTo(0.5, 6);
+    // a wheel gesture reaches the engine with the next frame
+    await vi.waitFor(async () => { await tick(); expect((await engineFx()).bands![1].g).toBeCloseTo(0.5, 6); }, { timeout: 5000, interval: 25 });
   });
 
   it('the shape button opens the band\u2019s menu; picking a chip re-shapes the band', async () => {

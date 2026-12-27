@@ -211,7 +211,9 @@ describe('other actions while a project is opening', () => {
   it('refuse with feedback that fits the action', async () => {
     const ui = await import('./ui');
     ui.setU('openingProject', true);
-    expect(await A.closeWindowGuarded()).toBe(false);
+    // the window's X: App says the app is busy, and the next X closes anyway (lib/closeGuard)
+    expect(await A.closeWindowGuarded()).toBe('stuck');
+    expect(await A.guardUnsaved('anything')).toBe(false);
     expect(ui.U.readout).toContain('still opening');
     expect(ui.U.readout).not.toContain('opening the project again');
     ui.setU('openingProject', false);
@@ -244,7 +246,7 @@ describe('saving a project', () => {
   });
   it('saves and returns true when a path is chosen', async () => {
     expect(await A.projectSave(false)).toBe(true);
-    expect(store.S.path).toMatch(/\.synkopa$/);
+    expect(store.S.path).toMatch(/\.msk$/);
   });
 });
 
@@ -432,7 +434,7 @@ describe('recent unnamed drafts', () => {
   it('keeps the project open when writing the final snapshot fails', async () => {
     await editTempo(139);
     vi.spyOn(mock, 'draftKeep').mockRejectedValue(new Error('disk full'));
-    expect(await A.closeWindowGuarded()).toBe(false);
+    expect(await A.closeWindowGuarded()).toBe('stuck');
     expect(await A.projectNew()).toBe(false);
     expect(store.S.project.bpm).toBe(139);
   });

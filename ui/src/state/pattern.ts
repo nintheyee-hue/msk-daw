@@ -981,7 +981,7 @@ createRoot(() => {
     const need = RACK_HEAD + (n + 1) * RACK_ROW + 12 + 2 * RACK_PAD_Y;
     if (need > w.h) setU('rackWin', 'h', Math.min(need, Math.max(220, window.innerHeight - w.y - 20)));
   });
-  window.addEventListener('resize', keepOnScreen);
+  if (typeof window !== 'undefined') window.addEventListener('resize', keepOnScreen);
 });
 /** Keep the floating pattern windows reachable (the app window shrank, or a docked panel floats again at an old place). */
 function keepOnScreen() {

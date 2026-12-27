@@ -224,7 +224,7 @@ export class MockBackend implements Backend {
   private audio: AudioStatus = {
     host: 'wasapi', output: 'Głośniki (Realtek High Definition Audio)', input: 'Mikrofon (USB Audio)', sampleRate: null, bufferSize: null, inputChannel: null,
     running: true, actualRate: 48000, actualBuffer: 480, latencyMs: 20, inputChannels: 2, error: null, note: t('d.mock.noaudio'), asioCompiled: true,
-    unavailableOutput: null,
+    unavailableOutput: null, actualOutput: 'Głośniki (Realtek High Definition Audio)',
     recOffsetMs: 0, inputUnderruns: 0, inputOverruns: 0, inputDriftPpm: 0, restarts: 0, inputError: null,
   };
   /** Output underruns since the engine started (telemetry `underruns`): the browser renders
@@ -2351,6 +2351,7 @@ export class MockBackend implements Backend {
     const minPeriod = Math.round(rate * 0.003);
     const buffer = cfg.host === 'wasapi' ? (exclusiveActive ? Math.max(cfg.bufferSize ?? 0, minPeriod) : rate / 100) : cfg.bufferSize ?? 480;
     this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null,
+      actualOutput: running ? cfg.output || (cfg.host === 'asio' ? 'Focusrite USB ASIO' : 'Głośniki (Realtek High Definition Audio)') : '',
       actualRate: running ? rate : 0, actualBuffer: running ? buffer : 0,
       latencyMs: running ? Math.round((buffer * 2 / rate) * 10000) / 10 : 0,
       inputChannels: running ? 2 : 0, exclusiveActive, inputExclusive: exclusiveActive,
@@ -2689,11 +2690,11 @@ export class MockBackend implements Backend {
     // save new version: Name → Name_2 → Name_3 beside the current file (actions.rs next_version_path)
     if (this.path && !saveAs && version) {
       const m = /^(.*[\\/])?(.+?)(\.[^.\\/]+)?$/.exec(this.path)!, v = /^(.+)_(\d{1,6})$/.exec(m[2]);
-      this.path = (m[1] ?? '') + (v ? v[1] + '_' + Math.max(2, +v[2] + 1) : m[2] + '_2') + (m[3] ?? '.synkopa');
+      this.path = (m[1] ?? '') + (v ? v[1] + '_' + Math.max(2, +v[2] + 1) : m[2] + '_2') + (m[3] ?? '.msk');
     }
     if (!this.path || saveAs) {
       if (!this.dialog()) return { cancelled: true };
-      this.path = 'C:\\Users\\michal\\Music\\Projekt ' + (1 + (this.revision % 9)) + '.synkopa';
+      this.path = 'C:\\Users\\michal\\Music\\Projekt ' + (1 + (this.revision % 9)) + '.msk';
     }
     if (this.activeDraft) this.drafts.delete(this.activeDraft);
     this.activeDraft = undefined;

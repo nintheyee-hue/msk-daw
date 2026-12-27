@@ -84,13 +84,13 @@
       <article class="prose">
         <section>
           <h2 id="save">Save and reopen a song</h2>
-          <p>A song is saved as one <code>.synkopa</code> project file. It holds your patterns, the Playlist, the Mixer and every setting. Audio files are not inside it: the project points to them where they are on disk.</p>
+          <p>A song is saved as one <code>.msk</code> project file. It holds your patterns, the Playlist, the Mixer and every setting. Audio files are not inside it: the project points to them where they are on disk.</p>
           <ol>
             <li>Press <kbd>Ctrl</kbd> + <kbd>S</kbd> (or choose <strong>File → Save</strong>).</li>
             <li>Choose a folder for the song, type a name and confirm.<span class="result">The status line under the menus says <strong>Saved</strong> with the file's path.</span></li>
           </ol>
-          <p>On save, audio you recorded moves from a temporary folder into a folder next to the project named after it: <code>Song.synkopa</code> keeps its takes in <code>Song Audio</code>. Samples you imported stay where they were.</p>
-          <p>To open a song again, choose <strong>File → Open…</strong> (<kbd>Ctrl</kbd> + <kbd>O</kbd>) or pick it from <strong>File → Open recent</strong>. In the Infinite Canvas look, the menu behind the <strong>∞</strong> mark at the top left lists your last six projects under <strong>Recent projects</strong>, so one click opens one; <strong>All recent projects</strong> below them has the rest. A project marked <em>(missing)</em> in that list was moved or deleted; find it with <strong>Open…</strong>. Projects saved by older versions as <code>.wave</code> files still open.</p>
+          <p>On save, audio you recorded moves from a temporary folder into a folder next to the project named after it: <code>Song.msk</code> keeps its takes in <code>Song Audio</code>. Samples you imported stay where they were.</p>
+          <p>To open a song again, choose <strong>File → Open…</strong> (<kbd>Ctrl</kbd> + <kbd>O</kbd>) or pick it from <strong>File → Open recent</strong>. In the Infinite Canvas look, the menu behind the <strong>∞</strong> mark at the top left lists your last six projects under <strong>Recent projects</strong>, so one click opens one; <strong>All recent projects</strong> below them has the rest. A project marked <em>(missing)</em> in that list was moved or deleted; find it with <strong>Open…</strong>. Projects saved by older versions as <code>.synkopa</code> or <code>.wave</code> files still open.</p>
           <p>If the open song has unsaved changes, Synkopa asks before it opens another one.</p>
           <p>Closing the window (the &times; button, Alt+F4 or File &rarr; Exit) asks about unsaved changes the same way. If Synkopa is busy and cannot finish closing, for example while a song is still opening, it says so: click &times; again to close anyway. Your recovery copy is kept.</p>
         </section>
@@ -120,7 +120,7 @@
             <dt>Autosave</dt>
             <dd>Every 2 minutes Synkopa keeps a recovery copy of your unsaved changes. It never writes over your project file: that changes only when you save.</dd>
             <dt>Backup file</dt>
-            <dd>Each save keeps the previous save next to the project as <code>Song (backup).synkopa</code>.</dd>
+            <dd>Each save keeps the previous save next to the project as <code>Song (backup).msk</code>.</dd>
           </dl>
 
           <h3>After closing an unnamed project</h3>
@@ -145,7 +145,7 @@
 
           <h3>After saving something you did not want</h3>
           <ol>
-            <li>Choose <strong>File → Open…</strong> and open <code>Song (backup).synkopa</code> next to your project.<span class="result">You get the song as it was one save earlier.</span></li>
+            <li>Choose <strong>File → Open…</strong> and open <code>Song (backup).msk</code> next to your project.<span class="result">You get the song as it was one save earlier.</span></li>
             <li>Choose <strong>File → Save as…</strong> and give it a new name before you continue.</li>
           </ol>
 
@@ -186,13 +186,13 @@
 
         <section>
           <h2 id="portable">Move a project to another computer</h2>
-          <p>Because audio files live outside the project file, copying only the <code>.synkopa</code> file leaves its audio behind. Export a ZIP that collects everything.</p>
+          <p>Because audio files live outside the project file, copying only the <code>.msk</code> file leaves its audio behind. Export a ZIP that collects everything.</p>
           <ol>
             <li>If the project uses <a href="arrangement.html#tempo-map">tempo changes</a> or <a href="arrangement.html#time-signatures">time signatures</a>, confirm the other computer runs Synkopa 0.9.37 or newer. Saving the project in 0.9.36 or older drops those changes.</li>
             <li>Fix any <a href="#relink">missing audio</a> first.</li>
             <li>Choose <strong>File → Export project as ZIP…</strong> and pick where to save it.<span class="result">The status line says <strong>ZIP exported</strong>. The ZIP holds the project and an <code>Audio</code> folder with every sample and take.</span></li>
             <li>On the other computer, unzip the whole file.</li>
-            <li>Open the <code>.synkopa</code> file. Keep the <code>Audio</code> folder next to it.<span class="result">The song plays with all its audio.</span></li>
+            <li>Open the <code>.msk</code> file. Keep the <code>Audio</code> folder next to it.<span class="result">The song plays with all its audio.</span></li>
           </ol>
           <p>Third-party plugins are not in the ZIP: install them on the other computer too. Samples loaded inside a third-party plugin are not collected either. A plugin that is missing keeps its slot and settings, so the project opens and saves unchanged and plays again once the plugin is installed.</p>
           <p>Sending the song to someone with different plugins? Add a <a href="export.html#mix">rendered mix</a> so they can hear how it should sound.</p>

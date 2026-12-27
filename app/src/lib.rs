@@ -1354,9 +1354,12 @@ async fn project_open(
     }
     let path = match path {
         Some(p) => Some(PathBuf::from(p)),
-        None => {
-            handle.dialog().file().add_filter("Infinite Audios project", &["msk"]).blocking_pick_file().and_then(|p| p.into_path().ok())
-        }
+        None => handle
+            .dialog()
+            .file()
+            .add_filter("Infinite Audios project", &project_launch::PROJECT_EXTENSIONS)
+            .blocking_pick_file()
+            .and_then(|p| p.into_path().ok()),
     };
     let Some(path) = path else { return Ok(json!({ "cancelled": true })) };
     let a = app.inner().clone();

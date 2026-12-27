@@ -291,6 +291,7 @@
       ],
       "inserts": [
         {
+          "arm": false,
           "color": "#d5dae2",
           "fx": [
             {
@@ -311,6 +312,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#4f8ef7",
           "fx": [
             {
@@ -361,6 +363,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#d9678f",
           "fx": [
             {
@@ -782,6 +785,7 @@
       ],
       "inserts": [
         {
+          "arm": false,
           "color": "#d5dae2",
           "fx": [
             {
@@ -802,6 +806,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#4f8ef7",
           "fx": [
             {
@@ -852,6 +857,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#d9678f",
           "fx": [
             {
@@ -1385,6 +1391,7 @@
       ],
       "inserts": [
         {
+          "arm": false,
           "color": "#d5dae2",
           "fx": [
             {
@@ -1405,6 +1412,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#4f8ef7",
           "fx": [
             {
@@ -1455,6 +1463,7 @@
           "width": 1.0
         },
         {
+          "arm": false,
           "color": "#d9678f",
           "fx": [
             {
@@ -1969,6 +1978,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -1989,6 +1999,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -2039,6 +2050,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -2575,6 +2587,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -2595,6 +2608,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -2645,6 +2659,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -3327,6 +3342,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -3347,6 +3363,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -3397,6 +3414,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -4376,6 +4394,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -4396,6 +4415,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -4446,6 +4466,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -4935,6 +4956,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -4955,6 +4977,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -5005,6 +5028,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -5471,6 +5495,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -5491,6 +5516,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -5541,6 +5567,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -5725,6 +5752,7 @@
       "ops": [
         {
           "insert": {
+            "arm": false,
             "color": "#4f8ef7",
             "eq": {
               "hi": 0.0,
@@ -6080,6 +6108,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -6100,6 +6129,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "eq": {
               "hi": 0.0,
@@ -6162,6 +6192,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -6333,6 +6364,7 @@
       "ops": [
         {
           "insert": {
+            "arm": false,
             "color": "#d9678f",
             "fx": [],
             "id": 2,
@@ -6347,6 +6379,7 @@
         },
         {
           "insert": {
+            "arm": false,
             "color": "#5fbf8a",
             "fx": [
               {
@@ -6677,6 +6710,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -6697,6 +6731,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -6747,6 +6782,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -6774,6 +6810,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#5fbf8a",
             "fx": [
               {
@@ -7233,6 +7270,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -7253,6 +7291,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -7800,6 +7839,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -7820,6 +7860,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -7861,6 +7902,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -8348,7 +8390,7 @@
     },
     {
       "base": "main",
-      "error": "only a Warp has `maps`",
+      "error": "only a Warp or an Infinite WaveShaper has `maps`",
       "name": "putFx refuses maps outside a Warp",
       "ops": [
         {
@@ -8774,6 +8816,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [],
             "id": 0,
@@ -8785,6 +8828,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -8835,6 +8879,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -9318,6 +9363,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -9338,6 +9384,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -9388,6 +9435,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -9893,6 +9941,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -9913,6 +9962,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -9963,6 +10013,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -10464,6 +10515,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -10484,6 +10536,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -10534,6 +10587,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -11086,6 +11140,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -11106,6 +11161,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -11156,6 +11212,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -11601,6 +11658,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -11621,6 +11679,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -11671,6 +11730,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -12245,6 +12305,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -12265,6 +12326,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -12315,6 +12377,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -12884,6 +12947,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -12904,6 +12968,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -12954,6 +13019,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -13641,6 +13707,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -13661,6 +13728,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -13711,6 +13779,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -14547,6 +14616,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -14567,6 +14637,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -14617,6 +14688,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -15328,6 +15400,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -15348,6 +15421,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -15398,6 +15472,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -17104,6 +17179,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -17124,6 +17200,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -17174,6 +17251,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -17625,6 +17703,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -17645,6 +17724,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -17695,6 +17775,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -18262,6 +18343,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -18282,6 +18364,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -18332,6 +18415,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -18927,6 +19011,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -18947,6 +19032,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -18997,6 +19083,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -19538,6 +19625,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -19558,6 +19646,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -19608,6 +19697,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -20073,6 +20163,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -20093,6 +20184,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -20143,6 +20235,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -20617,6 +20710,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -20637,6 +20731,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -20687,6 +20782,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -21024,6 +21120,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -21044,6 +21141,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -21094,6 +21192,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -21530,6 +21629,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -21550,6 +21650,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -21600,6 +21701,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -22120,6 +22222,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -22140,6 +22243,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -22190,6 +22294,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -22619,6 +22724,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -22639,6 +22745,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -22689,6 +22796,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -23191,6 +23299,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -23211,6 +23320,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -23261,6 +23371,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -23710,6 +23821,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -23730,6 +23842,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -23780,6 +23893,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -24240,6 +24354,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -24260,6 +24375,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -24310,6 +24426,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -24812,6 +24929,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -24832,6 +24950,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -24882,6 +25001,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -25414,6 +25534,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -25434,6 +25555,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -25484,6 +25606,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -25955,6 +26078,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -25975,6 +26099,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -26025,6 +26150,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -26623,6 +26749,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -26643,6 +26770,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -26693,6 +26821,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -27358,6 +27487,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -27378,6 +27508,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -27428,6 +27559,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -27926,6 +28058,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -27946,6 +28079,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -27996,6 +28130,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -28633,6 +28768,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -28653,6 +28789,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -28703,6 +28840,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -29346,6 +29484,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -29366,6 +29505,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -29416,6 +29556,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -30017,6 +30158,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -30037,6 +30179,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -30087,6 +30230,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -30682,6 +30826,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -30702,6 +30847,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -30752,6 +30898,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -31230,6 +31377,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -31250,6 +31398,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -31300,6 +31449,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -31775,6 +31925,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -31795,6 +31946,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -31845,6 +31997,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -32334,6 +32487,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -32354,6 +32508,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -32404,6 +32559,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -32883,6 +33039,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -32903,6 +33060,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -32953,6 +33111,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -33755,6 +33914,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -33775,6 +33935,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -33825,6 +33986,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -34317,6 +34479,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -34337,6 +34500,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -34387,6 +34551,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -34852,6 +35017,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -34872,6 +35038,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -34922,6 +35089,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -35420,6 +35588,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -35440,6 +35609,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -35490,6 +35660,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -35987,6 +36158,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -36007,6 +36179,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -36057,6 +36230,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -36522,6 +36696,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -36542,6 +36717,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -36592,6 +36768,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -37078,6 +37255,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -37098,6 +37276,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -37148,6 +37327,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -37635,6 +37815,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -37655,6 +37836,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -37705,6 +37887,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -38238,6 +38421,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -38258,6 +38442,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -38308,6 +38493,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -38773,6 +38959,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -38793,6 +38980,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -38843,6 +39031,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -39402,6 +39591,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -39422,6 +39612,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -39472,6 +39663,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -39992,6 +40184,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -40012,6 +40205,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -40062,6 +40256,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -40613,6 +40808,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -40633,6 +40829,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -40683,6 +40880,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -41195,6 +41393,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -41215,6 +41414,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -41265,6 +41465,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -41779,6 +41980,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -41799,6 +42001,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -41849,6 +42052,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -42342,6 +42546,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -42362,6 +42567,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -42412,6 +42618,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -42877,6 +43084,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -42897,6 +43105,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -42947,6 +43156,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -43434,6 +43644,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -43454,6 +43665,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -43504,6 +43716,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -43745,7 +43958,7 @@
     },
     {
       "base": "main",
-      "error": "only a Compressor, Gate, Filter or EQ takes a sidechain (`key`)",
+      "error": "only a Compressor, Gate, Filter, EQ, Infinite Limiter or a plugin takes a sidechain (`key`)",
       "name": "putFx refuses a sidechain on a delay",
       "ops": [
         {
@@ -43772,6 +43985,7 @@
       "ops": [
         {
           "insert": {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -43880,6 +44094,7 @@
         },
         {
           "insert": {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -44232,6 +44447,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -44252,6 +44468,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -44750,6 +44967,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -44770,6 +44988,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -44820,6 +45039,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -45384,6 +45604,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -45404,6 +45625,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -45901,6 +46123,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -45921,6 +46144,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -45971,6 +46195,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -46451,6 +46676,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -46471,6 +46697,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -46521,6 +46748,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -47070,6 +47298,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -47090,6 +47319,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -47140,6 +47370,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -47730,6 +47961,7 @@
         "comps": [],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -47750,6 +47982,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -47800,6 +48033,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -48292,6 +48526,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -48312,6 +48547,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -48362,6 +48598,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -48906,6 +49143,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -48926,6 +49164,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -48976,6 +49215,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -49450,6 +49690,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -49470,6 +49711,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -49520,6 +49762,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -49989,6 +50232,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -50009,6 +50253,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -50059,6 +50304,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -50536,6 +50782,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -50556,6 +50803,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -50606,6 +50854,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -51129,6 +51378,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -51149,6 +51399,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -51199,6 +51450,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -51663,6 +51915,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -51683,6 +51936,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -51733,6 +51987,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {
@@ -52226,6 +52481,7 @@
         ],
         "inserts": [
           {
+            "arm": false,
             "color": "#d5dae2",
             "fx": [
               {
@@ -52246,6 +52502,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#4f8ef7",
             "fx": [
               {
@@ -52296,6 +52553,7 @@
             "width": 1.0
           },
           {
+            "arm": false,
             "color": "#d9678f",
             "fx": [
               {

@@ -85,16 +85,7 @@ export function showMixer() {
 }
 /** Hide the Mixer (×, Esc, F9): docked or floating it goes away entirely, like the Channel Rack and the Piano roll. */
 export function hideMixer() {
-  // Infinite Canvas: the drawer slides back down before it goes
-  const el = isCanvasLook() && !U.mixView ? document.querySelector<HTMLElement>('.mixwin:not(.docked)') : null;
-  if (el && !el.classList.contains('closing') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    el.classList.add('closing');
-    window.setTimeout(() => { el.classList.remove('closing'); hideNow(); }, 160);
-    return;
-  }
-  hideNow();
-}
-function hideNow() {
+  // at once, with no closing animation: F9 is pressed all the time and must not make you wait
   leaveMixView();
   // Infinite Canvas: a Mixer dragged free comes back as the drawer that slides up from the bottom
   setU({ mixMin: true, mixFree: false });

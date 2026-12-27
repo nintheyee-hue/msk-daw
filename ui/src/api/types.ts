@@ -894,6 +894,8 @@ export interface AudioStatus extends AudioConfig {
   bufferMin?: number | null; bufferMax?: number | null;
   /** The output (and the mic) really run in exclusive mode: `exclusive` was asked and Windows agreed. */
   exclusiveActive?: boolean; inputExclusive?: boolean;
+  /** The output open right now: the device or driver "Default" found (empty: none). */
+  actualOutput?: string;
   /** The recording input open right now (null: none). */
   actualInput?: string | null;
   inputChannels: number; error: string | null; note: string | null; asioCompiled: boolean;

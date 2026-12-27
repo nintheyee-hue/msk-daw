@@ -6,6 +6,7 @@
 import { cleanup } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTask, settle } from '../test/settle';
+import { cardButton } from '../test/paramCard';
 import { t } from '../lib/i18n';
 import type { MockBackend } from '../api/mock';
 import type { MidiMap } from '../api/types';
@@ -527,7 +528,7 @@ describe('MIDI learn', () => {
 
   it('an audio clip\'s gain and pan offer no Learn MIDI CC (the knob edits every clip of the sample)', async () => {
     const { paramMenu } = await import('./automation');
-    const learnItem = () => (ui.U.menu?.items ?? []).some(i => 'label' in i && i.label === t('a.au.learnCc'));
+    const learnItem = () => cardButton(ui.U.menu?.items, t('a.au.btnLearn'))?.disabled === false;
     paramMenu(10, 10, { kind: 'insertVol', id: 1 }, null);
     expect(learnItem()).toBe(true);
     const clip = store.S.project.clips[0]?.id ?? 1;
