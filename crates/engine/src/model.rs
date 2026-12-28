@@ -517,6 +517,9 @@ pub enum FxKind {
     /// Infinite Maximus: FL Maximus's controls, three bands and a master, each a compressor with a
     /// threshold and a ceiling (`dsp::infinite_maximus`).
     Imaximus,
+    /// Infinite Convolver: plays the sound through a recorded space, Fruity Convolver's controls. Its
+    /// impulse is `Fx::impulse` or a built-in space, its curves `Fx::maps.vol` (`dsp::convolver`).
+    Iconv,
     /// Infinite Patcher: parallel rows of built-in effects, summed; its rows are `Fx::rack`
     /// (`dsp::patcher`).
     Ipatch,
@@ -570,6 +573,10 @@ pub struct Fx {
     /// Infinite Patcher only: its rows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rack: Option<Rack>,
+    /// Infinite Convolver only: the source whose sound is the impulse (none: the built-in space
+    /// the `space` parameter names).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub impulse: Option<Id>,
 }
 
 /// An Infinite Patcher's rows: the input goes to every row, the rows' outputs are summed.

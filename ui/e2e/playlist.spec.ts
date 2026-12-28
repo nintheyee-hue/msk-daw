@@ -129,7 +129,8 @@ test.describe('Playlist', () => {
 
     await drag(app, await envelopeAt(6, 0.25), await envelopeAt(8, 0.75), { button: 'right' });
     await pollEngine(app, s => points(s).map(p => p.t)).toEqual([0, 4, 8, clip.len]);
-    expect(points(await engine(app))[2].v).toBeCloseTo(0.75, 1);
+    // (the drag's last frame, not one on the way there)
+    await expect.poll(async () => Math.abs(points(await engine(app))[2].v - 0.75)).toBeLessThan(0.05);
     await app.keyboard.press(`${MOD}+z`);
     await pollEngine(app, points).toEqual(afterClick);
 
@@ -223,7 +224,7 @@ test.describe('Playlist', () => {
     await pollEngine(app, s => s.project.clips.find(c => c.id === made.id)?.start).toBe(16);
   });
 
-  test('a pattern clip\'s right edge stops at the pattern\'s end (#245)', async ({ app }) => {
+  test('a pattern clip, its right edge dragged: past the end of the pattern the pattern gets longer, a bar at a time; inside, only the clip is cut', async ({ app }) => {
     const T = 6; // "Track 7": empty in the sketch
     const pat = (await engine(app)).project.patterns[0];
     const p = await at(app, T, 8);
@@ -231,20 +232,25 @@ test.describe('Playlist', () => {
     await pollEngine(app, s => s.project.clips.filter(c => c.track === T).length).toBe(1);
     const [made] = await clipsOn(app, T);
     expect(made.len).toBe(pat.len);
-    // dragged far past the pattern's end: it stays one pass long, and the hint says why
+    // dragged past the pattern's end (FL): the pattern grows with it to whole bars, and the hint says so
+    const len = () => engine(app).then(s => s.project.patterns.find(p => p.id === pat.id)!.len);
     const edge = await at(app, T, made.start + made.len - 0.1);
-    const far = await at(app, T, made.start + made.len + 12);
+    const far = await at(app, T, made.start + made.len + 8);
     await app.mouse.move(edge.x, edge.y);
     await app.mouse.down();
     await app.mouse.move(far.x, far.y, { steps: 8 });
-    await expect(app.getByText(`the clip ends where “${pat.name}” ends`)).toBeVisible();
+    await expect(app.getByText(`pattern ${(pat.len + 8) / 4} bars`)).toBeVisible();
+    // back inside before letting go: the pattern has its own length again
+    await app.mouse.move(edge.x, edge.y, { steps: 8 });
+    await expect.poll(len).toBe(pat.len);
+    await app.mouse.move(far.x, far.y, { steps: 8 });
     await app.mouse.up();
-    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(pat.len);
-    // shortened, it grows back only up to the pattern's end
+    await expect.poll(async () => [(await clipsOn(app, T))[0].len, await len()]).toEqual([pat.len + 8, pat.len + 8]);
+    await app.keyboard.press(`${MOD}+z`);
+    await expect.poll(async () => [(await clipsOn(app, T))[0].len, await len()]).toEqual([pat.len, pat.len]);
+    // shortened, only the clip is cut: the pattern keeps its length
     await drag(app, await at(app, T, made.start + made.len - 0.1), await at(app, T, made.start + 1));
-    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(1);
-    await drag(app, await at(app, T, made.start + 0.95), await at(app, T, made.start + 20));
-    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(pat.len);
+    await expect.poll(async () => [(await clipsOn(app, T))[0].len, await len()]).toEqual([1, pat.len]);
   });
 
   test('trims a clip at bar one independently of the track header width', async ({ app }) => {
@@ -438,9 +444,10 @@ test.describe('Playlist', () => {
     await app.keyboard.up('Control');
 
     // the marked time fills the view across, the marked lanes fill it down
-    await expect.poll(async () => { const v = await view(); return Math.round(v.x / (v.gridW / total) * 1000) / 1000; }).toBe(8);
+    // (to the pixel: a scroll position is a whole number of them)
+    await expect.poll(async () => { const v = await view(); return Math.abs(v.x - 8 * v.gridW / total) <= 1; }).toBe(true);
     const v1 = await view(), bw1 = v1.gridW / total;
-    expect((v1.x + v1.w) / bw1).toBeCloseTo(20, 6);
+    expect(Math.abs(v1.x + v1.w - 20 * bw1)).toBeLessThanOrEqual(1);
     await expect.poll(async () => { const h = await heights(); return h[1] + h[2] + h[3]; }).toBe(v1.h);
     await expect.poll(async () => (await view()).y).toBe((await heights())[0]);
     // lane heights are view state: no undo step

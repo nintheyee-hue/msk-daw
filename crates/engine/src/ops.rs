@@ -537,6 +537,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
         Op::PutFx { insert_id, fx, index } => {
             validate_fx(fx)?;
             validate_key(p, *insert_id, fx)?;
+            validate_impulse(p, fx)?;
             if let Some((m, old)) = p.find_fx(fx.id) {
                 if m.id != *insert_id || old.kind != fx.kind {
                     return Err(OpError::Invalid(format!("effect {} cannot change insert or type; remove and add it", fx.id)));
@@ -792,6 +793,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
         }
         Op::RemoveSource { id } => {
             p.sources.retain(|s| s.id != *id);
+            // a Convolver that played it goes back to its built-in space
+            for f in p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).filter(|f| f.impulse == Some(*id)) {
+                f.impulse = None;
+            }
             // sampler channels playing it go, with their notes
             let gone: Vec<Id> = p.channels.iter().filter(|c| c.sample_source() == Some(*id)).map(|c| c.id).collect();
             p.channels.retain(|c| !gone.contains(&c.id));
@@ -1519,6 +1524,15 @@ fn validate_key(p: &Project, insert_id: Id, fx: &Fx) -> Result<(), OpError> {
     Ok(())
 }
 
+/// An Infinite Convolver's impulse is a sound of this project.
+fn validate_impulse(p: &Project, fx: &Fx) -> Result<(), OpError> {
+    match fx.impulse {
+        Some(_) if fx.kind != FxKind::Iconv => Err(OpError::Invalid("only an Infinite Convolver has `impulse`".into())),
+        Some(id) if !p.sources.iter().any(|s| s.id == id) => Err(OpError::Missing { what: "source", id }),
+        _ => Ok(()),
+    }
+}
+
 fn validate_fx(fx: &Fx) -> Result<(), OpError> {
     if fx.kind == FxKind::Eq {
         match &fx.bands {
@@ -1530,12 +1544,12 @@ fn validate_fx(fx: &Fx) -> Result<(), OpError> {
         return Err(OpError::Invalid("a plugin slot needs `plugin`".into()));
     }
     // Infinite WaveShaper keeps its curve in `maps.vol[0]` (x and y 0..1); without one it is a
-    // straight line
-    match (&fx.maps, fx.kind == FxKind::Warp || fx.kind == FxKind::Iwshape) {
+    // straight line. Infinite Convolver keeps its volume and EQ curves there (`dsp::convolver`)
+    match (&fx.maps, matches!(fx.kind, FxKind::Warp | FxKind::Iwshape | FxKind::Iconv)) {
         (None, true) if fx.kind == FxKind::Warp => {
             return Err(OpError::Invalid("a Warp needs `maps` (see fx_catalog().warp for the factory slots)".into()))
         }
-        (Some(_), false) => return Err(OpError::Invalid("only a Warp or an Infinite WaveShaper has `maps`".into())),
+        (Some(_), false) => return Err(OpError::Invalid("only a Warp, an Infinite WaveShaper or an Infinite Convolver has `maps`".into())),
         (Some(m), true) => validate_maps(m)?,
         (None, _) => {}
     }
@@ -1573,7 +1587,7 @@ fn validate_rack(r: &crate::model::Rack) -> Result<(), OpError> {
             return bad(format!("at most {MAX_ROW_FX} effects"));
         }
         for f in &row.fx {
-            if matches!(f.kind, FxKind::Plugin | FxKind::Ipatch | FxKind::Master | FxKind::Ipeak) {
+            if matches!(f.kind, FxKind::Plugin | FxKind::Ipatch | FxKind::Master | FxKind::Ipeak | FxKind::Iconv) {
                 return bad(format!("{} cannot go inside a Patcher yet", crate::catalog::type_name(f.kind)));
             }
             if f.key.is_some() {

@@ -18,7 +18,7 @@ test('Channel rack: a click lights a step (again keeps it, FL), right-click clea
 
   // the step grid is a canvas: the first step of the Snare row is at its left edge, level with the row's name
   const steps = await rack.locator('canvas').evaluateAll(cs => cs.map(c => c.getBoundingClientRect()).map(r => ({ x: r.x, w: r.width, h: r.height })).sort((a, b) => b.w * b.h - a.w * a.h)[0]);
-  const row = await centre(rack.getByRole('button', { name: 'Drums Snare' }));
+  const row = await centre(rack.getByRole('button', { name: 'Snare', exact: true }));
   const step0 = { x: steps.x + 6, y: row.y };
 
   await app.mouse.click(step0.x, step0.y);
@@ -29,7 +29,7 @@ test('Channel rack: a click lights a step (again keeps it, FL), right-click clea
   const hat = s.project.channels!.find(c => c.name === 'Hat')!;
   const hatBefore = await stepsOf(app, pat, hat.id);
   expect(hatBefore).not.toContain(0);
-  await app.mouse.click(step0.x, (await centre(rack.getByRole('button', { name: 'Drums Hat' }))).y);
+  await app.mouse.click(step0.x, (await centre(rack.getByRole('button', { name: 'Hat', exact: true }))).y);
   await expect.poll(() => stepsOf(app, pat, hat.id)).toEqual([0, ...hatBefore]);
   expect(await stepsOf(app, pat, snare.id)).toEqual([0, ...before]);
 
@@ -41,7 +41,7 @@ test('Channel rack: a click lights a step (again keeps it, FL), right-click clea
 
   // a right-drag clears a run; a left-drag paints one
   const kick = s.project.channels!.find(c => c.name === 'Kick')!;
-  const kickRow = await centre(rack.getByRole('button', { name: 'Drums Kick' }));
+  const kickRow = await centre(rack.getByRole('button', { name: 'Kick', exact: true }));
   await drag(app, { x: steps.x + 6, y: kickRow.y }, { x: steps.x + steps.w - 6, y: kickRow.y }, { button: 'right' });
   await expect.poll(() => stepsOf(app, pat, kick.id)).toEqual([]);
   await drag(app, step0, { x: steps.x + steps.w * 0.2, y: step0.y });
@@ -71,7 +71,7 @@ test('Channel rack: keyboard shifts wrap inside the selected channel loop', asyn
   }, { pattern: pat, ch: hat.id });
   await expect.poll(() => stepsOf(app, pat.id, hat.id)).toEqual([0, 2]);
   const grid = await rack.locator('canvas').first().boundingBox();
-  const row = await centre(rack.getByRole('button', { name: 'Drums Hat' }));
+  const row = await centre(rack.getByRole('button', { name: 'Hat', exact: true }));
   await app.mouse.click(grid!.x + 6, row.y);
   await app.keyboard.press(`${MOD}+Shift+ArrowRight`);
   await expect.poll(() => stepsOf(app, pat.id, hat.id)).toEqual([0, 1]);
@@ -188,20 +188,22 @@ test('Add Channel lists every VST3 instrument and opens the sample library separ
   await app.getByRole('button', { name: 'Channel rack', exact: true }).click();
   const add = app.locator('.rackwin .addch');
   await add.click();
-  const menu = app.locator('.ctxmenu').first();
+  const menu = app.locator('.addmenu');
+  const plugin = (name: string) => menu.getByRole('button', { name, exact: true });
   await expect(menu.getByText('Looking for installed instruments…')).toBeVisible();
-  await expect(menu.locator('.devicon.own')).toHaveCount(4);
+  await expect(menu.locator('.inf-tile')).toHaveCount(4);
   await expect(menu.getByText('Kicks', { exact: true })).toHaveCount(0);
 
   await app.evaluate(() => window.dispatchEvent(new Event('finish-test-plugin-scan')));
-  await expect(menu.locator('.devicon.ext.inst')).toHaveCount(17);
-  await expect(menu.getByRole('menuitem', { name: 'Extra instrument 13', exact: true })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Serum FX', exact: true })).toHaveCount(0);
-  await menu.getByRole('menuitem', { name: 'Serum', exact: true }).click();
+  for (const name of ['Serum', 'Analog Lab V', 'Kontakt 7', 'Vital', ...Array.from({ length: 13 }, (_, i) => 'Extra instrument ' + (i + 1))]) await expect(plugin(name)).toHaveCount(1);
+  await plugin('Extra instrument 13').scrollIntoViewIfNeeded();
+  await expect(plugin('Extra instrument 13')).toBeInViewport();
+  await expect(plugin('Serum FX')).toHaveCount(0);
+  await plugin('Serum').click();
   await pollEngine(app, s => s.project.channels?.some(c => c.kind === 'plugin' && c.plugin.name === 'Serum')).toBe(true);
 
   await add.click();
-  await menu.getByRole('menuitem', { name: 'Browse Samples…', exact: true }).click();
+  await plugin('Browse Samples…').click();
   const library = app.locator('.browser');
   await expect(library.getByRole('textbox', { name: 'Search samples' })).toBeVisible();
   await expect(menu).toHaveCount(0);

@@ -1,7 +1,7 @@
 // Bloom: found in the picker by what people call this kind of effect, its window opens on the
 // first preset with the macros and one section per stage, the tuning shows what "Song" resolved
 // to, a macro and a preset change reach the engine, and the cloud's spray edge can be dragged.
-import { engine, expect, pollEngine, test } from './fixtures';
+import { clockText, engine, expect, pollEngine, test } from './fixtures';
 
 const ins = (id: number) => (s: Awaited<ReturnType<typeof engine>>) => s.project.inserts.find(m => m.id === id)!;
 
@@ -74,7 +74,7 @@ test('add Bloom from the picker, move a macro, drag the spray, change preset', a
   await pollEngine(app, s => ins(1)(s).fx[n0].params.smix).toBe(40);
 
   // play, so the cloud and the strings light up
-  await app.getByRole('button', { name: 'SONG', exact: true }).click();
+  await app.locator('.patsong .song').click();
   await app.locator('[data-act="play"]').click();
   await pollEngine(app, s => s.transport.playing).toBe(true);
   if (process.env.BLOOM_SHOT) {
@@ -83,9 +83,8 @@ test('add Bloom from the picker, move a macro, drag the spray, change preset', a
   } else {
     // no fixed sleep: playback ran once the position readout left its stopped value (a playback
     // error would surface to the fixture's uncaught-error guard either way)
-    const clock = app.locator('.clock[role="button"]');
-    const at0 = await clock.textContent();
-    await expect.poll(async () => await clock.textContent()).not.toBe(at0);
+    const at0 = await clockText(app);
+    await expect.poll(() => clockText(app)).not.toBe(at0);
   }
   await app.locator('[data-act="play"]').click();
 

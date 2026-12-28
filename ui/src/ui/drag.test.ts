@@ -107,8 +107,12 @@ describe('panDrag (middle button)', () => {
 });
 
 describe('double click (dblCheck)', () => {
-  const down = (x: number, y: number) => fire('pointerdown', { clientX: x, clientY: y });
   let now = 0;
+  const down = (x: number, y: number) => {
+    const e = new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperty(e, 'timeStamp', { value: now });
+    window.dispatchEvent(e);
+  };
   beforeEach(() => { now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now); resetDblCheck(); });
   afterEach(() => vi.restoreAllMocks());
 
@@ -122,6 +126,15 @@ describe('double click (dblCheck)', () => {
     down(10, 10); dblCheck('a');
     now += 400; down(10, 10); expect(dblCheck('a')).toBe(false);
     now += 100; down(10, 10); expect(dblCheck('b')).toBe(false);
+  });
+  it('counts from press to press, however long the first one keeps the app busy', () => {
+    down(10, 10); expect(dblCheck('a')).toBe(false);
+    // pressed again after 200 ms, handled only once what the first press opened was drawn
+    now += 200; down(10, 10); now += 500;
+    expect(dblCheck('a')).toBe(true);
+    // two slow presses handled back to back are still two clicks
+    now += 1000; down(10, 10); expect(dblCheck('a')).toBe(false);
+    now += 600; down(10, 10); expect(dblCheck('a')).toBe(false);
   });
   it('is not a grab right after a drag: the first press moved', () => {
     down(10, 10); expect(dblCheck('knob')).toBe(false);

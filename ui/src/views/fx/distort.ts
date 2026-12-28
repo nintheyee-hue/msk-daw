@@ -1,19 +1,15 @@
 // Displays of the Infinite distortions (dsp::infinite_dist): Infinite Blood Overdrive's drive
 // curve, Infinite Fast Dist's FL-style curve graph (orange on rust, like the Fruity one), and
-// Infinite WaveShaper's editable curve: drag a point, drag the dot in the middle of a segment
-// up / down for its tension, right-click the line to add a point, right-click a point for its
-// shape or to delete it (Alt+click deletes too), double-click to add.
-import type { AutoPoint, CurveShape, Fx, WarpMaps } from '../../api/types';
+// Infinite WaveShaper's editable curve (`curveEdit`).
+import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
-import { curveAt, valueAt } from '../../lib/automation';
+import { t } from '../../lib/i18n';
 import { waveshaperMap } from '../../lib/presets';
 import * as A from '../../state/actions';
-import { commit, Gesture } from '../../state/edit';
 import { findFx } from '../../state/store';
-import { openMenu, say } from '../../state/ui';
-import { track } from '../../ui/drag';
 import { MONO10, SANS10, TeleGate, type Viz } from './common';
+import { curveHit, drawCurve, hitCursor, sameHit, type Curve, type CurveHit } from './curveEdit';
 
 const db = (x: number) => (x > 1e-6 ? 20 * Math.log10(x) : -120);
 
@@ -105,18 +101,21 @@ export class InfFastDistViz implements Viz {
 }
 
 // ------------------------------------------------------------------ Infinite WaveShaper
-const curveOf = (fx: Fx): AutoPoint[] => fx.maps?.vol?.[0]?.points ?? waveshaperMap().vol[0].points;
-/** The graph inside the canvas. */
-export function wsBox(W: number, H: number) { const pad = 14; return { x: pad, y: pad, w: W - 2 * pad, h: H - 2 * pad }; }
-
+/** Its curve (`Fx.maps.vol[0]`): x = input level, y = output, 0..1. */
+export const WS_CURVE: Curve = {
+  box: (W, H) => ({ x: 14, y: 14, w: W - 28, h: H - 28 }),
+  read: fx => fx.maps?.vol?.[0]?.points ?? waveshaperMap().vol[0].points,
+  write: (fx, pts) => A.fxOp({ ...fx, maps: { time: fx.maps?.time ?? [], vol: [{ name: 'Curve', points: pts.map(p => ({ ...p })) }] }, preset: null }),
+  label: p => t('c.cv.at', { x: Math.round(p.t * 100), y: Math.round(p.v * 100) }),
+};
 export class InfWsViz implements Viz {
   cursor = 'crosshair';
   private p = new Peaks();
-  hover: { kind: 'pt' | 'ten'; i: number } | null = null;
+  hover: CurveHit = null;
   update(_fx: Fx, a: FxFrame | null) { return this.p.step(a); }
   draw(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx) {
     g.fillStyle = '#3d5a73'; g.fillRect(0, 0, W, H);
-    const b = wsBox(W, H), pts = curveOf(fx);
+    const b = WS_CURVE.box(W, H);
     g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1;
     for (let k = 1; k < 16; k++) {
       const q = Math.round(b.x + b.w * k / 16) + 0.5, r = Math.round(b.y + b.h * k / 16) + 0.5;
@@ -124,120 +123,14 @@ export class InfWsViz implements Viz {
     }
     g.strokeStyle = 'rgba(255,255,255,.22)';
     if ((fx.params.bipolar ?? 0) >= 0.5) { g.beginPath(); g.moveTo(b.x, b.y + b.h / 2); g.lineTo(b.x + b.w, b.y + b.h / 2); g.moveTo(b.x + b.w / 2, b.y); g.lineTo(b.x + b.w / 2, b.y + b.h); g.stroke(); }
-    // the curve
-    g.beginPath();
-    for (let i = 0; i <= 240; i++) {
-      const x = i / 240, v = valueAt(pts, x) ?? x;
-      const px = b.x + x * b.w, py = b.y + b.h - clamp(v, 0, 1) * b.h;
-      i ? g.lineTo(px, py) : g.moveTo(px, py);
-    }
-    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
-    // tension dots (middle of each segment) and points
-    for (let i = 1; i < pts.length; i++) {
-      const m = wsMid(pts, i), px = b.x + m.x * b.w, py = b.y + b.h - m.y * b.h;
-      const hot = this.hover?.kind === 'ten' && this.hover.i === i;
-      g.beginPath(); g.arc(px, py, hot ? 4.5 : 3, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.stroke();
-    }
-    pts.forEach((q, i) => {
-      const px = b.x + q.t * b.w, py = b.y + b.h - q.v * b.h, hot = this.hover?.kind === 'pt' && this.hover.i === i;
-      if (i === 0 || i === pts.length - 1) { g.fillStyle = '#fff'; g.fillRect(px - 3, py - 3, 6, 6); }
-      else { g.beginPath(); g.arc(px, py, hot ? 6 : 4.5, 0, Math.PI * 2); g.fillStyle = hot ? '#fff' : 'rgba(255,255,255,.18)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
-    });
+    drawCurve(g, b, WS_CURVE.read(fx), this.hover, '#ffffff');
     g.font = MONO10; g.fillStyle = 'rgba(255,255,255,.55)';
     g.fillText((fx.params.bipolar ?? 0) >= 0.5 ? 'BIPOLAR' : 'UNIPOLAR', b.x + 4, b.y + 12);
   }
 }
-
-/** The tension handle of the segment ending at point i: its middle (x) on the curve (y). */
-export function wsMid(pts: AutoPoint[], i: number) {
-  const a = pts[i - 1], c = pts[i], x = (a.t + c.t) / 2;
-  const f = curveAt(c.shape, c.tension, 0.5);
-  return { x, y: a.v + (c.v - a.v) * f };
-}
-
-function hit(pts: AutoPoint[], x: number, y: number, W: number, H: number): { kind: 'pt' | 'ten'; i: number } | null {
-  const b = wsBox(W, H);
-  for (let i = 0; i < pts.length; i++) {
-    const px = b.x + pts[i].t * b.w, py = b.y + b.h - pts[i].v * b.h;
-    if (Math.hypot(px - x, py - y) <= 8) return { kind: 'pt', i };
-  }
-  for (let i = 1; i < pts.length; i++) {
-    const m = wsMid(pts, i), px = b.x + m.x * b.w, py = b.y + b.h - m.y * b.h;
-    if (Math.hypot(px - x, py - y) <= 7) return { kind: 'ten', i };
-  }
-  return null;
-}
-
-/** A copy of the effect with the curve replaced (one op). */
-function withCurve(fx: Fx, pts: AutoPoint[]) {
-  const maps: WarpMaps = { time: fx.maps?.time ?? [], vol: [{ name: 'Curve', points: pts.map(p => ({ ...p })) }] };
-  return A.fxOp({ ...fx, maps, preset: null });
-}
-const clone = (pts: AutoPoint[]) => pts.map(p => ({ ...p }));
-
 export function wsHover(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, v: InfWsViz): boolean {
   const ff = findFx(fxId); if (!ff) return false;
-  const r = cv.getBoundingClientRect(), h = hit(curveOf(ff.f), e.clientX - r.left, e.clientY - r.top, r.width, r.height);
-  const same = (h?.kind ?? null) === (v.hover?.kind ?? null) && (h?.i ?? -1) === (v.hover?.i ?? -1);
-  v.hover = h;
-  cv.style.cursor = h?.kind === 'pt' ? 'grab' : h?.kind === 'ten' ? 'ns-resize' : 'crosshair';
-  return !same;
-}
-
-let lastClick = 0;
-export function wsDown(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, redraw: () => void) {
-  const ff = findFx(fxId); if (!ff) return;
-  e.preventDefault();
-  const r = cv.getBoundingClientRect(), W = r.width, H = r.height, b = wsBox(W, H);
-  const pts = clone(curveOf(ff.f));
-  const at = (cx: number, cy: number) => ({ t: clamp((cx - r.left - b.x) / b.w, 0, 1), v: clamp((r.top + b.y + b.h - cy) / b.h, 0, 1) });
-  const h = hit(pts, e.clientX - r.left, e.clientY - r.top, W, H);
-  const add = () => {
-    const p = at(e.clientX, e.clientY);
-    const i = Math.max(1, Math.min(pts.length - 1, pts.findIndex(q => q.t > p.t)));
-    pts.splice(i < 0 ? pts.length - 1 : i, 0, { t: p.t, v: p.v });
-    commit([withCurve(findFx(fxId)!.f, pts)], 'Add point'); redraw();
-  };
-  const del = (i: number) => {
-    if (i === 0 || i === pts.length - 1) return;
-    pts.splice(i, 1); commit([withCurve(findFx(fxId)!.f, pts)], 'Delete point'); redraw();
-  };
-  const setShape = (i: number, shape: CurveShape) => { pts[i].shape = shape; if (shape !== 'curve') pts[i].tension = 0; commit([withCurve(findFx(fxId)!.f, pts)], 'Curve shape'); redraw(); };
-  if (e.button === 2) {
-    if (h?.kind === 'pt') {
-      openMenu(e.clientX, e.clientY, [
-        { t: 'title', label: 'Point' },
-        { t: 'item', label: 'Single curve', checked: !pts[h.i].shape || pts[h.i].shape === 'curve', act: () => setShape(h.i, 'curve') },
-        { t: 'item', label: 'Double curve', checked: pts[h.i].shape === 'double', act: () => setShape(h.i, 'double') },
-        { t: 'item', label: 'Hold', checked: pts[h.i].shape === 'hold', act: () => setShape(h.i, 'hold') },
-        { t: 'sep' },
-        { t: 'item', label: 'Delete', disabled: h.i === 0 || h.i === pts.length - 1, act: () => del(h.i) },
-      ]);
-    } else if (h?.kind === 'ten') {
-      pts[h.i].tension = 0; commit([withCurve(ff.f, pts)], 'Reset tension'); redraw();
-    } else add();
-    return;
-  }
-  if (e.button !== 0) return;
-  if (h?.kind === 'pt' && e.altKey) { del(h.i); return; }
-  const dbl = performance.now() - lastClick < 300; lastClick = performance.now();
-  if (!h) { if (dbl) add(); return; }
-  const g = new Gesture(h.kind === 'pt' ? 'Move point' : 'Tension');
-  const y0 = e.clientY, t0 = pts[h.i].tension ?? 0;
-  track(ev => {
-    if (h.kind === 'pt') {
-      const p = at(ev.clientX, ev.clientY), i = h.i, last = pts.length - 1;
-      // the ends stay at the left and right edges; the others between their neighbours
-      pts[i].t = i === 0 ? 0 : i === last ? 1 : clamp(ev.shiftKey ? pts[i].t : p.t, pts[i - 1].t, pts[i + 1].t);
-      pts[i].v = ev.ctrlKey ? pts[i].v : p.v;
-      say('Point ' + Math.round(pts[i].t * 100) + '% → ' + Math.round(pts[i].v * 100) + '%');
-    } else {
-      const k = (ev.ctrlKey ? 0.002 : 0.008) * (y0 - ev.clientY);
-      const up = pts[h.i].v >= pts[h.i - 1].v;
-      pts[h.i].tension = clamp(t0 + (up ? -k : k), -1, 1);
-      pts[h.i].shape ??= 'curve';
-    }
-    const ff2 = findFx(fxId); if (ff2) g.update([withCurve(ff2.f, pts)]);
-    redraw();
-  }, () => g.end(), h.kind === 'pt' ? 'grabbing' : 'ns-resize');
+  const r = cv.getBoundingClientRect(), h = curveHit(WS_CURVE, ff.f, e.clientX - r.left, e.clientY - r.top, r.width, r.height), was = v.hover;
+  v.hover = h; cv.style.cursor = hitCursor(h);
+  return !sameHit(was, h);
 }

@@ -80,6 +80,7 @@
           <summary>On this page</summary>
           <a href="#delay">Delay</a>
           <a href="#reverb">Reverb</a>
+          <a href="#convolver">Infinite Convolver</a>
           <a href="#half-speed">Half-Speed</a>
           <a href="#warp">Warp</a>
           <a href="#bloom">Bloom</a>
@@ -189,6 +190,39 @@
               </ol>
             </figcaption>
           </figure>
+        </section>
+
+        <section>
+          <h2 id="convolver" class="plugin-title"><svg class="plugin-icon" aria-hidden="true" width="24" height="24"><use href="images/plugin-icons.svg#reverb"></use></svg>Infinite Convolver</h2>
+          <p><strong>Use it when</strong> you want the sound of one particular place, speaker or object. A convolver plays your track through another sound, called an <dfn>impulse</dfn>: usually a clap or click recorded in a room, but any sound works. It is the same idea as Fruity Convolver, and it adds no delay to the track.</p>
+          <h3>Quick start: put a vocal in a real room</h3>
+          <ol>
+            <li>Add <strong>Infinite Convolver</strong> to the vocal.<span class="result">It starts on a built-in hall.</span></li>
+            <li>Drag an impulse from the Sound Vault or from Explorer onto the effect's window.<span class="result">Its name shows next to <strong>Impulse</strong>, and its picture fills the window.</span></li>
+            <li>Set <strong>Wet</strong> to about 25%.</li>
+            <li>If the tail is too long, drag the right end of the line over the picture down.<span class="result">The end of the room fades out sooner.</span></li>
+          </ol>
+          <p>Click the name next to <strong>Impulse</strong> to go back to a built-in space (Room, Plate, Hall or Church) or to choose <strong>Open a sound</strong>. FL Studio's own impulses are in its <strong>Data\Patches\Impulses</strong> folder; add that folder to the Library to browse them.</p>
+          <h3>Controls</h3>
+          <dl class="terms">
+            <dt>Volume line (left)</dt>
+            <dd>Shapes the impulse over time. The middle changes nothing, the top is +12 dB and the bottom is silence. Double-click to add a point, drag the dot between two points to bend the line, and right-click a point to change, delete or reset it.</dd>
+            <dt>EQ line (right)</dt>
+            <dd>Shapes the tone of the impulse, from 20 Hz to 20 kHz, with the same handles. The <strong>EQ</strong> knob sets how much of it you hear.</dd>
+            <dt>Stretch</dt>
+            <dd>Makes the impulse longer and lower, or shorter and higher.</dd>
+            <dt>Self-conv</dt>
+            <dd>Plays the impulse through itself, which turns a room into a smooth wash.</dd>
+            <dt>Normalize</dt>
+            <dd>Keeps every impulse at about the same loudness, so changing it doesn't jump in level.</dd>
+            <dt>Delay</dt>
+            <dd>A gap before the wet sound, up to 1 second.</dd>
+            <dt>Input stereo, Wet stereo</dt>
+            <dd>Left is wider, right is mono: for what goes in, and for what comes out.</dd>
+            <dt>Dry, Wet</dt>
+            <dd>The levels of the original and of the convolved sound. For a shared reverb insert, use the preset <strong>Wet only (for a send)</strong>.</dd>
+          </dl>
+          <p>Dry, Wet, Delay and the two stereo knobs can be automated. The others make a new impulse, so they are set by hand. An impulse plays for up to 20 seconds.</p>
         </section>
 
         <section>

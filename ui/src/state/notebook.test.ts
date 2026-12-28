@@ -49,6 +49,15 @@ describe('the window and the pages', () => {
     expect(NB.NB.open).toBe(false);
   });
 
+  it('F8 brings a notebook that lies behind another window to the front first', () => {
+    NB.toggleNotebook();
+    NB.setNB('front', false);
+    NB.toggleNotebook();
+    expect([NB.NB.open, NB.NB.front]).toEqual([true, true]);
+    NB.toggleNotebook();
+    expect(NB.NB.open).toBe(false);
+  });
+
   it('a new page is named after the count, selected, and its text can be typed', async () => {
     const id = NB.addPage();
     await sync();

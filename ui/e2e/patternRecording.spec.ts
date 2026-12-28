@@ -1,4 +1,4 @@
-import { engine, expect, MOD, pollEngine, test } from './fixtures';
+import { clockText, engine, expect, MOD, pollEngine, test } from './fixtures';
 
 // Recording into a pattern from the computer keyboard (PAT mode, Record armed): a bar of
 // count-in first, the notes in the Piano roll as they are played, and the pattern extending
@@ -11,15 +11,14 @@ test('PAT-mode recording counts in, shows notes live and extends the pattern', a
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');
   await expect(roll).toBeVisible();
-  await app.locator('.toolbar button.rec').click();
+  await app.locator('.botbar button.rec').click();
   await pollEngine(app, s => s.transport.rec).toBe(true);
   await pollEngine(app, s => s.transport.countIn).toBe(true);
-  const clock = app.locator('.clock');
   const live = roll.locator('.parea > canvas').first();
 
   await app.keyboard.press('Space');
-  await expect(clock).toHaveText(/^COUNT [1-4]$/); // one bar of count-in, like the song's
-  await expect(clock).not.toHaveText(/^COUNT/);
+  await expect.poll(() => clockText(app)).toMatch(/^COUNT [1-4]$/); // one bar of count-in, like the song's
+  await expect.poll(() => clockText(app)).not.toMatch(/^COUNT/);
 
   await app.keyboard.down('KeyZ');
   await expect(live).toHaveAttribute('data-rec-notes', '1'); // the held key shows before it is let go
@@ -27,7 +26,7 @@ test('PAT-mode recording counts in, shows notes live and extends the pattern', a
 
   // the pattern plays on past its end while recording (it used to wrap to bar 1)
   const bars = Math.max(...before.map(p => p.len)) / 4;
-  await expect.poll(async () => Number((await clock.textContent())?.split(':')[0]), { timeout: 30_000 }).toBeGreaterThan(bars);
+  await expect.poll(async () => Number((await clockText(app)).split(':')[0]), { timeout: 30_000 }).toBeGreaterThan(bars);
   await app.keyboard.down('KeyX');
   await expect(live).toHaveAttribute('data-rec-notes', '2');
   await app.keyboard.up('KeyX');

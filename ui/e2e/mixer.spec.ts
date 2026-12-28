@@ -1,6 +1,14 @@
 import { centre, drag, engine, expect, MOD, pollEngine, test } from './fixtures';
+import type { Page } from '@playwright/test';
 
 const ins = (id: number) => (s: Awaited<ReturnType<typeof engine>>) => s.project.inserts.find(m => m.id === id)!;
+
+/** Drag the docked Mixer's top edge until its strips are `height` px tall. */
+async function mixerTo(app: Page, height: number) {
+  const start = await centre(app.locator('.docksplit').last());
+  const delta = height - await app.locator('.mixer.docked .strips').evaluate(el => el.clientHeight);
+  await drag(app, start, { x: start.x, y: start.y - delta }, { steps: 12 });
+}
 
 test.describe('Mixer', () => {
   test('fader, mute and solo on a strip', async ({ app }) => {
@@ -60,6 +68,28 @@ test.describe('Mixer', () => {
     await expect(source).not.toHaveClass(/\bsolo\b/);
   });
 
+  test('the light, M, S, record and pan of a track stay inside it and take their clicks, at every width', async ({ app }) => {
+    const rows = () => app.evaluate(() => [...document.querySelectorAll('.strip[data-ins]')].slice(0, 8).flatMap(s => {
+      const box = s.getBoundingClientRect();
+      return [...s.querySelectorAll('.sctl button, .sctl .kn')].flatMap(b => {
+        const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        const ok = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && !!top && (b === top || b.contains(top));
+        return ok ? [] : [`track ${(s as HTMLElement).dataset.ins}: ${b.className} at ${Math.round(r.left - box.left)}…${Math.round(r.right - box.left)} of ${Math.round(box.width)}`];
+      });
+    }));
+    const px: number[] = [];
+    for (const name of ['Compact', 'Normal', 'Wide']) {
+      await app.getByRole('button', { name: 'More', exact: true }).click();
+      await app.locator('.inf-mixview').getByRole('radio', { name }).click();
+      await app.keyboard.press('Escape');
+      await expect(app.locator('.inf-mixview')).toBeHidden();
+      await expect.poll(rows, { message: `${name}: controls outside their track, or under another one` }).toEqual([]);
+      px.push((await app.locator('.strip[data-ins="1"]').boundingBox())!.width);
+    }
+    expect(px[0]).toBeLessThan(px[1]);
+    expect(px[1]).toBeLessThan(px[2]);
+  });
+
   test('the track EQ: knobs, slope, light and undo, heard by the engine', async ({ app }) => {
     // the EQ's curve on the strips is a switch in the Mixer's menu (off until asked for)
     await app.locator('.mixhd').click({ button: 'right', position: { x: 700, y: 12 } });
@@ -103,10 +133,11 @@ test.describe('Mixer', () => {
     const w0 = (await strip.boundingBox())!.width;
     const bar = app.locator('.mixhd');
     // this test walks the strip rungs the cable lane would shed (#437): routing off, the docked
-    // strips keep them — the Cables chip or Show → Cables in docked Mixer puts the lane back
+    // strips keep them — the Cables chip or Show → Wires in docked Mixer puts the lane back
     await bar.click({ button: 'right', position: { x: 700, y: 12 } });
-    await app.getByRole('menuitemcheckbox', { name: 'Cables in docked Mixer' }).click();
-    // the docked mixer at its default height: full knobs and the dB readout; the EQ comes with its switch
+    await app.getByRole('menuitemcheckbox', { name: 'Wires in docked Mixer' }).click();
+    // a docked mixer with some height: full knobs and the dB readout; the EQ comes with its switch
+    await mixerTo(app, 330);
     await expect(strip.locator('.sctl.k-full')).toBeVisible();
     await expect(strip.locator('.db')).toBeVisible();
     await expect(strip.locator('.seq')).toHaveCount(0);
@@ -136,7 +167,7 @@ test.describe('Mixer', () => {
     const bar = app.locator('.mixhd');
     const sw = async (name: string) => { await bar.click({ button: 'right', position: { x: 700, y: 12 } }); await app.getByRole('menuitemcheckbox', { name }).click(); };
     // the rungs asserted below are the cable-free ones: the docked lane (#437) would shed them
-    await sw('Cables in docked Mixer');
+    await sw('Wires in docked Mixer');
     // left and right in one frame, the same width on every strip, on whole pixels
     const frames = await app.locator('.strip[data-ins] .meters').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left % 1, r.width]; }));
     expect(new Set(frames.map(f => f.join(':'))).size).toBe(1);
@@ -247,12 +278,7 @@ test('resizing the docked Mixer keeps channel strips mounted as the cable lane a
   const channel = strips.locator('.strip[data-ins="1"]');
   await expect(channel).toBeVisible();
   const original = await channel.elementHandle();
-  const splitter = app.locator('.docksplit').last();
-  const resizeTo = async (height: number) => {
-    const start = await centre(splitter);
-    const delta = height - await strips.evaluate(el => el.clientHeight);
-    await drag(app, start, { x: start.x, y: start.y - delta }, { steps: 12 });
-  };
+  const resizeTo = (height: number) => mixerTo(app, height);
   await resizeTo(400);
   await expect(panel.locator('.routelane')).toBeVisible();
   await resizeTo(220);

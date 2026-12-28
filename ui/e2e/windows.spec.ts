@@ -18,7 +18,9 @@ test.describe('Windows', () => {
     const rack = app.locator('.rackwin');
     await expect(rack).toHaveClass(/\bdocked\b/);
     await expect.poll(async () => JSON.stringify((await layout(app)).dock.right)).toContain('rack');
-    await rack.locator('.winhd').first().click({ button: 'right' });
+    // right of the pattern names, on the empty part of the title bar
+    const head = rack.locator('.winhd').first();
+    await head.click({ button: 'right', position: { x: (await head.boundingBox())!.width - 100, y: 12 } });
     await expect(app.getByRole('menuitemcheckbox', { name: 'Dock right', exact: true })).toHaveAttribute('aria-checked', 'true');
     await app.keyboard.press('Escape');
 

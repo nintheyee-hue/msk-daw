@@ -14,7 +14,8 @@ async function checkThickness(editor: Locator) {
   const vertical = editor.locator('.zbar.v');
   await expect(vertical).toHaveCSS('width', '24px');
   await expect(horizontal).toHaveCSS('height', '24px');
-  await expect(vertical.locator('.zthumb')).toHaveCSS('width', '24px');
+  // the handle fills the bar, inside its 1 px edge
+  expect(await vertical.locator('.zthumb').evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(23);
 }
 
 test('Playlist: fit the song in time using the overview button', async ({ app }, testInfo) => {

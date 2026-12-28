@@ -379,8 +379,13 @@ export function App() {
   onMount(() => {
     // Dec 12: the Console layout (Channel Rack + Mixer under the Playlist) once, when the song is in
     let consoleTimer = setTimeout(() => { if (U.layers) return; if (!U.openingProject) consoleOnce(); else consoleTimer = setTimeout(consoleOnce, 3000); }, 1500);
-    // Infinite Canvas: the Mixer is a drawer over the Playlist, never a docked panel under it
-    const drawerTimer = setTimeout(() => { if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); } }, 1800);
+    // Infinite Canvas: the Mixer starts as a drawer over the Playlist, not a panel under it. Once: docked
+    // again by hand, it stays where it was put
+    const drawerTimer = setTimeout(() => {
+      if (!isCanvasLook() || DETACHED || U.layers) return;
+      try { if (localStorage.getItem('inf.drawer')) return; localStorage.setItem('inf.drawer', '1'); } catch { /* private window */ }
+      if (docked('mix')) { const hidden = U.mixMin; floatPane('mix'); if (hidden) setU('mixMin', true); }
+    }, 1800);
     onCleanup(() => { clearTimeout(consoleTimer); clearTimeout(drawerTimer); });
     startMidi();
     startCcLearn();

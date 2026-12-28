@@ -2335,6 +2335,13 @@ button.chip { color: var(--fg); }
 .msprog .msbar { position: absolute; inset: 0 auto 0 0; background: rgba(242, 184, 75, .35); transition: width .2s linear; }
 .msprog span { position: relative; padding: 0 10px; font: 500 11px "Geist Variable", Geist, sans-serif; }
 
+/* Infinite Convolver: what it plays through */
+.convrow { align-items: center; gap: 10px; padding-bottom: 8px; }
+.convrow .lab { flex: none; font: 600 10px var(--sans); color: var(--fg4); letter-spacing: .06em; }
+.convrow .convpick { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; min-width: 150px; max-width: 320px; }
+.convrow .convhint { flex: 1; min-width: 0; color: var(--fg4); font-size: 12px; }
+.convrow .convlost { color: #f2b84b; }
+
 /* Convert to MIDI dialog */
 .dialog.a2mdlg { width: min(760px, 94vw); padding: 0; display: flex; flex-direction: column; border-radius: 10px; }
 .a2m-pv { position: relative; height: 220px; margin: 0 18px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -3155,7 +3162,8 @@ button.chip { color: var(--fg); }
 .sendsw .sup:disabled { color: var(--line2); opacity: .45; cursor: not-allowed; }
 .sendsw.st-moff .sup { color: var(--fg4); }
 .sendsw .sdown { color: var(--green); display: grid; place-items: center; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--green) 60%, transparent)); }
-.sendsw .sdesel { width: 10px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--green); display: grid; place-items: center; cursor: pointer; opacity: .85; }
+.sendsw .sdesel::after { content: ''; position: absolute; inset: 0 -3px; }
+.sendsw .sdesel { position: relative; width: 10px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--green); display: grid; place-items: center; cursor: pointer; opacity: .85; }
 .sendsw .sdesel:hover { color: var(--red); opacity: 1; }
 .sendsw .miniknob svg { width: 18px; height: 18px; }
 .sendsw .smaster { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--green); box-shadow: 0 0 6px color-mix(in srgb, var(--green) 50%, transparent); }

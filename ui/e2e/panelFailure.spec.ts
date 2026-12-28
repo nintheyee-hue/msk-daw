@@ -6,17 +6,16 @@
 // page without its text (the engine's validation lets it through), which the Notebook cannot lay out.
 import { expect, test as base } from '@playwright/test';
 import type { StateDto } from '../src/api/types';
-import { boxStays, MOD, pollEngine } from './fixtures';
+import { booted, boxStays, MOD, pollEngine, settled } from './fixtures';
 
-/** The booted app (welcome closed), with the page's uncaught errors collected instead of failing the test. */
+/** The booted app (opening screen closed), with the page's uncaught errors collected instead of failing the test. */
 const test = base.extend<{ errors: string[] }>({
   errors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
+    await settled(page);
     await page.goto('/');
-    const welcome = page.getByRole('dialog', { name: 'Welcome to Synkopa' });
-    await welcome.getByRole('button', { name: 'Close' }).click();
-    await expect(welcome).toBeHidden();
+    await booted(page);
     await use(errors);
   },
 });

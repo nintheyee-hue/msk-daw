@@ -11,7 +11,7 @@ import { clamp, fmtPos } from '../lib/format';
 import { compiledSig } from '../lib/signatures';
 import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
-import { applyFlSettings, flStripEq } from '../lib/flSettings';
+import { applyFlConvolver, applyFlSettings, flStripEq } from '../lib/flSettings';
 import { isVstSlot, matchPlugin, settingsFor } from '../lib/presetMatch';
 import { DETACHED, forwardToMain, postWin } from '../lib/detached';
 import { snapName, snapRes } from '../lib/snap';
@@ -23,9 +23,9 @@ import { MASTER_TARGETS } from '../lib/master';
 import { acceptReply, commit, endWheelGestures, enqueue, inGesture, projectRevision, resync } from './edit';
 import { flushNotebook } from './notebook';
 import { within, type GuardResult } from '../lib/closeGuard';
-import { openStart } from './startScreen';
+import { closeStart, openStart } from './startScreen';
 import { clearPeaks } from './peaks';
-import { addFlInstrument, addSamplerFiles, forgetAuditioned, modePattern, openRack, patMode, pluginPresetOps, selectChannel, setPatMode, stopPreview, togglePreview } from './pattern';
+import { importSources, addFlInstrument, addSamplerFiles, forgetAuditioned, modePattern, openRack, patMode, pluginPresetOps, selectChannel, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, S, setTransport } from './store';
 import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { notify } from './notice';
@@ -240,8 +240,11 @@ export function toggleMonitor() {
 // ---------- history / project ----------
 // a wheel or arrow-key edit still open (it closes 450 ms after the last step) may be the only change:
 // close it first, then it is what undo takes back
-export async function undo() { flushNotebook(); if (!endWheelGestures() && !S.canUndo) return say(t('d.act.noUndo')); acceptReply(await enqueue(() => be().undo())); say(t('d.act.undone')); }
-export async function redo() { if (!S.canRedo) return say(t('d.act.noRedo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().redo())); say(t('d.act.redone')); }
+/** `S.canUndo` / `S.canRedo` come with the engine's next state, a moment after an edit (Ctrl+Z right after
+ *  letting go of a fader): before saying there is nothing to take back, ask the engine once every edit is in. */
+const engineCan = async (k: 'canUndo' | 'canRedo') => (await enqueue(() => be().getState()))[k];
+export async function undo() { flushNotebook(); if (!endWheelGestures() && !S.canUndo && !(await engineCan('canUndo'))) return say(t('d.act.noUndo')); acceptReply(await enqueue(() => be().undo())); say(t('d.act.undone')); }
+export async function redo() { if (!S.canRedo && !(await engineCan('canRedo'))) return say(t('d.act.noRedo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().redo())); say(t('d.act.redone')); }
 /** Ask about unsaved changes; false = the user cancelled (or the save failed). */
 export async function guardUnsaved(what: string, { archiveDraft = true } = {}): Promise<boolean> {
   if (U.openingProject) { say(t('d.act.guard.opening')); return false; }
@@ -264,7 +267,8 @@ export async function projectNew(demo = false): Promise<boolean> {
   try {
     acceptReply(await enqueue(() => be().projectNew(demo)));
     afterProjectLoad();
-    openStart(); // the opening screen (Infinite Canvas look) for the new song
+    // the opening screen (Infinite Canvas look) for the new song; the demo is a song already: it shows
+    if (demo) closeStart(); else openStart();
     await refreshRecent();
     if (demo) setPatMode(false);
     else if (!S.project.clips.length) openRack();
@@ -275,7 +279,7 @@ export async function projectNew(demo = false): Promise<boolean> {
 /** `withoutPlugins`: the project's plugins stay unloaded, each slot offering Load anyway (a
  *  project that closed Synkopa while it was opening). */
 export async function projectOpen(path?: string, draftId?: string, withoutPlugins = false) {
-  if (path && samePath(path, S.path)) return;
+  if (path && samePath(path, S.path)) return closeStart();
   endWheelGestures();
   flushNotebook();
   await enqueue(() => Promise.resolve());
@@ -293,6 +297,7 @@ export async function projectOpen(path?: string, draftId?: string, withoutPlugin
     const r = await enqueue(() => be().projectOpen(path, approvedRevision, draftId, withoutPlugins || undefined));
     if (r.cancelled) return;
     acceptReply(r.state); afterProjectLoad();
+    closeStart(); // opened with Ctrl+O, from the menu or by its file: the song shows, not the opening screen over it
     const openedPath = S.path ?? t('d.ui.unnamed');
     say(r.warnings.length ? t('d.act.openedwarn', { path: openedPath, n: r.warnings.length, first: r.warnings[0] }) : t('d.act.opened', { path: openedPath }));
     offerRelink();
@@ -325,6 +330,7 @@ export async function templateNew(name: string): Promise<boolean> {
     const approvedRevision = answer === 'save' ? projectRevision() : revision;
     acceptReply(await enqueue(() => be().templateOpen(name, approvedRevision)));
     afterProjectLoad();
+    closeStart();
     await refreshRecent();
     offerRelink();
     say(t('d.act.tplnew', { name }));
@@ -883,6 +889,7 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^fruity chorus$/i, 'ichorus'],
   [/^fruity phaser$/i, 'iphaser'],
   [/^fruity reeverb$/i, 'irevc'],
+  [/^fruity convolver$/i, 'iconv'],
   [/^gross beat$/i, 'warp'],
   // Fruity Compressor is MSK Comp (the built-in Compressor, Fruity Compressor's ranges and knees)
   [/^fruity compressor$/i, 'comp'],
@@ -896,7 +903,6 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^fruity stereo enhancer$/i, 'stereo'],
   [/^fruity stereo shaper$/i, 'ishaper'],
   [/^maximus$/i, 'imaximus'],
-  [/^fruity convolver$/i, 'reverb'],
   [/^equo$/i, 'eq'],
   [/^pitcher$/i, 'tune'],
   [/^fruity love philter$/i, 'filter'],
@@ -947,6 +953,12 @@ export async function importFlPreset(path: string, insId: Id): Promise<string | 
   const order = S.project.inserts.map(m => m.id);
   const start = Math.max(0, order.indexOf(insId));
   const target = (fl: number | undefined) => { const k = flIns.indexOf(mixerOnes ? fl ?? -1 : 0); return k < 0 ? null : order[start + k] ?? null; };
+  // a Convolver's impulse joins the project first (one after the other: the edit below takes them along in its undo step)
+  const impulses = new Map<string, Id>();
+  for (const c of list.flatMap(p => (p.convolver?.found && target(p.insert) != null ? [p.convolver] : []))) {
+    if (impulses.has(c.path)) continue;
+    try { const [id] = await importSources([{ path: c.path }]); if (id != null) impulses.set(c.path, id); } catch (e) { console.error('[wave] impulse', c.path, e); }
+  }
   const sorted = [...list].sort((x, y) => (x.insert ?? -1) - (y.insert ?? -1) || (x.slot ?? 0) - (y.slot ?? 0));
   for (const p of sorted) {
     const shown = p.name || p.vstName || (isVstSlot(p) ? t('d.act.preset.unnamed') : p.internal);
@@ -982,11 +994,17 @@ export async function importFlPreset(path: string, insId: Id): Promise<string | 
     const swap = FL_SWAP.find(([re]) => re.test(flName));
     if (swap) {
       const f = newFx(S.catalog, allocId(), swap[1], S.project.bpm);
-      const before = JSON.stringify([f.params, f.bands, f.preset]);
+      const before = JSON.stringify([f.params, f.bands, f.preset, f.maps]);
       applyFlSettings(f, flName, p.ints);
+      if (p.convolver && f.type === 'iconv') {
+        const at = impulses.get(p.convolver.path);
+        applyFlConvolver(f, p.convolver);
+        if (at != null) f.impulse = at;
+        else missing.push({ name: p.convolver.path.split(/[\\/]/).pop() || flName, why: t('d.act.preset.noImpulse', { path: p.convolver.path }) });
+      }
       place(f);
       // its settings came over, or it starts at our default (that FL plugin's saved settings can't be read yet)
-      const read = JSON.stringify([f.params, f.bands, f.preset]) !== before;
+      const read = JSON.stringify([f.params, f.bands, f.preset, f.maps]) !== before;
       if (!read) plainDefaults.push(flName);
       loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + flName + ', ' + t(read ? 'd.act.preset.withSettings' : 'd.act.preset.ownSettings') + ')');
     } else if (isVstSlot(p)) missing.push({ name: p.vstName || shown, why: t('d.act.preset.notInstalled', { maker: p.vstVendor ? ' (' + p.vstVendor + ')' : '' }) });
@@ -1125,7 +1143,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 860, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, iblood: 820, ifdist: 760, iwshape: 640, isqueeze: 620, ivocoder: 700, imaximus: 820, ishaper: 660, ipeak: 760, plugin: 560 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 860, denoise: 640, voice: 700, rider: null, half: 760, warp: 820, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, master: 860, analyzer: 900, ilimit: 1120, ireverb: 1160, imax: 560, iclip: 720, iflang: 820, imb: 1300, idly1: 640, idly2: 760, idly3: 1240, idbank: 1300, iflanger: 900, ichorus: 900, iphaser: 900, irevc: 900, iconv: 860, iblood: 820, ifdist: 760, iwshape: 640, isqueeze: 620, ivocoder: 700, imaximus: 820, ishaper: 660, ipeak: 760, plugin: 560 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */

@@ -1,8 +1,8 @@
 // Modal dialogs and the keyboard (#247): Tab stays in the dialog on top, Esc closes it however
 // often you pressed Tab first, the app's shortcuts are off behind it, and the focus goes back to
 // what opened it.
-import { test as base, type Page } from '@playwright/test';
-import { engine, expect, MOD, pollEngine, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { engine, expect, MOD, openSettings, test } from './fixtures';
 
 /** The dialog the focused element is in (its accessible name), or null when the focus is outside every dialog. */
 const focusedDialog = (page: Page) => page.evaluate(() => {
@@ -17,37 +17,19 @@ const makeDirty = (page: Page) => page.evaluate(() => {
   m.emit('state', m.dto());
 });
 
-base('Welcome: focus starts on the primary action, Tab and Shift+Tab never leave it, Esc closes it', async ({ page }) => {
-  base.setTimeout(120_000); // the first page load compiles the app
-  await page.goto('/');
-  const welcome = page.getByRole('dialog', { name: 'Welcome to Synkopa' });
-  await expect(welcome).toBeVisible({ timeout: 60_000 });
-  await expect(welcome.getByRole('button', { name: 'Open demo project' })).toBeFocused();
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Tab');
-    expect(await focusedDialog(page)).toBe('Welcome to Synkopa');
-  }
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Shift+Tab');
-    expect(await focusedDialog(page)).toBe('Welcome to Synkopa');
-  }
-  await page.keyboard.press('Escape');
-  await expect(welcome).toBeHidden();
-});
-
 test('Unsaved changes: Tab stays in the prompt, Esc still cancels after it, and no shortcut fires behind it', async ({ app }) => {
   await makeDirty(app);
-  await pollEngine(app, s => s.dirty).toBe(true);
+  await expect(app.locator('.topbar .dirty')).toBeVisible(); // the app has heard of it
   const metro = (await engine(app)).transport.metro;
   await app.keyboard.press(`${MOD}+Shift+N`);
   const prompt = app.getByRole('alertdialog', { name: 'Unsaved changes' });
   await expect(prompt).toBeVisible();
   await expect(prompt.getByRole('button', { name: 'Save', exact: true })).toBeFocused();
-  // the report's repro: two Tabs used to put the focus on File behind the prompt
+  // the report's repro: two Tabs used to put the focus on the menu behind the prompt
   await app.keyboard.press('Tab');
   await app.keyboard.press('Tab');
   expect(await focusedDialog(app)).toBe('Unsaved changes');
-  await expect(app.getByRole('menuitem', { name: 'File', exact: true })).not.toBeFocused();
+  await expect(app.getByRole('button', { name: 'Menu', exact: true })).not.toBeFocused();
   // a shortcut of the app behind it (Ctrl+M: metronome) does nothing
   await app.keyboard.press(`${MOD}+m`);
   await app.keyboard.press('Escape');
@@ -72,7 +54,7 @@ test('Esc closes a dialog even after a click on its text moved the focus off its
 });
 
 test('closing a dialog gives the focus back to the control that opened it', async ({ app }) => {
-  const opener = app.locator('.toolbar button:visible').first();
+  const opener = app.locator('.topbar button:visible').first();
   await opener.focus();
   await app.keyboard.press(`${MOD}+k`);
   const palette = app.getByRole('dialog', { name: 'Find a command' });
@@ -88,8 +70,7 @@ test('closing a dialog gives the focus back to the control that opened it', asyn
 });
 
 test('Settings: the open tab gets the focus, Tab cycles inside, a select list closes on Esc before the dialog does', async ({ app }) => {
-  await app.getByRole('menuitem', { name: 'File', exact: true }).click();
-  await app.getByRole('menuitem', { name: 'Settings…', exact: true }).click();
+  await openSettings(app);
   const settings = app.getByRole('dialog', { name: 'Settings' });
   await expect(settings).toBeVisible();
   await expect(settings.getByRole('tab', { selected: true })).toBeFocused();

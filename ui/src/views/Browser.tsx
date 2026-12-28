@@ -4,14 +4,14 @@ import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { batch, createSignal, createStore, effect, onCleanup, onMount } from '../lib/reactive';
 import { edges } from '../lib/calm';
 import { be } from '../api/backend';
-import type { Channel, ClipKind, Id, Kit, LibFile, LibraryProgress, Pattern, SampleKey, SampleOrigin, SampleTempo, Source } from '../api/types';
+import type { Channel, ClipKind, Fx, Id, Kit, LibFile, LibraryProgress, Pattern, SampleKey, SampleOrigin, SampleTempo, Source } from '../api/types';
 import { clamp, fmtBytes, baseName } from '../lib/format';
 import { t } from '../lib/i18n';
 import { rackSampleDrop } from '../lib/rack';
 import { snapFloor } from '../lib/snap';
 import * as A from '../state/actions';
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
-import { insName, patternDataVersion, rawOf, S } from '../state/store';
+import { findFx, insName, patternDataVersion, rawOf, S } from '../state/store';
 import { barOf } from '../lib/pattern';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { commit } from '../state/edit';
@@ -23,7 +23,7 @@ import { dropClipAt, dropPatternsAt, gridPoint } from './Playlist';
 import { rangeSelect, toggleSelect } from '../lib/mixer';
 import { patternPreview } from './playlistDraw';
 import { setPreviewWave } from '../state/previewWave';
-import { addSampler, addSamplerFiles, chanById, channels, curPat, deletePattern, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
+import { openImpulse, setImpulse, addSampler, addSamplerFiles, chanById, channels, curPat, deletePattern, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
 import { libGroup, STD_KIT } from '../state/library';
 import { browserSources, FACTORY_FILES, factoryFile } from '../lib/factory';
 import { PreviewLine } from './ToolbarParts';
@@ -610,10 +610,14 @@ function onListKey(e: KeyboardEvent) {
 type SampleDrop =
   | { kind: 'replace'; channel: Channel; row?: HTMLElement }
   | { kind: 'before' | 'after'; channel: Channel; row: HTMLElement }
+  | { kind: 'impulse'; fx: Fx }
   | { kind: 'append' | 'import' };
 
 function fileTarget(x: number, y: number): SampleDrop {
   const el = document.elementFromPoint(x, y) as HTMLElement | null;
+  // an Infinite Convolver's window plays through what is dropped on it
+  const conv = el?.closest<HTMLElement>('[data-impulse]'), fx = conv ? findFx(Number(conv.dataset.impulse))?.f : undefined;
+  if (fx) return { kind: 'impulse', fx };
   const w = el?.closest<HTMLElement>('[data-channel-window]'), win = w ? chanById(Number(w.dataset.channelWindow)) : undefined;
   if (win?.kind === 'sample') return { kind: 'replace', channel: win };
   const row = el?.closest<HTMLElement>('.rackwin [data-ch]');
@@ -656,6 +660,7 @@ function sampleOver(x: number, y: number): string | null {
     case 'replace': return t('d.br.dropReplace', { name: d.channel.name });
     case 'before': return t('d.br.dropBefore', { name: d.channel.name });
     case 'after': return t('d.br.dropAfter', { name: d.channel.name });
+    case 'impulse': return t('c.conv.dropHere');
     case 'append': return t('d.br.dropNewCh');
     case 'import': return null;
   }
@@ -683,6 +688,7 @@ function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, from
   const audio = files.filter(f => !isMidi(f.path));
   // a MIDI file is never a sample: the import dialog handles it (and whatever came with it) as before
   if (d.kind === 'import' || audio.length < files.length) return void importAt(files.map(f => f.path), x, y, alt, audio, fromLibrary);
+  if (d.kind === 'impulse') return void openImpulse(d.fx.id, audio[0]);
   if (d.kind === 'replace') {
     const [first, ...rest] = audio;
     void replaceWithFile(d.channel, first).then(() => {
@@ -696,6 +702,7 @@ function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, from
 /** Drop a project source (Browser ▸ Project ▸ Audio) at a point: a sampler on the rack, else an audio clip in the Playlist. */
 function dropSource(src: Source, x: number, y: number, alt: boolean) {
   const d = fileTarget(x, y);
+  if (d.kind === 'impulse') return setImpulse(d.fx.id, { source: src.id });
   if (d.kind === 'replace') return replaceWithSource(d.channel, src.id);
   if (d.kind === 'before' || d.kind === 'after') return addSampler(src.id, undefined, dropIndex(d)());
   if (d.kind === 'append') return addSampler(src.id);

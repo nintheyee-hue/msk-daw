@@ -65,7 +65,8 @@ describe('The Stage', () => {
     const m1 = store.S.project.inserts.find(m => m.id === id)!;
     expect(m1.pan).toBeCloseTo(Math.min(1, m0.pan + 0.1));
     expect(m1.vol).toBeCloseTo(m0.vol - 0.01);
-    expect((await mock.getState()).project.inserts.find(m => m.id === id)!.pan).toBeCloseTo(m1.pan); // the engine has it
+    // the engine has it: an edit goes out with the next frame, later than a few tasks on a busy computer
+    await vi.waitFor(async () => expect((await mock.getState()).project.inserts.find(m => m.id === id)!.pan).toBeCloseTo(m1.pan));
     await A.undo(); // straight away: the arrow-key edit is still open, and it is what undo takes back
     await breathe();
     const back = store.S.project.inserts.find(m => m.id === id)!;

@@ -120,6 +120,9 @@ function scheduleReconcile(dto: StateDto) {
     const d = idleDto; idleDto = null;
     // a newer edit or gesture since then: its own state will settle later
     if (!d || inflight > 0 || gestures > 0 || d.revision !== lastReplyRev) return;
+    // the engine changed something by itself meanwhile (a take landed, a CLI edit) and that is shown already:
+    // this older state would put the screen back to before it
+    if (d.revision < S.revision) return;
     install(d); reconciledRev = d.revision;
   });
 }

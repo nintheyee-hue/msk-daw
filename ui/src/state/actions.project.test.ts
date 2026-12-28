@@ -71,6 +71,50 @@ describe('guardUnsaved', () => {
   });
 });
 
+describe('the opening screen', () => {
+  it('opens for a new song, and never lies over one that was opened', async () => {
+    const start = await import('./startScreen');
+    expect(start.startClosed()).toBe(false); // every launch starts on it
+    await A.projectNew(true); // the demo is a song already
+    expect(start.startClosed()).toBe(true);
+    await A.projectNew();
+    expect(start.startClosed()).toBe(false);
+    await A.projectOpen('C:/Songs/Night.wave');
+    expect(store.S.path).toBeTruthy();
+    expect(start.startClosed()).toBe(true);
+    start.openStart();
+    await A.projectOpen(store.S.path!); // the one on screen already: just show it
+    expect(start.startClosed()).toBe(true);
+  });
+
+  it('stays when the open was cancelled', async () => {
+    const start = await import('./startScreen');
+    vi.spyOn(mock, 'projectOpen').mockResolvedValueOnce({ cancelled: true });
+    await A.projectOpen();
+    expect(start.startClosed()).toBe(false);
+  });
+});
+
+describe('undo right after an edit', () => {
+  it('takes it back although the news that there is something to undo is still on its way', async () => {
+    const bpm = store.S.project.bpm;
+    await mock.applyOps([{ op: 'setBpm', bpm: bpm + 20 }], { label: 'Tempo' });
+    store.setS('canUndo', false);
+    await A.undo();
+    expect((await mock.getState()).project.bpm).toBe(bpm);
+    store.setS('canRedo', false);
+    await A.redo();
+    expect((await mock.getState()).project.bpm).toBe(bpm + 20);
+  });
+
+  it('with nothing to take back it says so', async () => {
+    const undo = vi.spyOn(mock, 'undo');
+    await A.undo();
+    expect(undo).not.toHaveBeenCalled();
+    expect(ui.U.readout).toContain('Nothing to undo');
+  });
+});
+
 describe('cancelExportOrClose (Escape on the export dialog)', () => {
   it('with no dialog open it is a no-op', () => {
     expect(ui.U.exportOpen).toBe(false);

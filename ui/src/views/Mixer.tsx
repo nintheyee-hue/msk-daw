@@ -815,7 +815,7 @@ export interface StripShow { fx: boolean; eq: boolean; vals: boolean; foot: bool
 const SHOW_ALL: StripShow = { fx: true, eq: true, vals: true, foot: true, routing: true };
 const stripShow = (): StripShow => { const p = prefs(); return { fx: p.mixFxRows, eq: p.mixStripEq, vals: p.mixKnobVals, foot: p.mixDbFoot, routing: p.mixRouting }; };
 /** Heights (px) the layout counts with; they match styles.css (`.strip`, `.sctl`, `.seq`). `knobs` / `knobsBare`: one knob with / without its value (pan and width are stacked, `kgap` apart); `route` / `port`: the Mix view's foot (what plays into the insert; the send dot and "M"). */
-const LAY = { gap: 8, head: 26, pad: 8, mini: 24, foot: 12, knobs: 42, knobsBare: 30, kgap: 10, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50, props: 18 };
+const LAY = { gap: 8, head: 26, pad: 8, mini: 24, miniTall: 48, foot: 12, knobs: 42, knobsBare: 30, kgap: 10, led: 19, eqLine: 24, eqKnobs: 32, route: 20, port: 26, io: 50, props: 18 };
 /**
  * The strip's layout for a strip row `h` px tall (0 = not measured yet: everything). One list in
  * the order a mix needs it: the fader always; then, each only while the fader keeps a good
@@ -833,12 +833,14 @@ export function stripLayout(size: MixStrip, h: number, full = false, show: Strip
   let f = h - L.head - L.gap - L.pad - (full ? L.route + L.port : routed && show.routing ? L.port : 0);
   /** Show a section that costs the fader `cost` px, if the fader still has `keep` px after it. */
   const take = (cost: number, keep: number) => (f - cost >= keep ? (f -= cost, true) : false);
-  const mini = take(L.mini + L.gap, 96);
+  // a compact strip has no room for the pan beside the light, M, S and record: it takes a line of its own
+  const rowH = size === 'compact' ? L.miniTall : L.mini;
+  const mini = take(rowH + L.gap, 96);
   const foot = show.foot && mini && take(L.foot + L.gap, 88);
   // full knobs replace the small row; a wide strip keeps the light beside them, the others give it a row of its own
   // pan and width stacked: two knobs and the room between them
   const kh = 2 * (show.vals ? L.knobs : L.knobsBare) + L.kgap;
-  const knobs = mini && (foot || !show.foot) && take(size === 'wide' ? kh - L.mini : kh + L.gap + L.led - L.mini, 104);
+  const knobs = mini && (foot || !show.foot) && take(size === 'wide' ? kh - rowH : kh + L.gap + L.led - rowH, 104);
   const line = want !== 'none' && knobs && take(L.eqLine + L.gap, 96);
   const fx = show.fx && knobs && (full ? take((FX_ROWS_FULL + 1) * FX_ROW + L.gap, 120) : take(3 * FX_ROW + L.gap, FADER_H));
   const eqKnobs = want === 'knobs' && line && fx && take(L.eqKnobs + 3, full ? 120 : FADER_H);

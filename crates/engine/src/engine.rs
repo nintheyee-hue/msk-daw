@@ -25,6 +25,7 @@ mod analysis;
 mod clip_sampler;
 mod graph;
 mod import;
+mod impulse;
 mod midi_cc;
 mod preview;
 pub(crate) mod tempo;
@@ -40,6 +41,7 @@ use graph::{
 };
 pub use graph::{playback_latency, DECLICK_S};
 pub use import::{Fitted, ImportFileError, Imported};
+pub use impulse::ImpulseNow;
 pub(crate) use project_files::dirs_data as app_data_dir;
 pub(crate) use project_files::project_document;
 use project_files::{audio_dir, fresh_path, load_library_sources, sanitize};
@@ -489,6 +491,8 @@ pub(crate) struct Core {
     sent_maps: HashMap<Id, crate::model::WarpMaps>,
     /// Infinite Patcher rows the audio thread has, by effect id (see `sent_maps`).
     sent_racks: HashMap<Id, crate::model::Rack>,
+    /// The impulses of the Infinite Convolvers.
+    impulses: impulse::Impulses,
     /// Audio clip id → the audio (read rate, source) the live timeline last sent plays, to
     /// crossfade a clip whose audio is replaced (see `graph::mark_swaps`).
     sent_clip_audio: HashMap<Id, graph::SentClipAudio>,
@@ -736,6 +740,7 @@ impl Engine {
                 sent_params: HashMap::new(),
                 sent_maps: HashMap::new(),
                 sent_racks: HashMap::new(),
+                impulses: impulse::Impulses::default(),
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),
                 plugin_lat: HashMap::new(),
@@ -981,6 +986,7 @@ impl Engine {
         c.sent_params.clear();
         c.sent_maps.clear();
         c.sent_racks.clear();
+        c.impulses.forget_all();
         c.sent_clip_audio.clear();
         c.synths.clear();
         self.forget_plugs_except(&mut c, &carried);
@@ -1281,9 +1287,6 @@ impl Engine {
         // height is saved with the song, so it is carried into the history instead: undoing an
         // older edit keeps the lanes as they are now.
         let height_only = track_before.as_deref().filter(|tb| only_track_heights(ops, tb, &c.project.tracks));
-        if ops.iter().any(|op| matches!(op, Op::RemoveSource { .. })) {
-            gc_sources(&mut c);
-        }
         if let Some(tb) = height_only {
             // only the lanes whose height changed, and only into the same track: a track's id stays
             // with its slot when lanes swap (Move up / down), so the history is walked step by step
@@ -1301,6 +1304,10 @@ impl Engine {
             }
         } else if let Some(before) = before {
             push_undo(&mut c, before, label);
+        }
+        // after the undo step is kept: the deleted sound plays again when the deletion is undone
+        if ops.iter().any(|op| matches!(op, Op::RemoveSource { .. })) {
+            gc_sources(&mut c);
         }
         c.revision += 1;
         self.sync(&mut c, d);
@@ -2107,6 +2114,7 @@ impl Engine {
                 self.changed(c);
             }
         }
+        impulse::tick(&mut self.core.lock());
         // what a MIDI controller moved lands in the project (the knob on screen follows)
         if tick.is_multiple_of(midi_cc::COMMIT_TICKS) {
             self.cc_feedback(false);

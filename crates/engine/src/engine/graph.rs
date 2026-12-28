@@ -150,6 +150,10 @@ impl Engine {
                     c.sent_maps.insert(f.id, m.clone());
                 }
             }
+            // a fresh Convolver waits for its impulse (`impulse::tick`)
+            for id in &fresh {
+                c.impulses.forget(*id);
+            }
             // the same for the Patchers' rows
             c.sent_racks.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
             for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()) {

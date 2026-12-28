@@ -55,7 +55,7 @@ test('Piano roll keeps the edit position across pattern loops and resumes Follow
 
 test('Piano roll: moving a Playlist clip leaves the docked roll settled', async ({ app }) => {
   await app.keyboard.press('F9'); // keep the whole upper Playlist visible
-  await app.getByRole('button', { name: 'SONG', exact: true }).click();
+  await app.locator('.patsong .song').click();
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');
   await roll.getByRole('button', { name: /^Dock at the bottom/ }).click();
@@ -66,7 +66,7 @@ test('Piano roll: moving a Playlist clip leaves the docked roll settled', async 
   const bw: number = await app.evaluate(() => JSON.parse(localStorage.getItem('wave.layout') ?? '{}').bw ?? 22);
   const y = grid.y + project.tracks.slice(0, clip.track).reduce((top, track) => top + track.h, 0) + 16;
   const x = grid.x + (clip.start + 2) * bw;
-  const slider = app.locator('.songpos');
+  const slider = app.locator('.songstrip');
   const end = Number(await slider.getAttribute('aria-valuemax'));
   const rollCanvas = roll.locator('.parea canvas, .lanecv canvas, .rollruler canvas, canvas.zmini');
   const paints = () => rollCanvas.evaluateAll(items => items.map(c => Number((c as HTMLCanvasElement).dataset.paintCount)));
@@ -107,6 +107,7 @@ test('Piano roll: selecting the same notes again leaves the grid and velocity la
   const grid = roll.locator('.parea canvas');
   const lane = roll.locator('.lanecv canvas');
   await expect(grid).toBeVisible();
+  await expect(roll).toBeFocused();
   await app.keyboard.press(`${MOD}+a`);
   await expect(roll.locator('.ptools .note')).toContainText(' sel.');
 
@@ -160,13 +161,18 @@ test('Piano roll: draw, move, transpose and delete a note, with undo', async ({ 
   await app.keyboard.press(`${MOD}+c`);
   await app.keyboard.press(`${MOD}+Alt+v`);
   await app.keyboard.press(`${MOD}+Delete`);
-  await app.keyboard.press('Shift+d');
   await expect(roll.locator('.ptools [role=radio][title^="Draw (P)"]')).toHaveAttribute('aria-checked', 'true');
   expect(await notesOf(app, pat, ch)).toEqual([...before, drawn]);
   await app.keyboard.press(`${MOD}+Shift+ArrowRight`);
   await expect.poll(async () => (await notesOf(app, pat, ch)).some(same(drawn))).toBe(false);
   await app.keyboard.press(`${MOD}+z`);
   await expect.poll(async () => (await notesOf(app, pat, ch)).some(same(drawn))).toBe(true);
+  // Shift+D: down to one grid step; undo gives the length back
+  const len = async () => (await notesOf(app, pat, ch)).find(same(drawn))?.len;
+  await app.keyboard.press('Shift+d');
+  await expect.poll(len).toBe(1);
+  await app.keyboard.press(`${MOD}+z`);
+  await expect.poll(len).toBe(drawn.len);
   // The drawn note is the active pick. The shortcut repeats it flush to its end.
   await app.keyboard.press(`${MOD}+b`);
   const copy = { ...drawn, step: drawn.step + drawn.len };
@@ -233,7 +239,8 @@ test('Piano roll: the note properties box — knobs act at once, typed text surv
   const drawn = (await notesOf(app, pat, ch)).find(n => !before.some(same(n)))!;
   const vel = async () => (await notesOf(app, pat, ch)).find(same(drawn))?.v ?? 1;
 
-  // a double-click opens the box on the note
+  // a double-click opens the box on the note (not a third press of the click that drew it)
+  await app.waitForTimeout(400);
   await app.mouse.dblclick(p0.x + 2, p0.y);
   const box = app.locator('.rollprops');
   await expect(box).toBeVisible();
@@ -320,7 +327,7 @@ test('Piano roll lane: a press takes one note, Fine detunes it, the splitter res
   expect((await by(12)).v ?? 1).toBe(1);
 
   // Fine: the lane writes the note's fine pitch (up = sharper); one undo step takes it back
-  await roll.getByRole('radio', { name: 'Fine' }).click();
+  await roll.getByRole('radio', { name: 'Fine', exact: true }).click();
   await app.mouse.move(xOf(12) + 3, lane.y + lane.height * 0.5);
   await app.mouse.down();
   await app.mouse.move(xOf(12) + 3, lane.y + 10, { steps: 6 });
@@ -343,6 +350,7 @@ test('Piano roll: the stretch handle scales the selected notes in time, on the g
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');
   await expect(roll.locator('.parea canvas')).toBeVisible();
+  await expect(roll).toBeFocused();
   const { project } = await engine(app);
   const pat = project.patterns[0], ch = (project.channels ?? []).find(c => c.name === 'Kick')!.id;
   const before = await notesOf(app, pat.id, ch);

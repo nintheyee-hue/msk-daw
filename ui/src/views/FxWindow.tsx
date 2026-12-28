@@ -55,7 +55,10 @@ import { bloomGeom, bloomHit, BloomViz, cloudBack, cloudSt } from './fx/bloom';
 import { BloomPanel } from './fx/BloomPanel';
 import { TunePanel } from './fx/TunePanel';
 import { InfClipViz, InfFlangViz, InfLevelViz, InfLimitViz, InfMaxViz, InfMbViz, InfReverbViz } from './fx/infinite';
-import { InfBloodViz, InfFastDistViz, InfWsViz, wsDown, wsHover } from './fx/distort';
+import { InfBloodViz, InfFastDistViz, InfWsViz, wsHover, WS_CURVE } from './fx/distort';
+import { curveDown } from './fx/curveEdit';
+import { convDown, convHover, InfConvViz } from './fx/convolver';
+import { ConvPanel } from './fx/ConvPanel';
 import { HW } from './fxHardware';
 
 
@@ -94,6 +97,7 @@ function makeViz(f: Fx): Viz | null {
     case 'iblood': return new InfBloodViz();
     case 'ifdist': return new InfFastDistViz();
     case 'iwshape': return new InfWsViz();
+    case 'iconv': return new InfConvViz(f.id);
     case 'idly1': case 'idly2': case 'idly3': case 'idbank': case 'iflanger': case 'ichorus': case 'iphaser': return new InfLevelViz();
     default: return null;
   }
@@ -104,7 +108,7 @@ function makeViz(f: Fx): Viz | null {
 export const FACE = new Set<string>(['comp', 'fet', 'limit', 'gate', 'sat', 'deess', 'filter', 'reverb', 'delay', 'chorus', 'phaser', 'half', 'rider', 'denoise', 'stereo', 'analyzer']);
 /** The screen's height in the front panel (shorter than the classic window's: the knobs sit under it in one row). */
 const FACE_H: Partial<Record<Fx['type'], number>> = { comp: 170, fet: 190, limit: 170, gate: 170, sat: 180, deess: 180, filter: 180, reverb: 220, delay: 180, chorus: 150, phaser: 170, half: 200, rider: 170, denoise: 190, stereo: 220, analyzer: 260 };
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 470, iclip: 460, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 360, iconv: 240, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, rider: 220, half: 250, delay: 230, warp: 360, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, master: 340, ilimit: 240, ireverb: 230, imax: 470, iclip: 460, iflang: 170, imb: 200, idly1: 150, idly2: 150, idly3: 150, idbank: 150, iflanger: 150, ichorus: 150, iphaser: 150, irevc: 220, iblood: 200, ifdist: 170, iwshape: 300 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -127,6 +131,7 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   master: 'c.fx.hint.master',
   patina: 'c.fx.hint.patina',
   bloom: 'c.fx.hint.bloom',
+  iconv: 'c.fx.hint.iconv',
 };
 
 export { moveWindow };
@@ -165,7 +170,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         return (
           <div class={['win fxwin', { mskfx: !isVst(), hwlight: !!hw()?.light, fxface: face() }]} data-fx={isVst() ? undefined : fx().type} data-form={hw()?.form} data-knob={hw()?.knob} data-scr={hw()?.scr} data-name={hw()?.name}
             style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z, '--fxc': FXMETA[fx().type]?.color ?? 'var(--blue)',
-              ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '', '--hwacc': hw()!.acc ?? hw()!.ink } : {}) }} data-fxwin={props.pw.fxId}
+              ...(hw() ? { '--face': hw()!.face, '--ink': hw()!.ink, '--hwfont': hw()!.font ?? '', '--hwacc': hw()!.acc ?? hw()!.ink } : {}) }} data-fxwin={props.pw.fxId} data-impulse={fx().type === 'iconv' ? fx().id : undefined}
             ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}
             onPointerDown={e => { if (e.altKey) moveWindow(e, () => props.pw, setPos); }}>
             <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
@@ -331,7 +336,7 @@ function ParamChoice(props: { fxId: Id; p: ParamDef; danger?: number; color?: st
 
 /** A parameter's right-click menu; one that moves the effect's latency cannot be automated, and says why. */
 function fxParamMenu(x: number, y: number, fx: Fx | undefined, p: ParamDef, target: AutoTarget, reset: () => void, color?: string) {
-  if (fx && setsLatency(fx.type, p.id)) controlMenu(x, y, tName(p.label), reset, t('c.fx.latNoAuto'));
+  if (fx && setsLatency(fx.type, p.id)) controlMenu(x, y, tName(p.label), reset, t(fx.type === 'iconv' ? 'c.conv.noAuto' : 'c.fx.latNoAuto'));
   else paramMenu(x, y, target, reset, color);
 }
 
@@ -692,6 +697,12 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'PEAK', items: [{ id: 'base' }, { id: 'vol', size: 'lg' }, { id: 'tension' }, { id: 'decay' }, { stack: [{ id: 'mute', small: true, labels: ['Mute off', 'Mute'] }] }] },
     { title: 'LFO', items: [{ id: 'lbase' }, { id: 'lvol' }, { id: 'ltension' }, { stack: [{ id: 'shape', small: true }] }, { id: 'speed' }, { stack: [{ id: 'lsync', small: true, labels: ['Free', 'Tempo'] }, { id: 'lbeats', size: 'sm' }] }, { id: 'phase' }, { stack: [{ id: 'ramp', small: true, labels: ['Ramp off', 'Ramp'] }] }] },
   ],
+  // Fruity Convolver's knobs; the impulse itself is picked in the row above (`ConvPanel`)
+  iconv: [
+    { title: 'INPUT', items: [{ id: 'insep', ends: ['c.conv.wide', 'c.conv.mono'] }, { id: 'pre' }] },
+    { title: 'IMPULSE', items: [{ id: 'len' }, { id: 'self' }, { id: 'eqamt' }, { stack: [{ id: 'norm', small: true }] }] },
+    { title: 'MIX', items: [{ id: 'dry' }, { id: 'wet', size: 'lg' }, { id: 'wetsep', ends: ['c.conv.wide', 'c.conv.mono'] }] },
+  ],
   irevc: [
     { title: 'INPUT', items: [{ id: 'lcut' }, { id: 'hcut' }, { id: 'pre' }] },
     { title: 'ROOM', items: [{ id: 'size', size: 'lg' }, { id: 'diff' }, { id: 'dec', size: 'lg' }, { id: 'hdamp' }, { stack: [{ id: 'color', small: true }] }] },
@@ -764,7 +775,7 @@ function Sections(props: { fx: Fx }) {
     lay.forEach(s => walk(s.items));
     const known = new Set(defs.map(p => p.id));
     // the tuner's key/scale/voice have their own row; Warp's slots are picked on its slot strip
-    const rest = defs.filter(p => !placed.has(p.id) && !(props.fx.type === 'tune' && ['key', 'scale', 'voice', 'retune', 'humanize', 'amount', 'stabilizer', 'doubler', 'lowlat'].includes(p.id)) && !(props.fx.type === 'warp' && ['tslot', 'vslot'].includes(p.id))
+    const rest = defs.filter(p => !placed.has(p.id) && !(props.fx.type === 'iconv' && p.id === 'space') && !(props.fx.type === 'tune' && ['key', 'scale', 'voice', 'retune', 'humanize', 'amount', 'stabilizer', 'doubler', 'lowlat'].includes(p.id)) && !(props.fx.type === 'warp' && ['tslot', 'vslot'].includes(p.id))
       && !(props.fx.type === 'multiband' && MB_THRESHOLDS.includes(p.id)));
     // drop layout items the engine does not define (older catalog), then sections left empty
     const keep = (xs: Item[]): Item[] => xs.flatMap((x): Item[] => {
@@ -821,6 +832,7 @@ function Body(props: { fx: Fx }): JSX.Element {
       </Show>
       <Show when={kind() === 'master'}><MasterHeader fx={props.fx} /></Show>
       <Show when={kind() === 'bloom'}><BloomPanel fx={props.fx} /></Show>
+      <Show when={kind() === 'iconv'}><ConvPanel fx={props.fx} /></Show>
       <Show when={kind() !== 'eq' && kind() !== 'bloom'}><Sections fx={props.fx} /></Show>
     </>
   );
@@ -840,7 +852,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     f.bands?.forEach(b => { b.on; b.type; b.f; b.g; b.q; b.slope; b.place; b.dynamic?.range; b.dynamic?.thr; });
     f.bands?.length;
     for (const b of [f.maps?.time, f.maps?.vol]) b?.forEach(sl => { sl.name; sl.points.forEach(q => { q.t; q.v; q.tension; q.shape; }); sl.points.length; });
-    U.eqSel[props.fxId]; U.fetMode[props.fxId]; S.project.bpm; lang();
+    f.impulse; U.eqSel[props.fxId]; U.fetMode[props.fxId]; S.project.bpm; lang();
     version++;
   });
   onMount(() => {
@@ -881,7 +893,8 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     else if (got.f.type === 'ilimit' && e.button === 0) { const v = viz as InfLimitViz; v.paused = !v.paused; version++; }
     else if (got.f.type === 'iclip') clipDown(e);
     else if (got.f.type === 'imax') maxDown(e);
-    else if (got.f.type === 'iwshape') wsDown(e, cv, props.fxId, () => version++);
+    else if (got.f.type === 'iwshape') curveDown(e, cv, props.fxId, WS_CURVE, () => version++);
+    else if (got.f.type === 'iconv') convDown(e, cv, props.fxId, viz as InfConvViz, () => version++);
     else if (got.f.type === 'fet' && e.button === 0) {
       const m = fetModes.get(props.fxId) === 'out' ? 'gr' : 'out';
       fetModes.set(props.fxId, m); version++; say(m === 'gr' ? t('c.fx.meterGr') : t('c.fx.meterOut'));
@@ -916,6 +929,8 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
       cv.style.cursor = on?.k === 'ring' ? 'ns-resize' : on ? 'pointer' : 'default';
     } else if (got.f.type === 'iwshape') {
       if (wsHover(e, cv, props.fxId, viz as InfWsViz)) version++;
+    } else if (got.f.type === 'iconv') {
+      if (convHover(e, cv, props.fxId, viz as InfConvViz)) version++;
     } else if (got.f.type === 'half') {
       const v = viz as HalfViz, { x, y, W, H } = rel(e), on = halfHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
@@ -944,7 +959,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number }) {
     if (got.f.type === 'voice') { (viz as VoiceViz).hover = false; version++; }
     if (got.f.type === 'half') { (viz as HalfViz).hover = null; version++; }
     if (got.f.type === 'bloom') { (viz as BloomViz).hover = null; version++; }
-    if (got.f.type === 'iwshape') { (viz as InfWsViz).hover = null; version++; }
+    if (got.f.type === 'iwshape' || got.f.type === 'iconv') { (viz as InfWsViz | InfConvViz).hover = null; version++; }
     if (got.f.type === 'imax') { (viz as InfMaxViz).hover = null; version++; }
     if (got.f.type === 'iclip') { (viz as InfClipViz).hover = null; version++; }
     if (got.f.type === 'reverb') { (viz as ReverbViz).hover = null; version++; }

@@ -82,7 +82,7 @@ export function SongStrip() {
     const m = tempo();
     return fmtTime(exportSeconds(0, at, m.bpm, 0, pat != null ? undefined : m.pts));
   };
-  let time = '';
+  let time = '', beat = NaN;
   const at = () => drag() ?? position().at;
 
   const beatAt = (clientX: number, fine: boolean) => {
@@ -157,7 +157,7 @@ export function SongStrip() {
     pt.notes.forEach((n, i) => g.fillRect((n.step / 4) * px, mid - ((ks[i] - c) / rows) * H * 0.9 - 1, Math.max(2, (n.len / 4) * px - 1), 2));
   };
 
-  // the time is what a screen reader hears; the eye reads it off the canvas
+  // the time is what a screen reader hears (while it plays: at each beat); the eye reads it off the canvas
   const [spoken, setSpoken] = createSignal('');
   watch(at, () => setSpoken(clock(at(), position().pat)));
   return (
@@ -166,7 +166,7 @@ export function SongStrip() {
       onPointerDown={down} onKeyDown={key} onContextMenu={menu}>
       <LivePic of={() => [projVersion(), themeVersion(), shape(), len(), patMode(), curPat()?.id]} still={draw(false)} lit={draw(true)}
         litTo={() => at() / len() * width()}
-        pulse={() => { time = clock(at(), position().pat); return Math.round(at() / len() * width() * 2) + time; }}
+        pulse={() => { time = clock(at(), position().pat); if (Math.floor(at()) !== beat) { beat = Math.floor(at()); setSpoken(time); } return Math.round(at() / len() * width() * 2) + time; }}
         over={(g, w, h) => {
           const x = Math.round(clamp(at() / len(), 0, 1) * (w - 2)), left = x > w - TIME_W;
           g.font = "400 15px 'Fira Sans', 'DM Sans', sans-serif"; g.textBaseline = 'middle';

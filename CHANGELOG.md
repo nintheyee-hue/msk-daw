@@ -17,6 +17,7 @@ shown in the app after an update and is published as the release notes (see
 - **More of FL Studio's Piano roll.** New tools: **Slice** (**C**), **Mute** (**T**), **Paint drums** (**N**), **Zoom** (**Z**) and **Playback** (**Y**), which lets you scrub through the notes. The chord stamp moved to **K**.
 - **Time selection in the Piano roll.** The loop on its ruler now also sets how far **Ctrl+B** repeats. **Ctrl+Enter** takes it from the selected notes, **Ctrl+Insert** and **Ctrl+Delete** open or close a gap that long, and **Shift+5** zooms to it.
 - **New note tools**: Articulate, Flam, Flip, Limit and Scale levels, each on FL's own key. Strum, Quantize and Humanize got their keys too, and a **Select** menu picks notes at random, off the beat, muted, overlapping or stacked.
+- **Infinite Convolver.** Play a track through any sound: a recorded room, a speaker, a pan lid. Drop the sound on its window, draw its volume and EQ, or start from four built-in spaces. FL Studio presets with a Fruity Convolver now open with their own impulse, curves and settings.
 - **Drop a preset file on a mixer strip**: `.vstpreset`, `.fxp`, `.fxb` and saved FX chains now open there as well as FL Studio's `.fst` and `.flp`.
 - **WavPack files** (`.wv`), the format most of FL Studio's own drums, samples and reverb impulses come in. Add FL's **Patches** folder to the Library to use them.
 - **Didn’t open**, in **Settings → Plugins**, names each installed plugin that could not be listed and why. **Try again** gives it 3 minutes, enough to finish its own sign-in window.
@@ -33,6 +34,17 @@ shown in the app after an update and is published as the release notes (see
 ### Fixed
 
 - The insert box in a take's window could not be clicked.
+- A sound you deleted came back silent after **Ctrl+Z**.
+- **Ctrl+Z** right after a change could say "Nothing to undo".
+- The screen could jump back to an older version of the song when something else, such as a command-line edit, changed it right after your own edit.
+- Songs you opened from the menu, with **Ctrl+O** or by double-clicking their file, and the demo song, stayed hidden behind the opening screen.
+- Each Mixer track's light, **M**, **S**, record and pan now stay inside their own track. Some lay over the next one and could not be clicked. On **Compact** tracks the pan knob has its own line.
+- The small lights of tracks, channels and inserts are easier to hit, and the Mixer's meters are sharper.
+- **TAP** stays under the mouse when the tempo changes from two digits to three.
+- A second click no longer counts as late on a busy computer, so double-clicks are not missed.
+- The Piano roll could open behind the Notebook. **F8** now brings the Notebook to the front first, and closes it when it is there already.
+- A Mixer you docked by hand no longer turns back into a window at the next start.
+- Points in Warp and Infinite WaveShaper trailed behind the mouse while you dragged them.
 - **Copy A→B** in Infinite Pitch Correct did nothing. It also covered the **A** and **B** buttons.
 - **Esc** now closes Smart Session, Vocal Suite, Session DNA and Convert to MIDI wherever you last clicked.
 - Things that overlapped: the Playlist's corner and energy line when zoomed in, rows in the Library, the EQ's **HQ+**, **Save B** and **A⇄B** buttons, and the fade knobs in the sample window.

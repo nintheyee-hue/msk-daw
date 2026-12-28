@@ -110,6 +110,9 @@ pub struct FlPlugin {
     /// A stock plugin's data as little-endian 32-bit words (its settings, in FL's own units).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ints: Option<Vec<i32>>,
+    /// Fruity Convolver's settings and impulse, instead of `ints`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub convolver: Option<FlConvolver>,
     /// The mixer insert (0 = the first one in the file) and slot (0..9); `None` for a channel's plugin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub insert: Option<u32>,
@@ -122,7 +125,34 @@ pub struct FlPlugin {
     pub enabled: Option<bool>,
 }
 
+/// Fruity Convolver: its knobs in FL's units (0..1000 or ±1000) and where its impulse is.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlConvolver {
+    pub dry: i32,
+    pub wet: i32,
+    /// Stereo separation of the input and of the wet sound (left = wider, right = mono).
+    pub in_sep: i32,
+    pub wet_sep: i32,
+    pub delay: i32,
+    pub self_conv: i32,
+    pub stretch: i32,
+    /// How much of the EQ curve.
+    pub eq_amount: i32,
+    pub normalize: bool,
+    /// The impulse's file. With `found` it is on this computer.
+    pub path: String,
+    pub found: bool,
+    /// The volume and EQ curves: [position 0..1, value 0..1 (0.5 = unchanged), tension]; empty = flat.
+    pub volume: Vec<[f64; 3]>,
+    pub eq: Vec<[f64; 3]>,
+    /// The impulse itself (a WAV file), when the preset holds it.
+    #[serde(skip)]
+    pub wav: Vec<u8>,
+}
+
 const MAGIC: &[u8; 16] = b"WAVE-VST3-STATE1";
+const CONVOLVER: &str = "Fruity Convolver";
 const EV_HEADER: u8 = 212;
 const EV_INSERT: u8 = 236;
 const EV_MIXER: u8 = 225;
@@ -276,9 +306,14 @@ pub fn read(bytes: &[u8]) -> Result<FlPreset, String> {
     read_at(bytes, 0)
 }
 
+/// Where the impulses that come inside FL presets are kept: `Impulses` next to the FX chains.
+pub fn impulse_dir() -> std::path::PathBuf {
+    crate::fx_chains::default_dir().with_file_name("Impulses")
+}
+
 /// Any preset file dropped on the window: FL's (`.fst`, `.flp`) or one a plugin saved itself
 /// (`.vstpreset`, `.fxp`, `.fxb`). Told apart by what is inside, not by the name.
-pub fn open(path: &std::path::Path) -> Result<FlPreset, String> {
+pub fn open(path: &std::path::Path, impulses: &std::path::Path) -> Result<FlPreset, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
     let own = match bytes.get(0..4) {
         Some(b"VST3") => Some(vst3_preset(&bytes)),
@@ -290,6 +325,9 @@ pub fn open(path: &std::path::Path) -> Result<FlPreset, String> {
         return Ok(FlPreset { kind: Kind::Plugin, plugins: vec![p], ..Default::default() });
     }
     let mut p = read(&bytes)?;
+    for c in p.plugins.iter_mut().filter_map(|p| p.convolver.as_mut()) {
+        place_impulse(c, path, impulses).map_err(|e| format!("cannot save the impulse of this preset: {e}"))?;
+    }
     if let Some(s) = &mut p.sample {
         // a preset someone sent often has its sound lying next to it
         let beside = s.path.rsplit(['\\', '/']).next().and_then(|name| Some(path.parent()?.join(name)));
@@ -474,6 +512,8 @@ fn read_at(bytes: &[u8], depth: u32) -> Result<FlPreset, String> {
                                 }));
                             }
                         }
+                    } else if p.internal.eq_ignore_ascii_case(CONVOLVER) && p.convolver.is_none() {
+                        p.convolver = convolver(v);
                     } else if p.ints.is_none() {
                         p.ints = Some(
                             v.as_chunks::<4>().0.iter().take(MAX_INTS).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(),
@@ -493,6 +533,134 @@ fn read_at(bytes: &[u8], depth: u32) -> Result<FlPreset, String> {
     // a project's channels have sounds of their own: only a channel preset is about one
     let sample = sample.filter(|_| kind == Kind::Channel).map(|path| FlSample { path, clip, found: false });
     Ok(FlPreset { kind, plugins: out, inserts, sample })
+}
+
+/// Fruity Convolver's state (read off 336 presets, versions 11 to 15): u32 version (the newer ones
+/// have it in the upper half); i32 dry, wet,
+/// input and wet separation; u8 "only the file's name is here"; the impulse's path (u8 length); its
+/// WAV (u32 length) unless only named; f64 selection start and end, f64, f64 length in seconds, f32;
+/// five curves (pan, volume, separation, all-purpose, EQ); four switches (the last one: normalize);
+/// i32 latency (version 15 on), i32, delay, self-convolution, stretch, EQ amount.
+/// `None` for anything that does not add up: the Convolver then starts at its defaults.
+fn convolver(b: &[u8]) -> Option<FlConvolver> {
+    struct At<'a>(&'a [u8]);
+    impl<'a> At<'a> {
+        fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+            let (a, b) = self.0.split_at_checked(n)?;
+            self.0 = b;
+            Some(a)
+        }
+        fn i32(&mut self) -> Option<i32> {
+            Some(i32::from_le_bytes(self.take(4)?.try_into().ok()?))
+        }
+        fn f32(&mut self) -> Option<f32> {
+            Some(f32::from_le_bytes(self.take(4)?.try_into().ok()?))
+        }
+        fn f64(&mut self) -> Option<f64> {
+            Some(f64::from_le_bytes(self.take(8)?.try_into().ok()?))
+        }
+    }
+    let mut b = At(b);
+    let v = b.i32()?;
+    let version = if v > 0xffff { v >> 16 } else { v };
+    if !(0xb..=0xf).contains(&version) {
+        return None;
+    }
+    let (dry, wet, in_sep, wet_sep) = (b.i32()?, b.i32()?, b.i32()?, b.i32()?);
+    let named = b.take(1)?[0] != 0;
+    let n = b.take(1)?[0] as usize;
+    let path = text(b.take(n)?);
+    let wav = if named {
+        vec![]
+    } else {
+        let n = usize::try_from(b.i32()?).ok()?;
+        b.take(n)?.to_vec()
+    };
+    b.take(3 * 8)?;
+    let seconds = b.f64()?;
+    b.take(4)?;
+    // each point is a step from the one before it, in seconds (the EQ's: 0..1 of its width)
+    let mut curve = |width: f64| -> Option<Vec<[f64; 3]>> {
+        b.take(8)?;
+        let n = usize::try_from(b.i32()?).ok().filter(|n| *n <= 4096)?;
+        let (mut out, mut x) = (Vec::with_capacity(n), 0.0);
+        for _ in 0..n {
+            x += b.f64()?;
+            let y = b.f64()?;
+            let t = f64::from(b.f32()?);
+            b.take(4)?;
+            if !(x.is_finite() && y.is_finite() && t.is_finite()) {
+                return None;
+            }
+            out.push([(x / width.max(1e-9)).clamp(0.0, 1.0), y.clamp(0.0, 1.0), t.clamp(-1.0, 1.0)]);
+        }
+        b.take(5 * 4)?;
+        Some(if out.iter().all(|p| (p[1] - 0.5).abs() < 1e-6) { vec![] } else { out })
+    };
+    let _pan = curve(seconds)?;
+    let volume = curve(seconds)?;
+    let (_separation, _purpose) = (curve(seconds)?, curve(seconds)?);
+    let eq = curve(1.0)?;
+    let normalize = b.take(4)?[3] != 0;
+    if version >= 0xf {
+        b.i32()?;
+    }
+    b.i32()?;
+    let mut knob = |lo: i32| b.i32().map(|v| v.clamp(lo, 1000));
+    let (delay, self_conv, stretch, eq_amount) = (knob(0)?, knob(0)?, knob(-1000)?, knob(0)?);
+    Some(FlConvolver { dry, wet, in_sep, wet_sep, delay, self_conv, stretch, eq_amount, normalize, path, found: false, volume, eq, wav })
+}
+
+/// Puts the impulse on this computer: the one in the preset is written to `dir` (once, by its
+/// content), a named one is looked for where FL keeps it and next to the preset.
+fn place_impulse(c: &mut FlConvolver, preset: &std::path::Path, dir: &std::path::Path) -> std::io::Result<()> {
+    use std::hash::{Hash, Hasher};
+    let name = c.path.rsplit(['\\', '/']).next().unwrap_or_default().to_owned();
+    if c.wav.is_empty() {
+        // never a network path: opening a preset someone sent must not reach out to another computer
+        let there = (!c.path.starts_with(['\\', '/'])).then(|| std::path::PathBuf::from(&c.path));
+        let beside = preset.parent().map(|p| p.join(&name));
+        let mut places = there.into_iter().chain(beside).chain(fl_impulse_path(&c.path, &name));
+        if let Some(p) = places.find(|p| !name.is_empty() && p.is_file()) {
+            c.path = p.display().to_string();
+            c.found = true;
+        }
+        return Ok(());
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    c.wav.hash(&mut h);
+    let stem = std::path::Path::new(&name).file_stem().and_then(|s| s.to_str()).unwrap_or("Impulse");
+    let stem = crate::actions::safe_file_stem(stem.strip_prefix("IMP ").unwrap_or(stem));
+    let file = dir.join(format!("{stem} {:08x}.wav", h.finish() as u32));
+    if !std::fs::metadata(&file).is_ok_and(|m| m.len() == c.wav.len() as u64) {
+        std::fs::create_dir_all(dir)?;
+        std::fs::write(&file, &c.wav)?;
+    }
+    c.path = file.display().to_string();
+    c.found = true;
+    Ok(())
+}
+
+/// Where one of FL's own impulses can be: under every FL Studio installed here, the newest first.
+/// Presets say `%FLStudioFactoryData%\Data\Patches\…`, older ones `%FLStudioData%\Patches\…` or the
+/// folder of whoever made it; then the file's name decides, in FL's impulse folder.
+fn fl_impulse_path(path: &str, name: &str) -> Vec<std::path::PathBuf> {
+    let Some(root) = std::env::var_os("ProgramFiles").map(|p| std::path::Path::new(&p).join("Image-Line")) else { return vec![] };
+    let below = |dir: &std::path::Path| -> Vec<std::path::PathBuf> {
+        let mut v: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        v.sort();
+        v
+    };
+    let rest = path.strip_prefix('%').and_then(|p| p.split_once('%')).map(|(_, rest)| rest.trim_start_matches(['\\', '/']));
+    let rest = rest.map(|r| r.replace(['/', '\\'], std::path::MAIN_SEPARATOR_STR));
+    let mut out = vec![];
+    for fl in below(&root).iter().rev().filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("FL Studio"))) {
+        let impulses = fl.join("Data").join("Patches").join("Impulses");
+        let named = rest.iter().flat_map(|r| [fl.join(r), fl.join("Data").join(r)]).chain([impulses.join(name)]);
+        out.extend(named.chain(below(&impulses).iter().map(|d| d.join(name))));
+    }
+    // newer FLs ship as .wv what older presets call .wav
+    out.into_iter().flat_map(|p| [p.clone(), p.with_extension("wv")]).collect()
 }
 
 /// The mixer parameter records (u32, u8 id, u8, u16 where, i32 value): `where` is a per-file base
@@ -562,6 +730,129 @@ pub fn fl_fader_gain(v: i32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn impulses() -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("infinite-impulses-{}", std::process::id()))
+    }
+
+    /// A Fruity Convolver state: `wav` inside, or only `path`.
+    fn conv(version: i32, path: &str, wav: Option<&[u8]>, volume: &[(f64, f64)], knobs: [i32; 4]) -> Vec<u8> {
+        let mut d = vec![];
+        for v in [version, 800, 572, -184, 100] {
+            d.extend(v.to_le_bytes());
+        }
+        d.extend([u8::from(wav.is_none()), path.len() as u8]);
+        d.extend(path.as_bytes());
+        if let Some(w) = wav {
+            d.extend((w.len() as u32).to_le_bytes());
+            d.extend(w);
+        }
+        for v in [-1.0f64, -1.0, 0.0, 10.0] {
+            d.extend(v.to_le_bytes());
+        }
+        d.extend(0.02f32.to_le_bytes());
+        let flat = [(0.0, 0.5), (10.0, 0.5)];
+        for c in [&flat[..], volume, &flat, &flat, &[(0.0, 0.875), (1.0, 0.125)]] {
+            d.extend([6u32, 3, c.len() as u32].iter().flat_map(|v| v.to_le_bytes()));
+            for (x, y) in c {
+                d.extend([x.to_le_bytes(), y.to_le_bytes()].concat());
+                d.extend([0u8; 8]);
+            }
+            d.extend([0i32, -1, -1, -1, -1].iter().flat_map(|v| v.to_le_bytes()));
+        }
+        d.extend([0, 0, 1, 1]);
+        if version >> 16 == 0xf {
+            d.extend(8192i32.to_le_bytes());
+        }
+        d.extend(0i32.to_le_bytes());
+        d.extend(knobs.iter().flat_map(|v| v.to_le_bytes()));
+        d
+    }
+
+    #[test]
+    fn a_convolver_brings_its_impulse_and_curves() {
+        // the volume curve's points are steps: 2 s up, then 8 s down
+        let state = conv(
+            0xf0003,
+            "%FLStudioData%\\Patches\\Impulses\\IMP hall.wav",
+            Some(b"RIFF1234"),
+            &[(0.0, 0.0), (2.0, 0.5), (8.0, 0.0)],
+            [219, 346, -96, 292],
+        );
+        let mut body = vec![];
+        ev(&mut body, EV_INTERNAL, &utf16("Fruity Convolver"));
+        ev(&mut body, EV_DATA, &state);
+        let dir = std::env::temp_dir().join(format!("infinite-conv-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let preset = dir.join("conv.fst");
+        std::fs::write(&preset, file(0x30, &body)).unwrap();
+        let p = open(&preset, &impulses()).unwrap().plugins.remove(0);
+        assert_eq!(p.ints, None);
+        let c = p.convolver.unwrap();
+        assert_eq!((c.dry, c.wet, c.in_sep, c.wet_sep, c.normalize), (800, 572, -184, 100, true));
+        assert_eq!((c.delay, c.self_conv, c.stretch, c.eq_amount), (219, 346, -96, 292));
+        assert_eq!(c.volume, vec![[0.0, 0.0, 0.0], [0.2, 0.5, 0.0], [1.0, 0.0, 0.0]]);
+        assert_eq!(c.eq, vec![[0.0, 0.875, 0.0], [1.0, 0.125, 0.0]]);
+        // the impulse was put on this computer, once
+        assert!(c.found && c.path.contains("hall ") && std::fs::read(&c.path).unwrap() == b"RIFF1234", "{}", c.path);
+        assert_eq!(open(&preset, &impulses()).unwrap().plugins[0].convolver.as_ref().unwrap().path, c.path);
+
+        // an older one that only names its file: next to the preset, or not found
+        let old = convolver(&conv(0xe, "D:\\mine\\conv beside.wav", None, &[(0.0, 0.5), (10.0, 0.5)], [0, 0, 1000, 1000])).unwrap();
+        assert!(old.volume.is_empty() && old.wav.is_empty() && old.stretch == 1000);
+        let mut o = old.clone();
+        place_impulse(&mut o, &preset, &impulses()).unwrap();
+        assert!(!o.found && o.path == old.path);
+        std::fs::write(preset.with_file_name("conv beside.wav"), b"x").unwrap();
+        place_impulse(&mut o, &preset, &impulses()).unwrap();
+        assert!(o.found && std::path::Path::new(&o.path).is_file());
+
+        // cut short anywhere: no settings, no panic
+        for n in 0..state.len() {
+            assert_eq!(convolver(&state[..n]), None, "{n} bytes");
+        }
+        assert!(convolver(&conv(0xe0003, "a.wav", None, &[(0.0, 0.5), (10.0, 0.5)], [0; 4])).is_some());
+        assert_eq!(convolver(&conv(9, "a", None, &[], [0; 4])), None);
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_file(c.path);
+    }
+
+    /// Every preset under `FL_PRESETS` (FL Studio's own folder, say) with a Convolver in it: its
+    /// settings are read and its impulse is found.
+    #[test]
+    #[ignore = "needs FL Studio's presets"]
+    fn the_convolvers_of_real_presets_are_read() {
+        let Some(root) = std::env::var_os("FL_PRESETS") else { return };
+        let (mut dirs, mut seen, mut read, mut found, mut lost) = (vec![std::path::PathBuf::from(root)], 0, 0, 0, vec![]);
+        while let Some(d) = dirs.pop() {
+            for e in std::fs::read_dir(d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    dirs.push(p);
+                    continue;
+                }
+                if !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("fst")) {
+                    continue;
+                }
+                let Ok(preset) = open(&p, &impulses()) else { continue };
+                for f in preset.plugins.iter().filter(|f| f.internal.eq_ignore_ascii_case(CONVOLVER)) {
+                    seen += 1;
+                    if let Some(c) = &f.convolver {
+                        read += 1;
+                        if c.found {
+                            found += 1;
+                        } else {
+                            lost.push(c.path.clone());
+                        }
+                    }
+                }
+            }
+        }
+        lost.sort();
+        lost.dedup();
+        println!("{seen} convolvers, {read} read, {found} with their impulse; not found: {lost:#?}");
+        assert!(seen > 0 && read == seen);
+    }
 
     fn utf16(s: &str) -> Vec<u8> {
         let mut v: Vec<u8> = s.encode_utf16().flat_map(|c| c.to_le_bytes()).collect();
@@ -692,10 +983,13 @@ mod tests {
         let mut body = vec![EV_CHANNEL_TYPE, AUDIO_CLIP];
         ev(&mut body, EV_SAMPLE, &utf16("C:\\nobody\\here\\loop.wav"));
         let preset = temp("loop.fst", &file(0x20, &body));
-        let p = open(&preset).unwrap();
+        let p = open(&preset, &impulses()).unwrap();
         assert_eq!(p.sample, Some(FlSample { path: "C:\\nobody\\here\\loop.wav".into(), clip: true, found: false }));
         let beside = temp("loop.wav", b"RIFF");
-        assert_eq!(open(&preset).unwrap().sample, Some(FlSample { path: beside.display().to_string(), clip: true, found: true }));
+        assert_eq!(
+            open(&preset, &impulses()).unwrap().sample,
+            Some(FlSample { path: beside.display().to_string(), clip: true, found: true })
+        );
         assert_eq!(read(&file(0, &body)).unwrap().sample, None, "a project's channels are not one preset");
     }
 
@@ -715,10 +1009,10 @@ mod tests {
             f.extend(off.to_le_bytes());
             f.extend(size.to_le_bytes());
         }
-        let p = open(&temp("a.vstpreset", &f)).unwrap();
+        let p = open(&temp("a.vstpreset", &f), &impulses()).unwrap();
         assert_eq!((p.kind, p.plugins[0].vst_guid.as_deref()), (Kind::Plugin, Some(cid)));
         assert_eq!(state_of(&p.plugins[0]), vst3_envelope(b"comp", b"ctl"));
-        assert!(open(&temp("cut.vstpreset", &f[..60])).is_err());
+        assert!(open(&temp("cut.vstpreset", &f[..60]), &impulses()).is_err());
 
         // a .fxp with a chunk, and one with parameter values
         let head = |magic: &[u8; 4], count: u32| {
@@ -734,15 +1028,15 @@ mod tests {
         let mut f = head(b"FPCh", 1);
         f.extend(5u32.to_be_bytes());
         f.extend(b"serum");
-        let p = open(&temp("a.fxp", &f)).unwrap();
+        let p = open(&temp("a.fxp", &f), &impulses()).unwrap();
         assert_eq!(p.plugins[0].vst_uid, Some(i32::from_be_bytes(*b"XfsX").to_string()));
         assert_eq!(p.plugins[0].vst_name.as_deref(), Some("Serum"));
         assert_eq!(state_of(&p.plugins[0]), vst2_envelope(2, 5, b"serum"));
         let mut f = head(b"FxCk", 1);
         f.extend(0.5f32.to_be_bytes());
-        assert_eq!(state_of(&open(&temp("b.fxp", &f)).unwrap().plugins[0]), vst2_envelope(1, 1, &0.5f32.to_le_bytes()));
-        assert!(open(&temp("cut.fxp", &head(b"FPCh", 1))).is_err());
-        assert!(open(&temp("not.fst", b"RIFF....")).is_err());
+        assert_eq!(state_of(&open(&temp("b.fxp", &f), &impulses()).unwrap().plugins[0]), vst2_envelope(1, 1, &0.5f32.to_le_bytes()));
+        assert!(open(&temp("cut.fxp", &head(b"FPCh", 1)), &impulses()).is_err());
+        assert!(open(&temp("not.fst", b"RIFF...."), &impulses()).is_err());
     }
 
     #[test]

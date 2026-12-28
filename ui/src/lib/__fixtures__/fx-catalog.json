@@ -6,6 +6,11 @@
     "rider.look",
     "deess.look",
     "sat.hq",
+    "iconv.len",
+    "iconv.self",
+    "iconv.eqamt",
+    "iconv.norm",
+    "iconv.space",
     "limit.look",
     "ilimit.latt"
   ],
@@ -49,6 +54,7 @@
     "reverb",
     "ireverb",
     "irevc",
+    "iconv",
     "limit",
     "ilimit",
     "imax",
@@ -2562,6 +2568,59 @@
           "hard": 1.0,
           "post": 1.0,
           "thres": -4.0
+        }
+      }
+    ],
+    "iconv": [
+      {
+        "name": "Default",
+        "params": {}
+      },
+      {
+        "name": "Vocal plate",
+        "params": {
+          "pre": 25.0,
+          "space": 1.0,
+          "wet": 28.0
+        }
+      },
+      {
+        "name": "Small room",
+        "params": {
+          "space": 0.0,
+          "wet": 35.0
+        }
+      },
+      {
+        "name": "Big hall",
+        "params": {
+          "len": 140.0,
+          "pre": 40.0,
+          "space": 2.0,
+          "wet": 40.0
+        }
+      },
+      {
+        "name": "Church",
+        "params": {
+          "pre": 30.0,
+          "space": 3.0,
+          "wet": 38.0
+        }
+      },
+      {
+        "name": "Wash (self-convolved)",
+        "params": {
+          "self": 100.0,
+          "space": 2.0,
+          "wet": 55.0
+        }
+      },
+      {
+        "name": "Wet only (for a send)",
+        "params": {
+          "dry": 0.0,
+          "wet": 100.0
         }
       }
     ],
@@ -6493,6 +6552,111 @@
           "options": [
             "Soft",
             "Hard"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "iconv": {
+      "name": "Infinite Convolver",
+      "params": [
+        {
+          "def": 100.0,
+          "id": "dry",
+          "label": "Dry",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "wet",
+          "label": "Wet",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "insep",
+          "label": "Input stereo",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "wetsep",
+          "label": "Wet stereo",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "pre",
+          "label": "Delay",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "len",
+          "label": "Stretch",
+          "log": true,
+          "max": 200.0,
+          "min": 50.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "self",
+          "label": "Self-conv",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "eqamt",
+          "label": "EQ",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "norm",
+          "label": "Normalize",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "space",
+          "label": "Space",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Room",
+            "Plate",
+            "Hall",
+            "Church"
           ],
           "unit": ""
         }

@@ -19,7 +19,10 @@ test('a sample folder browses as a tree of its sub-folders', async ({ app }, tes
   expect(await pad(1)).toBeGreaterThan(await pad(0));
   expect(await pad(3)).toBeGreaterThan(await pad(2));
   expect(await heads.nth(3).getAttribute('title')).toContain(['Drums', 'Snares', 'Acoustic'].join(String.fromCharCode(92)));
+  // (only the rows on screen are drawn: at the end of the list the last one is)
+  await browser.locator('.scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect(list.locator('.fitem .nm').last()).toHaveText('fx_loop');
+  await browser.locator('.scroll').evaluate(el => { el.scrollTop = 0; });
   await browser.screenshot({ path: testInfo.outputPath('library-tree.png') });
 
   // closing a folder hides everything inside it, sub-folders included

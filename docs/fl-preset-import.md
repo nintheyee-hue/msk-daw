@@ -68,7 +68,7 @@ Saved FX chains (`.wavechain`) take their own path: `app/src/fx_chains.rs`.
 | Fruity Peak Controller | Infinite Peak Controller | Everything. |
 | Pitcher | Tune | The key and scale, when its note switches make one we have. |
 | Fruity WaveShaper, Gross Beat, EQUO, Fruity Love Philter, Fruity Squeeze, Fruity Vocoder, Vocodex | The closest effect of ours | None: they open at our defaults. |
-| Fruity Convolver | Reverb | None. We have no convolution reverb, so this is only a stand-in. |
+| Fruity Convolver (state versions 11–15) | Infinite Convolver | Everything heard in FL's presets: the impulse, both curves, dry, wet, delay, stretch, self-convolution, EQ amount, normalize and both separations. Its pan, separation and all-purpose curves have no counterpart; no preset we have uses them. |
 | Any VST2 or VST3 | The same plugin | Its full state. |
 | Other FL-only plugins | Not loaded | Named in the popup. |
 
@@ -83,6 +83,10 @@ Every slot gets its **mix knob** and **on/off**. Every insert gets its **fader**
 - These scales are a best reading and still need a measurement in FL itself: the Limiter's levels
   (linear ×1000, but Maximus uses 50 per dB) and times, Maximus's times, Flanger and Phaser depths,
   and the width of an EQ band.
+- The Convolver's delay and stretch have no published scale. The delay is taken as milliseconds and
+  the stretch as half to twice the length. An impulse saved inside the preset is written to
+  `Impulses` beside the FX chains. One that is only named is looked up in FL's own folders and next to
+  the preset, never on another computer.
 - Matching settings is not the same as matching sound. Each Infinite effect is our own design, so
   the same numbers can still sound a little different.
 - An instrument inside a whole project (`.flp`) is listed, not loaded.

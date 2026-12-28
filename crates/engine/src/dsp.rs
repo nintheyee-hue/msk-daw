@@ -3,6 +3,7 @@
 use std::f32::consts::PI;
 
 pub mod bloom;
+pub mod convolver;
 pub mod delay;
 pub mod ducker;
 pub mod filter;
@@ -120,6 +121,8 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Isqueeze => Box::new(infinite_fx2::InfSqueeze::default()),
         FxKind::Ivocoder => Box::new(infinite_fx2::InfVocoder::default()),
         FxKind::Imaximus => Box::new(infinite_maximus::InfMaximus::default()),
+        // no wet sound until the engine hands it its impulse (`engine::impulse`)
+        FxKind::Iconv => Box::new(convolver::Convolver::default()),
         // empty until `engine::graph::build_patch` hands it its rows
         FxKind::Ipatch => Box::new(patcher::Patcher::default()),
         FxKind::Plugin => return None,

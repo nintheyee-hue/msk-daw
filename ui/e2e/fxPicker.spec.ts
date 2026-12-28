@@ -14,12 +14,12 @@ const open = async (app: Page, id: number) => {
 const lastFx = async (app: Page, id: number) => ins(id)(await engine(app)).fx.at(-1)!;
 
 test.describe('Effect picker', () => {
-  test('Suggested reads the insert: vocals get Pitch Correct first, Alt+1 adds it', async ({ app }) => {
+  test('Suggested reads the insert: vocals get Infinite Tune first, Alt+1 adds it', async ({ app }) => {
     const n0 = ins(6)(await engine(app)).fx.length;
     await open(app, 6);
     const sug = app.locator('.fxp-s');
     await expect(app.locator('.fxp-h').first()).toContainText('Suggested · vocals');
-    await expect(sug.first()).toContainText('Pitch Correct');
+    await expect(sug.first()).toContainText('Infinite Tune');
     await app.keyboard.press('Alt+1');
     await pollEngine(app, s => ins(6)(s).fx.length).toBe(n0 + 1);
     expect((await lastFx(app, 6)).type).toBe('tune');

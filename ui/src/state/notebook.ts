@@ -73,8 +73,8 @@ export function openNotebook() {
   fitGeom(); setNB({ open: true, front: true });
 }
 export function closeNotebook() { flushNotebook(); setNB('open', false); }
-/** F8 / the toolbar button. */
-export const toggleNotebook = () => (NB.open ? closeNotebook() : openNotebook());
+/** F8 / the toolbar button: open it, bring it to the front, or put it away when it is there already (like F6 and F7). */
+export const toggleNotebook = () => (NB.open && NB.front ? closeNotebook() : openNotebook());
 
 // ---------------------------------------------------------------- typing (coalesced)
 

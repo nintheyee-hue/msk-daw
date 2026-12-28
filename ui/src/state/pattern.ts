@@ -14,7 +14,7 @@ import { nextChannelColor } from '../lib/color';
 import { prefs } from './prefs';
 import { be } from '../api/backend';
 import { keysInstrument } from '../lib/keysCatalog';
-import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project } from '../api/types';
+import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Fx, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { barOf, barsText, burnChannelLoop, cloneNotes, loopStepsOf, notesText, setChannelLoop, stepsOf } from '../lib/pattern';
@@ -27,7 +27,7 @@ import { factoryFile, libPath } from '../lib/factory';
 import { freeTrack } from '../lib/recTarget';
 import type { Part } from '../lib/producer';
 import { planMoveNotes } from '../lib/moveNotes';
-import { allocId, plain, plainNotes, rawOf, S } from './store';
+import { allocId, findFx, plain, plainNotes, rawOf, S } from './store';
 import { curBeat, tele } from './telemetry';
 import { loopSpan, type BeatRange } from '../lib/patLoop';
 import { docked, say, setU, tucked, U } from './ui';
@@ -607,7 +607,7 @@ export function replaceChannel(c: Channel, pick: InstrumentPick) {
 /** An audio file to make a sampler of: a library file (which may know its root key) or a path dropped from disk. */
 export type SampleFile = Pick<LibFile, 'path'> & Partial<LibFile>;
 /** Imports files and waits until their sources are in the store (the import's state event may still be in flight). */
-async function importSources(files: SampleFile[]): Promise<Id[]> {
+export async function importSources(files: SampleFile[]): Promise<Id[]> {
   const r = await be().importAudio({ paths: files.map(f => f.path), step: false }); // the channel made from them is the undo step
   for (let k = 0; k < 50 && !r.sourceIds.every(id => S.project.sources.some(s => s.id === id)); k++) await new Promise(res => setTimeout(res, 20));
   if (r.sourceIds.length) for (const f of files) if (!r.errors.some(e => e.path === f.path)) rememberSample(f);
@@ -674,10 +674,32 @@ const auditioned = new Set<Id>();
 /** A project was opened or created: ids are per project, so last project's auditions mean nothing here. */
 export function forgetAuditioned() { auditioned.clear(); }
 /** Whether anything in the project plays source `id`: an audio clip, a sampler, a comp's take, a tune reference. */
-export function sourceInUse(p: Pick<Project, 'clips' | 'channels' | 'comps'>, id: Id): boolean {
+export function sourceInUse(p: Pick<Project, 'clips' | 'channels' | 'comps' | 'inserts'>, id: Id): boolean {
   return p.clips.some(c => (c.kind === 'audio' && c.ref === id) || (!!c.tune?.reference && !c.tune.reference.melody && c.tune.reference.source === id))
     || (p.channels ?? []).some(c => c.kind === 'sample' && c.source === id)
-    || (p.comps ?? []).some(c => c.takes.some(x => x.ref === id));
+    || (p.comps ?? []).some(c => c.takes.some(x => x.ref === id))
+    || p.inserts.some(m => m.fx.some(f => f.impulse === id));
+}
+
+// ---------- Infinite Convolver ----------
+/** What an Infinite Convolver plays through: a sound of the project, or built-in space `space`. */
+export function setImpulse(fxId: Id, to: { source: Id } | { space: number }) {
+  const f = findFx(fxId)?.f; if (f?.type !== 'iconv') return;
+  const { impulse: _, ...rest } = f;
+  if ('source' in to && f.impulse === to.source) return;
+  const next: Fx = 'source' in to ? { ...rest, impulse: to.source } : { ...rest, params: { ...f.params, space: to.space } };
+  commit([{ op: 'putFx', insertId: findFx(fxId)!.m.id, fx: plain({ ...next, preset: null }) }], t('c.conv.change'));
+}
+/** The impulse from a file: a library file, a dropped one, or one picked in the file dialog. */
+export async function openImpulse(fxId: Id, file?: SampleFile) {
+  try {
+    const path = file?.path ?? (await be().pickAudioFiles())?.[0];
+    if (!path) return;
+    const [source] = await importSources([file ?? { path }]);
+    if (source == null) return;
+    setImpulse(fxId, { source });
+    say(t('c.conv.now', { name: S.project.sources.find(s => s.id === source)?.name ?? '' }));
+  } catch (e) { say(t('c.conv.failed', { err: String(e) })); }
 }
 /**
  * FL: a middle-click on a sample in the Browser loads it into the sampler `samplerTarget` names (the

@@ -57,11 +57,49 @@ fn with_chain() -> (Arc<Engine>, u64) {
         maps: None,
         listen: None,
         rack: None,
+        impulse: None,
         key: None,
     };
     ops.extend([eq, comp, delay, vst].into_iter().map(|fx| Op::PutFx { insert_id: insert, fx, index: None }));
     e.apply(&ops, false, None).unwrap();
     (e, insert)
+}
+
+/// A chain with an Infinite Convolver brings its impulse into another project; when the file is
+/// gone the effect still loads, on a built-in space, and is named.
+#[test]
+fn a_convolver_takes_its_impulse_along() {
+    let dir = tmp("impulse");
+    std::fs::create_dir_all(&dir).unwrap();
+    let wav = dir.join("hall.wav");
+    wave_engine::sources::write_wav(&wav, &vec![0.5f32; 4800], 48_000).unwrap();
+    let e = Engine::new(Project::sketch(), Arc::new(NoPlugins));
+    let insert = e.project().inserts.iter().find(|m| m.id != 0).unwrap().id;
+    let (src, _, errors) = e.import_audio_with(std::slice::from_ref(&wav), None, false).unwrap();
+    assert!(errors.is_empty());
+    let p = e.project();
+    let mut fx = new_fx(p.next_id, FxKind::Iconv, p.bpm);
+    fx.impulse = Some(src[0]);
+    let mut ops: Vec<Op> = p.insert(insert).unwrap().fx.iter().map(|f| Op::RemoveFx { fx_id: f.id }).collect();
+    ops.push(Op::PutFx { insert_id: insert, fx, index: None });
+    e.apply(&ops, false, None).unwrap();
+    save(&e, &dir, insert, "Space", false).unwrap();
+
+    let open = || {
+        let other = Engine::new(Project::sketch(), Arc::new(NoPlugins));
+        let r = load(&other, &dir, insert, Preset::Name("Space"), Some(Mode::Replace), None).unwrap();
+        let p = other.project();
+        let f = p.insert(insert).unwrap().fx[0].clone();
+        assert_eq!(f.kind, FxKind::Iconv);
+        (r, f.impulse.map(|id| p.sources.iter().find(|s| s.id == id).unwrap().path.clone()))
+    };
+    let (r, path) = open();
+    assert_eq!(r["failed"], json!([]));
+    assert_eq!(std::path::Path::new(&path.unwrap()), wav);
+    std::fs::remove_file(&wav).unwrap();
+    let (r, path) = open();
+    assert_eq!((r["failed"].as_array().unwrap().len(), path), (1, None));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// An insert's effects without their ids, for comparing chains across inserts and projects.

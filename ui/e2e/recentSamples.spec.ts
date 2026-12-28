@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { booted, expect, test } from './fixtures';
 
 test('Recent lists used samples rather than previews, newest first, and survives reload', async ({ app }, testInfo) => {
   const browser = app.locator('.browser');
@@ -34,6 +34,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
   await recent.getByRole('button').click();
   await expect(recent.locator('.fitem')).toHaveCount(0);
   await app.reload();
+  await booted(app);
   await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
   await expect(recent.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
   await recent.getByRole('button').click();

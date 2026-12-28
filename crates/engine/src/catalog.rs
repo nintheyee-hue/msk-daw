@@ -852,7 +852,20 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("dry", "Dry", 0.0, 100.0, 100.0, "%", false),
         p("rev", "Reverb", 0.0, 100.0, 25.0, "%", false),
     ];
+    const ICONV: &[ParamDef] = &[
+        p("dry", "Dry", 0.0, 100.0, 100.0, "%", false),
+        p("wet", "Wet", 0.0, 100.0, 50.0, "%", false),
+        p("insep", "Input stereo", -100.0, 100.0, 0.0, "%", false),
+        p("wetsep", "Wet stereo", -100.0, 100.0, 0.0, "%", false),
+        p("pre", "Delay", 0.0, 1000.0, 0.0, "ms", false),
+        p("len", "Stretch", 50.0, 200.0, 100.0, "%", true),
+        p("self", "Self-conv", 0.0, 100.0, 0.0, "%", false),
+        p("eqamt", "EQ", 0.0, 100.0, 100.0, "%", false),
+        choice("norm", "Normalize", 1.0, &["Off", "On"]),
+        choice("space", "Space", 2.0, crate::dsp::convolver::SPACES),
+    ];
     match kind {
+        FxKind::Iconv => ICONV,
         FxKind::Idly1 => IDLY1,
         FxKind::Idly2 => IDLY2,
         FxKind::Idly3 => IDLY3,
@@ -930,6 +943,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Isqueeze => "Infinite Squeeze",
         FxKind::Ivocoder => "Infinite Vocoder",
         FxKind::Imaximus => "Infinite Maximus",
+        FxKind::Iconv => "Infinite Convolver",
         FxKind::Ipatch => "Infinite Patcher",
         FxKind::Comp => "Compressor",
         FxKind::Sat => "Saturator",
@@ -958,7 +972,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 46] = [
+pub const BUILTIN: [FxKind; 47] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -998,6 +1012,7 @@ pub const BUILTIN: [FxKind; 46] = [
     FxKind::Reverb,
     FxKind::Ireverb,
     FxKind::Irevc,
+    FxKind::Iconv,
     FxKind::Limit,
     FxKind::Ilimit,
     FxKind::Imax,
@@ -1051,6 +1066,7 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
         listen: None,
         key: None,
         rack: None,
+        impulse: None,
     };
     if kind == FxKind::Eq {
         fx.bands = Some(default_bands());
@@ -2507,6 +2523,15 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
                 ],
             ),
         ],
+        FxKind::Iconv => vec![
+            pr("Default", &[]),
+            pr("Vocal plate", &[("space", 1.0), ("wet", 28.0), ("pre", 25.0)]),
+            pr("Small room", &[("space", 0.0), ("wet", 35.0)]),
+            pr("Big hall", &[("space", 2.0), ("wet", 40.0), ("pre", 40.0), ("len", 140.0)]),
+            pr("Church", &[("space", 3.0), ("wet", 38.0), ("pre", 30.0)]),
+            pr("Wash (self-convolved)", &[("space", 2.0), ("self", 100.0), ("wet", 55.0)]),
+            pr("Wet only (for a send)", &[("dry", 0.0), ("wet", 100.0)]),
+        ],
         FxKind::Ivocoder => vec![
             pr("Default", &[]),
             pr("Classic robot", &[("bands", 24.0), ("att", 1.0), ("dec", 30.0)]),
@@ -2688,7 +2713,9 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
 
 /// Whether parameter `id` of `kind` changes the effect's latency (`latency`). Delay
 /// compensation is planned when the mixer graph is built, not while it plays, so automation
-/// cannot move these: the insert would drift out of time with the rest of the mix.
+/// cannot move these: the insert would drift out of time with the rest of the mix. The Infinite
+/// Convolver's impulse is likewise made beforehand, off the audio thread: the knobs that shape it
+/// are left alone too.
 pub fn sets_latency(kind: FxKind, id: &str) -> bool {
     match kind {
         FxKind::Gate | FxKind::Limit | FxKind::Deess => id == "look",
@@ -2696,6 +2723,7 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         FxKind::Tune => id == "lowlat",
+        FxKind::Iconv => matches!(id, "len" | "self" | "eqamt" | "norm" | "space"),
         _ => false,
     }
 }

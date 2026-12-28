@@ -392,6 +392,9 @@ function assignFx(dst: Fx, src: Fx) {
     });
   }
   if (src.plugin) dst.plugin = { ...src.plugin };
+  // a curve or map follows the pointer at once, not with the engine's answer
+  if (!src.maps) { if (dst.maps) delete dst.maps; } else if (JSON.stringify(dst.maps) !== JSON.stringify(src.maps)) dst.maps = clone(src.maps);
+  for (const k of ['key', 'impulse'] as const) if (src[k] == null) { if (dst[k] != null) delete dst[k]; } else if (dst[k] !== src[k]) dst[k] = src[k];
 }
 const clone = <T,>(v: T): T => structuredClone(v);
 /** `structuredClone` of a pattern, ~5× faster for its notes (flat objects; a 2000-note piano-roll drag copies them per frame). */
@@ -469,6 +472,7 @@ function applyInPlace(p: Project, op: Op, raw: Project = p) {
       applyCompOp(p, op, false);
       applyPatternOp(p, op, false);
       p.sources = p.sources.filter(s => s.id !== op.id);
+      for (const m of p.inserts) for (const f of m.fx) if (f.impulse === op.id) delete f.impulse;
       p.clips = p.clips.filter(c => !(c.kind === 'audio' && c.ref === op.id));
       return;
     case 'putNotebook': applyNotebookOp(p, op.notebook, false); return;

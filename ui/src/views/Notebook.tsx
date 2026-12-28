@@ -20,7 +20,7 @@ import {
 } from '../state/notebook';
 import { S } from '../state/store';
 import { tele } from '../state/telemetry';
-import { openMenu, say } from '../state/ui';
+import { openMenu, say, U } from '../state/ui';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon, CloseIcon } from '../ui/icons';
@@ -50,6 +50,8 @@ export function NotebookHost() {
     }
     if (!dirty) untrack(markSaved);
   });
+  // another window was opened or brought to the front, by a key as by a press: it lies over the notebook
+  watch(() => U.zTop, () => { if (NB.front) setNB('front', false); }, { defer: true });
   onMount(() => {
     const stop = addFrameTask(() => {
       const b = tele.frame.playing ? barOfBeat(tele.frame.beat, compiledSig(S.project.sigPoints)) : null;

@@ -861,6 +861,7 @@ client: take them from `project.nextId` and increase locally (the engine bumps
 | `transport_set` | `{metro?, countIn?, rec?, monitor?, startBeat?, recAudio?, recNotes?, recQuantize?}` | `TransportDto` |
 | `telemetry_subscribe` | `{channel}` (Tauri `Channel<ArrayBuffer>`) | – |
 | `watch_fx` | `{ids: number[]}` | – (effects whose windows are open; ≤ 8) |
+| `impulse_view` | `fxId` | `{view: {seconds, peaks[480], spectrum[160]} \| null, pending}` — the impulse an Infinite Convolver plays (`dsp/convolver.rs`). `pending`: a newer one is being made on the `wave-impulse` thread (`engine/impulse.rs`), ask again |
 | `fx_catalog` | – | `{types:{[type]:{name, params:[{id,label,min,max,def,unit,log}]}}, presets:{[type]:[{name, params?, bands?, beats?}]}}` |
 | `import_audio` | `{paths, track?, beat?}` | `{sourceIds, clipIds}` (placed clips only when track/beat given) |
 | `source_peaks` | `{id, norm?, rev?}` | `ArrayBuffer` of f32 `[min,max]` pairs, 100 per second of audio |

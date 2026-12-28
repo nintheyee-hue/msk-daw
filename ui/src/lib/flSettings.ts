@@ -27,6 +27,7 @@
 // Fruity Flangus: [order, depth, speed, delay, spread, cross, dry, wet] — order and the ±128 mix
 //   knobs (dry, wet, cross), depth (1024 = 100 %) and spread (128 = 100 %) are read; speed and
 //   delay keep their defaults until their scales are known
+import type { FlConvolver } from '../api/backend';
 import type { BandType, EqBand, Fx, StripEq } from '../api/types';
 
 const db = (lin: number) => (lin > 0 ? 20 * Math.log10(lin) : -60);
@@ -450,4 +451,22 @@ export function flStripEq(e: number[]): Partial<StripEq> | null {
   const g = (v: number) => Math.round(clamp(v / 100, -18, 18) * 10) / 10;
   const f = (v: number, a: number, b: number) => Math.round(clamp(flEqFreq(v), a, b));
   return { on: true, lo: g(e[0]), mid: g(e[1]), hi: g(e[2]), loF: f(e[3], 20, 1000), midF: f(e[4], 100, 10000), hiF: f(e[5], 1000, 20000) };
+}
+
+/**
+ * Fruity Convolver's knobs and curves on ours. Dry, wet, the separations (left = wider, right =
+ * mono), self-convolution and the EQ amount are thousandths. FL publishes no scale for the other
+ * two: the delay is taken as milliseconds and the stretch as an octave down and up (half to twice
+ * as long).
+ */
+export function applyFlConvolver(fx: Fx, c: FlConvolver) {
+  const pct = (v: number, lo = 0) => clamp(v / 10, lo, 100);
+  fx.params = {
+    ...fx.params,
+    dry: pct(c.dry), wet: pct(c.wet), insep: pct(c.inSep, -100), wetsep: pct(c.wetSep, -100), pre: clamp(c.delay, 0, 1000),
+    len: clamp(100 * 2 ** (c.stretch / 1000), 50, 200), self: pct(c.selfConv), eqamt: pct(c.eqAmount), norm: c.normalize ? 1 : 0,
+  };
+  const slot = (name: string, pts: FlConvolver['volume']) => ({ name, points: pts.length > 1 ? pts.map(([t, v, tension]) => ({ t, v, ...(tension ? { tension } : {}) })) : [{ t: 0, v: 0.5 }, { t: 1, v: 0.5 }] });
+  if (c.volume.length || c.eq.length) fx.maps = { time: [], vol: [slot('Volume', c.volume), slot('EQ', c.eq)] };
+  fx.preset = null;
 }

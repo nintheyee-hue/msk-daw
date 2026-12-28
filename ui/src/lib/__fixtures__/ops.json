@@ -8390,7 +8390,7 @@
     },
     {
       "base": "main",
-      "error": "only a Warp or an Infinite WaveShaper has `maps`",
+      "error": "only a Warp, an Infinite WaveShaper or an Infinite Convolver has `maps`",
       "name": "putFx refuses maps outside a Warp",
       "ops": [
         {

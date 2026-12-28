@@ -35,7 +35,7 @@ test('middle-clicking Browser samples loads each into the selected or open Sampl
   const had = (await engine(app)).project.sources.map(s => s.id);
 
   // an open Sampler window wins over the selection: open the Kick's Sampler
-  await app.locator('.rackwin').getByRole('button', { name: 'Drums Kick' }).click();
+  await app.locator('.rackwin').getByRole('button', { name: 'Kick', exact: true }).click();
   await expect(app.locator('.smpwin')).toBeVisible();
 
   const sources: number[] = [];
@@ -57,8 +57,13 @@ test('middle-clicking Browser samples loads each into the selected or open Sampl
   expect(sources.filter(id => !had.includes(id) && ids.includes(id))).toEqual([sources[4]]);
   expect(ids.filter(id => !had.includes(id))).toEqual([sources[4]]);
   expect((await engine(app)).project.channels!.length).toBe(count);
-  // the middle button scrolled nothing
-  expect(await browser.locator('.scroll').evaluate(el => el.scrollTop)).toBe(0);
+  // the middle button scrolls nothing
+  const scrolled = () => browser.locator('.scroll').evaluate(el => el.scrollTop);
+  await rows.nth(4).hover();
+  const at = await scrolled();
+  await rows.nth(4).click({ button: 'middle' });
+  await app.mouse.move(700, 500);
+  expect(await scrolled()).toBe(at);
   await app.screenshot({ path: testInfo.outputPath('middle-click-sampler.png') });
 
   // one undo step per load

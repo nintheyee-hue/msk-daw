@@ -286,7 +286,7 @@ impl Engine {
             return Err(EngineError::Cancelled);
         }
         let states = self.read_plugin_states();
-        let (project, mut store_snapshot, stretches, takes, keys, mut smp_ready, smp_jobs) = {
+        let (project, mut store_snapshot, stretches, takes, keys, mut smp_ready, smp_jobs, impulses) = {
             let mut guard = self.core.lock();
             let c = &mut *guard;
             states.put(&mut c.project);
@@ -333,7 +333,14 @@ impl Engine {
                     None => {}
                 }
             }
-            (c.project.clone(), map, stretches, audio, c.keys.clone(), smp_ready, smp_jobs)
+            let impulses: Vec<crate::dsp::convolver::Job> = c
+                .project
+                .inserts
+                .iter()
+                .flat_map(|m| m.fx.iter())
+                .filter_map(|f| crate::dsp::convolver::job(f, sample_rate as f32, |id| c.sources.get(id).cloned()))
+                .collect();
+            (c.project.clone(), map, stretches, audio, c.keys.clone(), smp_ready, smp_jobs, impulses)
         };
         let project = scope(project);
         // time-stretches nobody played yet are rendered here, without holding the project
@@ -416,7 +423,13 @@ impl Engine {
         rt.set_workers(self.render_workers.load(Relaxed));
         let mut errs = HashMap::new();
         let mut hosted = HashMap::new();
-        let graph = build_graph(&project, &HashMap::new(), sr, block, &*self.factory, false, &mut errs, &mut hosted);
+        let mut graph = build_graph(&project, &HashMap::new(), sr, block, &*self.factory, false, &mut errs, &mut hosted);
+        // a Convolver starts with its impulse: made here, not on the live engine's thread
+        for s in graph.inserts.iter_mut().flat_map(|i| i.fx.iter_mut()) {
+            if let (Some(j), Some(p)) = (impulses.iter().find(|j| j.fx == s.id), s.proc.as_mut()) {
+                let _ = p.swap_data(crate::dsp::convolver::build(j).0);
+            }
+        }
         // the offline render is the song itself: a live tweak's override does not apply to it,
         // and neither do the app-level global bindings (a render has no controller, no selection)
         let mut tl = build_timeline(

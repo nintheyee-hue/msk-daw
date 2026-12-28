@@ -290,7 +290,8 @@ export function automatedKeys(p: Project): Set<string> {
 /**
  * Parameters that change an effect's latency (engine `catalog::sets_latency`): look-ahead and
  * quality switches. Delay compensation is planned when the mixer is built, not while it plays,
- * so these are set by hand, not automated.
+ * so these are set by hand, not automated. The Infinite Convolver's impulse is made beforehand
+ * too: the knobs that shape it.
  */
 export function setsLatency(type: string, param: string): boolean {
   if (type === 'gate' || type === 'limit' || type === 'deess') return param === 'look';
@@ -298,6 +299,7 @@ export function setsLatency(type: string, param: string): boolean {
   if (type === 'sat') return param === 'hq';
   if (type === 'tune') return param === 'lowlat';
   if (type === 'ilimit') return param === 'latt';
+  if (type === 'iconv') return ['len', 'self', 'eqamt', 'norm', 'space'].includes(param);
   return false;
 }
 

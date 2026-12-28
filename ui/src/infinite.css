@@ -87,6 +87,10 @@
 /* the round mute light (bottom right): peach ring when the track plays, dull when muted, filled on solo */
 :root:root:root:root .inf-lane .audibility-light { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid #e8b4a0; background: #3a2a24; box-sizing: border-box; }
 :root:root:root:root .inf-lane .audibility-light > span { display: none; }
+/* the small lights take a click a few px around them */
+:root:root:root:root .inf-lane .audibility-light, :root:root:root:root .crow .rkled { position: relative; }
+:root:root:root:root .inf-lane .audibility-light::after { content: ''; position: absolute; inset: -5px; }
+:root:root:root:root .crow .rkled::after { content: ''; position: absolute; inset: -7px -4px; }
 :root:root:root:root .inf-lane .audibility-light:hover { background: #4a362e; }
 :root:root:root:root .inf-lane .audibility-light:not(.on) { border-color: #5a4d46; background: #1a1a1a; }
 :root:root:root:root .inf-lane .audibility-light.solo { background: #e8b4a0; }
@@ -1426,7 +1430,7 @@
 :root:root:root:root[data-skin="canvas"] .strip { gap: 8px; padding: 0 8px 10px; }
 :root:root:root:root[data-skin="canvas"] .strip .nmrow { height: 30px; display: flex; align-items: center; justify-content: center; border-top: 2px solid var(--c, #33363d); background: none; color: #c9c6c0; font: 500 10.5px 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 :root:root:root:root[data-skin="canvas"] .strip.on .nmrow { color: #f1efeb; }
-:root:root:root:root[data-skin="canvas"] .strip .vname { font: 500 11px 'Infinite Text', 'DM Sans', sans-serif; color: #8b8e95; letter-spacing: .04em; }
+:root:root:root:root[data-skin="canvas"] .strip .vname { font: 500 11px/13px 'Infinite Text', 'DM Sans', sans-serif; color: #8b8e95; letter-spacing: .04em; }
 :root:root:root:root[data-skin="canvas"] .strip.on .vname { color: var(--ia-acc, #e9b872); }
 :root:root:root:root[data-skin="canvas"] .strip .meter { width: 4px; border-radius: 2px; background: #15161a; }
 :root:root:root:root[data-skin="canvas"] .strip .meter .rms { border-radius: 2px; }
@@ -1616,7 +1620,7 @@
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip { background: none !important; border: 0 !important; border-right: 1px solid #16171b !important; box-shadow: none !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip.on { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .04) !important; box-shadow: inset 0 2px 0 var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .nmrow .num { background: none !important; border: 0 !important; color: #8b8e95 !important; font: 400 11px 'Fira Sans', sans-serif !important; }
-:root:root:root:root:root[data-skin="canvas"] .mixer .strip .vname { font: 400 10.5px 'Infinite Text', 'DM Sans', sans-serif !important; letter-spacing: .04em !important; color: #6c6f76 !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .vname { font: 400 10.5px/13px 'Infinite Text', 'DM Sans', sans-serif !important; letter-spacing: .04em !important; color: #6c6f76 !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn { width: 18px !important; height: 18px !important; padding: 0 !important; border: 1px solid #26282d !important; border-radius: 50% !important; background: none !important; color: #6c6f76 !important; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif !important; box-shadow: none !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.mute { border-color: #e5675f !important; color: #e5675f !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .msbtn.on.solo { border-color: var(--ia-acc, #e9b872) !important; color: var(--ia-acc, #e9b872) !important; }
@@ -1650,7 +1654,22 @@
 :root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr.on { color: var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root[data-skin="canvas"] .rackwin .rackbar .rktr.play.on { background: var(--ia-acc, #e9b872) !important; color: #111 !important; }
 :root:root:root:root:root[data-skin="canvas"] .rackwin .rkswing > span:first-child { font-size: 12px !important; }
-:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled { width: 8px !important; height: 8px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; overflow: hidden; margin: 0 6px; opacity: .85; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled { width: 8px !important; height: 8px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; position: relative; margin: 0 6px; opacity: .85; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled > span { width: 8px; height: 8px; border-radius: 50%; }
+/* the dot is small, what takes the click around it is not */
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .mixled::after { content: ''; position: absolute; inset: -5px -4px; }
+/* the row stays inside its own track: the light of one used to lie on the pan knob of the one before it */
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl { margin: 0 -7px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini { gap: 2px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini .ledg { gap: 1px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini .mixled { margin: 0 3px 0 2px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini .msbtn { width: 16px !important; height: 16px !important; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini .armbtn { width: 14px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl.k-mini .pandial { transform: scale(.66); margin: -5px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strips.sw-compact .strip .sctl { margin: 0 -3px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strips.sw-compact .strip .sctl.k-mini { height: 48px; flex-direction: column; gap: 10px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strips.sw-wide .strip .sctl.k-full { gap: 6px; }
+:root:root:root:root:root[data-skin="canvas"] .mixer .strips.sw-wide .strip .sctl.k-full .mixled { margin: 0 4px 0 2px; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfxr.add { border-color: transparent !important; opacity: 0; transition: opacity .12s; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip:hover .sfxr.add { opacity: 1; border-color: #26282d !important; }
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl .kn[data-k]::before { color: #44474d !important; }
@@ -1710,7 +1729,10 @@
 :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem:hover .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.sel .fshape, :root:root:root:root:root:root[data-skin="canvas"] .browser .fitem.playing .fshape { opacity: .95; }
 /* inside a section (drawing 3): M S under each track's name, and each track's level at the section's end */
 .inf-lane-ms { display: flex; gap: 8px; margin-top: 3px; }
-.inf-lane-ms button { padding: 0; border: 0; background: none; color: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; cursor: pointer; }
+/* the letters stay small and where they are, what takes the click reaches around them */
+.inf-lane-ms button { padding: 4px; margin: -4px; border: 0; background: none; color: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; cursor: pointer; }
+.inf-lane-ms button:first-child { padding-left: 10px; margin-left: -10px; }
+.inf-lane-ms button:last-child { padding-right: 14px; margin-right: -14px; }
 .inf-lane-ms button:hover { color: #d9d7d2; }
 .inf-lane-ms button.on:first-child { color: #e5675f; }
 .inf-lane-ms button.on:last-child { color: var(--ia-acc, #e9b872); }

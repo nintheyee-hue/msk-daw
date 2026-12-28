@@ -1,4 +1,5 @@
-import type { ImportResult, MetronomeSound, StripEq } from './types';
+import type { ImportResult, ImpulseNow, MetronomeSound, StripEq } from './types';
+import { valueAt } from '../lib/automation';
 import { EQ_DEFAULT, eqFlat, eqOf } from '../lib/stripEq';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
@@ -2040,6 +2041,24 @@ export class MockBackend implements Backend {
   }
   /** The browser has one window: detaching needs the desktop app. */
   async flPresetRead(_path: string): Promise<never> { throw new Error('Preset files open in the desktop app'); }
+  /** engine `impulse_view`: the sound's own peaks, or a built-in space's dying noise; the EQ curve tilts a plain spectrum. */
+  async impulseView(fxId: Id): Promise<ImpulseNow> {
+    await delay();
+    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    if (f?.type !== 'iconv') return { view: null, pending: false };
+    const src = f.impulse == null ? undefined : this.p.sources.find(s => s.id === f.impulse), k = (f.params.len ?? 100) / 100;
+    const own = [0.5, 1.2, 2.4, 4.5][Math.round(f.params.space ?? 2)] ?? 2.4;
+    let peaks = Array.from({ length: 480 }, (_, i) => Math.exp(-6.9 * i / 480) * (0.7 + 0.3 * Math.abs(Math.sin(i * 12.9898))));
+    if (src) {
+      const pk = await this.sourcePeaks(src.id), n = pk.length / 2;
+      peaks = peaks.map((_, i) => { let m = 0; for (let j = Math.floor(i * n / 480); j < Math.max(Math.floor(i * n / 480) + 1, (i + 1) * n / 480) && j < n; j++) m = Math.max(m, Math.abs(pk[j * 2]), Math.abs(pk[j * 2 + 1])); return m; });
+      const top = Math.max(1e-6, ...peaks); peaks = peaks.map(x => x / top);
+    }
+    const eq = f.maps?.vol?.[1]?.points;
+    const spectrum = Array.from({ length: 160 }, (_, i) => -Math.abs(i / 159 - 0.35) * 30 + (eq?.length ? Math.max(-60, 40 * Math.log10(Math.max(1e-3, 2 * (valueAt(eq, i / 159) ?? 0.5)))) : 0));
+    const top = Math.max(...spectrum);
+    return { view: { seconds: (src?.dur ?? own * 1.15) * k, peaks, spectrum: spectrum.map(x => x - top) }, pending: false };
+  }
   async openDetached(_kind: string, _arg?: string): Promise<void> { throw new Error('Detached windows work in the desktop app'); }
   /** engine `freeze_channel`: the browser mock has no plugins to render. */
   async freezeChannel(_chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number }> {

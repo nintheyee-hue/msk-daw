@@ -64,6 +64,34 @@ describe('dropping a preset file on an insert', () => {
     expect(missing).toHaveBeenCalledTimes(1);
     expect(missing.mock.calls[0]![2]).toMatchObject([{ name: 'Nowhere Verb', why: expect.stringContaining('Someone') }]);
   });
+  const conv = (over = {}) => ({ dry: 800, wet: 572, inSep: -184, wetSep: 100, delay: 219, selfConv: 346, stretch: -1000, eqAmount: 292, normalize: true, path: 'C:/imp/hall.wav', found: true,
+    volume: [[0, 0, 0], [0.2, 0.5, 0.3], [1, 0, 0]], eq: [], ...over }) as never;
+  it('a Convolver comes with its impulse, knobs and curves, in one undo step', async () => {
+    const before = store.plain(ins(at)).fx, sounds = store.S.project.sources.length;
+    read({ plugins: [
+      { internal: 'Fruity Convolver', insert: 0, slot: 0, convolver: conv() },
+      { internal: 'Fruity Convolver', insert: 0, slot: 1, convolver: conv({ volume: [], stretch: 0 }) },
+    ] });
+    await A.importFlPreset('C:/p/space.fst', at); await sync();
+    const [a, b] = ins(at).fx, sound = store.S.project.sources.find(s => s.path === 'C:/imp/hall.wav')!;
+    expect([a.type, a.impulse, b.impulse]).toEqual(['iconv', sound.id, sound.id]);
+    expect(store.S.project.sources).toHaveLength(sounds + 1);
+    expect(a.params).toMatchObject({ dry: 80, wet: 57.2, insep: -18.4, wetsep: 10, pre: 219, self: 34.6, len: 50, eqamt: 29.2, norm: 1 });
+    expect(a.maps!.vol[0].points).toEqual([{ t: 0, v: 0 }, { t: 0.2, v: 0.5, tension: 0.3 }, { t: 1, v: 0 }]);
+    expect(a.maps!.vol[1].points).toEqual([{ t: 0, v: 0.5 }, { t: 1, v: 0.5 }]);
+    expect([b.maps, b.params.len]).toEqual([undefined, 100]);
+    expect(missing).not.toHaveBeenCalled();
+    await A.undo(); await sync();
+    expect(store.plain(ins(at)).fx).toEqual(before);
+    expect(store.S.project.sources).toHaveLength(sounds);
+  });
+  it('a Convolver whose impulse is not on this computer still loads, and says so', async () => {
+    read({ plugins: [{ internal: 'Fruity Convolver', insert: 0, slot: 0, convolver: conv({ found: false }) }] });
+    await A.importFlPreset('C:/p/space.fst', at); await sync();
+    expect(ins(at).fx[0].type).toBe('iconv');
+    expect(ins(at).fx[0].impulse).toBeUndefined();
+    expect(missing.mock.calls[0]![2]).toMatchObject([{ name: 'hall.wav', why: expect.stringContaining('C:/imp/hall.wav') }]);
+  });
   it('when nothing in it can load, the effects that were there stay', async () => {
     const n = ins(at).fx.length;
     read({ plugins: [{ internal: 'Fruity Wrapper', vstName: 'Nowhere Verb', insert: 0, slot: 0 }] });

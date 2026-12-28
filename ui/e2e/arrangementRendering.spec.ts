@@ -1,7 +1,15 @@
 import type { StateDto } from '../src/api/types';
-import { engine, expect, test } from './fixtures';
+import { booted, engine, expect, test } from './fixtures';
 
 test('a sparse engine clip move paints the same grid and overlap markers as a full repaint', async ({ app }) => {
+  // reading a canvas back makes the browser draw it another way from some later frame on (off the graphics
+  // card), a shade different: draw them all that way from the start
+  await app.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, k: string, o?: object) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, o?: object) { return get.call(this, k, k === '2d' ? { ...o, willReadFrequently: true } : o); } as never;
+  });
+  await app.reload();
+  await booted(app);
   const dto = await engine(app);
   const a = dto.project.clips.find(c => c.kind === 'pat')!;
   const b = { ...a, id: dto.project.nextId++, start: 5, track: 0 };
@@ -14,20 +22,22 @@ test('a sparse engine clip move paints the same grid and overlap markers as a fu
     const pixels = () => Array.from(document.querySelectorAll<HTMLCanvasElement>('.gridArea canvas.gridCanvas'),
       c => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data);
     const apply = async () => { replaceState(structuredClone(state)); await frame(); };
+    // every font is in: one that arrives later repaints the names
+    await Promise.all([...document.fonts].map(f => f.load().catch(() => null)));
     await document.fonts.ready;
     await apply();
+    await apply();
+    const repaint = async () => { state.project.bpm++; await apply(); state.project.bpm--; await apply(); return pixels(); };
     const before = pixels();
     state.project.clips[1].start = 0;
     await apply();
     const sparse = pixels();
     // Two tempo changes force the grid to repaint and restore the exact same project.
-    state.project.bpm++; await apply();
-    state.project.bpm--; await apply();
-    const full = pixels();
+    const full = await repaint();
     return {
       changed: sparse.map((s, i) => s.some((v, j) => v !== before[i][j])),
-      // Chromium can round a clipped antialiased corner one RGB level differently.
-      equivalent: full.map((s, i) => s.length === sparse[i].length && s.every((v, j) => Math.abs(v - sparse[i][j]) <= 1)),
+      // Chromium can round a clipped antialiased corner a level or two (of 255) differently.
+      equivalent: full.map((s, i) => s.length === sparse[i].length && s.every((v, j) => Math.abs(v - sparse[i][j]) <= 2)),
     };
   }, dto);
   expect(result).toEqual({ changed: [true, true], equivalent: [true, true] });

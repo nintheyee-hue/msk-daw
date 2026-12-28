@@ -19,7 +19,7 @@ export interface Track {
 }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
-export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'rider' | 'half' | 'warp' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'master' | 'analyzer' | 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak' | 'ishaper' | 'isqueeze' | 'ivocoder' | 'imaximus' | 'plugin';
+export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'rider' | 'half' | 'warp' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'master' | 'analyzer' | 'ilimit' | 'ireverb' | 'imax' | 'iclip' | 'iflang' | 'imb' | 'idly1' | 'idly2' | 'idly3' | 'idbank' | 'iflanger' | 'ichorus' | 'iphaser' | 'irevc' | 'iblood' | 'ifdist' | 'iwshape' | 'ipeak' | 'ishaper' | 'isqueeze' | 'ivocoder' | 'imaximus' | 'iconv' | 'plugin';
 /** Built-in kinds the effect picker lists (the views keep a label and blurb per kind). */
 export type BuiltinKind = Exclude<FxKind, 'plugin'>;
 /** Every built-in kind, including ones the picker does not list yet ('rider': added by "Auto wokal"). */
@@ -54,13 +54,26 @@ export interface Fx {
   params: Record<string, number>;
   bands?: EqBand[];
   plugin?: PluginRef;
-  /** Warp only: its time and volume map slots. */
+  /** Warp: its time and volume map slots. Infinite WaveShaper: its curve in `vol[0]`. Infinite Convolver: the impulse's volume (`vol[0]`) and EQ (`vol[1]`) curves. */
   maps?: WarpMaps;
+  /** Infinite Convolver: the project sound (source id) it uses as its impulse; absent = the built-in space of its `space` knob. */
+  impulse?: Id;
   /** Compressor, Gate, Filter, EQ (its dynamic bands): the insert whose sound drives the detector (sidechain); absent = its own input. */
   key?: Id;
   /** Master only: what its last whole-song listen measured and decided (`master_listen`). */
   listen?: MasterListen;
 }
+
+/** The impulse an Infinite Convolver plays (crates/engine/src/dsp/convolver.rs `ImpulseView`). */
+export interface ImpulseView {
+  seconds: number;
+  /** The sound before the volume curve: the peak of each of 480 equal parts, 0..1 (1 = the loudest). */
+  peaks: number[];
+  /** The spectrum as it plays, dB (0 = the loudest), at 160 frequencies from 20 Hz to 20 kHz. */
+  spectrum: number[];
+}
+/** `impulse_view`: none until the first one is made; `pending` = a newer one is being made, ask again. */
+export interface ImpulseNow { view: ImpulseView | null; pending: boolean }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */
 export interface MasterListen {

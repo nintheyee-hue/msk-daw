@@ -365,7 +365,13 @@ const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreen
 /// (`.vstpreset`, `.fxp`, `.fxb`).
 #[tauri::command]
 async fn fl_preset_read(path: String) -> R<fl_preset::FlPreset> {
-    fl_preset::open(std::path::Path::new(&path))
+    fl_preset::open(std::path::Path::new(&path), &fl_preset::impulse_dir())
+}
+
+/// The impulse an Infinite Convolver plays, for its window.
+#[tauri::command]
+async fn impulse_view(app: St<'_>, fx_id: u64) -> R<wave_engine::ImpulseNow> {
+    Ok(app.engine.impulse_view(fx_id))
 }
 
 #[tauri::command]
@@ -2246,6 +2252,7 @@ pub fn run(project_arg: Option<&str>) {
             freeze_channel,
             open_detached,
             fl_preset_read,
+            impulse_view,
             comp_audition,
             preview_clip,
             preview_clip_key,

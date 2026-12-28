@@ -4,7 +4,7 @@ import type { AskService } from '../lib/askLink';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { BeatRange } from '../lib/patLoop';
-import type { MidiMap, 
+import type { MidiMap, ImpulseNow,
   ClipSample, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Relinked, RelinkSearch,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, ProjectOutline, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginPcSearch, PluginScan, PluginParam, PluginCrashSuspect,
@@ -19,10 +19,20 @@ export interface FlPlugin {
   vstGuid?: string; vstUid?: string; vstState?: string; vstFormat?: 'vst2' | 'vst3';
   /** A stock plugin's settings, in FL's own units (lib/flSettings.ts). */
   ints?: number[];
+  /** Fruity Convolver's settings, instead of `ints`. */
+  convolver?: FlConvolver;
   /** Its mixer insert (0 = the first in the file) and slot; none for a channel's plugin. */
   insert?: number; slot?: number;
   /** The slot's mix knob 0..1 and whether it is on. */
   mix?: number; enabled?: boolean;
+}
+/** Fruity Convolver: its knobs in FL's units (0..1000 or ±1000) and its impulse's file. */
+export interface FlConvolver {
+  dry: number; wet: number; inSep: number; wetSep: number; delay: number; selfConv: number; stretch: number; eqAmount: number; normalize: boolean;
+  /** The impulse; `found`: it is on this computer. */
+  path: string; found: boolean;
+  /** [position 0..1, value 0..1 (0.5 = unchanged), tension]; empty = flat. */
+  volume: [number, number, number][]; eq: [number, number, number][];
 }
 /** A dropped preset file (app/src/fl_preset.rs): FL's .fst / .flp, or a plugin's own .vstpreset / .fxp / .fxb. */
 export interface FlPreset {
@@ -223,6 +233,8 @@ export interface Backend {
   openDetached(kind: string, arg?: string): Promise<void>;
   /** What is inside a preset file: FL Studio's (.fst, .flp) or a plugin's own (.vstpreset, .fxp, .fxb). */
   flPresetRead(path: string): Promise<FlPreset>;
+  /** The impulse an Infinite Convolver plays, for its window. */
+  impulseView(fxId: Id): Promise<ImpulseNow>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */
@@ -652,6 +664,7 @@ export function tauriBackend(): Backend {
     freezeChannel: chan => invoke('freeze_channel', { chan }),
     openDetached: (kind, arg) => invoke('open_detached', { kind, arg: arg ?? null }),
     flPresetRead: path => invoke('fl_preset_read', { path }),
+    impulseView: fxId => invoke('impulse_view', { fxId }),
     stemsModelStatus: () => invoke('stems_model_status'),
     stemsModelInstall: () => invoke('stems_model_install'),
     extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),

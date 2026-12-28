@@ -78,8 +78,9 @@
   .bbplay .bbrec.armed { color: #ff5148; }
   .bbplay button:hover { filter: brightness(1.25); }
   .botbar .clockbox { display: flex; align-items: center; gap: 7px; height: 28px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-  .botbar .bpm { min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 400 16px var(--bar-num); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--bar-fg); cursor: ns-resize; }
-  .botbar .bpm-input { width: 62px; border-bottom: 1px solid var(--inf-accent, #e9b872); outline: none; cursor: text; }
+  /* one width for every tempo and for the box you type it in: TAP stays under the pointer */
+  .botbar .bpm { width: 52px; min-width: 0; text-align: right; white-space: nowrap; padding: 0; border: 0; background: none; box-shadow: none; font: 400 16px var(--bar-num); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--bar-fg); cursor: ns-resize; }
+  .botbar .bpm-input { border-bottom: 1px solid var(--inf-accent, #e9b872); outline: none; cursor: text; }
   .botbar .tapbtn { min-width: 26px; text-align: left; font: 400 14px var(--bar-word); color: var(--bar-dim2); }
   .botbar .tapbtn:hover { color: var(--bar-fg); }
   .botbar .tapbtn.on { color: var(--inf-accent, #e9b872); }

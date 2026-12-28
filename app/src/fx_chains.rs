@@ -7,6 +7,7 @@
 //! One JSON file per preset, `<name>.wavechain`, in `%LOCALAPPDATA%\WAVE\FX Chains` (the same
 //! root as the library). The file name is the preset's name.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -40,6 +41,10 @@ struct ChainFile {
     /// The insert's own EQ. `None` in a preset saved before chains had it: a load leaves the EQ alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     eq: Option<StripEq>,
+    /// The impulses of its Infinite Convolvers: place in the chain → file. An effect names its
+    /// impulse by a sound of its project, which means nothing in another one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    impulses: BTreeMap<usize, String>,
 }
 
 impl ChainFile {
@@ -152,10 +157,12 @@ pub fn save(engine: &Engine, dir: &Path, insert: u64, name: &str, overwrite: boo
         return Err(format!("{ERR_EXISTS} a preset called {name} already exists"));
     }
     // a sidechain names an insert of this project: a saved chain is for any insert of any project
-    let fx: Vec<Fx> = m.fx.iter().map(|f| Fx { id: 0, key: None, ..f.clone() }).collect();
+    let fx: Vec<Fx> = m.fx.iter().map(|f| Fx { id: 0, key: None, impulse: None, ..f.clone() }).collect();
+    let path = |id| p.sources.iter().find(|s| s.id == id).map(|s| s.path.clone());
+    let impulses = m.fx.iter().enumerate().filter_map(|(i, f)| Some((i, path(f.impulse?)?))).collect();
     // inverted phase and swapped sides are kept with the EQ in the project but belong to the recording, not the sound
     let eq = Some(StripEq { phase: false, swap: false, ..m.eq });
-    let file = ChainFile { format: FORMAT.into(), version: VERSION, fx, eq };
+    let file = ChainFile { format: FORMAT.into(), version: VERSION, fx, eq, impulses };
     let body = serde_json::to_vec_pretty(&file).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let tmp = dir.join(format!(".{name}.{EXT}.tmp"));
@@ -196,10 +203,9 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, from: Preset, mode: Option
     if file.fx.is_empty() && !file.has_eq() {
         return Err("the preset has no effects".into());
     }
-    let (chain, eq) = (file.fx, file.eq);
-    let p = engine.project();
-    let m = p.insert(insert).ok_or(format!("no insert {insert}"))?;
-    let mode = match (mode, m.fx.is_empty()) {
+    let (mut chain, eq, impulses) = (file.fx, file.eq, file.impulses);
+    let empty = engine.project().insert(insert).ok_or(format!("no insert {insert}"))?.fx.is_empty();
+    let mode = match (mode, empty) {
         (Some(mode), _) => mode,
         (None, true) => Mode::Append,
         (None, false) => {
@@ -208,6 +214,22 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, from: Preset, mode: Option
             )
         }
     };
+    // the impulses become sounds of this project. One that is gone leaves its Convolver on a built-in
+    // space, and is named with what could not be loaded
+    let mut lost: Vec<Value> = vec![];
+    for (i, path) in impulses {
+        let Some(f) = chain.get_mut(i).filter(|f| f.kind == FxKind::Iconv) else { continue };
+        match engine.import_audio_with(&[PathBuf::from(&path)], None, false) {
+            Ok((ids, _, _)) if !ids.is_empty() => f.impulse = ids.first().copied(),
+            Ok((_, _, errors)) => {
+                let why = errors.first().map_or_else(|| "it could not be opened".into(), |e| e.error.clone());
+                lost.push(json!({ "name": fx_label(f), "error": format!("{path}: {why}") }));
+            }
+            Err(e) => lost.push(json!({ "name": fx_label(f), "error": format!("{path}: {e}") })),
+        }
+    }
+    let p = engine.project();
+    let m = p.insert(insert).ok_or(format!("no insert {insert}"))?;
     let mut ops: Vec<Op> = vec![];
     if mode == Mode::Replace {
         ops.extend(m.fx.iter().map(|f| Op::RemoveFx { fx_id: f.id }));
@@ -223,7 +245,7 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, from: Preset, mode: Option
     let revision = engine.apply(&ops, false, if_revision).map_err(|e| e.to_string())?;
     let errors = engine.state().fx_errors;
     let after = engine.project();
-    let failed: Vec<Value> = ids
+    let mut failed: Vec<Value> = ids
         .iter()
         .filter_map(|id| {
             let err = errors.get(id)?;
@@ -231,6 +253,7 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, from: Preset, mode: Option
             Some(json!({ "fxId": id, "name": fx_label(f), "error": err }))
         })
         .collect();
+    failed.extend(lost);
     Ok(json!({ "revision": revision, "fxIds": ids, "replaced": mode == Mode::Replace, "failed": failed }))
 }
 

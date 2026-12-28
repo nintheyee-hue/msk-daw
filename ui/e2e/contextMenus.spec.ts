@@ -9,8 +9,10 @@ test('Playlist track menu: rename, pick a less common icon, and reset a resized 
   const track = (await engine(app)).project.tracks[0];
   const lane = app.locator('.lanesCol .lane').first();
   const menu = app.locator(contextMenu);
-  const open = () => lane.locator('.nm').click({ button: 'right' });
+  const open = () => lane.locator('.inf-lane-name').click({ button: 'right' });
 
+  // a lane of the default height does not offer it
+  await app.evaluate(h => (window as unknown as MockWindow).__waveMock.getState().then(s => (window as unknown as MockWindow).__waveMock.applyOps([{ op: 'putTrack', track: { ...s.project.tracks[0], h } }])), DEFAULT_TRACK_HEIGHT);
   await open();
   await expect(menu.getByRole('menuitem', { name: 'Height: default' })).toHaveCount(0);
   const icons = menu.getByRole('group', { name: 'Track icons' });
@@ -45,11 +47,7 @@ test('Channel Rack menu: fill steps directly, then burn an active loop', async (
   const hat = project.channels!.find(c => c.name === 'Hat')!;
   const patternId = project.patterns[0].id;
   const menu = app.locator(contextMenu);
-  // MSK: the right-click opens the Skull Wheel; its middle opens the full list
-  const open = async () => {
-    await rack.getByRole('button', { name: 'Drums Hat', exact: true }).click({ button: 'right' });
-    await app.locator('.skwheel .skhub').click();
-  };
+  const open = () => rack.getByRole('button', { name: 'Hat', exact: true }).click({ button: 'right' });
   const burn = menu.getByRole('menuitem', { name: 'Burn repeats into steps' });
 
   await open();
@@ -71,7 +69,12 @@ test('Channel Rack menu: fill steps directly, then burn an active loop', async (
       channelLoops: { ...pattern.channelLoops, [channelId]: 4 },
     } }]);
   }, { patternId, channelId: hat.id });
-  await open();
+  // (the loop reaches the rack a moment after the engine: the menu shows what the rack knows as it opens)
+  await expect(async () => {
+    if (await menu.isVisible()) await app.keyboard.press('Escape');
+    await open();
+    await expect(burn).toBeVisible({ timeout: 500 });
+  }).toPass();
   await burn.click();
   await steps().toEqual([0, 4, 8, 12]);
   await pollEngine(app, s => s.project.patterns.find(p => p.id === patternId)?.channelLoops?.[hat.id]).toBeFalsy();

@@ -44,3 +44,21 @@ fn sources_the_history_aged_out_lose_their_audio() {
     assert!(e.redo());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A sound added with one edit (its import is undone with it), deleted, and brought back by undo
+/// still plays: the undo step that holds it is kept before the store is cleaned.
+#[test]
+fn undoing_a_deleted_sound_brings_its_audio_back() {
+    let dir = std::env::temp_dir().join(format!("wave-gc-undo-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("kick.wav");
+    wave_engine::sources::write_wav(&path, &vec![0.2f32; SR as usize], SR).unwrap();
+    let e = Engine::new(Project::empty(), Arc::new(NoPlugins));
+    let id = e.import_audio_with(&[path], None, false).unwrap().0[0];
+    e.apply(&[vol(&e, 0.3)], false, None).unwrap();
+    e.apply(&[Op::RemoveSource { id }], false, None).unwrap();
+    assert!(e.undo());
+    assert!(e.project().sources.iter().any(|s| s.id == id));
+    assert!(e.source_peaks(id, false, false).is_some());
+    let _ = std::fs::remove_dir_all(dir);
+}

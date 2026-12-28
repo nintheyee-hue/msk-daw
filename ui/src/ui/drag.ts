@@ -68,8 +68,8 @@ export function moveWindow(e: PointerEvent, get: () => { x: number; y: number; w
 /** How far (px) the pointer may travel between or during the two presses of a double click. */
 export const DBL_SLOP = 4;
 let lastTap: { k: string; t: number; x: number; y: number } | null = null;
-/** Where the press being handled went down (recorded in capture, before any view's handler). */
-let press: { x: number; y: number } | null = null;
+/** Where and when the press being handled went down (recorded in capture, before any view's handler). */
+let press: { x: number; y: number; t: number } | null = null;
 let watching = false;
 /**
  * A double click is two presses in one place. Without this, grabbing a knob again right after a
@@ -78,7 +78,7 @@ let watching = false;
 function watchPresses() {
   if (watching || typeof window === 'undefined' || !window.addEventListener) return;
   watching = true;
-  window.addEventListener('pointerdown', (e: PointerEvent) => { press = { x: e.clientX, y: e.clientY }; }, true);
+  window.addEventListener('pointerdown', (e: PointerEvent) => { press = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, true);
   window.addEventListener('pointermove', (e: PointerEvent) => {
     // the first press turned into a drag: the next press starts over
     if (lastTap && e.buttons && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) > DBL_SLOP) lastTap = null;
@@ -90,8 +90,9 @@ function watchPresses() {
  */
 export function dblCheck(key: string): boolean {
   watchPresses();
-  const now = performance.now();
-  const at = press ?? { x: 0, y: 0 };
+  // the time of the press itself, not of its handling: what the first press opens may keep a slow computer
+  // busy for longer than a double click lasts, and the second one waits in line meanwhile
+  const at = press ?? { x: 0, y: 0, t: performance.now() }, now = at.t;
   const d = !!lastTap && lastTap.k === key && now - lastTap.t < 320 && Math.hypot(at.x - lastTap.x, at.y - lastTap.y) <= DBL_SLOP;
   lastTap = d ? null : { k: key, t: now, x: at.x, y: at.y };
   return d;
