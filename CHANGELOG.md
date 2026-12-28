@@ -9,7 +9,34 @@ shown in the app after an update and is published as the release notes (see
 ### Added
 
 - **Layers.** The Mixer, Playlist, Piano roll and Channel Rack are now a stack of see-through sheets. Click one and it slides out flat; press its key or button again (**F5**, **F6**, **F7**, **F9**) to go back to the stack. **Shift+click** a second one to have both on screen. To go back to separate windows, open the **∞** menu → **Studio** and click **Layers (screens in a stack)**.
-- **A new start-up screen.** Notes fly past from the side, then line up into the infinity mark and the name, which fills in as the app loads. Click or press a key to skip it once the app is ready.
+- **New bars.** The bottom bar shows your whole song as it sounds: click or drag it to move. The top bar has small live pictures of the Mixer, Playlist, Piano roll and Channel Rack; click one to open it. Every window has a new title bar to match.
+- **Full screen for any screen.** Press **Shift+F11**, click the four corners at the top right, or double-click a window's title bar. **Esc** leaves.
+- **A new ∞ menu.** It opens on your last songs, each with a picture of its sound and when you saved it.
+- **Search whole PC** for plugins, in **Settings → Plugins**. It finds plugins kept outside the usual folders; click **Add** next to a folder to use them.
+- **More of FL Studio's Piano roll.** New tools: **Slice** (**C**), **Mute** (**T**), **Paint drums** (**N**), **Zoom** (**Z**) and **Playback** (**Y**), which lets you scrub through the notes. The chord stamp moved to **K**.
+- **Time selection in the Piano roll.** The loop on its ruler now also sets how far **Ctrl+B** repeats. **Ctrl+Enter** takes it from the selected notes, **Ctrl+Insert** and **Ctrl+Delete** open or close a gap that long, and **Shift+5** zooms to it.
+- **New note tools**: Articulate, Flam, Flip, Limit and Scale levels, each on FL's own key. Strum, Quantize and Humanize got their keys too, and a **Select** menu picks notes at random, off the beat, muted, overlapping or stacked.
+- **Drop a preset file on a mixer strip**: `.vstpreset`, `.fxp`, `.fxb` and saved FX chains now open there as well as FL Studio's `.fst` and `.flp`.
+- **WavPack files** (`.wv`), the format most of FL Studio's own drums, samples and reverb impulses come in. Add FL's **Patches** folder to the Library to use them.
+- **Didn’t open**, in **Settings → Plugins**, names each installed plugin that could not be listed and why. **Try again** gives it 3 minutes, enough to finish its own sign-in window.
+
+### Changed
+
+- **Everything runs smoother**, most of all on slower computers: dragging and painting notes, scrolling, zooming, and playing a big song with the Mixer or Piano roll open. The mouse wheel now glides instead of jumping.
+- Saving no longer stops playback controls from answering while plugins hand over their settings. Songs with many recordings open faster.
+- **Ctrl+Q** in the Piano roll quantizes note ends as well as starts, like FL Studio. **Shift+Q** moves only the starts.
+- Painted notes land one after the other, whatever their length, and a fast stroke no longer skips any.
+
+### Fixed
+
+- Recording over an old take picked up the old take along with your voice.
+- Some dropped presets did nothing, and VST2 plugins opened without their settings. Anything that still can't load is now named.
+- FL Studio presets lost many of their effects' settings. The Compressor always opened at its defaults and the Limiter's knee and ratio were swapped. Both are right now, and so are older Limiters and Parametric EQs, Delay, Delay Bank, Reeverb, Flanger and Phaser, plus most of Maximus and Stereo Shaper.
+- FX chain presets left out the EQ at the bottom of the strip. Save a chain again once to include it.
+- Sounds sent straight to the Master could play slightly early next to inserts whose effects add delay.
+- Plugins in a linked folder (a junction or symbolic link) were never found, however often you rescanned.
+- Plugins that opened fine but crashed while closing were hidden for good. The next rescan brings them back.
+- Closing the app no longer leaves it running in the background when a plugin gets stuck while closing.
 
 ## 0.9.48 — 2026-12-04
 

@@ -36,10 +36,10 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     gestures: RecGest[]; auditions: { key: number; vel: number }[]; typing: { on: boolean; key: number; vel: number }[];
     switched: number[]; props: number[]; zooms: { s0: number; s1: number; r0: number; r1: number }[];
     pushed: number; popped: number; drags: number; marq: unknown; ghost: unknown; chord: string;
-    propsOpen: boolean; stampType: string; held: number | null; cursors: (string | null)[];
+    cut: unknown; propsOpen: boolean; stampType: string; held: number | null; cursors: (string | null)[];
   } = {
     says: [], sels: [], commits: [], gestures: [], auditions: [], typing: [],
-    switched: [], props: [], zooms: [], pushed: 0, popped: 0, drags: 0, marq: null, ghost: null, chord: '', propsOpen: false,
+    switched: [], props: [], zooms: [], pushed: 0, popped: 0, drags: 0, marq: null, ghost: null, chord: '', cut: null, propsOpen: false,
     stampType: 'min', held: null, cursors: [],
   };
   const pat = { id: 7, name: 'P', color: '#fff', len: 64, notes } as unknown as Pattern;
@@ -57,7 +57,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
   let sel = new Set<number>();
   let lastLen = 2, lastTrig = false, lastVel = 1, slideMode = false;
   let drag: RecDrag | null = null;
-  let dblArmed = false;
+  let dblArmed = false, left = false;
   let modCb: ((m: Mods) => void) | null = null;
   const ctx: RollCtx = {
     pt: () => pat,
@@ -70,6 +70,8 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     hit: (s, k) => noteAt(live, CH.id, CH, s, k, GEO.pps),
     edgeHit: (i, x) => onNoteEdge(x, GEO.kw + live[i].step * GEO.pps, noteWidth(live[i], GEO.pps)),
     edgeAfter: (k, x) => noteEndNear(live, CH.id, CH, k, x, s => GEO.kw + s * GEO.pps, GEO.pps),
+    leftHit: (i, x) => left && x >= GEO.kw + live[i].step * GEO.pps && x < GEO.kw + live[i].step * GEO.pps + 4,
+    xOf: s => GEO.kw + s * GEO.pps - GEO.sx,
     ghostAt: (s, k) => {
       for (let i = live.length - 1; i >= 0; i--) {
         const n = live[i]; if (n.ch === CH.id) continue;
@@ -103,6 +105,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     say: msg => rec.says.push(msg),
     setMarq: m => { rec.marq = m; },
     setZoomBox: () => {},
+    setCutLine: l => { rec.cut = l; },
     stampAccent: () => {},
     setStampGhost: g => { rec.ghost = g; },
     stampGhost: () => null,
@@ -124,7 +127,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     bindMods: cb => { modCb = cb; return () => { modCb = null; }; },
     autoScroll: () => ({ move: () => {}, stop: () => {} }),
   };
-  return { ctx, rec, live, setSlide: (on: boolean) => { slideMode = on; }, drag: () => drag, armDbl: () => { dblArmed = true; }, fireMods: (m: Mods) => modCb?.(m), setLen: (n: number) => { pat.len = n; pat.minLen = n; }, patLen: () => pat.len };
+  return { ctx, rec, live, fromLeft: () => { left = true; }, setSlide: (on: boolean) => { slideMode = on; }, drag: () => drag, armDbl: () => { dblArmed = true; }, fireMods: (m: Mods) => modCb?.(m), setLen: (n: number) => { pat.len = n; pat.minLen = n; }, patLen: () => pat.len };
 }
 
 // every test starts with no armed right-click (the quick mute's first half is module state)
@@ -268,12 +271,12 @@ describe('draw tool', () => {
     down(c, 0, at(4.4, 60));
     expect(c.live.map(n => n.step)).toEqual([4]);
     c.drag()?.move(mv(c, at(8.4, 60))); // next cell: another note
-    expect(c.live.map(n => n.step)).toEqual([4, 8]);
-    c.drag()?.move(mv(c, at(8.45, 60))); // still cell 8: no duplicate
-    expect(c.live).toHaveLength(2);
-    c.drag()?.move(mv(c, at(8.6, 60))); // past the cell's middle: the next line, 9
-    expect(c.live.map(n => n.step)).toEqual([4, 8, 9]);
-    c.drag()?.up(mv(c, at(8.6, 60)));
+    expect(c.live.map(n => n.step)).toEqual([4, 6, 8]); // end to end: the last length is 2 steps
+    c.drag()?.move(mv(c, at(8.45, 60))); // still the same cell: no duplicate
+    expect(c.live).toHaveLength(3);
+    c.drag()?.move(mv(c, at(10.4, 60))); // and on
+    expect(c.live.map(n => n.step)).toEqual([4, 6, 8, 10]);
+    c.drag()?.up(mv(c, at(10.4, 60)));
     expect(c.rec.gestures[0].label).toBe('Paint notes');
     expect(c.rec.gestures[0].ended).toBe(1);
   });
@@ -809,5 +812,87 @@ describe('Alt+M / Alt+Shift+M on notes (muteNotes)', () => {
     const r = muteNotes(ns, [0, 1, 2], false);
     expect(r).toMatchObject({ on: false, changed: 1 });
     expect(r.notes[0]).toBe(ns[0]);
+  });
+});
+
+describe('the FL tools beside draw and select', () => {
+  const held = (c: ReturnType<typeof makeCtx>) => c.live.filter(n => !n.trig).map(n => [n.step, n.len, n.p]).sort((a, b) => (b[2]! - a[2]!) || (a[0]! - b[0]!));
+
+  it('slice (C): a line cuts every note it crosses, on the grid, in one step', () => {
+    const c = makeCtx([note(0, 64), note(0, 62), note(8, 60)], 'slice');
+    down(c, 0, { ...at(1.9, 64), y: at(0, 64).y });
+    c.drag()!.move(mv(c, { ...at(2.2, 62), y: at(0, 62).y + 17 }));
+    expect(c.rec.cut).toMatchObject({ x0: at(1.9, 64).x });
+    expect(c.rec.commits).toHaveLength(0);
+    c.drag()!.up(mv(c, { ...at(2.2, 62), y: at(0, 62).y + 17 }));
+    expect(c.rec.cut).toBeNull();
+    expect(c.rec.commits).toHaveLength(1);
+    expect(held(c)).toEqual([[0, 2, 64], [2, 2, 64], [0, 2, 62], [2, 2, 62], [8, 4, 60]]);
+  });
+  it('slice: a click cuts the note under it, Shift+press at once, Alt off the grid', () => {
+    const c = makeCtx([note(0, 64)], 'slice');
+    down(c, 0, at(1.1, 64), { shift: true });
+    expect(c.drag()).toBeNull();
+    expect(held(c)).toEqual([[0, 1, 64], [1, 3, 64]]);
+    down(c, 0, at(2.3, 64), { alt: true }); c.drag()!.up(mv(c, at(2.3, 64), { alt: true }));
+    expect(held(c)[1]![1]).toBeCloseTo(1.3);
+  });
+  it('mute (T): a click mutes the note and a second brings it back; a drag takes all it crosses', () => {
+    const c = makeCtx([note(0, 64), note(6, 64)], 'mute');
+    const click = () => { down(c, 0, at(1, 64)); c.drag()!.up(mv(c, at(1, 64))); };
+    click(); expect(c.live[0]!.muted).toBe(true);
+    click(); expect(c.live[0]!.muted).toBeUndefined();
+    down(c, 0, at(1, 64)); c.drag()!.move(mv(c, at(7, 64))); c.drag()!.up(mv(c, at(7, 64)));
+    expect(c.live.map(n => !!n.muted)).toEqual([true, true]);
+    expect(c.rec.props).toEqual([]);
+  });
+  it('playback (Y): a click plays the note, a drag every note at that time, and nothing rings on or changes', () => {
+    const c = makeCtx([note(0, 64), note(0, 60), note(8, 62)], 'play');
+    down(c, 0, at(1, 64));
+    expect(c.rec.typing).toEqual([{ on: true, key: 64, vel: 1 }]);
+    c.drag()!.move(mv(c, at(2, 64)));
+    expect(c.rec.typing.at(-1)).toMatchObject({ on: true, key: 60 });
+    c.drag()!.move(mv(c, at(9, 64)));
+    c.drag()!.up(mv(c, at(9, 64)));
+    const ringing = new Set<number>();
+    for (const x of c.rec.typing) if (x.on) ringing.add(x.key); else ringing.delete(x.key);
+    expect([...ringing]).toEqual([]);
+    expect(c.rec.typing.some(x => x.on && x.key === 62)).toBe(true);
+    expect(c.rec.commits.length + c.rec.gestures.length).toBe(0);
+  });
+  it('zoom (Z): a drag zooms to the box with the left button, a click goes back', () => {
+    const c = makeCtx([note(0, 64)], 'zoom');
+    down(c, 0, at(0, 70)); c.drag()!.move(mv(c, at(8, 60))); c.drag()!.up(mv(c, at(8, 60)));
+    expect(c.rec.zooms).toHaveLength(1);
+    down(c, 0, at(3, 64)); c.drag()!.up(mv(c, at(3, 64)));
+    expect(c.rec.popped).toBe(1);
+  });
+  it('paint drums (N): notes one grid step long whatever the last length, a click on one mutes it', () => {
+    const c = makeCtx([], 'drum');
+    down(c, 0, at(0, 60)); c.drag()!.move(mv(c, at(3, 60))); c.drag()!.up(mv(c, at(3, 60)));
+    expect(held(c)).toEqual([[0, 1, 60], [1, 1, 60], [2, 1, 60], [3, 1, 60]]);
+    expect(c.ctx.lastLen()).toBe(2);
+    down(c, 0, at(1.2, 60)); c.drag()!.up(mv(c, at(1.2, 60)));
+    expect(c.live.filter(n => n.muted).map(n => n.step)).toEqual([1]);
+    const fine = makeCtx([], 'drum');
+    down(fine, 0, at(0, 60), { alt: true }); fine.drag()!.move(mv(fine, at(1, 60), { alt: true })); fine.drag()!.up(mv(fine, at(1, 60), { alt: true }));
+    expect(held(fine)).toEqual([[0, 0.5, 60], [0.5, 0.5, 60], [1, 0.5, 60]]);
+  });
+  it('paint: a quick stroke leaves no cell empty', () => {
+    const c = makeCtx([], 'paint');
+    down(c, 0, at(0, 60)); c.drag()!.move(mv(c, at(6, 63))); c.drag()!.up(mv(c, at(6, 63)));
+    expect(c.live.map(n => n.step).sort((a, b) => a - b)).toEqual([0, 2, 4, 6]); // the last length: 2 steps
+    expect(c.live.at(-1)!.p).toBe(63);
+  });
+  it('paint: over a line already there it makes chords, but never the same note twice', () => {
+    const c = makeCtx([note(0, 60, 2), note(2, 60, 2), note(4, 64, 2)], 'paint');
+    down(c, 0, at(0, 64)); c.drag()!.move(mv(c, at(4, 64))); c.drag()!.move(mv(c, at(0, 64))); c.drag()!.up(mv(c, at(0, 64)));
+    expect(held(c)).toEqual([[0, 2, 64], [2, 2, 64], [4, 2, 64], [0, 2, 60], [2, 2, 60]]);
+  });
+  it('a note drags by its start only when that is turned on; its end stays', () => {
+    const c = makeCtx([note(4, 60)]);
+    c.fromLeft();
+    down(c, 0, at(4, 60, 1)); c.drag()!.move(mv(c, at(2, 60, 1))); c.drag()!.up(mv(c, at(2, 60, 1)));
+    expect(held(c)).toEqual([[2, 6, 60]]);
   });
 });

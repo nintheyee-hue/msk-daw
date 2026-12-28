@@ -5,12 +5,20 @@
 // must not jitter the kick. Generators (euclidean, drums, melody, progression) replace their
 // whole channel whatever the selection (the engine ignores a select for them), so they stay
 // unscoped; `chord` is positional like humanize.
-import type { Id, TransformSelect, TransformVerb } from '../../api/types';
+import type { Channel, Id, Note, TransformSelect, TransformVerb } from '../../api/types';
 import type { TranslationKey } from '../../lib/i18n';
+import { articulate, flam, flip, limitKeys, scaleLevels, type ArticulateMode, type Level } from '../../lib/rollCmds';
 import { PROGRESSION_TEMPLATES } from '../../lib/transforms';
 import { ICONS } from '../../ui/icons';
 
-export type ToolId = 'humanize' | 'quantize' | 'euclid' | 'strum' | 'chop' | 'glue' | 'arp' | 'drums' | 'melody' | 'chord' | 'progression' | 'lfo';
+/** The tools worked out here from the notes alone (lib/rollCmds.ts), not by an engine verb. */
+export type LocalToolId = 'articulate' | 'flam' | 'flip' | 'limit' | 'levels';
+export type ToolId = 'humanize' | 'quantize' | 'euclid' | 'strum' | 'chop' | 'glue' | 'arp' | 'drums' | 'melody' | 'chord' | 'progression' | 'lfo' | LocalToolId;
+
+/** FL's keys for the tools: Alt + the letter opens the tool. */
+export const TOOL_KEYS: Record<string, ToolId> = {
+  u: 'chop', a: 'arp', o: 'lfo', q: 'quantize', s: 'strum', l: 'articulate', f: 'flam', y: 'flip', k: 'limit', r: 'humanize', x: 'levels', p: 'progression', e: 'melody',
+};
 
 /** The LFO tool's shapes, in strip order. */
 export const LFO_SHAPES: { v: string; l: import('../../lib/i18n').TranslationKey }[] = [
@@ -29,7 +37,9 @@ export const LFO_TOOL_RATES: { v: string; l: import('../../lib/i18n').Translatio
 export type ToolField =
   | { kind: 'num'; label: TranslationKey; def: number; min: number; max: number; step: number }
   | { kind: 'select'; label: TranslationKey; def: string; options: { v: string; l: TranslationKey }[] }
-  | { kind: 'check'; label: TranslationKey; def: boolean };
+  | { kind: 'check'; label: TranslationKey; def: boolean }
+  /** A key of the keyboard (0..127), shown by its name. */
+  | { kind: 'key'; label: TranslationKey; def: number };
 
 export const HARMONY_OPTIONS: { v: string; l: TranslationKey }[] = [
   { v: 'diatonic', l: 'b.pr.chord.diatonic' },
@@ -43,6 +53,10 @@ export const ARP_OPTIONS: { v: string; l: TranslationKey }[] = [
 export const TEMPLATE_OPTIONS: { v: string; l: TranslationKey }[] = [
   ...PROGRESSION_TEMPLATES.map(([id]) => ({ v: id, l: `b.pr.tpl.${id}` as TranslationKey })),
   { v: 'chance', l: 'b.pr.tpl.chance' },
+];
+
+export const ARTICULATE_OPTIONS: { v: ArticulateMode; l: TranslationKey }[] = [
+  { v: 'legato', l: 'b.pr.art.legato' }, { v: 'portato', l: 'b.pr.art.portato' }, { v: 'staccato', l: 'b.pr.art.staccato' }, { v: 'multiply', l: 'b.pr.art.multiply' },
 ];
 
 /** Each note tool declares its own controls: a number, a select or a checkbox per param. */
@@ -92,7 +106,51 @@ export const TOOL_META: Record<ToolId, { label: TranslationKey; icon: string; fi
     { kind: 'num', label: 'b.pr.tool.lfoPhase', def: 0, min: 0, max: 1, step: 0.05 },
     { kind: 'num', label: 'b.pr.tool.lfoFade', def: 0, min: 0, max: 16, step: 0.5 },
   ] },
+  articulate: { label: 'b.pr.tool.articulate', icon: 'M4 8h10 M4 16h6 M17 5v14 M20 5v14', fields: [
+    { kind: 'select', label: 'b.pr.tool.artMode', def: 'legato', options: ARTICULATE_OPTIONS },
+    { kind: 'num', label: 'b.pr.tool.artAmount', def: 1, min: 0.05, max: 2, step: 0.05 },
+  ] },
+  flam: { label: 'b.pr.tool.flam', icon: 'M6 13v5 M9 6v12 M15 13v5 M18 6v12', fields: [
+    { kind: 'num', label: 'b.pr.tool.flamTime', def: 0.25, min: 0.05, max: 1, step: 0.05 },
+    { kind: 'num', label: 'b.pr.tool.flamVel', def: 0.6, min: 0, max: 1, step: 0.05 },
+    { kind: 'check', label: 'b.pr.tool.flamBefore', def: true },
+  ] },
+  flip: { label: 'b.pr.tool.flip', icon: 'M12 3v18 M8 7l-5 5 5 5z M16 7l5 5-5 5z', fields: [
+    { kind: 'check', label: 'b.pr.tool.flipTime', def: true },
+    { kind: 'check', label: 'b.pr.tool.flipKeep', def: false },
+    { kind: 'check', label: 'b.pr.tool.flipPitch', def: false },
+  ] },
+  limit: { label: 'b.pr.tool.limit', icon: 'M4 4h16 M4 20h16 M12 7v10 M9 10l3-3 3 3 M9 14l3 3 3-3', fields: [
+    { kind: 'key', label: 'b.pr.tool.limitLo', def: 48 },
+    { kind: 'key', label: 'b.pr.tool.limitHi', def: 71 },
+    { kind: 'check', label: 'b.pr.tool.limitKey', def: false },
+  ] },
+  levels: { label: 'b.pr.tool.levels', icon: 'M5 20V10 M10 20V5 M15 20v-8 M20 20V7', fields: [
+    { kind: 'num', label: 'b.pr.tool.levelsMul', def: 1, min: 0, max: 2, step: 0.05 },
+    { kind: 'num', label: 'b.pr.tool.levelsAdd', def: 0, min: -1, max: 1, step: 0.05 },
+    { kind: 'check', label: 'b.pr.tool.levelsInv', def: false },
+  ] },
 };
+
+const LOCAL: ReadonlySet<ToolId> = new Set<ToolId>(['articulate', 'flam', 'flip', 'limit', 'levels']);
+export const isLocalTool = (id: ToolId): id is LocalToolId => LOCAL.has(id);
+
+/** What a local tool makes of notes `idx`; a field that lost its value takes the tool's default back. */
+export function runLocalTool(id: LocalToolId, vals: readonly unknown[], o: { notes: readonly Note[]; idx: readonly number[]; chan: Channel | undefined; lane: Level; toScale: (key: number) => number }): Note[] {
+  const f = TOOL_META[id].fields;
+  const num = (i: number) => { const d = f[i]; return typeof vals[i] === 'number' && Number.isFinite(vals[i]) ? (vals[i] as number) : (d as { def: number }).def; };
+  const on = (i: number) => (typeof vals[i] === 'boolean' ? (vals[i] as boolean) : (f[i] as { def: boolean }).def);
+  switch (id) {
+    case 'articulate': {
+      const m = String(vals[0]);
+      return articulate(o.notes, o.idx, (ARTICULATE_OPTIONS.some(x => x.v === m) ? m : 'legato') as ArticulateMode, num(1));
+    }
+    case 'flam': return flam(o.notes, o.idx, num(0), num(1), on(2));
+    case 'flip': return flip(o.notes, o.idx, o.chan, { time: on(0), keepStarts: on(1), pitch: on(2) });
+    case 'limit': return limitKeys(o.notes, o.idx, o.chan, num(0), num(1), on(2) ? o.toScale : undefined);
+    case 'levels': return scaleLevels(o.notes, o.idx, o.lane, num(0), num(1), on(2));
+  }
+}
 
 export interface TransformOp {
   op: 'transformNotes';
@@ -105,7 +163,7 @@ export interface TransformOp {
 /** The strip's values as one `transformNotes` op. An empty (or unusable) seed is left to the
  * engine; a numeric field that lost its value takes the tool's default back. */
 export function buildTransformOp(
-  id: ToolId, vals: readonly unknown[], seedStr: string, patId: Id, patLen: number, bar: number, chan: Id, sel: ReadonlySet<number>, lane: 'velocity' | 'pan' | 'fine' = 'velocity',
+  id: Exclude<ToolId, LocalToolId>, vals: readonly unknown[], seedStr: string, patId: Id, patLen: number, bar: number, chan: Id, sel: ReadonlySet<number>, lane: 'velocity' | 'pan' | 'fine' = 'velocity',
 ): TransformOp {
   const num = (i: number, d: number) => (typeof vals[i] === 'number' ? (vals[i] as number) : d);
   const str = (i: number) => String(vals[i] ?? '');

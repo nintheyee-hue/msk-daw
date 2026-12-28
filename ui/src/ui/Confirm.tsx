@@ -34,10 +34,10 @@ export function confirmRecover(savedMs: number, openPath: string | null = null, 
   return new Promise(res => setAskRec({ savedMs, openPath, project, done: a => { setAskRec(null); res(a); } }));
 }
 
-/** One plugin of a dropped FL preset that could not be loaded, and why. */
+/** One plugin (or sound) of a dropped preset file that could not be loaded, and why. */
 export interface MissingPlugin { name: string; why: string }
 const [missing, setMissing] = createSignal<{ preset: string; loaded: string[]; list: MissingPlugin[] } | null>(null);
-/** After an FL preset was dropped: what loaded, and every plugin that is missing (FL-only, or a VST not installed here). */
+/** After a preset file was dropped: what loaded, and every plugin that is missing (FL-only, or a VST not installed here). */
 export function showMissingPlugins(preset: string, loaded: string[], list: MissingPlugin[]) { setMissing({ preset, loaded, list }); }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
@@ -56,7 +56,7 @@ export function ConfirmDialog() {
               <button aria-label={t('d.upd.btn.close')} onClick={() => setMissing(null)}>×</button>
             </div>
             <p class="dlgtext">
-              From the FL preset <b>{q().preset}</b>{q().loaded.length ? ', these loaded: ' + q().loaded.join(', ') + '.' : ', nothing could be loaded.'} These did not:
+              From <b>{q().preset}</b>{q().loaded.length ? ', these loaded: ' + q().loaded.join(', ') + '.' : ', nothing could be loaded.'} {q().list.length === 1 ? 'This did not:' : 'These did not:'}
             </p>
             <div class="ipcard" style={{ display: 'flex', 'flex-direction': 'column', gap: '6px', 'align-items': 'stretch' }}>
               <span class="iplab">MISSING</span>

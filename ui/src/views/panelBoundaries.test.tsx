@@ -214,22 +214,22 @@ describe('panels in the main window', () => {
     ok: () => { expect(document.querySelectorAll('.mixdock .strip').length).toBe(store.S.project.inserts.length); },
   }));
 
-  it('Toolbar: the transport fails as one line in its place; the window buttons and the other parts stay', async () => {
+  it('Bottom bar: the tempo fails as one line in its place; Play and the other parts stay', async () => {
     await journey({
       cause: { make: () => engineSends(p => { (p as { bpm: unknown }).bpm = null; }), undo: engineFixed },
-      where: '.tbtempo', text: 'Transport: error',
-      ok: () => { expect(document.querySelector('.tbtempo .bpm')!.textContent).toBe(store.S.project.bpm.toFixed(2)); },
+      where: '.botbar .bbrow', frame: '.bbplay [data-act="play"]', text: 'Transport: error',
+      ok: () => { expect(document.querySelector('.clockbox .bpm')!.textContent).toBe(store.S.project.bpm.toFixed(2)); },
     });
   });
 
-  it('Toolbar: the menus', async () => journey({
-    cause: bombed('a.mn.file'), where: '.tbmenus', text: 'Menus: error', retry: true,
-    ok: () => { expect(document.querySelector('.tbmenus .menubar .mbtn')).toBeTruthy(); },
+  it('Top bar: the menus and the song', async () => journey({
+    cause: { make: () => engineSends(p => { (p as { dna: unknown }).dna = { notes: 5 }; }), undo: engineFixed }, where: '.tpleft', text: 'Menus: error',
+    ok: () => { expect(document.querySelector('.tpleft .inf-mark')).toBeTruthy(); },
   }));
 
-  it('Toolbar: the panel buttons', async () => journey({
-    cause: bombed('a.tb.browserTip'), where: '.tbpanels', text: 'Panel buttons: error', retry: true,
-    ok: () => { expect(document.querySelector('.tbpanels .panelbtn')).not.toBeNull(); },
+  it('Top bar: the right side; the screens in the middle stay', async () => journey({
+    cause: bombed('a.tb.browserTip'), where: '.tpright', frame: '.scrpics .scrpic', text: 'Panel buttons: error', retry: true,
+    ok: () => { expect(document.querySelector('.tpright .tpicon')).not.toBeNull(); },
   }));
 });
 

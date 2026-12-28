@@ -310,3 +310,49 @@ fn the_playhead_wraps_with_the_loop_under_latency() {
     let want = 8.0 + s.beat() - pdc as f64 * bps;
     assert!((heard - want).abs() < 1e-6 && heard < 8.0 && heard > 4.0, "heard {heard}, want {want}");
 }
+
+/// A beat on a track that plays straight into the master and a vocal on an insert whose effect
+/// delays it are heard together, also after the mixer is rebuilt while they play.
+#[test]
+fn what_plays_straight_into_the_master_waits_for_the_slowest_insert() {
+    const RATE: u32 = 48000;
+    let wav = std::env::temp_dir().join(format!("wave-master-align-{}.wav", std::process::id()));
+    let mut hits = vec![0f32; RATE as usize * 2 * 2];
+    for f in [24000usize, 48000, 72000] {
+        hits[f * 2] = 0.8;
+        hits[f * 2 + 1] = 0.8;
+    }
+    wave_engine::sources::write_wav(&wav, &hits, RATE).unwrap();
+    let mut p = Project::routed();
+    p.clips.clear();
+    for m in p.inserts.iter_mut() {
+        m.fx.clear();
+    }
+    let (vocal, master, bpm) = (p.tracks[0].insert, p.inserts[0].id, p.bpm);
+    p.tracks[1].insert = master;
+    let mut tune = wave_engine::catalog::new_fx(9300, FxKind::Tune, bpm);
+    tune.mix = 0.0;
+    p.inserts.iter_mut().find(|m| m.id == vocal).unwrap().fx.push(tune);
+    let e = Engine::new(p, std::sync::Arc::new(NoPlugins));
+    e.import_audio(std::slice::from_ref(&wav), Some((0, 0.0))).unwrap();
+    e.import_audio(std::slice::from_ref(&wav), Some((1, 0.0))).unwrap();
+    let mut rt = e.create_rt(RATE as f32, 256);
+    e.play(0.0);
+    let mut out = vec![];
+    for block in 0..320 {
+        if block == 150 {
+            // an effect added elsewhere rebuilds the mixer between the first and second hit
+            let other = e.project().inserts.iter().find(|m| m.id != vocal && m.id != master).unwrap().id;
+            let fx = wave_engine::catalog::new_fx(9400, FxKind::Comp, bpm);
+            e.apply(&[Op::PutFx { insert_id: other, fx, index: None }], false, None).unwrap();
+        }
+        let (mut l, mut r) = ([0f32; 256], [0f32; 256]);
+        rt.process(&mut l, &mut r, None);
+        out.extend(l);
+    }
+    let heard: Vec<usize> = (0..out.len()).filter(|&i| out[i].abs() > 0.2).collect();
+    assert_eq!(heard.len(), 3, "each pair of hits is one hit: {heard:?}");
+    assert!(heard.iter().all(|&i| out[i] > 1.5), "both at once");
+    assert_eq!((heard[1] - heard[0], heard[2] - heard[1]), (24000, 24000));
+    let _ = std::fs::remove_file(&wav);
+}

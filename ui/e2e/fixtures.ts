@@ -61,11 +61,10 @@ export const test = base.extend<{ app: Page }>({
     // unreliable movementY (whole pixels locally, dropped moves on CI's Linux), so the journeys drive
     // the unlocked drag; the locked path is covered by the unit tests (ui/Knob.test.tsx).
     await page.addInitScript(() => { delete (Element.prototype as { requestPointerLock?: unknown }).requestPointerLock; });
+    // no "What's new" and no background update download: the journeys start on the sketch the mock opens with
+    await page.addInitScript(() => { try { localStorage.setItem('wave.mock.seen', '999.0.0'); localStorage.setItem('wave.mock.noauto', '1'); } catch { /* private mode */ } });
     await page.goto('/');
-    // a fresh profile is offered the demo project; the journeys keep the sketch the mock starts with
-    const welcome = page.getByRole('dialog', { name: 'Welcome to Synkopa' });
-    await welcome.getByRole('button', { name: 'Close' }).click();
-    await expect(welcome).toBeHidden();
+    await page.waitForFunction(() => !!(window as unknown as { __waveMock?: unknown }).__waveMock && !document.querySelector('#msk-splash'));
     await use(page);
     expect(errors, 'uncaught errors in the page').toEqual([]);
   },

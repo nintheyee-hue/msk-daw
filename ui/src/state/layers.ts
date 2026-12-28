@@ -23,6 +23,8 @@ const KEY = 'wave.layers';
 const SHOWN: Record<SheetId, () => boolean> = {
   playlist: () => !U.plHidden, rack: () => !!U.rackWin, roll: () => !!U.rollWin, mix: () => !U.mixMin,
 };
+/** Whether a screen shows, Layers or not. */
+export const panelShown = (id: SheetId) => SHOWN[id]();
 export const sheetName = (id: SheetId) => (id === 'playlist' ? t('a.mn.playlist') : paneName(id));
 /** The key that opens and closes a sheet. */
 export const SHEET_KEY: Record<SheetId, string> = { playlist: 'F5', rack: 'F6', roll: 'F7', mix: 'F9' };
@@ -74,6 +76,16 @@ export function showStack() {
 /** F5 with no window to tuck away: the Playlist comes out, or goes back. */
 export function togglePlaylistSheet() { if (sheetOpen('playlist')) closeSheet('playlist'); else openSheet('playlist'); }
 
+/** Full screen: the open screen over the whole window, the bar along the bottom aside; the next screen opened keeps it. */
+export function toggleSheetFull() {
+  if (U.sheetFull) return setU('sheetFull', false);
+  if (!U.sheets.length) return say('Open a screen first: full screen is for the one that is open');
+  leaveMixView();
+  setU('sheetFull', true);
+}
+/** The title bar's full screen button while the screens are sheets. */
+export const sheetMax = () => ({ on: U.sheetFull, toggle: toggleSheetFull, tip: U.sheetFull ? 'Leave full screen (Esc)' : 'Full screen (Shift+F11)' });
+
 export const setShare = (v: number) => setU('sheetShare', clamp(v, SHARE_MIN, SHARE_MAX));
 
 const panels = (): PanelsOpen => ({ playlist: SHOWN.playlist(), rack: SHOWN.rack(), roll: SHOWN.roll(), mix: SHOWN.mix() });
@@ -92,7 +104,7 @@ function leave() {
   before = null;
   leaveMixView();
   closeRack(); closeRoll();
-  setU({ layers: false, sheets: [], plHidden: !b.playlist, mixMin: true });
+  setU({ layers: false, sheets: [], sheetFull: false, plHidden: !b.playlist, mixMin: true });
   if (b.mix) showMixer();
   if (b.roll) openRoll();
   if (b.rack) openRack();
@@ -121,6 +133,7 @@ export function startLayers() {
       if (next.join() === U.sheets.join()) return;
       releaseFocus(next);
       setU('sheets', next);
+      if (!next.length) setU('sheetFull', false);
     });
     effect(() => {
       const v: LayersSaved = { on: U.layers, open: [...U.sheets], share: U.sheetShare, before: U.layers ? before : null };

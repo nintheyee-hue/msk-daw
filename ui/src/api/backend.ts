@@ -7,7 +7,7 @@ import type { BeatRange } from '../lib/patLoop';
 import type { MidiMap, 
   ClipSample, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Relinked, RelinkSearch,
-  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginParam, PluginCrashSuspect,
+  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, ProjectOutline, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginPcSearch, PluginScan, PluginParam, PluginCrashSuspect,
   AudioToMidiArgs, AudioToMidiResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress, StemsCloudStatus, ChordAnalysis, ChordDetail, ChordModelStatus, ChordsToPatternResult,
 } from './types';
 
@@ -15,16 +15,24 @@ import type { MidiMap,
 /** One plugin of an FL Studio preset (`fl_preset.rs`). */
 export interface FlPlugin {
   internal: string; name?: string; vstName?: string; vstVendor?: string; vstPath?: string;
-  /** VST3 class id (32 hex) and its settings in our state envelope (base64). */
-  vstGuid?: string; vstState?: string;
-  /** A stock plugin's data words (lib/flSettings.ts). */
+  /** A VST3's class id, a VST2's unique id; its settings (`PluginRef.state`) and the standard those are for. */
+  vstGuid?: string; vstUid?: string; vstState?: string; vstFormat?: 'vst2' | 'vst3';
+  /** A stock plugin's settings, in FL's own units (lib/flSettings.ts). */
   ints?: number[];
-  /** FL mixer insert (0 = first in the file) and slot; absent = a channel's plugin. */
+  /** Its mixer insert (0 = the first in the file) and slot; none for a channel's plugin. */
   insert?: number; slot?: number;
-  /** Slot mix knob 0..1 and on/off; the insert's fader (linear gain) and pan -1..1. */
-  mix?: number; enabled?: boolean; insGain?: number; insPan?: number;
-  /** The insert's own 3-band EQ in FL's units: low, mid, high gain (±1800), low, mid, high frequency (0..65536). */
-  insEq?: number[];
+  /** The slot's mix knob 0..1 and whether it is on. */
+  mix?: number; enabled?: boolean;
+}
+/** A dropped preset file (app/src/fl_preset.rs): FL's .fst / .flp, or a plugin's own .vstpreset / .fxp / .fxb. */
+export interface FlPreset {
+  /** What was saved: a whole project, one channel, one plugin or one mixer track. */
+  kind: 'project' | 'channel' | 'plugin' | 'mixer';
+  plugins: FlPlugin[];
+  /** Mixer inserts: fader gain (1 = 0 dB), pan -1..1, and the insert EQ when it was turned (`flStripEq`). */
+  inserts: { index: number; gain?: number; pan?: number; eq?: number[] }[];
+  /** A channel preset's sound; `clip`: an audio clip (Playlist), else a sampler. */
+  sample?: { path: string; clip: boolean; found: boolean };
 }
 export interface PluginKey { id: Id; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
 
@@ -213,8 +221,8 @@ export interface Backend {
   freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** FL's Detached: open a panel (the Mixer) in its own OS window (focuses it if it is open). */
   openDetached(kind: string, arg?: string): Promise<void>;
-  /** The plugins in an FL Studio preset (.fst) or project (.flp). */
-  flPresetRead(path: string): Promise<FlPlugin[]>;
+  /** What is inside a preset file: FL Studio's (.fst, .flp) or a plugin's own (.vstpreset, .fxp, .fxb). */
+  flPresetRead(path: string): Promise<FlPreset>;
   /** The stem separation model (HTDemucs): size, licence, whether it is installed. */
   stemsModelStatus(): Promise<StemModelStatus>;
   /** Downloads the stem model (progress: `model-progress` with id `htdemucs`), SHA-256 checked. `stemsCancel` stops it. */
@@ -253,10 +261,11 @@ export interface Backend {
   mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
   fxChains(): Promise<{ dir: string; presets: FxChainPreset[] }>;
-  /** Saves the effects of `insert` as preset `name`; an existing name fails with `EXISTS:` unless `overwrite`. */
-  fxChainSave(insert: Id, name: string, overwrite?: boolean): Promise<{ name: string; effects: number }>;
-  /** Puts a preset on `insert` as one undo step; an insert with effects needs `mode`. Never touches volume, pan or routing. */
-  fxChainLoad(insert: Id, name: string, mode?: 'replace' | 'append'): Promise<FxChainLoadResult>;
+  /** Saves the effects and the EQ of `insert` as preset `name`; an existing name fails with `EXISTS:` unless `overwrite`. */
+  fxChainSave(insert: Id, name: string, overwrite?: boolean): Promise<{ name: string; effects: number; eq: boolean }>;
+  /** Puts a preset (by name, or any .wavechain file) on `insert` as one undo step; an insert with effects needs `mode`.
+   *  The insert takes the preset's EQ too, except when it is appended to other effects. Never touches volume, pan or routing. */
+  fxChainLoad(insert: Id, from: string | { path: string }, mode?: 'replace' | 'append'): Promise<FxChainLoadResult>;
   fxChainRename(name: string, to: string): Promise<{ name: string }>;
   /** Deletes the preset's file for good. */
   fxChainDelete(name: string): Promise<unknown>;
@@ -370,6 +379,8 @@ export interface Backend {
   templateSave(name: string): Promise<void>;
   templateOpen(name: string, ifRevision?: number): Promise<StateDto>;
   recentProjects(): Promise<RecentProject[]>;
+  /** What plays where in a project on the recent list, read from its file without opening it. */
+  projectOutline(path: string): Promise<ProjectOutline>;
   /** Takes `path` off the recent list; without a path, clears it. */
   recentForget(path?: string): Promise<void>;
   /** Project paths received at launch or forwarded by another instance. */
@@ -402,7 +413,10 @@ export interface Backend {
   /** Installed effects of every hosted format (VST3; LV2 on Linux). A cold `rescan` is slow. */
   pluginThumbnail(path: string, cid: string): Promise<string | null>;
   pluginSearchFolders(path?: string, remove?: boolean): Promise<PluginFolders>;
-  pluginScan(rescan: boolean): Promise<PluginScan>;
+  /** Looks through every drive for plugins outside the search folders, by file name only: opens no plugin. */
+  pluginSearchPc(): Promise<PluginPcSearch>;
+  /** `again`: the path of one `failed` plugin to open once more first, with minutes to answer its licence window. */
+  pluginScan(rescan: boolean, again?: string): Promise<PluginScan>;
   /** A plugin's own window (VST3; LV2 with an X11 interface on Linux) under Synkopa's header showing `label`. Rejects with
    *  `NO_EDITOR: …` when the plugin has no window of its own, and with the reason when none can be shown here. */
   pluginEditor(fxId: Id, open: boolean, label?: { title: string; subtitle: string }, pinned?: boolean, keysToPlugin?: boolean): Promise<void>;
@@ -576,7 +590,7 @@ export function tauriBackend(): Backend {
     async pickAudioFiles() {
       // tauri-plugin-dialog's command, invoked directly so the UI needs no extra npm dependency.
       const r = await invoke<string | string[] | null>('plugin:dialog|open', {
-        options: { multiple: true, directory: false, filters: [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'aif', 'aiff', 'm4a'] }] },
+        options: { multiple: true, directory: false, filters: [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'aif', 'aiff', 'wv', 'm4a'] }] },
       });
       return r == null ? null : Array.isArray(r) ? r : [r];
     },
@@ -662,7 +676,7 @@ export function tauriBackend(): Backend {
     mixAssist: (cmd, args) => invoke('mix_assist', { cmd, args }),
     fxChains: () => invoke('fx_chain', { cmd: 'fx_chains', args: {} }),
     fxChainSave: (insert, name, overwrite = false) => invoke('fx_chain', { cmd: 'fx_chain_save', args: { insert, name, overwrite } }),
-    fxChainLoad: (insert, name, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, name, mode } }),
+    fxChainLoad: (insert, from, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, ...(typeof from === 'string' ? { name: from } : from), mode } }),
     fxChainRename: (name, to) => invoke('fx_chain', { cmd: 'fx_chain_rename', args: { name, to } }),
     fxChainDelete: name => invoke('fx_chain', { cmd: 'fx_chain_delete', args: { name } }),
     midiInspect: path => invoke('midi', { cmd: 'midi_inspect', args: { path } }),
@@ -738,6 +752,7 @@ export function tauriBackend(): Backend {
     templateOpen: (name, ifRevision) => invoke('template_open', { name, ifRevision: ifRevision ?? null }),
     takeProjectOpenRequests: () => invoke('take_project_open_requests'),
     recentProjects: () => invoke('recent_projects'),
+    projectOutline: path => invoke('project_outline', { path }),
     recentForget: path => invoke('recent_forget', { path: path ?? null }),
     projectSave: (saveAs, version) => invoke('project_save', { saveAs: !!saveAs, version: !!version }),
     projectExportZip: ifRevision => invoke('project_export_zip', { ifRevision }),
@@ -750,7 +765,8 @@ export function tauriBackend(): Backend {
     exportCancel: () => invoke('export_cancel'),
     pluginThumbnail: (path, cid) => invoke('plugin_thumbnail', { path, cid }),
     pluginSearchFolders: (path, remove) => invoke('plugin_search_folders', { path: path ?? null, remove: remove ?? false }),
-    pluginScan: rescan => invoke('plugin_scan', { rescan }),
+    pluginSearchPc: () => invoke('plugin_search_pc'),
+    pluginScan: (rescan, again) => invoke('plugin_scan', { rescan, again: again ?? null }),
     pluginEditor: (fxId, open, label, pinned, keysToPlugin) => invoke('plugin_editor', { fxId, open, title: label?.title, subtitle: label?.subtitle, pinned, keysToPlugin }),
     pluginTypingKeys: (on, scale) => invoke('plugin_typing_keys', { on, scale: scale ?? false }),
     pluginEditorOpen: fxId => invoke('plugin_editor_open', { fxId }),

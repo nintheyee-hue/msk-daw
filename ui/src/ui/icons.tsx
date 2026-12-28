@@ -53,6 +53,11 @@ export function Icon(props: { d: string; size?: number; sw?: number }) {
   );
 }
 
+/** The windows' own icons (thin lines, one weight): close, fill the screen, back from it. */
+export const WIN_ICON = { close: 'M6 6l12 12 M18 6L6 18', full: 'M5 9.5V5h4.500 M14.500 5H19v4.500 M19 14.500V19h-4.500 M9.500 19H5v-4.500', back: 'M9.500 5v4.500H5 M19 9.500h-4.500V5 M14.500 19v-4.500H19 M5 14.500h4.500V19' };
+/** What every window's close button shows. */
+export const CloseIcon = () => <Icon d={WIN_ICON.close} size={15} sw={1.6} />;
+
 /** Coloured flat effect icon (no background); `dim` greys it out for bypassed effects. */
 export function FxTile(props: { type: FxKind; size: number; icon?: number; dim?: boolean }) {
   return (

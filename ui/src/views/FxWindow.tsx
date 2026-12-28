@@ -21,7 +21,7 @@ import { keyMenu } from '../state/sidechain';
 import { closeEditor, editorOpen, isNoEditor, knownWithoutEditor, openEditor } from '../state/pluginWindows';
 import { dblCheck, moveWindow, track } from '../ui/drag';
 import { addFrameTask, fitCanvas, fonts } from '../ui/frameLoop';
-import { FXMETA } from '../ui/icons';
+import { FXMETA, CloseIcon } from '../ui/icons';
 import { DeviceIcon, fxDevice, pluginDevice } from '../ui/deviceIcons';
 import { Knob, MiniKnob, Segmented, type KnobSize } from '../ui/Knob';
 import { PanelBoundary } from '../ui/PanelBoundary';
@@ -204,7 +204,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               </Show>
               {/* a plugin's side-chain input: which insert it hears (Pro-C, Kickstart … pick "external" in their own window) */}
               <Show when={isVst()}><span class="vstsc" title={t('c.sc.title')}><b>SC</b><KeyPicker fx={fx()} /></span></Show>
-              <button class="closebtn" title={t('c.fx.close')} onClick={() => A.closePlug(fx().id)}>×</button>
+              <button class="closebtn" title={t('c.fx.close')} onClick={() => A.closePlug(fx().id)}><CloseIcon /></button>
             </div>
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>

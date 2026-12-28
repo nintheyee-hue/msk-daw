@@ -44,6 +44,6 @@ export const selectTool: RollTool = {
     // a deliberate pick, even of a note already selected (it may be the pencil's own): the stretch handle shows
     ctx.setSel(ctx.sel().has(i) ? new Set(ctx.sel()) : new Set([i]));
     ctx.setLastLen(ctx.notes()[i].len, !!ctx.notes()[i].trig); ctx.setLastVel(ctx.notes()[i].v ?? 1);
-    return moveDrag(ctx, e, idx.filter(k => k !== i).concat(i), 'move');
+    return moveDrag(ctx, e, idx.filter(k => k !== i).concat(i), ctx.leftHit(i, e.p.x) ? 'resizeLeft' : 'move');
   },
 };

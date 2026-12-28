@@ -24,6 +24,7 @@
 // disposed and made again too (a part may hold a bad value in its own state, set by an effect that
 // is held back while the failure shows). Closing a failed window or dialog disposes it with its
 // failure.
+import { CloseIcon } from './icons';
 import { createContext, Errored, Show, untrack, useContext } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { captureOn, createSignal, watch } from '../lib/reactive';
@@ -125,7 +126,7 @@ export function WindowBoundary(props: {
           <div class="winhd" onPointerDown={e => { const m = props.move; if (g() && m) moveWindow(e, () => g()!, m); }}>
             <span class="title">{props.name}</span>
             <div style={{ flex: 1 }} />
-            <button class="closebtn" title={props.closeTip ?? t('d.ui.panelFailed.close')} aria-label={props.closeTip ?? t('d.ui.panelFailed.close')} onClick={() => props.close()}>×</button>
+            <button class="closebtn" title={props.closeTip ?? t('d.ui.panelFailed.close')} aria-label={props.closeTip ?? t('d.ui.panelFailed.close')} onClick={() => props.close()}><CloseIcon /></button>
           </div>
           <Failure name={props.name} err={err} reset={reset} />
         </div>

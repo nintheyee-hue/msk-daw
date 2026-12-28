@@ -1,5 +1,5 @@
 //! Infinite Stereo Shaper: Fruity Stereo Shaper's controls. A 2×2 mix of the sides (left to left,
-//! right on left, left on right, right to right, each −100..100 %), a short delay of one side
+//! right on left, left on right, right to right, each −200..200 %, 200 = +6 dB), a short delay of one side
 //! (negative delays the left, positive the right: the Haas width trick), applied before or after
 //! the mix, a polarity flip of either side, dry/wet and output gain.
 
@@ -149,6 +149,12 @@ mod tests {
         let (mut l, mut r) = (vec![1.0f32; 64], vec![0.25f32; 64]);
         s.process(&mut l, &mut r, &ctx());
         assert!((l[10] - 0.25).abs() < 1e-5 && (r[10] - 1.0).abs() < 1e-5);
+        // over 100 %: a louder side (200 % = +6 dB), as Stereo Shaper's sliders go
+        s.set_params(&block(&[200.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 100.0, 0.0]));
+        s.reset();
+        let (mut l, mut r) = (vec![0.25f32; 64], vec![0.25f32; 64]);
+        s.process(&mut l, &mut r, &ctx());
+        assert!((l[10] - 0.5).abs() < 1e-5 && (r[10] - 0.25).abs() < 1e-5);
         // +1 ms delays the right side by 48 samples, the left stays
         let mut s = InfStereoShaper::default();
         s.prepare(SR, 512);

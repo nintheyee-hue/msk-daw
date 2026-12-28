@@ -90,7 +90,14 @@
             <li>Choose a folder for the song, type a name and confirm.<span class="result">The status line under the menus says <strong>Saved</strong> with the file's path.</span></li>
           </ol>
           <p>On save, audio you recorded moves from a temporary folder into a folder next to the project named after it: <code>Song.msk</code> keeps its takes in <code>Song Audio</code>. Samples you imported stay where they were.</p>
-          <p>To open a song again, choose <strong>File → Open…</strong> (<kbd>Ctrl</kbd> + <kbd>O</kbd>) or pick it from <strong>File → Open recent</strong>. In the Infinite Canvas look, the menu behind the <strong>∞</strong> mark at the top left lists your last six projects under <strong>Recent projects</strong>, so one click opens one; <strong>All recent projects</strong> below them has the rest. A project marked <em>(missing)</em> in that list was moved or deleted; find it with <strong>Open…</strong>. Projects saved by older versions as <code>.synkopa</code> or <code>.wave</code> files still open.</p>
+          <p>To open a song again, choose <strong>File → Open…</strong> (<kbd>Ctrl</kbd> + <kbd>O</kbd>) or pick it from <strong>File → Open recent</strong>. The menu behind the <strong>∞</strong> mark at the top left opens on your last four songs, each with a picture of how it sounds and when you last saved it: one click opens it. <strong>all recent songs</strong> below them has the rest.</p>
+          <figure class="annotated-shot">
+            <div class="shot-frame">
+              <a class="shot" href="images/logo-menu.webp"><img src="images/logo-menu.webp" width="1600" height="900" alt="The menu behind the infinity mark: project, studio, edit and guide on the left, and the last four songs with their waveforms on the right." loading="lazy"></a>
+            </div>
+            <figcaption>The ∞ menu with the last songs.</figcaption>
+          </figure>
+          <p>A project marked <em>(missing)</em> in that list was moved or deleted; find it with <strong>Open…</strong>. Projects saved by older versions as <code>.synkopa</code> or <code>.wave</code> files still open.</p>
           <p>If the open song has unsaved changes, Synkopa asks before it opens another one.</p>
           <p>Closing the window (the &times; button, Alt+F4 or File &rarr; Exit) asks about unsaved changes the same way. If Synkopa is busy and cannot finish closing, for example while a song is still opening, it says so: click &times; again to close anyway. Your recovery copy is kept.</p>
         </section>
@@ -162,9 +169,9 @@
 
         <section>
           <h2 id="relink">Fix missing audio</h2>
-          <p>If you move, rename or delete an audio file a project uses, its clips play silence and show <strong>FILE MISSING</strong>. Synkopa opens the <strong>Missing audio</strong> window when you open such a project, and the toolbar shows a <strong>missing</strong> count until you fix it. Point Synkopa at the files and the song plays again.</p>
+          <p>If you move, rename or delete an audio file a project uses, its clips play silence and show <strong>FILE MISSING</strong>. Synkopa opens the <strong>Missing audio</strong> window when you open such a project, and the top bar shows a <strong>missing</strong> count until you fix it. Point Synkopa at the files and the song plays again.</p>
           <ol>
-            <li>If the window is closed, click the <strong>missing</strong> count in the toolbar.<span class="result">The <strong>Missing audio</strong> window lists each missing file and how many clips use it.</span></li>
+            <li>If the window is closed, click the <strong>missing</strong> count in the top bar.<span class="result">The <strong>Missing audio</strong> window lists each missing file and how many clips use it.</span></li>
             <li>If you moved a whole folder, click <strong>Search folder…</strong> and choose the folder the files are in now.<span class="result">Synkopa looks through it and its subfolders and relinks each file it finds once, with the right length.</span></li>
             <li>If a file matched more than once, choose the right one and click <strong>Use</strong>.</li>
             <li>For a file you renamed, click <strong>Locate…</strong> next to it and pick the file yourself.</li>

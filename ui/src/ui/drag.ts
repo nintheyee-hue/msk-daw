@@ -5,12 +5,42 @@ import { edgeSpeed } from '../lib/viewNav';
 /**
  * Force `cursor` on the whole page until `null`: a drag shows its own cursor (a closed hand while
  * something is held) even over elements that set their own, such as a canvas showing `grab` on hover.
- * A body cursor alone loses to those (styles.css `html.dragcur`).
+ * It goes on the one element under the pointer and moves along with it. A rule for the whole page
+ * (`html.dragcur *`) restyled every element at each press and release: a pause of 130 ms on a slow
+ * computer before anything moved. The `dragcur` class only says that a drag shows its cursor.
  */
 export function dragCursor(cursor: string | null) {
-  const el = document.documentElement;
-  if (cursor) { el.style.setProperty('--drag-cursor', cursor); el.classList.add('dragcur'); }
-  else { el.classList.remove('dragcur'); el.style.removeProperty('--drag-cursor'); }
+  const root = document.documentElement;
+  if (cursor) {
+    if (!dragCur) window.addEventListener('pointermove', cursorFollows, true);
+    dragCur = cursor;
+    root.classList.add('dragcur');
+    wear(under());
+  } else if (dragCur) {
+    dragCur = null;
+    window.removeEventListener('pointermove', cursorFollows, true);
+    root.classList.remove('dragcur');
+    wear(null);
+  }
+}
+let dragCur: string | null = null;
+/** The element that shows the drag's cursor, that cursor, and the inline one it had of its own. */
+let worn: { el: HTMLElement | SVGElement; put: string; own: string } | null = null;
+const cursorFollows = (e: Event) => wear(e.target as Element | null);
+/** The element the pointer is on (its last event may be a while ago). */
+function under(): Element | null {
+  try { return [...document.querySelectorAll(':hover')].pop() ?? null; } catch { return null; }
+}
+function wear(target: Element | null) {
+  const el = target && 'style' in target ? target as HTMLElement | SVGElement : null;
+  // a view may set its own cursor on the element meanwhile: that one is what it gets back
+  const kept = !!worn && worn.el.style.cursor === worn.put;
+  if (kept && worn!.el === el && worn!.put === dragCur) return;
+  if (worn && kept) { worn.el.style.removeProperty('cursor'); if (worn.own) worn.el.style.cursor = worn.own; }
+  worn = null;
+  if (!el || !dragCur) return;
+  worn = { el, put: dragCur, own: el.style.cursor };
+  el.style.setProperty('cursor', dragCur, 'important');
 }
 
 export function track(move: (e: PointerEvent) => void, up?: ((e: PointerEvent) => void) | null, cursor?: string) {

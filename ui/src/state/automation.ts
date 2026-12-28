@@ -31,10 +31,12 @@ const keys = () => index();
 const valueFor = (t: AutoTarget, beat: number) => spansValue(index().get(targetKey(t)) ?? [], beat);
 
 // While playing, publish the playhead ~30×/s — only controls that are automated subscribe to it.
+// With every screen lying in the stack (Layers) the faders are a few px tall: 5×/s is enough there.
+const AUTO_MS = 30, AUTO_FAR_MS = 200;
 let lastSet = 0;
 addFrameTask(now => {
   if (!U.playing || !keys().size) return;
-  if (now - lastSet < 30) return;
+  if (now - lastSet < (U.layers && !U.sheets.length && !U.mixView ? AUTO_FAR_MS : AUTO_MS)) return;
   lastSet = now; setBeatSig(curBeat());
 });
 

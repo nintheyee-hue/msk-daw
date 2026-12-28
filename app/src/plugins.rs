@@ -109,6 +109,44 @@ pub struct ScanResult {
     pub instruments: Vec<ScanEntry>,
     /// Format â†’ the sentence explaining why it is not available (LV2 without liblilv).
     pub unavailable: HashMap<String, String>,
+    /// Installed plugin files that offer nothing, so the user is told instead of left searching.
+    pub failed: Vec<FailedPlugin>,
+}
+
+/// An installed plugin file the scan could not list.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FailedPlugin {
+    pub format: String,
+    pub path: String,
+    /// The file name without its ending.
+    pub name: String,
+    /// Why, as the UI words it.
+    pub why: FailedWhy,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FailedWhy {
+    /// It crashed or never answered while it was read; scans skip it until it is tried again.
+    Crashed,
+    /// A 32-bit plugin: this app is 64-bit and cannot load it.
+    Bits32,
+    /// It opened and listed no plugin (a shell without a licence does this).
+    Empty,
+}
+
+impl FailedPlugin {
+    fn new(format: &str, p: wave_plugin_scan::Problem) -> Self {
+        let why = match () {
+            () if p.blocked => FailedWhy::Crashed,
+            // Windows' own number for "not a valid Win32 application"
+            () if p.message.contains("os error 193") => FailedWhy::Bits32,
+            () => FailedWhy::Empty,
+        };
+        let name = p.module.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        FailedPlugin { format: format.into(), path: p.module.to_string_lossy().into_owned(), name, why }
+    }
 }
 
 /// The error of a plugin that has no window of its own (a plugin with no editor): the UI matches its
@@ -595,9 +633,26 @@ impl Plugins {
                 }
             }
         }
-        let r = ScanResult { plugins, instruments, unavailable };
+        let vst3 = wave_vst3::problems(&folders).into_iter().map(|p| FailedPlugin::new(PluginRef::VST3, p));
+        let vst2 = wave_vst2::problems(&folders).into_iter().map(|p| FailedPlugin::new(PluginRef::VST2, p));
+        let mut failed: Vec<FailedPlugin> = vst3.chain(vst2).collect();
+        failed.sort_by_key(|p| p.name.to_lowercase());
+        let r = ScanResult { plugins, instruments, unavailable, failed };
         *self.known.lock() = Some(r.clone());
         r
+    }
+
+    /// Read one plugin file of `failed` again, then the lists with what it holds now. It gets
+    /// minutes instead of seconds, so its own licence window can be answered.
+    pub fn scan_again(&self, path: &str) -> Result<ScanResult, String> {
+        let known = self.known.lock().as_ref().and_then(|r| r.failed.iter().find(|p| p.path == path).cloned());
+        // only a file the scan itself found: this is not a way to run any DLL by its path
+        let p = known.ok_or("that plugin is not in the list of plugins that did not open; run a plugin scan first")?;
+        match p.format.as_str() {
+            PluginRef::VST2 => wave_vst2::scan_again(std::path::Path::new(path)),
+            _ => wave_vst3::scan_again(std::path::Path::new(path)),
+        }
+        Ok(self.scan(true))
     }
 
     pub fn thumbnail(&self, path: &str, cid: &str) -> Option<String> {
@@ -975,6 +1030,28 @@ mod tests {
             assert!(!required, "WAVE_REQUIRE_LV2=1 but x42 dpl is not installed");
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_plugin_file_that_did_not_open_says_why() {
+        let problem = |file: &str, message: &str, blocked| wave_plugin_scan::Problem {
+            module: std::path::Path::new("plugins").join(file),
+            message: message.into(),
+            blocked,
+        };
+        let crashed = FailedPlugin::new(PluginRef::VST3, problem("Balance.vst3", "", true));
+        assert_eq!((crashed.name.as_str(), crashed.why), ("Balance", FailedWhy::Crashed));
+        let old = "Old.dll could not be loaded (%1 is not a valid Win32 application. (os error 193)); a 32-bit plugin cannot run";
+        assert_eq!(FailedPlugin::new(PluginRef::VST2, problem("Old.dll", old, false)).why, FailedWhy::Bits32);
+        let shell = FailedPlugin::new(PluginRef::VST2, problem("Shell.dll", "Shell.dll has no usable VST2 plugin", false));
+        assert_eq!(serde_json::to_value(&shell).unwrap()["why"], "empty");
+    }
+
+    #[test]
+    fn only_a_file_the_scan_reported_can_be_tried_again() {
+        let plugins = Plugins::with_safety(crate::plugin_probe::Safety::with(None, wave_plugin_scan::WorkerSpawn::InProcess));
+        let refused = plugins.scan_again("C:/anywhere/some.dll").unwrap_err();
+        assert!(refused.contains("not in the list"), "{refused}");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { editMark } from '../ui/editMotion';
 import { AudibilityLight } from '../ui/AudibilityLight';
 import { motionOK } from '../ui/reorderMotion';
-import { createMemo, For, Show } from 'solid-js';
+import { createMemo, For, Show, untrack } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op, type RecPickup } from '../api/types';
 import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
@@ -23,15 +23,16 @@ import { MiniKnob } from '../ui/Knob';
 import { heardInserts, insName, S } from '../state/store';
 import { tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { resting } from '../state/sheetRest';
 import { dragCursor, KNOB_TRAVEL, knobDblPress, knobDrag, lockDrag, track } from '../ui/drag';
-import { addFrameTask } from '../ui/frameLoop';
+import { addFrameTask, fitCanvas } from '../ui/frameLoop';
 import { FXMETA, Icon } from '../ui/icons';
 import { DeviceIcon, fxDevice } from '../ui/deviceIcons';
 import { CpuTag, cpuTip } from '../ui/CpuTag';
 import { fxCpu } from '../state/cpuReadout';
 import { guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { openFxPicker } from './FxPicker';
-import { ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
+import { canSaveChain, ChainMenuCard, openFxChains, saveFxChain } from './FxChains';
 import { CardSegs, InsertCardHead } from './popupCards';
 import { useSize } from './patternShared';
 import { canSend, SEND_MAX, sendsOf, toMaster } from '../lib/routing';
@@ -42,42 +43,62 @@ import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
 import { OutDeck } from './Toolbar';
+import { MixPic } from './barPics';
+import { sheetMax, toggleSheetFull } from '../state/layers';
+import { DETACHED } from '../lib/detached';
 import { EqPanel, StripEqMini } from './StripEq';
 import { openVocalSuite } from './VocalSuite';
-import { isCanvasLook } from '../ui/theme';
+import { isCanvasLook, themeVersion } from '../ui/theme';
 import { eqOf } from '../lib/stripEq';
 
 const L30 = 51.84, C30 = 69.12;
 
-// the peak cap lines per insert, updated from the frame loop
-const meterEls = new Map<Id, [HTMLDivElement, HTMLDivElement]>();
-// the RMS bodies (the meter's fill)
-const rmsEls = new Map<Id, [HTMLDivElement, HTMLDivElement]>();
-// last written [peakL, peakR, rmsL, rmsR]: a strip is skipped only when nothing moved
-const hold = new Map<Id, [number, number, number, number]>();
-function meterTask() {
-  const ins = tele.frame.ins;
-  for (const [id, els] of meterEls) {
-    const e = ins.get(id), h = hold.get(id) ?? [0, 0, 0, 0];
-    const l = Math.max(e?.l ?? 0, h[0] * 0.9), r = Math.max(e?.r ?? 0, h[1] * 0.9);
-    const rl = e?.rl ?? 0, rr = e?.rr ?? 0;
-    if (l === h[0] && r === h[1] && rl === h[2] && rr === h[3] && hold.has(id)) continue;
-    hold.set(id, [l, r, rl, rr]);
-    // 0..1 of the strip's height for a level (0 at −60 dB)
-    const p = (v: number) => { const db = v > 1e-5 ? 20 * Math.log10(v) : -90; return clamp((db + METER_SPAN - METER_TOP) / METER_SPAN, 0, 1); };
-    // the RMS is the body; the peak rides above it as a bright line, held briefly (the ×0.9
-    // decay above) so fast transients stay readable
-    const rms = rmsEls.get(id);
-    if (rms) {
-      // clip the top away: the fill stays anchored at the strip's bottom and grows up
-      rms[0].style.clipPath = `inset(${100 - p(rl) * 100}% 0 0 0)`;
-      rms[1].style.clipPath = `inset(${100 - p(rr) * 100}% 0 0 0)`;
-    }
-    els[0].style.top = `${100 - p(l) * 100}%`;
-    els[1].style.top = `${100 - p(r) * 100}%`;
-    els[0].style.opacity = p(l) <= 0 ? '0' : '1';
-    els[1].style.opacity = p(r) <= 0 ? '0' : '1';
+/**
+ * A strip's meter bar (RMS). A canvas: these move on every frame the song plays, and as styled boxes
+ * (a `clip-path` per bar) they made the browser rebuild every layer of the page each time, 18 ms a
+ * frame on a slow computer against 1 ms this way.
+ */
+interface Bar { g: CanvasRenderingContext2D | null; w: number; h: number; fill: CanvasGradient | null; look: number; top: number }
+const bars = new WeakMap<HTMLCanvasElement, Bar>();
+/** The meters on screen per insert, left and right, drawn from the frame loop. */
+const rmsEls = new Map<Id, [HTMLCanvasElement, HTMLCanvasElement]>();
+const barSizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(es => {
+  for (const e of es) {
+    const b = bars.get(e.target as HTMLCanvasElement);
+    if (b) { b.w = e.contentRect.width; b.h = e.contentRect.height; b.fill = null; }
   }
+});
+let barAccent = '', barClip = '', barLook = -1;
+function drawBar(cv: HTMLCanvasElement, v: number) {
+  const b = bars.get(cv);
+  if (!b?.g || !b.w || !b.h) return;
+  const fresh = !b.fill || b.look !== barLook;
+  if (fresh) {
+    fitCanvas(cv, b.w, b.h);
+    // green, then the accent from -5 dB, then red over 0 dBFS
+    const f = b.fill = b.g.createLinearGradient(0, cv.height, 0, 0);
+    for (const [at, c] of [[0, '#5fae86'], [0.55, '#8cc9a6'], [0.84, barAccent], [0.895, '#e9876b'], [0.909, barClip]] as const) f.addColorStop(at, c);
+    b.look = barLook;
+  }
+  // the bar grows up from the strip's bottom: 0 at -60 dB
+  const db = v > 1e-5 ? 20 * Math.log10(v) : -90, H = cv.height;
+  const top = Math.round(H * (1 - clamp((db + METER_SPAN - METER_TOP) / METER_SPAN, 0, 1)));
+  if (!fresh && top === b.top) return;
+  b.top = top;
+  b.g.clearRect(0, 0, cv.width, H);
+  if (top < H) { b.g.fillStyle = b.fill!; b.g.fillRect(0, top, cv.width, H - top); }
+}
+function meterTask() {
+  if (resting('mix') && !U.mixView) return; // put away in the stack: nobody sees them
+  const look = untrack(themeVersion);
+  if (look !== barLook) {
+    const css = getComputedStyle(document.documentElement);
+    barAccent = css.getPropertyValue('--ia-acc').trim() || '#e9b872';
+    barClip = css.getPropertyValue('--meter-clip').trim() || '#ff3b30';
+    barLook = look;
+  }
+  const ins = tele.frame.ins;
+  for (const [id, [l, r]] of rmsEls) { const e = ins.get(id); drawBar(l, e?.rl ?? 0); drawBar(r, e?.rr ?? 0); }
 }
 
 export function openFxMenu(x: number, y: number, insId: Id) {
@@ -87,7 +108,7 @@ export function openFxMenu(x: number, y: number, insId: Id) {
 /** Save / load the insert's whole effect chain as a preset in the user's library. */
 function chainItems(x: number, y: number, m: Insert): MenuItem[] {
   return [
-    { t: 'item', label: tr('e.fxc.mnSave'), disabled: !m.fx.length, title: m.fx.length ? undefined : tr('e.fxc.mnSaveNone'), act: () => saveFxChain(m.id, x, y) },
+    { t: 'item', label: tr('e.fxc.mnSave'), disabled: !canSaveChain(m), title: canSaveChain(m) ? undefined : tr('e.fxc.mnSaveNone'), act: () => saveFxChain(m.id, x, y) },
     { t: 'item', label: tr('e.fxc.mnLoad'), act: () => openFxChains(m.id, x, y) },
   ];
 }
@@ -389,13 +410,15 @@ function StripFx(props: { m: Insert; full: boolean; rows: number }) {
 function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean; lay: StripLayout; fxRows: number }) {
   const m = () => props.m;
   const lay = () => props.lay, wide = () => prefs().mixStrip === 'wide';
-  let fl!: HTMLDivElement, fr!: HTMLDivElement, rl!: HTMLDivElement, rr!: HTMLDivElement;
+  let rl!: HTMLCanvasElement, rr!: HTMLCanvasElement;
   onMount(() => {
-    meterEls.set(props.m.id, [fl, fr]);
+    for (const cv of [rl, rr]) {
+      bars.set(cv, { g: cv.getContext('2d'), w: cv.clientWidth, h: cv.clientHeight, fill: null, look: -1, top: -1 });
+      barSizes?.observe(cv);
+    }
     rmsEls.set(props.m.id, [rl, rr]);
-    hold.delete(props.m.id);
   });
-  onCleanup(() => { meterEls.delete(props.m.id); rmsEls.delete(props.m.id); });
+  onCleanup(() => { rmsEls.delete(props.m.id); for (const cv of [rl, rr]) if (cv) barSizes?.unobserve(cv); });
   // solo follows the routing: a soloed bus keeps what feeds it (lib/routing.ts)
   const audible = () => heardInserts().has(m().id);
   // the playlist tracks that play into this insert ("Track 1"; '' when none does). Instrument
@@ -609,8 +632,8 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
           <div class="mscale" aria-hidden="true">
             <For each={METER_MARKS}>{db => <span class={{ u: db === 0 }} style={{ top: `${(METER_TOP - db) / METER_SPAN * 100}%` }}>{db === 0 ? '0' : String(-db)}</span>}</For>
           </div>
-          <div class="meter"><div class="rms" ref={rl} /><div class="peakcap" ref={fl} /><div class="m0" /></div>
-          <div class="meter"><div class="rms" ref={rr} /><div class="peakcap" ref={fr} /><div class="m0" /></div>
+          <div class="meter"><canvas class="rms" ref={rl} /><div class="m0" /></div>
+          <div class="meter"><canvas class="rms" ref={rr} /><div class="m0" /></div>
         </div>
         <div class={['fader', { auto: isAutomated(volT()), 'loc-pulse': locateMatches(volT()) }]} onPointerDown={faderDown} onWheel={wheel('vol')} onContextMenu={e => e.preventDefault()} title={tr('c.mix.faderTip') + ' · ' + volText(shownVol())}>
           <div class="fslot" />
@@ -1339,7 +1362,6 @@ function FxChain() {
 }
 
 
-const MIX_ICON = 'M6 4v16 M12 4v16 M18 4v16 M4 14h4 M10 8h4 M16 12h4';
 /** Height of the Mixer's title bar (px). */
 const MIXHD_H = 28;
 
@@ -1369,11 +1391,11 @@ function MixHead() {
   };
   return (
     <>
-      <span class="tile" style={{ width: '20px', height: '20px', background: 'var(--line)', color: 'var(--fg2)' }}><Icon d={MIX_ICON} size={12} /></span>
       <span class="wintitle">{tr('c.mv.mixer')}</span>
       <Show when={sel()}>{m => (
-        <span class="mvcrumb" title={tr('c.mv.crumbTip')}><b>{insName(m())}</b><span>→ {dest()}</span></span>
+        <span class="mvcrumb" title={tr('c.mv.crumbTip')}><b>{insName(m())}</b><Icon d="M5 12h13 M13 7l5 5-5 5" size={13} sw={1.5} /><span>{dest()}</span></span>
       )}</Show>
+      <MixPic />
       <span class="mvtools" onPointerDown={e => e.stopPropagation()} onDblClick={e => e.stopPropagation()}>
         <Show when={!U.mixView}>
           <button class={['mvib mvcables', { on: prefs().mixRouting }]} title={tr('c.mv.cablesTip')} aria-label={tr('c.mv.showWires')} aria-pressed={prefs().mixRouting ? 'true' : 'false'} onClick={wires}>
@@ -1395,7 +1417,7 @@ function MixControls() {
   return (
     <WinControls
       dock={paneDock('mix')}
-      max={{ on: U.mixView, toggle: toggleMixView }}
+      max={U.layers && !U.mixView && !DETACHED ? sheetMax() : { on: U.mixView, toggle: toggleMixView }}
       close={{ tip: tr('c.mv.hideTip'), act: hideMixer }} />
   );
 }
@@ -1409,7 +1431,7 @@ function MixBar(props: { docked?: boolean }) {
         if ((e.target as HTMLElement).closest('button')) return;
         e.preventDefault(); openMenu(e.clientX, e.clientY, [{ t: 'title', label: tr('c.mv.mixer') }, ...stripSizeItems()], 170);
       }}
-      onDblClick={e => { if (!(e.target as HTMLElement).closest('button')) toggleMixView(); }}>
+      onDblClick={e => { if ((e.target as HTMLElement).closest('button')) return; if (props.docked && U.layers) toggleSheetFull(); else toggleMixView(); }}>
       <MixHead />
       <div style={{ flex: 1 }} />
       {/* MSK: the output lives here (the top bar has none): master level, main volume, CPU */}

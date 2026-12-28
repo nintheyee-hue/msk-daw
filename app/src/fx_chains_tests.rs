@@ -78,7 +78,7 @@ fn a_saved_chain_loads_into_another_project_exactly_and_leaves_the_insert_alone(
     let dir = tmp("roundtrip");
     let (e, src) = with_chain();
     let saved = save(&e, &dir, src, "Vocal chain", false).unwrap();
-    assert_eq!(saved, json!({ "name": "Vocal chain", "effects": 4 }));
+    assert_eq!(saved, json!({ "name": "Vocal chain", "effects": 4, "eq": false }));
     let file: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("Vocal chain.wavechain")).unwrap()).unwrap();
     assert_eq!((file["format"].as_str(), file["version"].as_u64()), (Some("wave-fx-chain"), Some(1)));
     assert!(file["fx"].as_array().unwrap().iter().all(|f| f["id"] == 0), "no project ids in the file");
@@ -88,7 +88,7 @@ fn a_saved_chain_loads_into_another_project_exactly_and_leaves_the_insert_alone(
         listed,
         [json!({ "name": "Vocal chain", "effects": [
         { "type": "eq", "name": "Infinite EQ" }, { "type": "comp", "name": "Compressor" },
-        { "type": "delay", "name": "Delay" }, { "type": "plugin", "name": "Nowhere Verb" }], "plugins": 1 })],
+        { "type": "delay", "name": "Delay" }, { "type": "plugin", "name": "Nowhere Verb" }], "plugins": 1, "eq": false })],
         "{listed:?}"
     );
 
@@ -102,7 +102,7 @@ fn a_saved_chain_loads_into_another_project_exactly_and_leaves_the_insert_alone(
     let before = other.project();
     let next = before.next_id;
 
-    let r = load(&other, &dir, target, "vocal CHAIN", None, None).unwrap();
+    let r = load(&other, &dir, target, Preset::Name("vocal CHAIN"), None, None).unwrap();
     assert_eq!(r["fxIds"], json!([next, next + 1, next + 2, next + 3]), "fresh ids in chain order");
     assert_eq!(r["replaced"], false);
     assert_eq!(chain(&other, target), chain(&e, src), "every effect, in order, with its settings and plugin state");
@@ -135,11 +135,11 @@ fn an_insert_with_effects_needs_replace_or_append_and_each_is_one_undo_step() {
     let mine = chain(&e, dest);
     assert_eq!(mine.len(), 1);
 
-    let err = load(&e, &dir, dest, "Four", None, None).unwrap_err();
+    let err = load(&e, &dir, dest, Preset::Name("Four"), None, None).unwrap_err();
     assert!(err.contains("replace or append"), "{err}");
     assert_eq!(chain(&e, dest), mine, "nothing was wiped");
 
-    load(&e, &dir, dest, "Four", Some(Mode::Append), None).unwrap();
+    load(&e, &dir, dest, Preset::Name("Four"), Some(Mode::Append), None).unwrap();
     let got = chain(&e, dest);
     assert_eq!(got.len(), 5);
     assert_eq!(got[0], mine[0], "append keeps the insert's own effects first");
@@ -147,7 +147,7 @@ fn an_insert_with_effects_needs_replace_or_append_and_each_is_one_undo_step() {
     assert!(e.undo());
     assert_eq!(chain(&e, dest), mine);
 
-    let r = load(&e, &dir, dest, "Four", Some(Mode::Replace), None).unwrap();
+    let r = load(&e, &dir, dest, Preset::Name("Four"), Some(Mode::Replace), None).unwrap();
     assert_eq!(r["replaced"], true);
     assert_eq!(chain(&e, dest), chain(&e, src));
     assert!(e.undo());
@@ -210,7 +210,7 @@ fn an_empty_insert_cannot_be_saved_and_a_bad_file_is_listed_but_not_loaded() {
         ("Alien", "does not have"),
         ("Missing", "no FX chain preset"),
     ] {
-        let err = load(&e, &dir, src, name, Some(Mode::Replace), None).unwrap_err();
+        let err = load(&e, &dir, src, Preset::Name(name), Some(Mode::Replace), None).unwrap_err();
         assert!(err.contains(why), "{name}: {err}");
     }
     assert_eq!(e.project().inserts, before.inserts, "a failed load changes nothing");
@@ -225,7 +225,7 @@ fn a_plugin_that_will_not_load_is_named_and_keeps_its_slot() {
     // a running audio graph instantiates effects, so a missing plugin reports why
     let other = Engine::new(Project::empty(), Arc::new(NoPlugins));
     let _rt = other.create_rt(48_000.0, 256);
-    let r = load(&other, &dir, 0, "With plugin", Some(Mode::Append), None).unwrap();
+    let r = load(&other, &dir, 0, Preset::Name("With plugin"), Some(Mode::Append), None).unwrap();
     let ids = r["fxIds"].as_array().unwrap().clone();
     let failed = r["failed"].as_array().unwrap();
     assert_eq!(failed.len(), 1, "{r}");
@@ -236,5 +236,65 @@ fn a_plugin_that_will_not_load_is_named_and_keeps_its_slot() {
         "the slot stays, so the project can be opened where the plugin is"
     );
     assert_eq!(list(&dir)[0]["effects"].as_array().unwrap().len(), 4, "the preset is untouched");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Sets the EQ of `insert` (the one under its effects).
+fn turn_eq(e: &Engine, insert: u64, eq: StripEq) {
+    let m = e.project().insert(insert).unwrap().clone();
+    e.apply(&[Op::PutInsert { insert: Insert { eq, ..m } }], false, None).unwrap();
+}
+
+#[test]
+fn the_inserts_own_eq_is_saved_and_comes_back() {
+    let dir = tmp("eq");
+    let (e, src) = with_chain();
+    let turned =
+        StripEq { lo: -4.5, mid: 2.0, mid_f: 2400.0, hi: 6.0, hp: 90.0, slope: wave_engine::FilterSlope::Hard, ..Default::default() };
+    turn_eq(&e, src, StripEq { phase: true, ..turned });
+    assert_eq!(save(&e, &dir, src, "Rec", false).unwrap()["eq"], true);
+    assert_eq!(list(&dir)[0]["eq"], true);
+
+    let other = Engine::new(Project::empty(), Arc::new(NoPlugins));
+    let target = other.project().inserts.iter().find(|m| m.fx.is_empty()).unwrap().id;
+    turn_eq(&other, target, StripEq { lo: 9.0, swap: true, ..Default::default() });
+    let before = other.project().insert(target).unwrap().clone();
+    load(&other, &dir, target, Preset::Name("Rec"), None, None).unwrap();
+    // the whole EQ, but not the phase and side swap of either insert
+    assert_eq!(other.project().insert(target).unwrap().eq, StripEq { swap: true, ..turned });
+    assert!(other.undo(), "effects and EQ are one undo step");
+    assert_eq!(*other.project().insert(target).unwrap(), before);
+
+    // replacing sets it, going after other effects leaves the insert's EQ alone
+    let own = StripEq { hi: -3.0, ..Default::default() };
+    let own_fx = new_fx(other.project().next_id, FxKind::Comp, 120.0);
+    other.apply(&[Op::PutFx { insert_id: target, fx: own_fx, index: None }], false, None).unwrap();
+    turn_eq(&other, target, own);
+    load(&other, &dir, target, Preset::Name("Rec"), Some(Mode::Append), None).unwrap();
+    assert_eq!(other.project().insert(target).unwrap().eq, own);
+    load(&other, &dir, target, Preset::Name("Rec"), Some(Mode::Replace), None).unwrap();
+    assert_eq!(other.project().insert(target).unwrap().eq, turned);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn an_eq_alone_is_a_preset_and_one_from_before_eqs_leaves_the_eq_alone() {
+    let dir = tmp("eqalone");
+    let e = Engine::new(Project::empty(), Arc::new(NoPlugins));
+    let id = e.project().inserts.iter().find(|m| m.fx.is_empty()).unwrap().id;
+    let eq = StripEq { mid: -6.0, ..Default::default() };
+    turn_eq(&e, id, eq);
+    assert_eq!(save(&e, &dir, id, "Only EQ", false).unwrap(), json!({ "name": "Only EQ", "effects": 0, "eq": true }));
+    turn_eq(&e, id, StripEq::default());
+    load(&e, &dir, id, Preset::Name("only eq"), None, None).unwrap();
+    assert_eq!(e.project().insert(id).unwrap().eq, eq);
+
+    // a preset file from anywhere on the disk, saved before chains kept the EQ
+    let old = dir.join("old one.wavechain");
+    let fx = serde_json::to_value([Fx { id: 0, ..new_fx(1, FxKind::Comp, 120.0) }]).unwrap();
+    std::fs::write(&old, json!({ "format": "wave-fx-chain", "version": 1, "fx": fx }).to_string()).unwrap();
+    load(&e, &dir, id, Preset::File(&old), None, None).unwrap();
+    let m = e.project().insert(id).unwrap().clone();
+    assert_eq!((m.fx.len(), m.eq), (1, eq));
     std::fs::remove_dir_all(&dir).ok();
 }

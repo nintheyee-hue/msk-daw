@@ -6,7 +6,8 @@ import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import { ERR_EXISTS } from '../api/errors';
-import type { FxChainPreset, Id } from '../api/types';
+import type { FxChainPreset, Id, Insert } from '../api/types';
+import { eqFlat, eqOf } from '../lib/stripEq';
 import { t } from '../lib/i18n';
 import { enqueue, resync } from '../state/edit';
 import { insName, S } from '../state/store';
@@ -17,15 +18,21 @@ import { modal } from '../ui/modal';
 
 const errText = (e: unknown) => String(e).replace(/^Error: /, '');
 
+/** An insert with effects, or with its own EQ turned, has something to save. */
+export const canSaveChain = (m: Insert) => m.fx.length > 0 || !eqFlat(eqOf(m));
+/** "3 effects + EQ": what a preset holds. */
+const holds = (n: number, eq?: boolean) => t('e.fxc.n', { n }) + (eq ? ' + EQ' : '');
+const names = (p: FxChainPreset) => [...p.effects.map(e => e.name), ...(p.eq ? ['EQ'] : [])].join(' · ');
+
 /** Insert menu → "Save FX chain as preset…": asks for a name (the insert's by default). */
 export function saveFxChain(insId: Id, x: number, y: number) {
   const m = S.project.inserts.find(i => i.id === insId);
-  if (!m?.fx.length) return;
+  if (!m || !canSaveChain(m)) return;
   const save = async (name: string, overwrite: boolean) => {
     try {
       await enqueue(() => Promise.resolve());
       const r = await be().fxChainSave(insId, name, overwrite);
-      say(t('e.fxc.saved', { name: r.name, n: r.effects }));
+      say(t('e.fxc.saved', { name: r.name, what: holds(r.effects, r.eq) }));
     } catch (e) {
       const msg = errText(e);
       if (msg.startsWith(ERR_EXISTS)) {
@@ -243,15 +250,15 @@ export function ChainMenuCard(props: { insId: Id; x: number; y: number }) {
         {l => (
           <Show when={l().length} fallback={<div class="pcard-empty">{t('e.fxc.noneB')}</div>}>
             <For each={l().slice(0, 5)}>{p => (
-              <button type="button" class="pcard-chainrow" title={p.effects.map(e => e.name).join(' · ')} onClick={() => void pick(p)}>
-                <span class="pcard-chainname"><b>{p.name}</b><small>{p.effects.map(e => e.name).join(' · ') || '—'}</small></span>
+              <button type="button" class="pcard-chainrow" title={names(p)} onClick={() => void pick(p)}>
+                <span class="pcard-chainname"><b>{p.name}</b><small>{names(p) || '—'}</small></span>
                 <span class="pcard-load">{t('e.fxc.loadB')}</span>
               </button>
             )}</For>
           </Show>
         )}
       </Show>
-      <button type="button" class="pcard-btn primary pcard-save" disabled={!hasFx()} title={hasFx() ? undefined : t('e.fxc.mnSaveNone')}
+      <button type="button" class="pcard-btn primary pcard-save" disabled={!ins() || !canSaveChain(ins()!)} title={ins() && canSaveChain(ins()!) ? undefined : t('e.fxc.mnSaveNone')}
         onClick={() => { closeMenu(); saveFxChain(props.insId, props.x, props.y); }}>{t('e.fxc.saveB')}</button>
     </div>
   );

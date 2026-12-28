@@ -143,8 +143,8 @@ pub use error::Vst3Error;
 pub use host::MAX_STATE_BYTES;
 pub use main_thread::{on_main_thread, set_main_thread_executor, MainThreadJob};
 pub use scan::{
-    add_bundled_dir, default_search_paths, run_scan_worker_if_requested, scan, scan_both, scan_instruments, search_folders, PluginInfo,
-    SCAN_WORKER_BIN,
+    add_bundled_dir, default_search_paths, problems, run_scan_worker_if_requested, scan, scan_again, scan_both, scan_instruments,
+    search_folders, PluginInfo, SCAN_WORKER_BIN,
 };
 
 /// Path to fingerprint when caching a scan or an instantiation verdict.

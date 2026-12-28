@@ -2,6 +2,7 @@ import { rememberSample } from './recentSamples';
 // Pattern commands: the current pattern (FL's pattern selector), the Channel Rack and Piano roll
 // windows, pattern and channel edits, auditions and the pattern loop preview.
 // Every edit is an op (putPattern / putChannel / removeChannel) and one undo step.
+import { pageZoom } from '../lib/pageZoom';
 import { createRoot } from 'solid-js';
 import { forwardToMain } from '../lib/detached';
 import { createSignal, watch } from '../lib/reactive';
@@ -247,9 +248,9 @@ export function openRoll(ch?: Id) {
 function fullArea() {
   // a CSS interface zoom (browser fallback, see prefs.applyScale) scales what the screen measures:
   // the window's own size is set in unzoomed pixels
-  const z = parseFloat((document.documentElement?.style as (CSSStyleDeclaration & { zoom: string }) | undefined)?.zoom ?? '') || 1;
+  const z = pageZoom();
   const W = window.innerWidth / z, H = window.innerHeight / z;
-  const y = Math.round((document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54 * z) / z);
+  const y = Math.round((document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 54 * z) / z);
   // the transport bar at the bottom (Infinite look) stays visible: the roll ends above it, so its
   // own tool row (Snap, tools) is never hidden behind the play controls
   const tp = document.querySelector('.inf-tpbar')?.getBoundingClientRect();
@@ -722,6 +723,16 @@ export function addPlugin(p: PluginInfo) {
   selectChannel(c.id);
   say(t('b.st.pluginSay', { name: p.name }));
 }
+/** The ops that add a channel for each instrument preset (`state`: its settings, else the plugin starts at its own), and the new ids. */
+export function pluginPresetOps(list: { info: PluginInfo; state?: string; name: string }[]): { ops: Op[]; ids: Id[] } {
+  const colors = channels().map(c => c.color);
+  const made = list.map(p => {
+    const c = pluginChannel(allocId(), p.info), color = nextChannelColor(colors);
+    colors.push(color);
+    return { ...c, name: p.name, color, ...(c.kind === 'plugin' && p.state ? { plugin: { ...c.plugin, state: p.state } } : {}) } as Channel;
+  });
+  return { ops: addChannelOps(made), ids: made.map(c => c.id) };
+}
 /** A new Synkopa Instruments channel: the sampled grand piano. */
 export function addKeys() {
   const c = { ...keysChannel(allocId()), color: freshColor() };
@@ -1034,8 +1045,6 @@ const FL_SAMPLERS = /^(fpc|drumpad|fruity slicer|slicex|fruity granulizer|direct
  * Loads FL instrument `internal` (FL's internal plugin name) as a new Infinite channel. Returns
  * what happened in a few words, or null when it is not one of FL's stock instruments.
  */
-/** FL's stock instrument names (they become channels, never effects on an insert). */
-export const isFlInstrument = (internal: string) => { const n = internal.trim(); return FL_SYNTHS.some(([re]) => re.test(n)) || FL_KEYS.test(n) || FL_KICKS.test(n) || FL_SAMPLERS.test(n); };
 export function addFlInstrument(internal: string): string | null {
   const name = internal.trim();
   const syn = FL_SYNTHS.find(([re]) => re.test(name));

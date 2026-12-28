@@ -519,7 +519,7 @@ export class App {
 
   // ---------------------------------------------------------------- playback: playhead, meters
   async playback(ms) {
-    await this.ev(() => { window.__perf.A.seek(0); });
+    await this.ev(() => { window.__perf.P.setPatMode(false); window.__perf.A.seek(0); }); // the song, not the pattern the app starts on
     await this.frames(3);
     const r = await this.measure('playback', [], null, async () => {
       await this.ev(() => window.__perf.A.togglePlay());

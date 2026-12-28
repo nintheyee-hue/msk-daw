@@ -500,6 +500,48 @@ function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, r
   g.fillStyle = T.line2; g.fillRect(G.kw - 1, 0, 1, H);
 }
 
+/** How far a gold note's glow reaches, in device px (a canvas blur does not scale with the page). */
+const GLOW = 8, GLOW_SEL = 12;
+const goldStamps = new Map<string, HTMLCanvasElement>();
+/**
+ * A gold note with its glow, painted once per size and then stamped. Blurring every note again on
+ * every frame is what made a drag in an ordinary beat run at 10 frames a second on a slow computer.
+ * `w`, `h` and `r` (the bar and its corners) in device px.
+ */
+function goldStamp(w: number, h: number, r: number, sel: boolean): HTMLCanvasElement {
+  const key = w + '|' + h + '|' + r + '|' + sel;
+  let cv = goldStamps.get(key); if (cv) return cv;
+  // zooming goes through many sizes: start over rather than keep them all
+  if (goldStamps.size > 400) goldStamps.clear();
+  const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2;
+  cv = document.createElement('canvas');
+  cv.width = w + pad * 2; cv.height = h + pad * 2;
+  const g = cv.getContext('2d')!;
+  const grd = g.createLinearGradient(0, pad, 0, pad + h);
+  grd.addColorStop(0, sel ? '#fff4dc' : GOLD_HI); grd.addColorStop(1, sel ? GOLD_HI : GOLD_LO);
+  g.shadowColor = rgba(GOLD, sel ? 0.9 : 0.5); g.shadowBlur = blur; g.fillStyle = grd;
+  g.beginPath(); rr(g, pad, pad, w, h, r); g.fill();
+  goldStamps.set(key, cv);
+  return cv;
+}
+/** Draws a gold note's bar at (x, y) css px. A long one is a stamp's two ends with its middle stretched between them. */
+function goldBar(g: CanvasRenderingContext2D, dpr: number, x: number, y: number, w: number, h: number, r: number, sel: boolean) {
+  const X = Math.round(x * dpr), Y = Math.round(y * dpr), W = Math.max(1, Math.round((x + w) * dpr) - X), H = Math.max(1, Math.round((y + h) * dpr) - Y);
+  const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2, R = Math.min(Math.round(r * dpr), W / 2, H / 2);
+  // an end holds the corner and the stretch in which the glow above and below fades towards it
+  const end = Math.ceil(r * dpr) + pad, full = end * 2 + 2;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (W <= full) g.drawImage(goldStamp(W, H, R, sel), X - pad, Y - pad);
+  else {
+    const cv = goldStamp(full, H, R, sel), a = pad + end, hh = H + pad * 2;
+    g.drawImage(cv, 0, 0, a, hh, X - pad, Y - pad, a, hh);
+    g.drawImage(cv, a, 0, 2, hh, X - pad + a, Y - pad, W - end * 2, hh);
+    g.drawImage(cv, a + 2, 0, a, hh, X + W - end, Y - pad, a, hh);
+  }
+  g.restore();
+}
+
 export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, layer: Layer, o: {
   pt: Pattern; ch: Channel; chans: Map<Id, Channel>; sel: Set<number>; root: number; mask: number;
   /** Snap grid in steps: its lines are drawn (triplet grids get triplet lines). */
@@ -510,6 +552,12 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   zoomBox?: { x0: number; y0: number; x1: number; y1: number } | null;
   /** Chord-stamp tool: what a click at this cell would write (ghosted, dashed outline). */
   stampGhost?: { s: number; len: number; pitches: number[] } | null;
+  /** The slice tool's line, or the playback tool's scrub line (canvas px). */
+  cutLine?: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** Alt+V (FL): the other channels' notes are not shown. */
+  noGhosts?: boolean;
+  /** The time selection (steps): the loop range, faint over the grid. */
+  range?: { from: number; to: number } | null;
 }) {
   g.clearRect(0, 0, W, H);
   const gold = isCanvasLook();
@@ -517,8 +565,13 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   g.drawImage(bg, 0, 0, W, H);
   g.save();
   g.beginPath(); g.rect(G.kw, 0, W - G.kw, H); g.clip();
+  if (o.range) {
+    const x0 = rollX(G, o.range.from), x1 = rollX(G, o.range.to), c = gold ? T.blue : T.green;
+    g.fillStyle = rgba(c, 0.045); g.fillRect(x0, 0, x1 - x0, H);
+    g.fillStyle = rgba(c, 0.35); g.fillRect(Math.round(x0), 0, 1, H); g.fillRect(Math.round(x1) - 1, 0, 1, H);
+  }
   // ghost notes: the pattern's other channels, faint (double right-click one to edit its channel)
-  for (const n of o.pt.notes) {
+  if (!o.noGhosts) for (const n of o.pt.notes) {
     if (n.ch === o.ch.id) continue;
     const c = o.chans.get(n.ch); if (!c) continue;
     const x = rollX(G, n.step), y = rollY(G, keyOf(n, c)), w = noteWidth(n, G.pps);
@@ -545,8 +598,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     }
   }
   g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
-  // the glow costs a blur per note: dense patterns draw the bars without it
-  const glow = gold && o.pt.notes.length <= 600;
+  const dpr = window.devicePixelRatio || 1;
   o.pt.notes.forEach((n, i) => {
     if (n.ch !== o.ch.id) return;
     const k = keyOf(n, o.ch), x = rollX(G, n.step), y = rollY(G, k), w = noteWidth(n, G.pps);
@@ -578,13 +630,9 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     if (gold) {
       // Gold light: a glowing gold bar, louder = brighter; a selected note is lit near-white
       const r = Math.min(4, (G.rowH - 1) / 2), a = 0.45 + 0.55 * v;
-      g.save();
-      if (glow) { g.shadowColor = rgba(GOLD, sel ? 0.9 : 0.55 * a); g.shadowBlur = sel ? 12 : 8; }
-      const grd = g.createLinearGradient(0, y, 0, y + G.rowH);
-      grd.addColorStop(0, sel ? '#fff4dc' : GOLD_HI); grd.addColorStop(1, sel ? GOLD_HI : GOLD_LO);
-      g.globalAlpha = sel ? 1 : a; g.fillStyle = grd;
-      g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, r); g.fill();
-      g.restore();
+      g.globalAlpha = sel ? 1 : a;
+      goldBar(g, dpr, x, y + 0.5, w, G.rowH - 1, r, sel);
+      g.globalAlpha = 1;
       if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, r); g.stroke(); }
       if (n.trig || w > 10) { g.fillStyle = 'rgba(42,29,12,0.35)'; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
       if (w > 26 && G.rowH >= 11) { g.fillStyle = '#2a1d0c'; g.fillText(noteName(k), x + 5, y + G.rowH / 2 + 0.5); }
@@ -613,6 +661,11 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     const m = o.marquee, x = Math.min(m.x0, m.x1), y = Math.min(m.y0, m.y1);
     g.fillStyle = rgba(T.blue, 0.12); g.fillRect(x, y, Math.abs(m.x1 - m.x0), Math.abs(m.y1 - m.y0));
     g.strokeStyle = rgba(T.blue, 0.8); g.strokeRect(x + 0.5, y + 0.5, Math.abs(m.x1 - m.x0), Math.abs(m.y1 - m.y0));
+  }
+  if (o.cutLine) {
+    const l = o.cutLine;
+    g.strokeStyle = T.fgHi; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(l.x0, l.y0); g.lineTo(l.x1, l.y1); g.stroke();
   }
   if (o.zoomBox) {
     const m = o.zoomBox, x = Math.min(m.x0, m.x1), y = Math.min(m.y0, m.y1);

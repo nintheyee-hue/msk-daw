@@ -5,6 +5,8 @@ import { cloneNotes } from '../../lib/noteClone';
 import { keyOf, moveNotes, notesText, resizeNotes, snapStep, transpose } from '../../lib/pattern';
 import { FREE_STEP } from '../../lib/snap';
 import { MAX_STEP } from '../../lib/rollEdit';
+import { resizeLeft } from '../../lib/rollCmds';
+import { muteSweep } from './mute';
 import type { Note } from '../../api/types';
 import { noteShape, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, type RollGesture, type RollPtr, type RollMove, type RollTool } from './types';
 
@@ -12,7 +14,7 @@ import { noteShape, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, 
  * moves, copies of the notes are made and moved instead (originals stay), one undo step;
  * released without moving, `clone` (the click) runs instead. `drawn`: the copies are the
  * drawing tool's pick (no stretch handle), like the pencil's own note. */
-export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' | 'resize', g?: RollGesture, clone?: () => void, drawn = false) {
+export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' | 'resize' | 'resizeLeft', g?: RollGesture, clone?: () => void, drawn = false) {
   let idx = idx0;
   let orig = ctx.notes().slice();
   const p0 = e.p, lead = orig[idx[idx.length - 1]] ?? orig[idx[0]];
@@ -46,13 +48,14 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
     const dKey = lockPitch ? 0 : ctx.toScale ? ctx.toScale(leadKey + q.key - p0.key) - leadKey : q.key - p0.key;
     const notes = mode === 'move'
       ? (lockTime ? transpose(orig, idx, dKey, ctx.ch()) : moveNotes(orig, idx, q.step - p0.step, dKey, unitOf(ctx, m), ctx.ch()))
+      : mode === 'resizeLeft' ? resizeLeft(orig, idx, q.step - p0.step, unitOf(ctx, m))
       : resizeNotes(orig, idx, q.step - p0.step, unitOf(ctx, m));
     gest.update([ctx.notesOp(notes)]);
     const ln = notes[idx[idx.length - 1]];
     if (ln) ctx.setLastLen(ln.len, !!ln.trig);
     if (mode === 'move' && ln && keyOf(ln, ctx.ch()) !== lastKey) { lastKey = keyOf(ln, ctx.ch()); ctx.hold(lastKey, ln.v ?? 1); }
   };
-  const es = ctx.autoScroll(run, mode === 'resize' ? { x: true } : undefined);
+  const es = ctx.autoScroll(run, mode === 'move' ? undefined : { x: true });
   // a modifier pressed or released without moving the mouse applies at once
   const unmods = ctx.bindMods(m => {
     if (m.shift === mods.shift && m.ctrl === mods.ctrl) return;
@@ -72,20 +75,37 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
 export function paintDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, startNotes: Note[]) {
   let notes = startNotes;
   const p0 = e.p;
-  let lastCell = Math.round(p0.step / (unitOf(ctx, e) || 1)), moved = false;
+  // The cells are counted from the press, each as long as the note (on the grid): painted notes stand
+  // end to end, whatever their length, instead of overlapping on every grid line.
+  let s0 = notes[notes.length - 1].step, x0 = p0.step, cell = 0, unit = unitOf(ctx, e) || 1, lastKey = p0.key, moved = false;
+  const mine = new Set([Math.round(s0 * 1e3)]); // one note per cell in a stroke, however often it passes
   const run = (m: RollMove) => {
-    const q = m.p, u = unitOf(ctx, m) || 1, cell = Math.round(q.step / u);
+    const q = m.p, u = unitOf(ctx, m) || 1, shape = noteShape(ctx), id = ctx.ch().id;
+    const strideOf = (g: number) => Math.max(g, Math.ceil(shape.len / g - 1e-6) * g);
+    // Alt pressed or let go: the cells go on from the last note on the other grid
+    if (u !== unit) { s0 += cell * strideOf(unit); x0 = q.step; cell = 0; unit = u; }
+    const st = strideOf(u), to = Math.round((q.step - x0) / st), from = cell, k0 = lastKey, far = Math.abs(to - from);
     if (Math.hypot(q.x - p0.x, q.y - p0.y) >= 3) moved = true;
-    const shape = noteShape(ctx);
-    if (cell === lastCell || q.step < 0 || q.step + shape.len > MAX_STEP) return;
-    lastCell = cell;
-    const s = cell * u;
-    if (notes.some(n => n.ch === ctx.ch().id && Math.abs(n.step - s) < 1e-3)) return;
-    const key = ctx.toScale ? ctx.toScale(q.key) : q.key;
-    notes = [...notes, { ch: ctx.ch().id, step: s, ...shape, p: key, ...velProp(ctx) }];
+    if (!far) return;
+    cell = to; lastKey = q.key;
+    const spot = (step: number, key: number) => Math.round(step * 1e3) + '|' + key;
+    const taken = new Set(notes.filter(n => n.ch === id).map(n => spot(n.step, keyOf(n, ctx.ch()))));
+    const add: Note[] = [];
+    // a quick stroke reports points several cells apart: the cells between get their notes too, on the line between
+    for (let i = 1; i <= far; i++) {
+      const s = Math.round((s0 + (from + Math.sign(to - from) * i) * st) * 1e6) / 1e6;
+      if (s < 0 || s + shape.len > MAX_STEP || mine.has(Math.round(s * 1e3))) continue;
+      const raw = Math.round(k0 + (q.key - k0) * i / far), k = ctx.toScale ? ctx.toScale(raw) : raw;
+      // painting over a line makes chords with it (FL); only the very same note is not written twice
+      if (taken.has(spot(s, k))) continue;
+      mine.add(Math.round(s * 1e3));
+      add.push({ ch: id, step: s, ...shape, p: k, ...velProp(ctx) });
+    }
+    if (!add.length) return;
+    notes = [...notes, ...add];
     g.update([ctx.notesOp(notes)]);
     // each painted note is heard until the next one (FL): the last one stops with the button
-    ctx.hold(key, ctx.lastVel());
+    ctx.hold(add[add.length - 1].p!, ctx.lastVel());
   };
   const es = ctx.autoScroll(run);
   ctx.beginDrag({ cursor: 'copy' }, m => { run(m); if (moved) es.move(m); }, () => { es.stop(); ctx.hold(null); g.end(); });
@@ -108,6 +128,7 @@ const noteToolDown = (ctx: RollCtx, e: RollPtr, i: number, paint: boolean, lenDr
     const idx = dragIdx(ctx, i, false);
     if (!ctx.sel().has(i)) ctx.setSel(new Set([i]), true);
     if (ctx.edgeHit(i, e.p.x)) return moveDrag(ctx, e, idx, 'resize');
+    if (ctx.leftHit(i, e.p.x)) return moveDrag(ctx, e, idx, 'resizeLeft');
     ctx.hold(keyOf(n, ctx.ch()), n.v ?? 1);
     return moveDrag(ctx, e, idx, 'move');
   }
@@ -171,7 +192,7 @@ function lenFollowDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, i: number, star
 
 /** Over a note: grab, on its right edge resize; empty grid: the copy cursor (a click writes). */
 const noteToolCursor = (ctx: RollCtx, p: Pt, _m: Mods, i: number) =>
-  i >= 0 ? (ctx.edgeHit(i, p.x) ? 'ew-resize' : 'grab') : ctx.edgeAfter(p.key, p.x) >= 0 ? 'ew-resize' : 'copy';
+  i >= 0 ? (ctx.edgeHit(i, p.x) || ctx.leftHit(i, p.x) ? 'ew-resize' : 'grab') : ctx.edgeAfter(p.key, p.x) >= 0 ? 'ew-resize' : 'copy';
 
 /** Draw (P): place and shape notes. */
 export const drawTool: RollTool = {
@@ -190,3 +211,23 @@ export const paintTool: RollTool = {
 /** FL Draw: Shift+drag on empty grid draws a new note whose length follows the drag
  * (Shift+click leaves one grid step). The dispatch sends only the draw tool here. */
 export const lenDrawDown = (ctx: RollCtx, e: RollPtr) => noteToolDown(ctx, e, -1, false, true);
+
+/** Paint drums (N, FL's drum sequencer paint): a click on a note mutes it or brings it back; on empty
+ * grid it paints notes one grid step long, twice as fine with Alt held at the press. */
+export const drumTool: RollTool = {
+  id: 'drum',
+  cursor: (_c, _p, _m, i) => (i >= 0 ? 'pointer' : 'copy'),
+  down(ctx, e, i) {
+    if (i >= 0) return muteSweep(ctx, e, true);
+    const unit = (ctx.snap() || 1) / (e.alt ? 2 : 1);
+    // the paint tool on a grid of its own: Alt has done its work, so it no longer means "off the grid"
+    const plain = (m: RollMove) => ({ ...m, alt: false });
+    const own: RollCtx = {
+      ...ctx,
+      snap: () => unit, lastLen: () => unit, lastTrig: () => false, setLastLen: () => {}, edgeAfter: () => -1,
+      beginDrag: (o, move, up) => ctx.beginDrag(o, m => move(plain(m)), m => up(plain(m))),
+      autoScroll: (replay, axes) => ctx.autoScroll(m => replay(plain(m)), axes),
+    };
+    noteToolDown(own, { ...e, alt: false }, -1, true);
+  },
+};

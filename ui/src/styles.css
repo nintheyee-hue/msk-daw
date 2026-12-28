@@ -44,7 +44,6 @@ a { color: var(--blue); }
 .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- toolbar ---------- */
-.toolbar { height: 60px; flex: none; display: flex; align-items: stretch; padding: 0 0 0 10px; background: var(--bg5); border-bottom: 1px solid var(--sep); position: relative; }
 .ibtn { width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--fg2); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .ibtn:hover { background: var(--line); color: var(--fg-hi); }
 .ibtn.on { background: var(--line); }
@@ -318,10 +317,10 @@ a { color: var(--blue); }
 /* The loudness body (RMS) fills from the bottom, its color at the line reading the level;
    the peak rides above it as a bright line with a short hold. */
 /* the scale is −60…+6 dB: 0 dBFS sits 6/66 from the top; red (saturated, FL) from there up */
-.meter > .rms { position: absolute; inset: 0; background: linear-gradient(0deg, #3f9e72, #4ec08a 60%, #f0c25a 84%, #ff7a2e 89.5%, var(--meter-clip) 90.9%); }
+/* its colours: views/Mixer.tsx drawBar */
+.meter > .rms { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 0 dBFS, on each meter only: a hair across the meter (not across the strip or the mixer) */
 .meter > .m0 { position: absolute; left: 0; right: 0; top: calc(100% * 6 / 66); height: 1px; background: color-mix(in srgb, var(--fg-hi) 60%, transparent); pointer-events: none; }
-.meter > .peakcap { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--fg-hi); }
 .clipcap { align-self: center; min-width: 30px; height: 14px; margin: 2px 0 1px; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--fg6); font: 700 10px var(--mono); cursor: default; }
 .clipcap.on { border-color: var(--meter-clip); background: var(--meter-clip); color: #fff; cursor: pointer; }
 .fader { position: relative; width: 24px; margin-left: 4px; cursor: grab; touch-action: none; }
@@ -339,8 +338,6 @@ a { color: var(--blue); }
 .slot { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--bg1); cursor: pointer; touch-action: none; }
 .slot:hover { background: var(--bg6); }
 .slot.on { background: var(--sel-bg); }
-/* while a drag holds something its cursor wins over every element's own (ui/drag.ts dragCursor) */
-html.dragcur, html.dragcur * { cursor: var(--drag-cursor) !important; }
 .slot.drag { background: var(--drag-bg); box-shadow: inset 0 0 0 1px var(--blue); cursor: grabbing; }
 .slot .n { width: 12px; flex: none; font: 500 10px var(--mono); color: var(--fg5); }
 .tile { flex: none; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
@@ -409,7 +406,6 @@ html.dragcur, html.dragcur * { cursor: var(--drag-cursor) !important; }
 .midibtn .midinote svg { flex: none; }
 .midibtn .midinote .mono { font: 600 11px var(--mono); color: var(--fg-hi); overflow: hidden; text-overflow: ellipsis; }
 .midibtn .midinote .mono.chord { color: var(--green); }
-.toolbar .midibtn { width: auto; height: 26px; padding: 0 6px; display: flex; gap: 5px; align-items: center; }
 .iconpick button { width: 26px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--fg4); cursor: pointer; }
 .iconpick button:hover { background: var(--bg6); color: var(--fg-hi); }
 .iconpick button.on { background: var(--bg6); box-shadow: inset 0 0 0 1px currentColor; }
@@ -789,9 +785,9 @@ select option { background: var(--bg4); color: var(--fg); }
 .rollprops .rpfoot.err { color: var(--danger); font-family: var(--sans); white-space: normal; }
 /* zoom scrollbar (ui/ZoomScrollbar): drag the thumb = scroll, drag an end of it = zoom */
 .zbar { position: relative; min-width: 0; min-height: 0; border-radius: 4px; background: var(--bg3); touch-action: none; cursor: pointer; }
-.zthumb { position: absolute; border-radius: 4px; cursor: grab; background: color-mix(in srgb, var(--fg-hi) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg-hi) 20%, transparent); }
-.zbar.h .zthumb { top: 0; bottom: 0; }
-.zbar.v .zthumb { left: 0; right: 0; }
+.zthumb { position: absolute; will-change: transform; border-radius: 4px; cursor: grab; background: color-mix(in srgb, var(--fg-hi) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg-hi) 20%, transparent); }
+.zbar.h .zthumb { top: 0; bottom: 0; left: 0; }
+.zbar.v .zthumb { left: 0; right: 0; top: 0; }
 .zbar:hover .zthumb { background: color-mix(in srgb, var(--fg-hi) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg-hi) 34%, transparent); }
 .zgrip { position: absolute; }
 /* overview bar: a zoom scrollbar over a minimap of the whole content (Playlist, Piano roll, Pitch editor) */
@@ -809,8 +805,6 @@ select option { background: var(--bg4); color: var(--fg); }
 /* channel settings: a click on the waveform plays the sample */
 
 /* ---------- title bar (merged into the toolbar) ---------- */
-.toolbar .projName .dirty { margin-left: 4px; color: var(--amber); }
-.toolbar.native { padding-right: 0; }
 /* the Playlist's tools and snap, left of its overview */
 .ovrow.tools { grid-template-columns: auto minmax(0, 1fr) var(--editor-vbar); gap: 3px; height: 32px; padding: 3px 1px 3px 0; }
 .ovrow .fitview { width: var(--editor-vbar); height: 24px; align-self: center; }
@@ -822,11 +816,6 @@ select option { background: var(--bg4); color: var(--fg); }
 .menubar { flex: none; display: flex; gap: 1px; margin-left: -7px; }
 .mbtn { height: 22px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--fg2); font: 500 12px var(--sans); cursor: default; }
 .mbtn:hover, .mbtn.on { background: var(--line); color: var(--fg-hi); }
-.tbmenus .projName { flex: 0 1 auto; min-width: 0; max-width: none; }
-.tbstatus .hled { width: 6px; height: 6px; flex: none; border-radius: 50%; }
-.tbstatus .readout { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
-.tbstatus .offgrid { flex: none; }
-.tbstatus .inrow { flex: none; }
 .mainvol { display: flex; align-items: center; height: 30px; }
 .mainvol .miniknob { width: 28px; height: 28px; align-items: center; justify-content: center; }
 .masterout { display: flex; align-items: center; justify-content: center; min-width: 38px; height: 28px; box-sizing: border-box; padding: 0 4px; border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: default; }
@@ -867,98 +856,32 @@ select option { background: var(--bg4); color: var(--fg); }
 /* Two rows on shared columns, like FL Studio's bar (views/Toolbar.tsx): row 1 holds what is used all
    the time at one height (26 px); row 2, on a slightly darker band, holds what belongs to the control
    above it (22 px, quieter). Column 1 is as wide as the menus; the status line under them never widens it. */
-.tbgrid { flex: 1; min-width: 0; display: grid; box-sizing: border-box; padding: 3px 12px 3px 0;
-  grid-template-columns: max-content max-content max-content max-content minmax(0, 1fr) max-content max-content;
-  grid-template-rows: 28px 24px; row-gap: 2px; column-gap: 18px; align-items: center; position: relative; z-index: 1; }
-.toolbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 29px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, #000 14%, transparent) 40%, color-mix(in srgb, #000 17%, transparent)); }
-:root[data-theme="light"] .toolbar::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, #000 4%, transparent) 40%, color-mix(in srgb, #000 5%, transparent)); }
 .tbc { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; }
-.tbmenus { grid-area: 1 / 1; gap: 10px; }
-.tbstatus { grid-area: 2 / 1; contain: inline-size; overflow: hidden; gap: 8px; font: 500 11px var(--sans); white-space: nowrap; }
 .tbtransport { grid-area: 1 / 2; gap: 4px; }
 .tbpos { grid-area: 2 / 2; }
 .tbtempo { grid-area: 1 / 3; }
 .tbtime { grid-area: 2 / 3; padding-left: 10px; }
 .tbpat { grid-area: 1 / 4; }
 .tbtoggles { grid-area: 2 / 4; gap: 2px; }
-.tbfill { grid-area: 1 / 5 / 3 / 6; align-self: stretch; }
 .tbout { grid-area: 1 / 6; gap: 8px; padding: 0 8px; height: 26px; border-radius: 6px; background: var(--well, var(--bg0)); }
 .tbpanels { grid-area: 1 / 7; gap: 8px; justify-content: flex-end; }
 .tbview { grid-area: 2 / 6 / 3 / 8; justify-content: flex-end; gap: 12px; }
-.toolbar .winbtns { align-self: flex-start; height: 32px; position: relative; z-index: 1; }
 /* row 1: one height */
-.toolbar .seg { height: 26px; box-sizing: border-box; align-items: center; }
-.toolbar .seg > button { height: 22px; }
-.toolbar .seg.tport > button { width: 32px; }
-.toolbar .seg.patsong > button { height: 22px; padding: 0 9px; font: 700 10px var(--mono); letter-spacing: .05em; color: var(--fg5); border-radius: 4px; }
-.toolbar .seg.patsong > button.pat.on { background: var(--amber); color: var(--on-warm); }
-.toolbar .seg.patsong > button.song.on { background: var(--green); color: var(--on-warm); }
-.toolbar .clockbox { height: 26px; box-sizing: border-box; gap: 6px; padding: 0 3px 0 10px; }
-.toolbar .clockbox .bpm { font: 600 15px/20px var(--mono); height: 20px; flex: 0 0 6ch; width: 6ch; text-align: right; }
-.toolbar .clockbox .bpm-input { box-sizing: border-box; padding: 0; border: 0; border-radius: 2px; background: var(--tone1); cursor: text; outline: 1px solid var(--blue); }
-.toolbar .tapbtn { height: 22px; }
-.toolbar .keybadge { display: inline-flex; align-items: center; gap: 8px; height: 26px; box-sizing: border-box; padding: 0 9px 0 7px; border: 0; border-radius: 6px; background: var(--well, var(--bg0)); color: var(--fg4); cursor: pointer; }
-.toolbar .keybadge:hover, .toolbar .keybadge.on { background: var(--tone2, var(--bg6)); }
 .keybadge.none .kname { color: var(--fg5); font-weight: 500; }
 .keybox { position: relative; display: flex; }
-.toolbar .patselbox, .toolbar .patselbtn, .toolbar .patselarrow, .toolbar .patselnew { height: 26px; box-sizing: border-box; }
-.toolbar .patselbtn { min-width: 150px; }
 .tbout .mainvol { height: 26px; padding: 0; }
 .tbout .masterout { height: 22px; }
 .tbout .cpumeter { height: 22px; }
-.toolbar .tbtn { height: 26px; }
-.panelstrip { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--well, var(--bg0)); }
-.toolbar .panelstrip .panelbtn { height: 22px; padding: 0 10px; gap: 6px; border-radius: 5px; color: var(--fg4); }
-.toolbar .panelstrip .panelbtn:hover { color: var(--fg-hi); }
-.toolbar .panelstrip .panelbtn.on { background: var(--on-bg); color: var(--blue-hi); }
-.toolbar .panelbtn .lbl, .toolbar .tsw .lbl { font: 500 11.5px var(--sans); white-space: nowrap; }
-.toolbar .tsw .lbl { font-size: 11px; }
 /* row 2: quieter, 22 px */
-.toolbar .tsw { height: 22px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--fg5); cursor: pointer; }
-.toolbar .tsw:hover { background: var(--line); color: var(--fg-hi); }
-.toolbar .tsw.on { color: var(--blue-hi); }
-.toolbar .tsw.count { font: 600 10px var(--mono); letter-spacing: .04em; }
 .tbtime .clock { font: 500 11px var(--mono); color: var(--fg4); min-width: 0; }
 .tbview .loopText { color: var(--green); max-width: 200px; cursor: default; }
 /* the update, a row 2 switch like Follow: coloured text, no pill; while downloading a thin bar under it fills */
-.toolbar .updsw { position: relative; flex: none; color: var(--blue-hi); }
 /* ready: the one call to action on the bar, a filled green button that rings once when it appears */
-.toolbar .updsw.ready { padding: 0 10px 0 8px; border-radius: 5px; background: var(--green); color: var(--on-warm); font-weight: 600;
-  box-shadow: 0 1px 2px var(--shadow2); animation: updring 1.2s ease-out 1; }
-.toolbar .updsw.ready .lbl { font-weight: 600; }
-.toolbar .updsw.ready:hover { background: color-mix(in srgb, var(--green) 86%, #fff); color: var(--on-warm); }
-.toolbar .updsw.ready:focus-visible { outline: 2px solid var(--fg-hi); outline-offset: 1px; }
-.toolbar.f12 .updsw.ready { padding: 0 6px; }
 @keyframes updring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 70%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--green) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .toolbar .updsw.ready { animation: none; } }
-.toolbar .updsw.busy { color: var(--fg4); }
-.toolbar .updsw.busy::after { content: ''; position: absolute; left: 6px; bottom: 2px; height: 2px; width: calc((100% - 12px) * var(--pf, 0)); border-radius: 1px; background: var(--blue); }
-.toolbar .updsw:disabled { cursor: default; }
-.tbstatus .pvline { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.tbstatus .pvname { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
-.tbstatus .pvwave { flex: 1 1 0; min-width: 0; width: 0; height: 13px; --pv-on: var(--fg2); --pv-off: color-mix(in srgb, var(--fg) 22%, transparent); }
-.tbstatus .pvtime { flex: none; font: 500 10px var(--mono); color: var(--fg5); font-variant-numeric: tabular-nums; }
 /* FL's song position slider: a thin line, the part played lit, a small round handle */
-.songpos { position: relative; width: 100%; height: 20px; cursor: pointer; touch-action: none; outline: none; }
-.songpos .sptrack, .songpos .sphead { pointer-events: none; }
-.songpos .sptrack { position: absolute; left: 6px; right: 6px; top: 9px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--fg) 14%, transparent); }
-.songpos .spfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 1px; background: var(--green); }
-.songpos .spfill.pat { background: var(--amber); }
-.songpos .sploop { position: absolute; top: -3px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--green) 60%, transparent); }
-.songpos .spmark { position: absolute; top: -2px; width: 1px; height: 6px; background: var(--amber); }
 /* the handle rides on the track (its 6 px insets keep it inside the slider) */
-.songpos .sphead { position: absolute; top: 4px; left: 0; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, var(--bg7), var(--bg2)); box-shadow: 0 0 0 1px color-mix(in srgb, #000 45%, transparent), 0 1px 2px var(--shadow); }
-.songpos .sphead::after { content: ''; position: absolute; left: 5px; top: 2px; width: 1px; height: 7px; background: var(--fg2); }
-.songpos:hover .sphead, .songpos:focus-visible .sphead { box-shadow: 0 0 0 1px var(--blue), 0 1px 2px var(--shadow); }
 /* As room runs out the least needed parts step aside, one level at a time, never half-clipped or
    overlapping: the Toolbar measures the grid and sets .f1….f11 (lib/toolbarFit.ts lists the levels). */
-.toolbar.f1 .panelbtn .lbl { display: none; }
-.toolbar.f2 .rollbtn { display: none; }
-.toolbar.f3 .typkb .lbl, .toolbar.f3 .typoct, .toolbar.f3 .follow .lbl { display: none; }
-.toolbar.f4 .loopText { display: none; }
-.toolbar.f5 .askbtn, .toolbar.f5 .cmdbtn kbd { display: none; }
-.toolbar.f6 .keybadge .kname, .toolbar.f6 .keybadge .kauto { display: none; }
 .keybadge .kupd { flex: none; color: var(--blue-hi); }
 .keybadge.upd .kname { color: var(--blue-hi); }
 .keysug { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px; border-radius: 6px; background: var(--on-bg); }
@@ -966,19 +889,6 @@ select option { background: var(--bg4); color: var(--fg); }
 .keysug .tpnote { margin: 0; }
 .keysug .ksbtns { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-top: 2px; }
 .keysug .ksbtns .smallbtn, .toolpop .keysug .ksbtns .smallbtn.primary { height: 26px; margin: 0; }
-.toolbar.f7 .cpumeter { display: none; }
-.toolbar.f8 .tapbtn, .toolbar.f8 .clockbox .tag9 { display: none; }
-.toolbar.f9 .patselnew { display: none; }
-.toolbar.f9 .patselbtn { min-width: 80px; max-width: 120px; }
-.toolbar.f9 .tbgrid { column-gap: 12px; }
-.toolbar.f10 .keybox { display: none; }
-.toolbar.f11 .patselbtn { min-width: 0; max-width: none; }
-.toolbar.f11 .patselbtn .ell { display: none; }
-.toolbar.f12 .mskword { display: none; }
-.toolbar.f13 .pltools .chip, .toolbar.f13 .pltools .gridchip > button { font-size: 0; gap: 0; }
-.toolbar.f13 .pltools .chip select, .toolbar.f13 .pltools .gcval { font-size: 11px; }
-.toolbar.f14 .panelstrip { display: none; }
-.toolbar.f14 .updsw .lbl { display: none; }
 .ibtn:disabled { color: var(--fg6); cursor: default; background: transparent; }
 .seg > button:disabled { color: var(--fg6); cursor: default; background: transparent; }
 .seg > button.play { background: var(--green); color: var(--on-accent); }
@@ -1175,7 +1085,6 @@ select option { background: var(--bg4); color: var(--fg); }
 .devicon.dim { filter: grayscale(1); opacity: .45; }
 .menu .mico.dev { width: 16px; height: 16px; }
 .fxp-thumb { display: block; width: 100%; max-height: 140px; object-fit: contain; margin: 2px 0 10px; border-radius: 6px; background: var(--bg2); }
-
 
 /* automatic instrument icons (ui/instIcons guessIcon) */
 .pitem .picon, .sitem .picon, .cname .cicon, .strip .micon { display: inline-flex; flex: none; opacity: .9; }
@@ -1486,8 +1395,6 @@ select option { background: var(--bg4); color: var(--fg); }
 .lane .lvtxt.unity { opacity: 0; }
 .lane:hover .lvtxt.unity { opacity: 1; }
 /* icon-only toolbar buttons (Mixer, Windows); the Windows button keeps its count */
-.toolbar .tbtn.icon { padding: 0 7px; }
-.toolbar .tbtn .cnt { font-size: 10px; font-weight: 600; min-width: 7px; }
 
 /* EQ quick low/high cut knobs */
 
@@ -2090,10 +1997,6 @@ button.chip { color: var(--fg); }
 .cmd.dis { cursor: default; }
 .cmd.dis .name, .cmd.dis .path { color: var(--fg6); }
 .cmdnone { padding: 18px 10px; font: 13px var(--sans); color: var(--fg4); text-align: center; }
-.toolbar .cmdbtn { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; color: var(--fg3); cursor: pointer; }
-.toolbar .cmdbtn:hover { background: var(--line); color: var(--fg-hi); }
-.toolbar .cmdbtn:hover { background: color-mix(in srgb, var(--fg) 13%, transparent); color: var(--fg-hi); }
-@container toolbar (max-width: 1300px) { .toolbar .cmdbtn kbd { display: none; } }
 
 /* mixer: fader dB scale, and the route button in the title bar */
 .fader .tick { position: absolute; left: 3px; right: 3px; height: 1px; background: color-mix(in srgb, var(--fg6) 55%, transparent); pointer-events: none; }
@@ -2212,7 +2115,6 @@ button.chip { color: var(--fg); }
 :root { --sep: transparent; --tone1: color-mix(in srgb, var(--fg) 5%, transparent); --tone2: color-mix(in srgb, var(--fg) 9%, transparent); --lift: 0 1px 0 color-mix(in srgb, #fff 4%, transparent) inset; }
 :root[data-theme="light"] { --lift: 0 1px 0 color-mix(in srgb, #fff 70%, transparent) inset; }
 /* app bar and panel heads: a soft shadow onto what is below, no rule */
-.toolbar { border-bottom: 0; box-shadow: 0 1px 8px var(--shadow2); position: relative; z-index: 7; }
 .btabs, .ptools, .fxchain .hd, .winhd { border-bottom: 0; }
 .btabs { background: transparent; }
 /* playlist: the header column is one tone lighter than the grid and casts onto it; tracks are blocks with a hair of the darker ground between */
@@ -2268,7 +2170,6 @@ button.chip { color: var(--fg); }
 /* segmented switches: a darker well, no rim */
 .seg2 { border-color: transparent; background: var(--well); }
 /* the app bar's pattern selector: one block, its parts told apart by a hair of the ground */
-.toolbar .patselbox { gap: 1px; }
 .patselbtn, .patselarrow, .patselnew { background: var(--well); }
 .patselarrow:hover, .patselnew:hover, .patselbtn:hover { background: var(--tone2); }
 /* popovers */
@@ -2844,8 +2745,7 @@ button.chip { color: var(--fg); }
 .edit-mark.ring { border: 1.5px solid var(--fg-hi); border-radius: 50%; background: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   .audibility-light > span, .sfxled::after, .ledbtn .led { transition: background-color 85ms ease-out; }
-  .toolbar .tsw, .toolbar .panelbtn, .toolbar .seg.patsong > button { transition: background-color 85ms ease-out, color 85ms ease-out; }
-}
+  }
 
 .fifths .wedge text { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2890,7 +2790,6 @@ button.chip { color: var(--fg); }
 .msksplash p { margin: 18px 0 0; color: #b4a8da; font: 500 13px var(--sans); }
 
 /* ---------- Nebula skin: rounded cards, teal / violet accents (the mixer, playlist and rack mockups) ---------- */
-:root[data-skin="nebula"] .toolbar { background: var(--bg3); border-bottom-color: var(--line); }
 :root[data-skin="nebula"] .clockbox, :root[data-skin="nebula"] .seg { border-radius: 10px; background: var(--bg1); border-color: var(--line); }
 :root[data-skin="nebula"] .seg > button, :root[data-skin="nebula"] .tbtn, :root[data-skin="nebula"] .smallbtn, :root[data-skin="nebula"] .ibtn { border-radius: 8px; }
 :root[data-skin="nebula"] .smallbtn { background: var(--bg5); border: 1px solid var(--line); color: var(--fg2); }
@@ -2926,7 +2825,6 @@ button.chip { color: var(--fg); }
 .strip .siomaster { height: 22px; margin-top: 26px; display: grid; place-items: center; border: 1px solid var(--blue); border-radius: 5px; color: var(--blue-hi); font: 700 10px var(--sans); letter-spacing: .12em; background: color-mix(in srgb, var(--blue) 12%, transparent); }
 /* Nebula: the mockup's teal meters, rounded pills, the audibility light left to M */
 :root[data-skin="nebula"] .strip .mixled { display: none; }
-:root[data-skin="nebula"] .meter > .rms { background: linear-gradient(0deg, #13917e, var(--x-acc, #22d3b6) 60%, #f0c25a 84%, #ff7a2e 89.5%, var(--meter-clip) 90.9%); }
 :root[data-skin="nebula"] .strip .msbtn, :root[data-skin="nebula"] .strip .siosel, :root[data-skin="nebula"] .strip .inbtn { border-radius: 7px; background: var(--bg1); }
 :root[data-skin="nebula"] .strip.on .inbtn:not(.on) { border-color: var(--blue); color: var(--blue-hi); }
 
@@ -2962,32 +2860,11 @@ button.chip { color: var(--fg); }
 :root[data-skin="nebula"] .fxchain .slot.emptyslot { border-style: dashed; background: transparent; }
 
 /* ---------- the MSK top bar ---------- */
-.toolbar .mskmark { display: inline-flex; align-items: center; gap: 7px; margin-left: 2px; padding-right: 10px; border-right: 1px solid var(--line); height: 24px; flex: none; }
-.toolbar .mskskull { width: 44px; height: 20px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--blue) 45%, transparent)); }
-.toolbar .mskword { font: 800 13px var(--sans); letter-spacing: .16em; color: var(--fg-hi); white-space: nowrap; }
-.toolbar .mskword > span { margin-left: 4px; font-weight: 500; font-size: 10px; letter-spacing: .2em; color: var(--blue-hi); }
-:root[data-skin="nebula"] .toolbar { background: linear-gradient(180deg, #111c26 0%, #0c141c 100%); border-bottom: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line)); box-shadow: 0 1px 0 color-mix(in srgb, var(--blue) 10%, transparent); }
-:root[data-skin="nebula"] .toolbar::after { display: none; }
 /* PAT / SONG and the transport: one glowing pill */
-:root[data-skin="nebula"] .toolbar .seg.patsong > button.pat.on { background: var(--pan); color: #fff; box-shadow: 0 0 10px color-mix(in srgb, var(--pan) 55%, transparent); }
-:root[data-skin="nebula"] .toolbar .seg.patsong > button.song.on { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); }
-:root[data-skin="nebula"] .toolbar .seg.tport { gap: 4px; padding: 2px 4px; border-radius: 13px; }
-:root[data-skin="nebula"] .toolbar .seg.tport > button { width: 30px; border-radius: 11px; color: var(--fg3); }
-:root[data-skin="nebula"] .toolbar .seg.tport > button.play { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--blue) 60%, transparent); }
-:root[data-skin="nebula"] .toolbar .seg.tport > button.rec { color: var(--red); }
-:root[data-skin="nebula"] .toolbar .seg.tport > button.rec.armed { background: var(--red); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--red) 60%, transparent); }
 /* tempo: a display, teal digits */
-:root[data-skin="nebula"] .toolbar .clockbox { background: #050a0f; border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line)); box-shadow: inset 0 1px 6px rgba(0,0,0,.6); }
-:root[data-skin="nebula"] .toolbar .clockbox .bpm { color: var(--blue-hi); text-shadow: 0 0 8px color-mix(in srgb, var(--blue) 60%, transparent); }
-:root[data-skin="nebula"] .toolbar .clockbox .tag9 { color: var(--fg5); }
-:root[data-skin="nebula"] .toolbar .tapbtn { border-radius: 7px; }
 /* output and panels */
 :root[data-skin="nebula"] .tbout { background: #050a0f; border: 1px solid var(--line); border-radius: 13px; }
 :root[data-skin="nebula"] .masterout .mobar { background: linear-gradient(90deg, #13917e, var(--x-acc, #22d3b6) 70%, #f0c25a 82%, #ff6a85); }
-:root[data-skin="nebula"] .panelstrip { background: #050a0f; border: 1px solid var(--line); border-radius: 13px; }
-:root[data-skin="nebula"] .toolbar .panelstrip .panelbtn { border-radius: 10px; }
-:root[data-skin="nebula"] .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
-:root[data-skin="nebula"] .toolbar .tsw.on { color: var(--blue-hi); text-shadow: 0 0 6px color-mix(in srgb, var(--blue) 50%, transparent); }
 
 /* ---------- the MSK channel rack: skull mark, badge, watermark, capsule channel names ---------- */
 .rackwin .rackskull { width: 38px; height: 18px; flex: none; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 40%, transparent)); }
@@ -3039,75 +2916,14 @@ button.chip { color: var(--fg); }
 /* ======================= the MSK top bar, rebuilt =======================
    Left: the mark, the menus, the status line under them. Middle: the deck, one glowing capsule with
    everything that plays. Right: the output and the panels, the view switches under them. */
-:root .toolbar { background: linear-gradient(180deg, #101b25 0%, #0a1118 100%); border-bottom: 1px solid color-mix(in srgb, var(--blue) 26%, var(--line)); }
-:root .toolbar::after { display: none; }
-:root .toolbar .tbgrid { grid-template-columns: max-content minmax(10px, 1fr) max-content minmax(10px, 1fr) max-content max-content; grid-template-rows: 27px 25px; column-gap: 14px; row-gap: 2px; padding: 3px 12px 3px 0; }
-:root .toolbar .tbmenus { grid-area: 1 / 1; }
-:root .toolbar .tbstatus { grid-area: 2 / 1; }
-:root .toolbar .tbfill0 { grid-area: 1 / 2 / 3 / 3; align-self: stretch; }
-:root .toolbar .tbdeck { grid-area: 1 / 3 / 3 / 4; }
-:root .toolbar .tbfill { grid-area: 1 / 4 / 3 / 5; }
-:root .toolbar .tbout { grid-area: 1 / 5; }
-:root .toolbar .tbview { grid-area: 2 / 5 / 3 / 7; }
-:root .toolbar .tbpanels { grid-area: 1 / 6; }
 /* the deck */
-:root .toolbar .tbdeck { display: grid; grid-template-columns: max-content max-content max-content max-content max-content; grid-template-rows: 1fr 1fr;
-  column-gap: 14px; align-items: center; height: 54px; box-sizing: border-box; padding: 3px 14px 3px 6px; border-radius: 18px;
-  background: linear-gradient(180deg, #071018 0%, #050a0f 100%); border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 0 18px color-mix(in srgb, var(--blue) 10%, transparent); }
-:root .toolbar .tbdeck .tbc { height: auto; }
-:root .toolbar .tbmode { grid-area: 1 / 1 / 3 / 2; }
-:root .toolbar .tbtransport { grid-area: 1 / 2 / 3 / 3; }
-:root .toolbar .tbdeck .tbtempo { grid-area: 1 / 3 / 3 / 4; }
-:root .toolbar .tbdeck .tbtime { grid-area: 1 / 4; padding-left: 0; }
-:root .toolbar .tbdeck .tbpos { grid-area: 2 / 4; width: 150px; }
-:root .toolbar .tbdeck .tbpat { grid-area: 1 / 5; }
-:root .toolbar .tbdeck .tbtoggles { grid-area: 2 / 5; }
 /* mode: PAT over SONG, a little vertical switch */
-:root .toolbar .tbdeck .seg.patsong { flex-direction: column; height: 46px; padding: 2px; gap: 2px; border-radius: 12px; background: #0b141c; border: 1px solid var(--line); }
-:root .toolbar .tbdeck .seg.patsong > button { height: 20px; width: 46px; padding: 0; border-radius: 9px; font: 800 10px var(--sans); letter-spacing: .14em; }
 /* transport: a big round play, stop and record beside it */
-:root .toolbar .tbdeck .seg.tport { height: 46px; gap: 6px; padding: 0; border: 0; background: transparent; }
-:root .toolbar .tbdeck .seg.tport > button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line2); background: #0b141c; color: var(--fg3); }
-:root .toolbar .tbdeck .seg.tport > button:hover { color: var(--fg-hi); border-color: var(--fg5); }
-:root .toolbar .tbdeck .seg.tport > button[data-act="play"] { width: 44px; height: 44px; border-color: color-mix(in srgb, var(--blue) 60%, var(--line)); color: var(--blue-hi); }
-:root .toolbar .tbdeck .seg.tport > button[data-act="play"] svg { width: 15px; height: 15px; margin-left: 2px; }
-:root .toolbar .tbdeck .seg.tport > button.play { background: var(--blue); border-color: var(--blue); color: var(--on-accent); box-shadow: 0 0 16px color-mix(in srgb, var(--blue) 65%, transparent); }
-:root .toolbar .tbdeck .seg.tport > button.rec { color: var(--red); }
-:root .toolbar .tbdeck .seg.tport > button.rec.armed { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 14px color-mix(in srgb, var(--red) 60%, transparent); }
 /* tempo: big glowing digits, BPM and TAP stacked beside them */
-:root .toolbar .tbdeck .clockbox { height: 44px; display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr 1fr; column-gap: 8px; align-items: center; padding: 0 6px 0 12px; border-radius: 12px;
-  background: #03070b; border: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line)); box-shadow: inset 0 2px 8px rgba(0,0,0,.6); }
-:root .toolbar .tbdeck .clockbox .bpm { grid-row: 1 / 3; font: 700 24px/30px var(--mono); height: 30px; flex: none; width: 6.2ch; color: var(--blue-hi); text-shadow: 0 0 10px color-mix(in srgb, var(--blue) 65%, transparent); }
-:root .toolbar .tbdeck .clockbox .tag9 { grid-area: 1 / 2; align-self: end; font-size: 10px; letter-spacing: .18em; color: var(--fg5); }
-:root .toolbar .tbdeck .tapbtn { grid-area: 2 / 2; height: 17px; padding: 0 6px; border-radius: 6px; font: 700 10px var(--sans); letter-spacing: .12em; }
 /* time and song position, pattern and switches */
-:root .toolbar .tbdeck .tbtime .clock { font: 600 13px var(--mono); color: var(--fg-hi); letter-spacing: .04em; }
-:root .toolbar .tbdeck .songpos .spfill { background: var(--blue); }
-:root .toolbar .tbdeck .songpos .spfill.pat { background: var(--pan); }
-:root .toolbar .tbdeck .patselbox, :root .toolbar .tbdeck .patselbtn, :root .toolbar .tbdeck .patselarrow, :root .toolbar .tbdeck .patselnew { height: 24px; border-radius: 8px; }
-:root .toolbar .tbdeck .tsw { height: 20px; border-radius: 6px; }
-:root .toolbar .tbdeck .tsw.on { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue-hi); }
 /* left and right */
-:root .toolbar .tbmenus { gap: 12px; }
-:root .toolbar .tbstatus { padding: 0 10px; height: 22px; border-radius: 8px; background: #060b10; border: 1px solid var(--line); color: var(--fg3); }
-:root .toolbar .tbout { height: 28px; border-radius: 14px; background: #060b10; border: 1px solid var(--line); }
-:root .toolbar .panelstrip { border-radius: 14px; background: #060b10; border: 1px solid var(--line); }
-:root .toolbar .panelstrip .panelbtn { border-radius: 11px; }
-:root .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
 /* narrow windows: the deck's extras step aside first (the fit levels still run on top of this) */
-:root .toolbar.f6 .tbdeck .tbpos { width: 110px; }
-:root .toolbar.f8 .tbdeck .clockbox { grid-template-columns: auto; }
 /* polish: one segmented control for the panels, a hairline glow under the bar, a tighter pattern picker */
-:root:root .toolbar .panelstrip { padding: 3px; gap: 3px; }
-:root:root .toolbar .panelstrip .panelbtn { height: 22px; padding: 0 10px; border: 0; background: transparent; box-shadow: none; color: var(--fg4); }
-:root:root .toolbar .panelstrip .panelbtn:hover { color: var(--fg-hi); background: var(--bg5); }
-:root:root .toolbar .panelstrip .panelbtn.on { background: color-mix(in srgb, var(--blue) 16%, #0b141c); color: var(--blue-hi); box-shadow: none; }
-:root .toolbar .tbdeck .patselbtn { min-width: 128px; }
-:root .toolbar .tbdeck .tbtime .clock { font-size: 14px; }
-:root .toolbar .tbout { gap: 10px; padding: 0 10px; }
-:root .toolbar { box-shadow: 0 1px 0 color-mix(in srgb, var(--blue) 14%, transparent), 0 6px 18px rgba(0,0,0,.35); }
-:root .toolbar .tbdeck .seg.tport > button[data-act="play"]:not(.play) { box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 22%, transparent); }
 
 /* ======================= MSK SERIES: the skin of every effect and instrument that ships with the DAW =======================
    Dark hardware units lit in each effect's own colour (--fxc): a heavy header with the MSK tag and a
@@ -3227,8 +3043,6 @@ button.chip { color: var(--fg); }
 .outdeck .cpumeter { height: 18px; border-radius: 9px; }
 
 /* the skull by the pattern's name (it was a coloured square) and the main volume knob on the left */
-.toolbar .patselbtn .psk { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; filter: drop-shadow(0 0 4px currentColor); }
-.toolbar .tbmenus .mainvol { display: inline-flex; align-items: center; height: 26px; padding: 0 6px; border-radius: 13px; background: #060b10; border: 1px solid var(--line); }
 
 /* ======================= the MSK browser, third design: "SOUND VAULT" =======================
    Nothing like the cards and pills before it: a violet vault, flat full-width rows split by hairlines,
@@ -3604,7 +3418,7 @@ button.chip { color: var(--fg); }
 :root:root .fxwin.mskfx[data-form="pedal"] .hwplate { overflow: visible; flex: none; }
 
 /* ---- the main volume (top bar, left): FL's bare ring, nothing behind it ---- */
-:root:root .toolbar .tbmenus .mainvol.ring, :root:root .mainvol.ring { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; margin: 0 4px;
+:root:root .mainvol.ring { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; margin: 0 4px;
   background: none; border: 0; box-shadow: none; border-radius: 50%; color: #e8e8e8; cursor: ns-resize; touch-action: none; }
 :root:root .mainvol.ring:hover { color: #fff; }
 :root:root .mainvol.ring svg { display: block; overflow: visible; }
@@ -3667,36 +3481,7 @@ button.chip { color: var(--fg); }
 .slot.emptyslot .et { flex: 1; text-align: center; font: 400 15px var(--sans); }
 
 /* ===== MSK update 10: the all-in-one top bar (one 46 px row: menus, tools, status, deck, view, panels) ===== */
-:root:root .toolbar { height: 46px; }
-:root:root .toolbar .tbgrid { grid-template-columns: max-content max-content minmax(40px, 1fr) max-content max-content max-content; grid-template-rows: 1fr; column-gap: 12px; row-gap: 0; padding: 0 10px 0 0; align-items: center; }
-:root:root .toolbar .tbmenus { grid-area: 1 / 1; }
-:root:root .toolbar .tbtools { grid-area: 1 / 2; }
-:root:root .toolbar .tbstatus { grid-area: 1 / 3; height: 24px; min-width: 0; }
-:root:root .toolbar .tbfill0, :root:root .toolbar .tbfill { display: none; }
-:root:root .toolbar .tbdeck { grid-area: 1 / 4; }
-:root:root .toolbar .tbview { grid-area: 1 / 5; }
-:root:root .toolbar .tbpanels { grid-area: 1 / 6; }
-:root:root .toolbar .tbtools .pltools { min-width: 0 !important; height: 30px; padding: 0; background: transparent; border: 0; gap: 6px; }
 /* the deck on one line */
-:root:root .toolbar .tbdeck { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px 0 6px; border-radius: 18px; }
-:root:root .toolbar .tbdeck .tbpos { display: none; }
-:root:root .toolbar .tbdeck .seg.patsong { flex-direction: row; height: 26px; padding: 2px; border-radius: 9px; }
-:root:root .toolbar .tbdeck .seg.patsong > button { height: 20px; width: 40px; border-radius: 7px; font-size: 10px; }
-:root:root .toolbar .tbdeck .seg.tport { height: 30px; gap: 5px; }
-:root:root .toolbar .tbdeck .seg.tport > button { width: 26px; height: 26px; }
-:root:root .toolbar .tbdeck .seg.tport > button[data-act="play"] { width: 30px; height: 30px; }
-:root:root .toolbar .tbdeck .seg.tport > button[data-act="play"] svg { width: 12px; height: 12px; }
-:root:root .toolbar .tbdeck .clockbox { height: 28px; display: flex; gap: 6px; padding: 0 8px; border-radius: 8px; }
-:root:root .toolbar .tbdeck .clockbox .bpm { font: 700 17px/22px var(--mono); height: 22px; }
-:root:root .toolbar .tbdeck .clockbox .tag9, :root:root .toolbar .tbdeck .clockbox .tapbtn { display: none; }
-:root:root .toolbar .tbdeck .tbtime .clock { font-size: 12.5px; }
-:root:root .toolbar .tbdeck .patselbox, :root:root .toolbar .tbdeck .patselbtn, :root:root .toolbar .tbdeck .patselarrow, :root:root .toolbar .tbdeck .patselnew { height: 22px; }
-:root:root .toolbar .tbdeck .patselbtn { min-width: 96px; }
-:root:root .toolbar .tbdeck .tbtoggles { gap: 4px; }
-:root:root .toolbar .tbdeck .pianobtn { padding: 0 8px; border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line)); font: 700 10px var(--sans); letter-spacing: .08em; }
-:root:root .toolbar .tbdeck .pianobtn.on { box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 35%, transparent); }
-:root:root .toolbar .tbview { gap: 8px; }
-:root:root .toolbar .tbstatus { padding: 0 8px; }
 .ovrow.tools { height: 24px; padding: 2px 1px 2px 0; }
 
 /* the PIANO pop-up */
@@ -3843,13 +3628,6 @@ button.chip { color: var(--fg); }
    Panels and Follow are icons only (their names are on hover), the gaps are tighter, and the
    status line gives up its room first, so Playlist / Browser / Roll / Rack / Mixer never slide
    under minimise / maximise / close. */
-:root:root .toolbar .tbgrid { grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content max-content; column-gap: 8px; }
-:root:root .toolbar .tbstatus { min-width: 0; }
-:root:root .toolbar .panelstrip .lbl, :root:root .toolbar .tbview .follow .lbl { display: none; }
-:root:root .toolbar .panelstrip { gap: 2px; }
-:root:root .toolbar .panelstrip .panelbtn { min-width: 30px; height: 30px; justify-content: center; }
-:root:root .toolbar .winbtns { align-self: stretch; height: auto; margin-left: 8px; padding-left: 6px; border-left: 1px solid var(--line); }
-:root:root .toolbar .winbtns > button { width: 42px; }
 
 /* ===== MSK update 14: the Skull Wheel (a channel's right-click menu, views/SkullWheel.tsx) ===== */
 .skwheel { position: fixed; z-index: 80; outline: none; font-family: var(--sans); animation: skin 120ms ease-out; }
@@ -3879,7 +3657,7 @@ button.chip { color: var(--fg); }
 .bempty-plus .bigplus:hover { background: color-mix(in srgb, var(--x-acc, #22d3b6) 14%, transparent); border-style: solid; }
 .addTrack { min-width: 30px; justify-content: center; font-size: 16px !important; }
 /* MSK update 14: the main volume shows its level beside the ring (live while it moves) */
-:root:root .toolbar .tbmenus .mainvol.ring, :root:root .mainvol.ring { width: auto; gap: 5px; border-radius: 14px; padding: 0 6px 0 2px; }
+:root:root .mainvol.ring { width: auto; gap: 5px; border-radius: 14px; padding: 0 6px 0 2px; }
 :root:root .mainvol.ring .mvval { min-width: 50px; font: 600 10.5px var(--mono); color: #cfcbe0; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; }
 :root:root .mainvol.ring:hover .mvval, :root:root .mainvol.ring:active .mvval { color: var(--x-acc, #22d3b6); }
 
@@ -4112,8 +3890,6 @@ button.chip { color: var(--fg); }
 
 /* Infinite Audios mixer: plain. Meters in one calm colour (no red clip zone, no peak cap), no glow
    or moving light on the strips */
-.meter > .rms, :root[data-skin="nebula"] .meter > .rms { background: linear-gradient(0deg, #1f8f7c, var(--x-acc, #22d3b6)) !important; }
-.meter > .peakcap { display: none; }
 .mixer *, .mixwin *, .mixer, .strip { animation: none !important; }
 .strip, .strip * { text-shadow: none !important; }
 .strip .knob .ptr, .strip .mixled { box-shadow: none !important; }
@@ -4169,22 +3945,6 @@ button.chip { color: var(--fg); }
 /* ===== Infinite Audios top bar (C · two rows): a slim row with the mark, the menus, the main volume
    and the status line, then a taller row with the tools, the deck in the middle and the window buttons,
    each group with a small caption under it ===== */
-:root:root:root .toolbar { height: 86px; background: linear-gradient(180deg, #0d0c12 0 32px, #121119 32px); border-bottom: 1px solid #1f1e29; }
-:root:root:root .toolbar::after { display: none; }
-:root:root:root .toolbar .tbgrid { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) max-content max-content;
-  grid-template-rows: 32px 54px; row-gap: 0; column-gap: 14px; padding: 0 12px 0 0; align-items: center; }
-:root:root:root .toolbar .tbmenus { grid-area: 1 / 1 / 2 / 3; height: 32px; }
-:root:root:root .toolbar .tbstatus { grid-area: 1 / 3 / 2 / 7; height: 32px; justify-content: center; color: var(--fg4); }
-:root:root:root .toolbar .tbtools { grid-area: 2 / 1; }
-:root:root:root .toolbar .tbdeck { grid-area: 2 / 3; }
-:root:root:root .toolbar .tbview { grid-area: 2 / 5; }
-:root:root:root .toolbar .tbpanels { grid-area: 2 / 6; }
-:root:root:root .toolbar .winbtns { align-self: flex-start; height: 32px; border-left: 0; }
-:root:root:root .toolbar [data-cap] { position: relative; padding-bottom: 12px; height: auto; align-self: center; }
-:root:root:root .toolbar [data-cap]::after { content: attr(data-cap); position: absolute; left: 0; right: 0; bottom: -2px; text-align: center; pointer-events: none;
-  font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #5d5a70; white-space: nowrap; }
-:root:root:root .toolbar .tbdeck[data-cap]::after { bottom: -10px; }
-:root:root:root .toolbar .tbdeck { box-shadow: none; }
 
 /* ---- Infinite Audios popups (design B, views/popupCards.tsx and FxChains ChainMenuCard) ---- */
 .menu.pcardmenu { min-width: 300px; max-width: 340px; padding: 6px; border-radius: 12px; }
@@ -4274,29 +4034,8 @@ button.chip { color: var(--fg); }
 
 /* ===== Infinite Audios top bar C, as in the preview: no boxes behind the tools or the deck, a
    caption under every group, the main volume on the lower row before the window buttons ===== */
-:root:root:root .toolbar .tbgrid { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) max-content max-content max-content; grid-template-rows: 32px 54px; }
-:root:root:root .toolbar .tbmenus { grid-area: 1 / 1 / 2 / 3; }
-:root:root:root .toolbar .tbstatus { grid-area: 1 / 3 / 2 / 8; }
-:root:root:root .toolbar .tbtools { grid-area: 2 / 1; }
-:root:root:root .toolbar .tbdeck { grid-area: 2 / 3; }
-:root:root:root .toolbar .tbview { grid-area: 2 / 5; }
-:root:root:root .toolbar .tbvol { grid-area: 2 / 6; }
-:root:root:root .toolbar .tbpanels { grid-area: 2 / 7; }
-:root:root:root .toolbar .tbdeck, :root:root:root .toolbar .tbtools .pltools, :root:root:root .toolbar .pltools .seg,
-:root:root:root .toolbar .tbdeck .seg, :root:root:root .toolbar .tbdeck .seg.patsong, :root:root:root .toolbar .panelstrip { background: transparent; border: 0; box-shadow: none; }
-:root:root:root .toolbar .tbdeck { gap: 14px; padding: 0; border-radius: 0; height: auto; }
-:root:root:root .toolbar .tbtools .pltools { gap: 16px; height: auto; }
-:root:root:root .toolbar .capgrp { display: inline-flex; align-items: center; }
-:root:root:root .toolbar [data-cap] { padding-bottom: 13px; }
-:root:root:root .toolbar [data-cap]::after { bottom: 0; }
-:root:root:root .toolbar .tbdeck [data-cap]::after { bottom: 0; }
-:root:root:root .toolbar .tbvol .mainvol { background: transparent; border: 0; }
 /* the tempo and position: plain teal readouts in thin wells, as in the preview */
-:root:root:root .toolbar .tbdeck .clockbox { background: #0b0a10; border: 1px solid #24232f; border-radius: 7px; box-shadow: none; }
 /* the status line (what you just did): smaller */
-:root:root:root .toolbar .tbstatus { font: 500 10.5px var(--sans); }
-:root:root:root .toolbar .tbstatus .readout { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; opacity: .85; }
-:root:root:root .toolbar .tbstatus .hled { width: 6px; height: 6px; }
 
 /* ---- Infinite Audios: the Audio settings, FL style (A): each group a box, the drivers as buttons, the buffer big ---- */
 .sgrp[data-tab="audio"] { margin: 0 0 12px; padding: 4px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
@@ -4459,12 +4198,7 @@ button.chip { color: var(--fg); }
 .cliptabs button.on { background: var(--bg3, #1b2330); color: #fff; box-shadow: inset 0 2px var(--x-acc, #22d3b6); }
 .smpwavebox.cliptabwave { margin-top: 0; }
 /* top bar: the logo opens Instagram, GUIDE opens the guide site */
-.toolbar .mskmarkbtn { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 10px 0 0; }
-.toolbar .mskmarkbtn:hover .mskword { color: var(--x-acc, #22d3b6); }
-.toolbar .tbguide { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; margin: 0 6px; border-radius: 7px; border: 0; background: var(--x-acc, #22d3b6); color: #04221d; font: 800 10.5px var(--sans); letter-spacing: .1em; cursor: pointer; flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--x-acc, #22d3b6) 13%, transparent); }
-.toolbar .tbguide:hover { filter: brightness(1.1); }
 .menu.ctxmenu:not(.submenu):not(.mdetached) > .mt:first-of-type { padding-right: 34px; }
-
 
 /* The other side (views/otherSide): a whole world over the workspace; the transport stays */
 .otherside { position: fixed; inset: 0; z-index: 62; /* over the Canvas transport bar (60), under dialogs (70) and menus (80) */ display: flex; flex-direction: column; animation: os-in .35s ease both; background: radial-gradient(120% 90% at 50% 110%, #1a1409 0%, #0a0908 55%, #070606 100%); color: #e9e7e3; }
@@ -4481,7 +4215,6 @@ button.chip { color: var(--fg); }
 .os-body { position: relative; flex: 1; min-height: 0; }
 /* the studio's floating windows step aside while a world is open (they come back on Esc) */
 .winlayer.os, .outerwins.os > .tuck { visibility: hidden; }
-.toolbar .inf-other.on { color: var(--ia-acc, #e9b872); }
 
 /* The Stage */
 .os-stage { position: absolute; inset: 0; overflow: hidden; }

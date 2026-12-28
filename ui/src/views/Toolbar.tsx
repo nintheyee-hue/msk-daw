@@ -1,39 +1,36 @@
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
 import { heaviestChan } from '../state/cpuReadout';
 import { openVocalSuite } from './VocalSuite';
-import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
-import { patternMenu } from './patternShared';
+import { rackFloating, rollFloating, toggleRackShown, toggleRollShown } from '../state/pattern';
 import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent, templates } from '../state/recent';
 import { samePath } from '../lib/paths';
 import { lang, t, type TranslationKey } from '../lib/i18n';
-import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, typingOn, typingQ, typingZ } from '../state/typingKeys';
-import { noteName } from '../lib/pitch';
+import { setTypingOn, typingOn } from '../state/typingKeys';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
 import { tempoLaneMenuItem } from '../state/tempoLaneView';
 import { createMemo, For, Show } from 'solid-js';
 import { focusName } from './crumb';
 import { trackViewOf } from './TrackView';
-import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
+import { createSignal, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import { notify } from '../state/notice';
-import { baseName, clamp, fmtPos, TapTracker } from '../lib/format';
+import { baseName, clamp, fmtPos } from '../lib/format';
 import { compiledSig } from '../lib/signatures';
 
 /** Bar numbers follow the song's meters. */
 const sigs = createMemo(() => compiledSig(S.project.sigPoints));
 import * as A from '../state/actions';
 import * as MK from '../state/markers';
-import { commit, enqueue, Gesture, wheelEdit } from '../state/edit';
 import { S } from '../state/store';
-import { curBeat, tele } from '../state/telemetry';
+import { tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
-import { toggleLayers } from '../state/layers';
+import { sheetName, toggleLayers, toggleSheetFull } from '../state/layers';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
-import { accentHex, isCanvasLook } from '../ui/theme';
+import { accentHex } from '../ui/theme';
 import { toggleSongMap } from './SongMap';
 import { toggleFlow } from './SignalFlow';
 import { openStart, startShown } from './StartScreen';
@@ -41,10 +38,8 @@ import { DnaLine } from './SessionDna';
 import { openSmartSession } from './SmartSession';
 import { otherSideOpen, toggleOtherSide } from './otherSide/OtherSide';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
-import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
-import { Icon } from '../ui/icons';
-import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
+import { Icon, WIN_ICON } from '../ui/icons';
 import { knobDown } from '../ui/Knob';
 import { plBg } from '../state/plBg';
 import { openPlBgPanel } from './PlBgPanel';
@@ -53,20 +48,18 @@ import { openMixDoctor } from './MixDoctorPanel';
 import { UpdateChip } from './Updates';
 import { setCommandMenus, setPaletteOpen } from './Palette';
 import { MissingChip } from './MissingAudio';
-import { VOL_UNITY, type MetronomeSound } from '../api/types';
+import { VOL_UNITY } from '../api/types';
 import { volText } from '../lib/format';
 import { loadProgramVolume, programVolume, setProgramVolume } from '../state/programVolume';
-import { bpmAt, compiledTempo } from '../lib/tempoLane';
 import { resetMasterClip } from '../state/masterClip';
-import { mskSkull } from '../art/mskSkull';
 import { cpuBand, cpuText, resetUnderruns, underrunFlash, underruns } from '../state/underruns';
 import { audioStatus, openAudioSettings } from '../state/audioWatch';
-import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
 import { authUser, signOut } from '../state/auth';
 import { Portal } from '@solidjs/web';
-import { pianoOpen, togglePiano } from './PianoPop';
-import { PosReadout, PreviewLine, SongPos } from './ToolbarParts';
-import { shownPreview } from '../state/previewWave';
+import { AppMenu, type AppMenus } from './AppMenu';
+import { BottomBar } from './BottomBar';
+import { detachScreen, ScreenPics } from './ScreenPics';
+import { pageZoom } from '../lib/pageZoom';
 import { ChipBoundary, DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
 
@@ -75,250 +68,14 @@ export const TOOLS: [Tool, string, TranslationKey][] = [
 ];
 export const TOOL_HINT: Record<Tool, TranslationKey> = { draw: 'a.tb.hint_draw', paint: 'a.tb.hint_paint', erase: 'a.tb.hint_erase', mute: 'a.tb.hint_mute', slip: 'a.tb.hint_slip', slice: 'a.tb.hint_slice', select: 'a.tb.hint_select' };
 
-/** The skull by the pattern's name (MSK): flat, in the pattern's colour (currentColor). */
-const PAT_SKULL = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2C7 2 3.5 5.4 3.5 10c0 2.6 1.1 4.4 2.7 5.6l.3 2.4c.1.9.8 1.5 1.7 1.5h7.6c.9 0 1.6-.6 1.7-1.5l.3-2.4c1.6-1.2 2.7-3 2.7-5.6C20.5 5.4 17 2 12 2zM8.6 8.2a2.3 2.5 0 1 1 0 5 2.3 2.5 0 0 1 0-5zm6.8 0a2.3 2.5 0 1 1 0 5 2.3 2.5 0 0 1 0-5zM12 13.4l1.4 2.8h-2.8z"/><path fill="currentColor" d="M9 20.5h1.2V23H9zm2.4 0h1.2V23h-1.2zm2.4 0H15V23h-1.2z"/></svg>';
-
-const clampBpm = (v: number) => clamp(Math.round(v * 100) / 100, 20, 999);
-const METRONOME_SOUNDS: [MetronomeSound, TranslationKey][] = [
-  ['classic', 'a.tb.metroClassic'], ['wood', 'a.tb.metroWood'], ['softPulse', 'a.tb.metroSoftPulse'],
-];
-
-/** FL's Detached from the panel buttons: right-click one for "Detach (own window)". */
-/** The transport's loop button (Infinite Canvas): off when a loop is set; else the section the start
- *  marker is in (marker to marker), or 4 bars from the start marker. */
-function toggleInfLoop() {
-  if (S.project.loop) { A.setLoop(null); return; }
-  const ms = [...(S.project.markers ?? [])].sort((x, y) => x.at - y.at), at = U.start;
-  const i = ms.findIndex((m, k) => m.at <= at && (ms[k + 1]?.at ?? Infinity) > at);
-  const a = i >= 0 ? ms[i].at : Math.floor(at / 4) * 4, b = i >= 0 && ms[i + 1] ? ms[i + 1].at : a + 16;
-  A.setLoop({ a, b });
-}
-/** Key names the transport bar shows (Infinite Canvas). */
-const INF_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-
-function detachMenu(e: MouseEvent, name: string, act: () => void) {
-  e.preventDefault(); e.stopPropagation();
-  openMenu(e.clientX, e.clientY, [{ t: 'title', label: name }, { t: 'item', label: 'Detach (own window)', title: 'Open the ' + name + ' in its own window: drag it onto another monitor (FL Studio: Detached)', act }], 90);
-}
-const detachPlaylist = () => detachWindow('playlist', undefined, () => setU('plHidden', true));
 const detachVault = () => detachWindow('vault', undefined, () => setU('pickOpen', false));
 
+function vaultMenu(e: MouseEvent) {
+  e.preventDefault(); e.stopPropagation();
+  openMenu(e.clientX, e.clientY, [{ t: 'title', label: 'Sound Vault' }, { t: 'item', label: 'Detach (own window)', title: 'Open the Sound Vault in its own window: drag it onto another monitor (FL Studio: Detached)', act: detachVault }], 90);
+}
+
 export function Toolbar() {
-  let inEl!: HTMLDivElement, barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
-  // the fit (lib/toolbarFit.ts): measured again when the bar's width or what it shows changes
-  onMount(() => {
-    const apply = (n: number) => { for (let i = 1; i <= FIT_MAX; i++) barEl.classList.toggle('f' + i, i <= n); };
-    const fits = () => gridFits(gridEl);
-    let raf = 0;
-    const refit = () => { raf = 0; if (barEl.isConnected && barEl.clientWidth > 0) fitLevel(apply, fits); };
-    const later = () => { if (!raf) raf = requestAnimationFrame(refit); };
-    // what ticks while playing (the position, the status line, the meters) never changes what fits
-    const ticking = (n: Node) => !!(n.nodeType === 1 ? (n as Element) : n.parentElement)?.closest('.clock, .clockbox, .tbstatus, .midinote, .cpumeter, .inmeter, .songpos');
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
-    ro?.observe(barEl);
-    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(rs => { if (rs.some(r => !ticking(r.target))) later(); }) : null;
-    mo?.observe(barEl, { childList: true, subtree: true, characterData: true });
-    void document.fonts?.ready.then(later);
-    later();
-    onCleanup(() => { ro?.disconnect(); mo?.disconnect(); cancelAnimationFrame(raf); });
-  });
-  let inHold = 0;
-  onMount(() => {
-    const stop = addFrameTask(() => {
-      if (!inEl) return;
-      inHold = Math.max(tele.frame.inLevel, inHold * 0.9);
-      inEl.style.transform = `scaleX(${Math.min(1, Math.sqrt(inHold))})`;
-      inEl.style.background = inHold > 0.89 ? 'var(--red)' : inHold > 0.5 ? 'var(--amber)' : 'var(--green)';
-    });
-    onCleanup(stop);
-  });
-  const bpmDown = (e: PointerEvent) => {
-    if (e.button !== 0) return; e.preventDefault();
-    let g: Gesture | undefined;
-    let v = S.project.bpm, lx = e.clientX, ly = e.clientY;
-    track(ev => {
-      const d = (ev.clientX - lx) + (ly - ev.clientY); lx = ev.clientX; ly = ev.clientY;
-      if (!d) return;
-      v = clamp(v + d * (ev.shiftKey ? 0.05 : 0.5), 20, 999);
-      const b = clampBpm(ev.shiftKey ? v : Math.round(v));
-      if (b !== S.project.bpm) (g ??= new Gesture('Tempo')).update([{ op: 'setBpm', bpm: b }]);
-      say('Tempo ' + b.toFixed(2) + ' BPM');
-    }, () => g?.end(), 'ns-resize');
-  };
-  const bpmWheel = (e: WheelEvent) => {
-    const d = e.deltaY || e.deltaX; if (!d) return;
-    e.preventDefault();
-    const b = clampBpm(S.project.bpm + (d < 0 ? 1 : -1) * (e.shiftKey ? 0.01 : 1));
-    wheelEdit('bpm', 'Tempo', [{ op: 'setBpm', bpm: b }]);
-    say('Tempo ' + b.toFixed(2) + ' BPM');
-  };
-  // the readout shows the tempo AT THE PLAYHEAD when the map plays one (#292's "toolbar tempo
-  // shows BPM-at-playhead when mapped"): a memo compiles the map reactively (Solid tracks the
-  // elements' leaves, so the store's in-place state merges recompute it — an array-identity
-  // cache would serve a stale tempo after an undo), and the frame task reads it per frame.
-  // PAT mode plays one constant base tempo, so it keeps the base; the knob still edits the
-  // base — and clears the map (a.tb.bpmTipMapped says so). The JSX fallback reads the base
-  // reactively, so a broken project value fails this one cell (the boundary test bombs bpm).
-  const mapped = () => !!S.project.tempoPoints?.length;
-  const bpmTip = () => (mapped() ? t('a.tb.bpmTipMapped', { base: S.project.bpm.toFixed(2) }) : t('a.tb.bpmTip'));
-  const compiled = createMemo(() => compiledTempo(S.project.tempoPoints));
-  const [bpmShown, setBpmShown] = createSignal('');
-  let lastBpmTxt = '';
-  onMount(() => onCleanup(addFrameTask(() => {
-    const pts = S.project.tempoPoints;
-    const txt = !patMode() && pts?.length ? bpmAt(compiled(), S.project.bpm, curBeat()).toFixed(2) : S.project.bpm?.toFixed(2) ?? '';
-    if (txt === lastBpmTxt) return;
-    lastBpmTxt = txt;
-    setBpmShown(txt);
-  })));
-  const [bpmEditing, setBpmEditing] = createSignal(false);
-  let bpmField!: HTMLSpanElement;
-  let bpmInput!: HTMLInputElement;
-  const editBpm = () => {
-    setBpmEditing(true);
-    bpmInput.focus();
-    bpmInput.select();
-  };
-  const finishBpm = (save: boolean, keyboard = false) => {
-    if (!bpmEditing()) return;
-    if (save) {
-      const raw = bpmInput.value.trim();
-      const bpm = /^\d+(?:[.,]\d{1,2})?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
-      if (bpm >= 20 && bpm <= 999) {
-        if (bpm !== S.project.bpm) void commit([{ op: 'setBpm', bpm }], 'Tempo');
-      } else if (keyboard) {
-        bpmInput.setCustomValidity(t('a.tb.bpmInvalid'));
-        bpmInput.reportValidity();
-        return;
-      } else {
-        // clicked away from a tempo it cannot take: it closes, but says why nothing changed
-        say(t('a.tb.bpmInvalid'));
-      }
-    }
-    setBpmEditing(false);
-    if (keyboard) bpmField.focus();
-  };
-  const [metroSound, setMetroSound] = createSignal<MetronomeSound>('classic');
-  onMount(() => {
-    void enqueue(() => be().metronomeSound()).then(setMetroSound).catch(() => {});
-  });
-  const metroMenu = (e: MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    // update 30: the sounds as picture cards, then the metronome and count-in switches (the menu stays open)
-    const pick = (sound: MetronomeSound) => void enqueue(() => be().metronomeSound(sound)).then(setMetroSound)
-      .catch(error => notify(t('a.tb.metroSoundError', { error: String(error) })));
-    openMenu(e.clientX, e.clientY, [
-      { t: 'title', label: t('a.tb.metroSound') },
-      { t: 'el', el: () => <MetroCards sounds={METRONOME_SOUNDS.map(([sound, key]) => ({ id: sound, label: t(key) }))} cur={metroSound} pick={id => pick(id as MetronomeSound)} /> },
-      { t: 'el', el: () => <SwitchRow label={t('a.mn.metro')} kbd="Ctrl+M" on={() => T().metro} set={v => void A.setTransportFlag('metro', v)} /> },
-      { t: 'el', el: () => <SwitchRow label={t('a.mb.countIn')} on={() => T().countIn} set={v => void A.setTransportFlag('countIn', v)} /> },
-    ], 260, 'pcardmenu');
-  };
-  const tapper = new TapTracker();
-  const [tapping, setTapping] = createSignal(false);
-  let tapTimer = 0;
-  onCleanup(() => clearTimeout(tapTimer));
-  const doTap = (e?: MouseEvent) => {
-    const r = tapper.tap(performance.now(), !e?.shiftKey);
-    setTapping(true);
-    clearTimeout(tapTimer);
-    tapTimer = window.setTimeout(() => setTapping(false), 2000);
-    if (r.bpm != null) {
-      wheelEdit('tap-bpm', 'Tap tempo', [{ op: 'setBpm', bpm: r.bpm }], 2000);
-      say(`Tap tempo · ${r.bpm.toFixed(2)} BPM (${r.count}×)`);
-    } else {
-      say(t('a.tb.tapKeep'));
-    }
-  };
-  const recDest = () => {
-    const pat = A.patRecords() ? curPat() : undefined;
-    if (pat) return { label: pat.name, tip: t('d.rec.destPat', { name: pat.name }) };
-    const dest = A.recTargetName(U.start);
-    return { label: dest, tip: t('d.rec.dest', { what: A.recFilterName(), dest }) };
-  };
-  // FL: right-click on Record chooses what a recording captures (Infinite Audios: a grid of chips,
-  // the quantize as a dropdown row, the typing keyboard as a switch)
-  const recMenu = (e: MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    const q = () => A.REC_QUANTIZE.find(x => x.beats === T().recQuantize);
-    openMenu(e.clientX, e.clientY, [
-      { t: 'title', label: t('a.tb.recWhatB') },
-      { t: 'el', el: () => <ChipGrid chips={[
-        { label: t('a.tb.recAudio'), title: t('a.tb.recAudioTip'), on: () => T().recAudio, set: v => void A.setRecFilter('audio', v) },
-        { label: t('a.tb.recNotes'), title: t('a.tb.recNotesTip'), on: () => T().recNotes, set: v => void A.setRecFilter('notes', v) },
-        { label: t('a.tb.recAutomation'), title: t('a.tb.recAutomationTip'), on: () => T().recAutomation, set: v => void A.setRecAutomation(v) },
-        { label: t('a.tb.recAutoLatch'), title: t('a.tb.recAutoLatchTip'), on: () => T().recAutoLatch, set: v => void A.setRecAutoLatch(v), disabled: () => !T().recAutomation },
-      ]} /> },
-      { t: 'sec', label: t('a.tb.recQuantize') },
-      { t: 'sub', label: q() ? t(q()!.label) : t('a.tb.recQuantize'), items: A.REC_QUANTIZE.map(x => ({ t: 'item' as const, label: t(x.label), checked: T().recQuantize === x.beats, act: () => void A.setRecQuantize(x.beats) })) },
-      { t: 'sep' },
-      { t: 'el', el: () => <SwitchRow label={t('a.tb.typSwitch')} kbd="Ctrl+T" title={t('a.tb.typOff')} on={typingOn} set={setTypingOn} /> },
-    ], 260, 'pcardmenu');
-  };
-  // FL: right-click on the typing keyboard switch chooses its layout (Infinite Audios: two picture cards and a switch)
-  const typingMenu = (e: MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    openMenu(e.clientX, e.clientY, [
-      { t: 'title', label: t('a.tb.typMenu') },
-      { t: 'el', el: () => <TypingCards layout={typingLayout} pick={setTypingLayout} piano={t('a.tb.typPiano')} pianoSub={t('a.tb.typPianoSub')} scale={t('a.tb.typScale')} scaleSub={t('a.tb.typScaleSub')} /> },
-      { t: 'sep' },
-      { t: 'el', el: () => <SwitchRow label={t('a.tb.typSwitch')} kbd="Ctrl+T" on={typingOn} set={setTypingOn} /> },
-    ], 200, 'pcardmenu');
-  };
-  /** Sets the base tempo (clamped) as one undo step and says it. */
-  const setB = (nb: number, label = 'Tempo') => {
-    const c = clampBpm(nb);
-    void commit([{ op: 'setBpm', bpm: c }], label);
-    say('Tempo ' + c.toFixed(2) + ' BPM');
-  };
-  // MSK "Tempo Dial": the right-click on the tempo opens a small panel (not a list): the tempo big with
-  // − / + beside it, buttons for typing, tapping, half and double time and finding the tempo, and presets
-  const [tempoPop, setTempoPop] = createSignal<{ x: number; y: number; up?: boolean } | null>(null);
-  const bpmMenu = (e: MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    // the tempo in the bottom bar (Infinite Canvas look): the card opens upwards
-    const up = r.bottom > window.innerHeight * 0.6;
-    setTempoPop({ x: Math.max(8, Math.min(r.left, window.innerWidth - 336)), y: up ? window.innerHeight - r.top + 6 : r.bottom + 6, up });
-  };
-  const closeTempo = () => setTempoPop(null);
-  const nudge = (d: number, e: MouseEvent) => setB(S.project.bpm + d * (e.shiftKey ? 0.1 : 1), d > 0 ? t('a.td.up') : t('a.td.down'));
-  const TEMPO_PRESETS: [number, string][] = [[80, 'lo-fi'], [90, 'boom bap'], [100, ''], [110, ''], [120, 'house'], [128, 'EDM'], [140, 'trap'], [160, 'drill']];
-  const tempoDial = (pos: { x: number; y: number; up?: boolean }) => {
-    const b = () => S.project.bpm;
-    const hasAudio = () => S.project.clips.some(c => c.kind === 'audio');
-    return (
-      <Portal mount={document.body}>
-        <div class="tdialback" onPointerDown={closeTempo} onContextMenu={e => { e.preventDefault(); closeTempo(); }} />
-        <div class="tdial" role="dialog" aria-label={t('a.td.title')} tabindex={-1} style={pos.up ? { left: pos.x + 'px', bottom: pos.y + 'px', top: 'auto' } : { left: pos.x + 'px', top: pos.y + 'px' }}
-          ref={el => requestAnimationFrame(() => el.focus())} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); closeTempo(); } }}>
-          <div class="tdhead">
-            <div class="tdtag">{t('a.td.title')}<Show when={mapped()}><span> · {t('a.tb.baseTag')}</span></Show></div>
-            <div class="tdrow">
-              <button class="tdnudge" aria-label={t('a.td.down')} title={t('a.td.down')} onClick={e => nudge(-1, e)}>−</button>
-              <button class="tdbpm mono" title={t('a.tb.bpmEnter')} onClick={() => { closeTempo(); editBpm(); }}>{b().toFixed(2)}</button>
-              <button class="tdnudge" aria-label={t('a.td.up')} title={t('a.td.up')} onClick={e => nudge(1, e)}>+</button>
-            </div>
-            <div class="tdhint">{t('a.td.hint')}</div>
-          </div>
-          <div class="tdgrid">
-            <button onClick={() => { closeTempo(); editBpm(); }}><span class="tdg">⌨</span>{t('a.tb.bpmEnter')}</button>
-            <button class={{ on: tapping() }} title={t('a.tb.tapKbd')} onClick={e => doTap(e)}><span class="tdg">◉</span>{t('a.tb.tapMenu')}</button>
-            <button disabled={b() / 2 < 20} onClick={() => setB(b() / 2, t('a.tb.halfLabel'))}><span class="tdg">½</span>{t('a.tb.halfTempo', { bpm: clampBpm(b() / 2).toFixed(1) })}</button>
-            <button disabled={b() * 2 > 999} onClick={() => setB(b() * 2, t('a.tb.doubleLabel'))}><span class="tdg">×2</span>{t('a.tb.doubleTempo', { bpm: clampBpm(b() * 2).toFixed(1) })}</button>
-            <button class="wide" disabled={!hasAudio()} onClick={() => { closeTempo(); A.openMusicAnalysis({}); }}><span class="tdg">✦</span>{t('a.tb.detectProj')}</button>
-          </div>
-          <div class="tdtag tdsec">{t('a.tb.quickPick')}</div>
-          <div class="tdpresets">
-            <For each={TEMPO_PRESETS}>{([v, g]) => (
-              <button class={{ on: Math.round(b()) === v }} onClick={() => setB(v)}><b class="mono">{v}</b><small>{g}</small></button>
-            )}</For>
-          </div>
-        </div>
-      </Portal>
-    );
-  };
-  const T = () => S.transport;
   // custom title bar: empty toolbar areas and the project name drag the window, 2× click maximises
   const win = be().win;
   const [maxed, setMaxed] = createSignal(false);
@@ -344,262 +101,67 @@ export function Toolbar() {
     void win.startDragging();
   };
   const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
-  // The MSK bar: the mark, the menus and the status line on the left; the deck in the middle (mode,
-  // transport, tempo, time and song position, pattern and the transport's switches, in one capsule);
-  // the output, the panels and the view switches on the right.
+  // The mark and the song on the left, the screens in the middle, the sound and everything else on the right.
   // Each part sits behind its own error boundary: a failed part says so in its place; the others,
   // the window buttons (outside every part) and the drag areas keep working.
-  // the drawings' zoom meter: ticks from the whole song (left) to single beats (right), the gold one
-  // is where the Playlist is; a click zooms there
-  const ZOOM_TICKS = 14;
-  const zoomAtTick = () => Math.round(Math.log(U.bw / A.BW_MIN) / Math.log(A.BW_MAX / A.BW_MIN) * (ZOOM_TICKS - 1));
-  const zoomWord = () => (U.bw < 14 ? 'song' : U.bw < 48 ? 'section' : U.bw < 160 ? 'bars' : 'beats');
-  const zoomTo = (i: number) => { const bw = A.BW_MIN * Math.pow(A.BW_MAX / A.BW_MIN, i / (ZOOM_TICKS - 1)); A.zoomAt(bw / U.bw); };
-  const deck = () => (
-    <div class="tbdeck">
-      <div class="tbc tbmode">
-        <ChipBoundary name={t('d.ui.pn.transport')}>
-        <div class="seg patsong" title={t('a.tb.patSongTip')}>
-          <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
-          <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
-        </div>
-        </ChipBoundary>
-      </div>
-      <div class="tbc tbtransport" data-cap={t('a.tb.capTransport')}>
-        <ChipBoundary name={t('d.ui.pn.transport')}>
-        <div class="seg tport">
-          <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
-            <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
-          </button>
-          <button title={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}><svg width="10" height="10" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg></button>
-          <button title={t('a.tb.recTip', { what: A.recFilterName() })} class={['rec', { armed: T().rec }]} onClick={A.toggleRec} onContextMenu={recMenu}>
-            <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
-          </button>
-        </div>
-        </ChipBoundary>
-      </div>
-      <div class="tbc tbtempo">
-        <ChipBoundary name={t('d.ui.pn.transport')}>
-          <div class="clockbox" onContextMenu={bpmMenu}>
-            <Show when={bpmEditing()} fallback={
-              <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
-                onPointerDown={bpmDown} onWheel={bpmWheel} onDblClick={editBpm}
-                onKeyDown={e => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return;
-                  e.preventDefault(); e.stopPropagation(); editBpm();
-                }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
-            }>
-              <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
-                value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
-                onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
-                onKeyDown={e => {
-                  e.stopPropagation();
-                  if (e.key === 'Enter' || e.key === 'Escape') {
-                    e.preventDefault(); finishBpm(e.key === 'Enter', true);
-                  }
-                }} />
-            </Show>
-            <span class="tag9">BPM</span>
-            <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
-          </div>
-        </ChipBoundary>
-      </div>
-      {/* Infinite Canvas (the drawings): the song's key beside the tempo */}
-      <Show when={isCanvasLook()}>
-        <div class="tbc tbkey" title="The song's key (set it on the opening screen or in the Piano roll)">
-          <b>{S.project.key == null ? '—' : INF_KEYS[S.project.key % 12] + ((S.project.scale ?? 2) === 1 ? '' : 'm')}</b>
-        </div>
-      </Show>
-      <div class="tbc tbtime" data-drag><PosReadout /></div>
-      <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
-      <div class="tbc tbpat" data-cap={t('a.tb.capPattern')}><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
-      {/* the transport's switches, under the pattern: plain icons, lit when on */}
-      <div class="tbc tbtoggles" data-cap={t('a.tb.capRecord')}>
-        <ChipBoundary name={t('d.ui.pn.transport')}>
-          <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
-            <Icon d="M9 3h6l4 18H5z M12 16l6-9" size={13} />
-          </button>
-          <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} aria-label={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>
-            {/* MSK: a stopwatch instead of the word, so the toolbar fits on smaller screens */}
-            <Icon d="M9 2h6 M12 2v3 M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 13V9 M12 13l3 2" size={13} />
-          </button>
-          {/* an input mode, like record and monitor: with the transport's switches */}
-          {/* MSK: the PIANO button turns the computer keyboard into a piano and pops up a piano you can click */}
-          <button class={['tsw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={typingOn() || pianoOpen() ? 'true' : 'false'} title={(!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })) + ' · ' + t('a.tb.pianoTip')}
-            aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
-            <Icon d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7 M3 13h18" size={13} />
-            <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
-          </button>
-        </ChipBoundary>
-      </div>
-      {/* the drawings' transport: back to the start, loop and follow, each with its word under it */}
-      <Show when={isCanvasLook()}>
-        <div class="tbc inf-tpx">
-          <button type="button" class="inf-tpb" title="Back to the start of the song" onClick={() => A.seekSong(0)}>
-            <Icon d="M6 5v14 M18 5l-9 7 9 7z" size={13} /><small>start</small>
-          </button>
-          <button type="button" class={['inf-tpb', { on: !!S.project.loop }]} title={S.project.loop ? 'Loop on: click to turn it off' : 'Loop the section the start marker is in (or 4 bars from it)'} onClick={toggleInfLoop}>
-            <Icon d="M17 2l3 3-3 3 M3 11V9a4 4 0 0 1 4-4h13 M7 22l-3-3 3-3 M21 13v2a4 4 0 0 1-4 4H4" size={13} /><small>loop</small>
-          </button>
-          <button type="button" class={['inf-tpb', { on: U.follow }]} title={U.follow ? 'Follow on: the Playlist scrolls with the playhead' : 'Follow off: the Playlist stays where it is'} onClick={() => setU('follow', !U.follow)}>
-            <Icon d="M5 12h14 M13 6l6 6-6 6" size={13} /><small>follow</small>
-          </button>
-        </div>
-      </Show>
-      <Show when={isCanvasLook()}>
-        <div class="tbc tbzoom" title="Zoom: click a tick (left = the whole song, right = single beats)">
-          <span class="tbzoom-l"><small>zoom</small>{zoomWord()}</span>
-          <span class="tbzoom-m">
-            <For each={Array.from({ length: ZOOM_TICKS }, (_, k) => k)}>{k => (
-              <i class={{ on: zoomAtTick() === k }} style={{ height: 6 + ((k * 7) % 5) * 3 + 'px' }} onClick={() => zoomTo(k)} />
-            )}</For>
-          </span>
-        </div>
-      </Show>
-    </div>
-  );
   return (
-    <div ref={barEl} class={['toolbar', { native: !!win }]} onMouseDown={dragDown}>
-      <div ref={gridEl} class="tbgrid" data-drag>
-        <div class="tbc tbmenus" data-drag>
-          <ChipBoundary name={t('d.ui.pn.menus')}>
-            {/* the MSK mark: the skull and the wordmark, first thing on the bar (drags the window like the bar) */}
-            {/* update 30: the logo opens the maker's Instagram; GUIDE opens the Infinite Audios guide site */}
-            <Show when={!isCanvasLook()}>
-            <button type="button" class="mskmark mskmarkbtn" aria-label="Developer" title="Developer"
-              onClick={() => void be().openInstagram().catch(e => notify(String(e)))}>
-              <span class="mskskull" innerHTML={mskSkull('tb-')} />
-              <span class="mskword">INFINITE<span>AUDIOS</span></span>
-            </button>
-            <button type="button" class="tbguide" title={t('a.tb.guideTip')} onClick={() => void be().openDocs().catch(e => notify(String(e)))}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7" /></svg>
-              {t('a.tb.guide')}
-            </button>
-            </Show>
-            <MenuBar />
-            <MissingChip />
-            {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
-            <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
-          </ChipBoundary>
-        </div>
-        {/* Infinite (board 1): the edit tools, Snap and Edges live in the Playlist's top strip */}
-        {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
-        <div class="tbc tbstatus" data-drag>
-          <ChipBoundary name={t('d.ui.pn.menus')}>
-            <span class="hled" style={{ background: S.transport.rec && U.playing ? 'var(--red)' : U.playing ? 'var(--green)' : 'var(--fg6)' }} />
-            <Show when={shownPreview()} fallback={<>
-              <span class="readout" data-readout title={U.readout}>{U.readout}</span>
-            </>}>
-              <PreviewLine />
-            </Show>
-            <Show when={U.alt}><span class="offgrid">OFF GRID</span></Show>
-            {/* Record armed: where the recording goes (the first free track, a new one, the looping pattern) */}
-            <Show when={T().rec}>
-              <span class="recdest" title={recDest().tip}>● {recDest().label}</span>
-            </Show>
-            <div class="row inrow" title={t('a.tb.inLevel')} style={{ gap: '6px', display: T().rec || T().monitor ? 'flex' : 'none' }}>
-              <span class="tag9">IN</span>
-              <div class="inmeter"><div ref={inEl} /></div>
-            </div>
-          </ChipBoundary>
-        </div>
-        {/* Infinite Canvas look: the song's name and its tempo and length, next to the menus (the drawings) */}
-        <Show when={isCanvasLook()}>
-          <div class="tbc inf-proj" data-drag>
-            <b data-drag>{S.path ? baseName(S.path) : t('a.tb.untitled')}{S.dirty ? ' •' : ''}</b>
+    <div class={['topbar', { native: !!win }]} onMouseDown={dragDown}>
+      <div class="tpleft" data-drag>
+        <ChipBoundary name={t('d.ui.pn.menus')}>
+          <MenuBar />
+          <div class="tpproj" data-drag>
+            <b data-drag title={(S.path ?? t('a.tb.unsavedProj')) + (S.dirty ? t('a.tb.unsavedChanges') : '')}>{S.path ? baseName(S.path) : t('a.tb.untitled')}<Show when={S.dirty}><span data-drag class="dirty">•</span></Show></b>
             <DnaLine />
           </div>
-          {/* drawings 3 and 4: where you are, "Song / Hook / Lead vocal" */}
-          <span class="tbc inf-crumb" data-drag>
-            <span>Song</span>
-            <Show when={focusName()}>{n => <><i>/</i><span>{n()}</span></>}</Show>
-            <Show when={trackViewOf() != null && S.project.tracks[trackViewOf()!]}>{tr => <><i>/</i><b>{tr().name}</b></>}</Show>
-          </span>
-          <button type="button" class="tbc inf-smart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>✦ Smart Session</button>
-          <button type="button" class={['tbc', 'inf-smart', 'inf-other', { on: otherSideOpen() }]} aria-pressed={otherSideOpen() ? 'true' : 'false'} title="The other side: whole new ways to work on this song (Esc goes back)" onClick={toggleOtherSide}>∞ other side</button>
-        </Show>
-        <div class="tbc tbfill tbfill0" data-drag />
-        {/* MSK: the deck, one capsule in the middle of the bar with everything that plays: the mode
-            (PAT over SONG), the big transport, the tempo display, the time over the song position, and the
-            pattern over the transport's switches */}
-        {/* Infinite Canvas look: the deck becomes the bar along the bottom of the window (the drawings) */}
-        <Show when={isCanvasLook()} fallback={deck()}>
-          <Portal mount={document.body}><div class="toolbar inf-tpbar">{deck()}</div></Portal>
-        </Show>
-        <div class="tbc tbfill" data-drag />
-        {/* the output (main volume, master level, CPU) lives in the Mixer's title bar now: OutDeck below */}
-        {/* Infinite Audios: the main volume sits on the lower row, before the window buttons */}
-        <Show when={isCanvasLook()}><InfCpu /></Show>
-        <FreezeTip />
-        <div class="tbc tbvol" data-cap={t('a.tb.capVolume')}><ChipBoundary name={t('d.ui.pn.menus')}><MainVolume /></ChipBoundary></div>
-        <div class="tbc tbpanels" data-cap={t('a.tb.capWindows')}>
-          <ChipBoundary name={t('d.ui.pn.panels')}>
-            {/* FL's window buttons: what is open is lit; a click brings a closed (or buried) window back. The Piano
-                roll button opens the selected channel's notes (the last one played or picked), like F7 */}
-            {/* MSK: one window switcher: the icons alone (the name on hover), a gold line under each open window, then the windows count */}
-            <div class="panelstrip">
-              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} onContextMenu={e => detachMenu(e, t('a.mn.rack'), () => detachPane('rack'))} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
-                <Icon d="M3 5h4v4H3z M10 5h4v4h-4z M17 5h4v4h-4z M3 15h4v4H3z M10 15h4v4h-4z M17 15h4v4h-4z" size={14} />
-                <span class="lbl">{t('a.mn.rack')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn rollbtn', { on: !!U.rollWin }]} onClick={toggleRollShown} onContextMenu={e => detachMenu(e, t('a.mn.roll'), () => detachPane('roll'))} title={t('a.tb.rollTip')} aria-label={t('a.mn.roll')} aria-pressed={U.rollWin ? 'true' : 'false'}>
-                <Icon d="M3 4h18v16H3z M3 9h4 M3 14h4 M7 4v16 M10 7h5 M12 12h6 M10 17h4" size={14} />
-                <span class="lbl">{t('a.mn.roll')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn plbtn', { on: !U.plHidden }]} onClick={() => setU('plHidden', !U.plHidden)} onContextMenu={e => detachMenu(e, t('a.mn.playlist'), detachPlaylist)} title={t('a.mn.plTip')} aria-label={t('a.mn.playlist')} aria-pressed={!U.plHidden ? 'true' : 'false'}>
-                <Icon d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14" size={14} />
-                <span class="lbl">{t('a.mn.playlist')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn', { on: !U.mixMin }]} onClick={toggleMixer} onContextMenu={e => detachMenu(e, t('a.mn.mixer'), () => detachPane('mix'))} title={t('a.tb.mixerTip')} aria-label={t('a.mn.mixer')} aria-pressed={!U.mixMin ? 'true' : 'false'}>
-                <Icon d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6" size={14} />
-                <span class="lbl">{t('a.mn.mixer')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} onContextMenu={e => detachMenu(e, 'Sound Vault', detachVault)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
-                <Icon d="M3 5h18v14H3z M9 5v14 M5 9h2 M5 12h2 M5 15h2" size={14} />
-                <span class="lbl">{t('a.mn.browser')}</span>
-              </button>
-              <Show when={wins()}><span class="psep" aria-hidden="true" /></Show>
-              <Show when={wins()}>
-                <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
-                  title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
-                  <Icon d="M4 7h12v12H4z M8 3h12v12" size={14} /><span class="cnt mono">{wins()}</span>
-                </button>
-              </Show>
-            </div>
-            <Show when={midiStatus()?.selected}>
-              <button class="ibtn midibtn" onClick={() => setU('settings', true)}
-                title={midiStatus()?.connected ? t('a.tb.midiOn', { name: midiStatus()!.connected!.name }) : t('a.tb.midiOff')}>
-                <span class={['midiled', { on: !!midiStatus()?.connected, hit: midiFlash() }]} />
-                {/* what is played right now (a key, or the chord), else the MIDI tag: a fixed width, so the bar never shifts */}
-                <span class="midinote" aria-live="off">
-                  <Show when={heldLabel(midiHeld())} fallback={<span class="tag9">MIDI</span>}>{l => <>
-                    <Show when={l().chord}><Icon d="M4 7h9 M4 12h9 M4 17h9 M17 4v15" size={11} /></Show>
-                    <span class={['mono', { chord: l().chord }]} title={l().chord ? t('a.tb.midiChord') : undefined}>{l().text}</span>
-                  </>}</Show>
-                </span>
-              </button>
-            </Show>
-          </ChipBoundary>
-        </div>
-        {/* under the output and the panels: the loop range (when there is one) and Follow (F); what a tool does is on its button's hover */}
-        <div class="tbc tbview" data-drag>
-          <ChipBoundary name={t('d.ui.pn.panels')}>
-            {/* a found, downloading or downloaded update: a quiet row 2 switch here, so the status line keeps its room */}
-            <UpdateChip />
-            <Show when={S.project.loop}>{l => (
-              <span data-drag class="loopText" title={t('a.tb.loopTip')}
-                onContextMenu={e => { e.preventDefault(); openMenu(e.clientX, e.clientY, [{ t: 'item', label: t('a.pl.deleteLoop'), act: () => { A.setLoop(null, t('a.pl.deleteLoop')); say(t('a.pl.loopDeleted')); } }]); }}>
-                LOOP {fmtPos(l().a, sigs())} – {fmtPos(l().b, sigs())}
-              </span>
-            )}</Show>
-            <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
-              <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
-              <span class="lbl">{t('a.tb.follow')}</span>
-            </button>
-          </ChipBoundary>
-        </div>
+          {/* where you are, once you are inside something: a section, a track of its own */}
+          <Show when={focusName() || trackViewOf() != null}>
+            <span class="tpcrumb" data-drag>
+              <Show when={focusName()}>{n => <span>{n()}</span>}</Show>
+              <Show when={trackViewOf() != null && S.project.tracks[trackViewOf()!]}>{tr => <b>{tr().name}</b>}</Show>
+            </span>
+          </Show>
+        </ChipBoundary>
       </div>
-      <Show when={tempoPop()}>{pos => tempoDial(pos())}</Show>
+      <div class="tpscreens" data-drag><ChipBoundary name={t('d.ui.pn.panels')}><ScreenPics /></ChipBoundary></div>
+      {/* everything that plays is the bar along the bottom of the window */}
+      <Portal mount={document.body}><BottomBar /></Portal>
+      <div class="tpright" data-drag>
+        <ChipBoundary name={t('d.ui.pn.panels')}>
+          <FreezeTip />
+          <MissingChip />
+          <UpdateChip />
+        <Show when={midiStatus()?.selected}>
+          <button class="ibtn midibtn" onClick={() => setU('settings', true)}
+            title={midiStatus()?.connected ? t('a.tb.midiOn', { name: midiStatus()!.connected!.name }) : t('a.tb.midiOff')}>
+            <span class={['midiled', { on: !!midiStatus()?.connected, hit: midiFlash() }]} />
+            {/* what is played right now (a key, or the chord), else the MIDI tag: a fixed width, so the bar never shifts */}
+            <span class="midinote" aria-live="off">
+              <Show when={heldLabel(midiHeld())} fallback={<span class="tag9">MIDI</span>}>{l => <>
+                <Show when={l().chord}><Icon d="M4 7h9 M4 12h9 M4 17h9 M17 4v15" size={11} /></Show>
+                <span class={['mono', { chord: l().chord }]} title={l().chord ? t('a.tb.midiChord') : undefined}>{l().text}</span>
+              </>}</Show>
+            </span>
+          </button>
+        </Show>
+          <MainVolume />
+          <button type="button" class="tpword tpsmart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>smart session</button>
+          <button type="button" class={['tpword', { on: otherSideOpen() }]} aria-pressed={otherSideOpen() ? 'true' : 'false'} title="The other side: whole new ways to work on this song (Esc goes back)" onClick={toggleOtherSide}>∞ other side</button>
+          <InfCpu />
+          <Show when={wins()}>
+            <button class={['tpicon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
+              title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
+              <Icon d="M4 8h12v11H4z M8 8V4h12v11h-4" size={16} sw={1.6} /><span class="cnt">{wins()}</span>
+            </button>
+          </Show>
+          <button class={['tpicon', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} onContextMenu={vaultMenu} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
+            <Icon d="M4 5h16v14H4z M10 5v14" size={16} sw={1.6} />
+          </button>
+          <button class="tpicon tpfull" disabled={!U.layers || !U.sheets.length} onClick={toggleSheetFull} aria-label="Full screen"
+            title={!U.layers ? 'Full screen for a screen needs Layers (∞ → Studio)' : !U.sheets.length ? 'Open a screen first: this gives it the whole window' : 'Give ' + sheetName(U.sheets[0]) + ' the whole window (Shift+F11)'}>
+            <Icon d={WIN_ICON.full} size={16} sw={1.6} />
+          </button>
+        </ChipBoundary>
+      </div>
       <Show when={win}>
         <div class="winbtns">
           <button title={t('a.tb.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
@@ -625,14 +187,7 @@ export function Toolbar() {
  * moving over another title switches to it in one step (dismissal of presses elsewhere is
  * handled at the document level — see ContextMenu — so nothing covers the bar).
  */
-/** The ∞ menu's marks for its menus (Project, Studio, Edit, Guide). */
-const MENU_GLYPH: Partial<Record<string, (typeof G)[keyof typeof G]>> = { 'a.mn.file': G.open, 'a.mn.view': G.windows, 'a.mn.edit': G.undo, 'a.mn.help': G.docs };
-/** How many recent projects the ∞ menu shows by name (FL lists about this many in its File menu). */
-const QUICK_RECENT = 6;
-
 function MenuBar() {
-  const [open, setOpen] = createSignal(-1);
-  effect(() => { if (!U.menu) setOpen(-1); });
   const win = be().win;
   const none = () => !U.sel.length;
   const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
@@ -683,7 +238,7 @@ function MenuBar() {
     });
   };
   // MSK's own menus (not FL's or the original's): Project, Studio, Edit, Guide, each in named sections
-  const menus: [TranslationKey, () => MenuItem[]][] = [
+  const menus: AppMenus = [
     ['a.mn.file', () => [
       { t: 'sec', label: t('a.mb.start') },
       { t: 'item', label: t('a.mn.new'), glyph: G.new, kbd: 'Ctrl+Shift+N', disabled: U.openingProject, act: () => void A.projectNew() },
@@ -709,11 +264,12 @@ function MenuBar() {
       { t: 'item', label: t('a.mb.midiOut'), glyph: G.midiExport, disabled: !S.project.clips.some(c => c.kind === 'pat' && !c.muted), act: () => void A.midiExport() },
       { t: 'item', label: t('a.mb.midiMaps'), glyph: G.midiMaps, kbd: 'Ctrl+Alt+M', title: t('a.mn.midiMapsTip'), act: () => setU('midiMaps', true) },
       { t: 'sep' },
-      { t: 'item', label: t('a.mb.settings'), glyph: G.settings, act: () => setU('settings', true) },
       ...(authUser() ? [{ t: 'item', label: t('d.login.signOut', { name: authUser()!.name }), act: () => void signOut() } as MenuItem] : []),
       ...(win ? [{ t: 'item', label: t('a.mb.exit'), glyph: G.exit, kbd: 'Alt+F4', act: () => void win.close() } as MenuItem] : []),
     ]],
     ['a.mn.view', () => [
+      { t: 'sec', label: 'sound card, plugins, midi' },
+      { t: 'item', label: t('a.mb.settings'), glyph: G.settings, kbd: 'F10', act: () => setU('settings', true) },
       { t: 'sec', label: t('a.mb.panels') },
       { t: 'item', label: t('a.mn.playlist'), checked: !U.plHidden, act: () => setU('plHidden', !U.plHidden) },
       { t: 'item', label: t('a.mn.rack'), kbd: 'F6', checked: !!U.rackWin, act: toggleRackShown },
@@ -731,15 +287,15 @@ function MenuBar() {
         // the panels' own arrangements: not while the screens are a stack
         ...(U.layers ? [] : [{ t: 'item', label: 'Console layout (Channel Rack + Mixer at the bottom)', act: () => consoleLayout() }, { t: 'sep' }] as MenuItem[]),
         { t: 'item', label: 'The other side', checked: otherSideOpen(), act: toggleOtherSide },
-        { t: 'item', label: 'Song map (sections as tiles)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleSongMap(); } },
-        { t: 'item', label: 'Opening screen', disabled: !isCanvasLook(), act: openStart },
+        { t: 'item', label: 'Song map (sections as tiles)', act: () => { setU('plHidden', false); toggleSongMap(); } },
+        { t: 'item', label: 'Opening screen', act: openStart },
         { t: 'item', label: 'Open the demo song (sections like the drawings)', act: () => void A.projectNew(true) },
-        { t: 'item', label: 'Signal flow (tracks → inserts → Master)', disabled: !isCanvasLook(), act: () => { setU('plHidden', false); toggleFlow(); } },
+        { t: 'item', label: 'Signal flow (tracks → inserts → Master)', act: () => { setU('plHidden', false); toggleFlow(); } },
         { t: 'item', label: 'Vocal Suite (one-knob vocal chain)', act: () => openVocalSuite() },
         ...(U.layers ? [] : [{ t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout }] as MenuItem[]),
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [
-        { t: 'item', label: t('a.mn.playlist'), act: detachPlaylist },
+        { t: 'item', label: t('a.mn.playlist'), act: () => detachScreen('playlist') },
         { t: 'item', label: 'Sound Vault', act: detachVault },
         { t: 'item', label: t('a.mn.rack'), act: () => detachPane('rack') },
         { t: 'item', label: t('a.mn.roll'), act: () => detachPane('roll') },
@@ -757,6 +313,7 @@ function MenuBar() {
       // board 1: one panel for the picture (fade, blur, fill / fit, keep while recording)
       { t: 'item', label: t('d.plbg.menu'), checked: !!plBg(), act: () => { const r = document.querySelector('.plbody')?.getBoundingClientRect(); setTimeout(() => openPlBgPanel(r ? r.right - 270 : innerWidth / 2 - 130, r ? r.top + 12 : 120), 0); } },
       { t: 'sec', label: t('a.mb.screen') },
+      { t: 'item', label: 'Fill the window', title: 'The open screen over the whole window, with only the bar along the bottom (Esc leaves)', kbd: 'Shift+F11', checked: U.sheetFull, disabled: !U.layers || (!U.sheets.length && !U.sheetFull), act: toggleSheetFull },
       { t: 'item', label: t('a.mn.fullscreen'), kbd: 'F11', checked: isFullscreen(), act: () => void toggleFullscreen() },
       // the whole interface's zoom, with its value in view: the same setting as Settings → Look
       { t: 'sub', label: prefs().uiAuto ? t('a.mb.uiScaleAuto') : t('a.mb.uiScale', { pct: Math.round(prefs().uiScale * 100) }), items: [
@@ -787,98 +344,21 @@ function MenuBar() {
     ['a.mn.help', () => [
       { t: 'item', label: t('a.mb.search'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
       { t: 'item', label: t('a.mb.shortcuts'), glyph: G.shortcuts, kbd: 'F1', act: () => setU('help', true) },
+      { t: 'item', label: 'How to use Infinite Audios', glyph: G.docs, act: () => void be().openDocs().catch(err => notify(String(err))) },
     ]],
   ];
   setCommandMenus(menus);
-  // whether the open menu was opened by a press on its own title (vs a hover switch): a press
-  // on the open title toggles closed only then — a press on a hover-switched title keeps it,
-  // so "click Edit while File is open" ends with Edit's menu open either way
-  let byPress = false;
-  const show = (i: number, el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    closeMenu(); // remount: an open panel keeps the position it was mounted at
-    openMenu(r.left, r.bottom + 6, menus[i][1](), 340, 'appmenu');
-    setOpen(i);
-  };
-  /** The ∞ menu's own Recent projects section: the last few that still exist, then the whole list. */
-  const quickRecent = (): MenuItem[] => {
-    const list = recent(), live = list.filter(r => r.exists);
-    if (!live.length) return [];
-    const labels = recentLabels(list);
-    const items: MenuItem[] = [{ t: 'sep' }, { t: 'sec', label: t('a.mb.recent') }];
-    for (const r of live.slice(0, QUICK_RECENT)) {
-      items.push({ t: 'item', label: labels[list.indexOf(r)], title: r.path, glyph: G.open, checked: samePath(r.path, S.path), disabled: U.openingProject, act: () => void A.projectOpen(r.path) });
-    }
-    if (list.length > QUICK_RECENT) items.push({ t: 'sub', label: t('a.mn.recentAll'), items: recentItems() });
-    return items;
-  };
-  // Infinite Canvas (the drawings): the menus live behind the ∞ mark, one button instead of a row of words
-  const infMenu = (e: MouseEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const openIt = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), z = pageZoom();
     closeMenu();
-    openMenu(r.left, r.bottom + 6, [
-      // each menu with its own mark: Project a folder, Studio the windows, Edit undo, Guide the help book
-      ...menus.map(([key, items]) => ({ t: 'sub' as const, label: t(key), items: items(), glyph: MENU_GLYPH[key] })),
-      // FL's File menu: the last projects right here, one click each (the full list stays a level down)
-      ...quickRecent(),
-      { t: 'sep' as const },
-      { t: 'item' as const, label: t('a.tb.guide'), glyph: G.docs, act: () => void be().openDocs().catch(err => notify(String(err))) },
-      { t: 'item' as const, label: 'Developer', glyph: G.about, act: () => void be().openInstagram().catch(err => notify(String(err))) },
-    ], 280, 'appmenu');
+    openMenu(r.left / z, ((document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? r.bottom) + 1) / z, [{ t: 'el', el: () => <AppMenu menus={menus} allRecent={recentItems} developer={() => void be().openInstagram().catch(err => notify(String(err)))} /> }], 420, 'appmenu2');
   };
   return (
-    <Show when={isCanvasLook()} fallback={
-    <div class={['menubar', { open: open() >= 0 }]} role="menubar">
-      <For each={menus}>
-        {([key], i) => (
-          <button class={['mbtn', { on: open() === i() }]} role="menuitem" aria-haspopup="menu" aria-expanded={open() === i() ? 'true' : 'false'}
-            onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); if (open() === i()) { if (byPress) closeMenu(); } else { byPress = true; show(i(), e.currentTarget); } }}
-            onPointerEnter={e => { if (open() >= 0 && open() !== i()) { byPress = false; show(i(), e.currentTarget); } }}>{t(key)}</button>
-        )}
-      </For>
-    </div>
-    }>
     <button type="button" class="inf-mark" title="Menu: Project, Studio, Edit, Guide" aria-label="Menu" aria-haspopup="menu"
       /* the opening screen is its own start: the menu waits until a choice (or Esc) closes it */
-      disabled={startShown()} onClick={infMenu}>
+      disabled={startShown()} onClick={openIt}>
       <svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M15 8c-2.6-3.6-4.6-5.4-7.2-5.4a5.4 5.4 0 0 0 0 10.8c2.6 0 4.6-1.8 7.2-5.4s4.6-5.4 7.2-5.4a5.4 5.4 0 0 1 0 10.8c-2.6 0-4.6-1.8-7.2-5.4z" fill="none" stroke={accentHex()} stroke-width="1.5" /></svg>
     </button>
-    </Show>
-  );
-}
-
-/**
- * FL's pattern selector: the current pattern (number, colour, name). Click = the patterns menu
- * (pick, new, clone, rename, split, delete); wheel = previous / next; + = new pattern.
- */
-function PatSelector() {
-  const n = () => { const p = curPat(); return p ? S.project.patterns.indexOf(p) + 1 : 0; };
-  let acc = 0;
-  const wheel = (e: WheelEvent) => {
-    e.preventDefault();
-    acc += e.deltaY || e.deltaX;
-    if (Math.abs(acc) < 40) return;
-    scrollPattern(acc > 0 ? 1 : -1); acc = 0;
-  };
-  return (
-    <div class="patselbox" data-patsel>
-      {/* the name shows the pattern in the Channel Rack; the arrow (or a right-click) lists the patterns */}
-      <button class="patselbtn" title={t('b.ps.title')} onWheel={wheel} onClick={() => openRack()}
-        onContextMenu={e => { e.preventDefault(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4, true); }}>
-        <Show when={curPat()} fallback={<span class="ell" style={{ color: 'var(--fg5)' }}>—</span>}>
-          {p => <>
-            <span class="num mono">{n()}</span>
-            <span class="psk" style={{ color: p().color }} innerHTML={PAT_SKULL} />
-            <span class="ell">{p().name}</span>
-          </>}
-        </Show>
-      </button>
-      <button class="patselarrow" title={t('b.ps.list')} aria-label={t('b.ps.list')}
-        onClick={e => { const r = (e.currentTarget.previousElementSibling as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4, true); }}>
-        <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
-      </button>
-      <button class="patselnew" title={t('b.pat.new')} onClick={() => { newPattern(); openRack(); }}><Icon d="M12 5v14 M5 12h14" size={11} /></button>
-    </div>
   );
 }
 
@@ -905,6 +385,7 @@ const shortcutGroups = (): [string, [string, string][]][] => [
     [t('a.sc.12'), 'F8'],
     ['Settings', 'F10'],
     [t('a.mn.fullscreen'), 'F11'],
+    ['Give the open screen the whole window', 'Shift+F11'],
     ['Close all windows', 'F12'],
     [t('a.mn.shortcuts'), 'F1'],
   ]],
@@ -975,6 +456,7 @@ const shortcutGroups = (): [string, [string, string][]][] => [
   ]],
   [t('a.scg.roll'), [
     [t('a.sc.88'), 'P · B · E · D'],
+    [t('a.sc.rollMore'), 'T · C · Z · Y · N · K'],
     [t('a.sc.89'), 'Shift + ↑ ↓ · Ctrl + ↑ ↓'],
     [t('a.sc.90'), 'Ctrl+B'],
     [t('a.sc.91'), 'Ctrl+C · X · V'],
@@ -983,6 +465,9 @@ const shortcutGroups = (): [string, [string, string][]][] => [
     [t('a.sc.180'), t('a.sc.181')],
     [t('a.sc.98'), t('a.sc.29')],
     [t('a.sc.182'), t('a.sc.183')],
+    [t('a.sc.rollTools'), 'Alt + S · L · F · Y · K · R · X'],
+    [t('a.sc.rollTime'), t('a.sc.rollTimeKeys')],
+    [t('a.sc.rollSpace'), 'Ctrl + Insert · Ctrl + Delete'],
     [t('a.sc.184'), t('a.sc.185')],
     [t('a.sc.186'), t('a.sc.187')],
     [t('a.sc.188'), t('a.sc.189')],
@@ -1153,7 +638,7 @@ function FreezeTip() {
   };
   return (
     <Show when={!hidden() && hotFor() >= 3000 && pick()}>{c => (
-      <span class="tbc inf-freezetip" title="The engine is close to its limit and may crackle. Freezing renders a channel to audio and puts its plugin to sleep.">
+      <span class="tpfreeze" title="The engine is close to its limit and may crackle. Freezing renders a channel to audio and puts its plugin to sleep.">
         <span>CPU {Math.round((tele.frame.cpu || 0) * 100)} %</span>
         <button type="button" onClick={() => { setHotFor(0); void A.freezeChannel(c()); }}>❄ Freeze {c().name}</button>
         <button type="button" class="x" aria-label="Hide" onClick={() => setHidden(true)}>×</button>
@@ -1167,7 +652,7 @@ function InfCpu() {
   const [pct, setPct] = createSignal(0);
   let at = 0;
   onMount(() => onCleanup(addFrameTask(now => { if (now - at < 250) return; at = now; setPct(Math.round(Math.max(0, tele.frame.cpu || 0) * 100)); })));
-  return <span class={['tbc inf-cpu', { hot: pct() >= 85 }]} title="How much of each audio buffer the engine uses (near 100 % it crackles: raise the buffer in Settings → Sound card)" onClick={openAudioSettings}>cpu {pct()}%</span>;
+  return <span class={['tpcpu', { hot: pct() >= 85 }]} title="How much of each audio buffer the engine uses (near 100 % it crackles: raise the buffer in Settings → Sound card)" onClick={openAudioSettings}>cpu {pct()}%</span>;
 }
 
 /** How often the CPU percentage is reprinted: a figure that changes 60 times a second is unreadable. */

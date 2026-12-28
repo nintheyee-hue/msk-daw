@@ -6,9 +6,12 @@
 //   level: 0.01 dB · freq: 0..65536 → 20 Hz × 1000^(v/65536) (FL's own scale: 200 Hz = 1/3, 2 kHz = 2/3)
 //   type: 1 low pass, 2 band pass, 3 high pass, 4 notch, 5 low shelf, 6 peaking, 7 high shelf
 // Soundgoodizer (version 3): [ver, mode 0..3 = A..D, amount ‰]
-// Fruity Limiter (version 7): gain / saturation / ceiling as linear ×1000 (1000 = 0 dB)
-// Fruity Compressor (version 3) → MSK Comp: [ver, thr 0.1 dB, ratio ×10, gain 0.1 dB, attack 0.1 ms,
-//   release ms, type (Hard, Medium, Vintage, Soft), TCR, …] — the same ranges as MSK Comp's knobs
+// Fruity Limiter (version 5 to 7, one layout): gain / saturation / ceiling as linear ×1000 (1000 = 0 dB)
+// Fruity Compressor (version 1 to 3, one layout) → MSK Comp: [ver, thr 0.1 dB, ratio ×10, gain 0.1 dB,
+//   attack 0.1 ms, release ms, type (Hard, Medium, Vintage, Soft, then the same four with /R = TCR),
+//   report latency, sidechain] — the same ranges as MSK Comp's knobs
+// The layouts of the older effects (Parametric EQ, Flanger, Phaser, Delay, Delay Bank, Reeverb) are the
+// field lists of the DawVert project; their scales were read off FL's own factory presets.
 // Fruity Soft Clipper: [threshold 1..127 (127 = 0 dB), post 0..160 (128 = 0 dB)]   (PyFLP)
 // Fruity Fast Dist: [pre 64..192 (128 = 100 %), threshold 1..10, A/B, mix 0..128, post 0..128]   (PyFLP)
 // Fruity Blood Overdrive: [(marker), pre band, color, pre amp 0..10000, x100, post filter, post gain 0..10000]   (PyFLP)
@@ -22,7 +25,8 @@
 //   LFO base 0..65536, LFO volume ±256 = ±100 %, LFO tension 0..128, LFO speed (tempo: 10272 = 1:00,
 //   32950 = 16:00), LFO shape (0 sine … 3 saw, 4 random), …]. See `fpeakParams`.
 // Fruity Flangus: [order, depth, speed, delay, spread, cross, dry, wet] — order and the ±128 mix
-//   knobs (dry, wet, cross) are read; depth, speed, delay and spread keep their defaults for now
+//   knobs (dry, wet, cross), depth (1024 = 100 %) and spread (128 = 100 %) are read; speed and
+//   delay keep their defaults until their scales are known
 import type { BandType, EqBand, Fx, StripEq } from '../api/types';
 
 const db = (lin: number) => (lin > 0 ? 20 * Math.log10(lin) : -60);
@@ -43,12 +47,13 @@ export function peq2Q(width: number, type: BandType): number {
 }
 
 export function peq2Bands(ints: number[]): { bands: EqBand[]; out: number } | null {
-  if (ints.length < 37 || ints[0] < 5) return null;
+  if (ints.length < 37 || ints[0] < 2 || ints[0] > 8) return null; // one layout since version 2
   const at = (k: number, i: number) => ints[1 + k * 7 + i];
   const bands: EqBand[] = [];
   for (let i = 0; i < 7; i++) {
     const type = PEQ2_TYPE[at(3, i)] ?? 'peak';
-    const order = at(4, i);
+    // −3..3: Steep 8, 6, 4 · 2 · Gentle 4, 6, 8 poles
+    const order = Math.abs(at(4, i));
     bands.push({
       on: true,
       type,
@@ -141,6 +146,52 @@ export function fpeakParams(w: number[]): Record<string, number> | null {
   };
 }
 
+const peq1Q = (width: number, type: BandType) => {
+  const n = clamp(width / 65536, 0, 1);
+  return type === 'peak' || type === 'bandpass' || type === 'notch'
+    ? clamp(0.9 * Math.pow(10, (n - 17500 / 65536) * 1.4), 0.3, 10) : clamp(0.71 * Math.pow(10, (n - 24000 / 65536) * 0.8), 0.4, 2);
+};
+/**
+ * The first Fruity Parametric EQ: [level×7 0.01 dB, freq×7, width×7, type×7, main 0..256 (128 = 0 dB)].
+ * The frequency scale is the insert EQ's (`flEqFreq`: FL's "11khz limit" preset lands on 11.0 kHz), the
+ * types are Parametric EQ 2's (0 = band off). Width: left is wider; its curve is estimated.
+ */
+export function peq1Bands(w: number[]): { bands: EqBand[]; out: number } | null {
+  if (w.length < 28) return null;
+  const bands: EqBand[] = [];
+  for (let i = 0; i < 7; i++) {
+    const on = w[21 + i] >= 1 && w[21 + i] <= 7, type = PEQ2_TYPE[w[21 + i]] ?? 'peak';
+    bands.push({
+      on, type, f: Math.round(clamp(flEqFreq(w[7 + i]), 20, 20000)), g: Math.round(clamp(w[i] / 100, -18, 18) * 10) / 10,
+      q: Math.round(peq1Q(w[14 + i], type) * 100) / 100, slope: 12,
+    });
+  }
+  return { bands, out: w.length > 28 ? Math.round(clamp(db(w[28] / 128), -18, 18) * 10) / 10 : 0 };
+}
+
+/**
+ * Fruity Delay Bank: [ver, dry, wet, in, feedback (128 = 100 %), 8 banks × 16 words, oversampling,
+ * 8 banks × 32 bytes]. A bank's words: pan, vol, filter ×3, feedback pan, vol, separation, time (480 = a
+ * step), offset, feedback filter ×3, out pan, out vol, to next. Its bytes: the filters' types and
+ * slopes, then feedback mode (0 off, 1 normal, 2 inverted, 3 ping pong) and the on switch. The input
+ * filter, the grain stage and the feedback's own pan have no counterpart here.
+ */
+export function dbankParams(w: number[]): Record<string, number> | null {
+  if (w.length < 198) return null;
+  const pc = (v: number) => Math.round(clamp(v / 1.28, 0, 100) * 10) / 10, bi = (v: number) => Math.round(clamp(v / 1.28, -100, 100) * 10) / 10;
+  const out: Record<string, number> = { dry: pc(w[1]), wet: pc(w[2]), in: pc(w[3]), fb: pc(w[4]) };
+  for (let k = 0; k < 8; k++) {
+    const v = (i: number) => w[5 + 16 * k + i], e = (i: number) => (w[134 + 8 * k + (i >> 2)] >>> (8 * (i & 3))) & 255, b = 'b' + (k + 1);
+    Object.assign(out, {
+      [b + 'on']: e(29) ? 1 : 0, [b + 'pan']: bi(v(0)), [b + 'in']: pc(v(1)), [b + 'fb']: pc(v(6)),
+      [b + 'time']: Math.round(clamp(v(8) / 480, 0.02, 16) * 1000) / 1000, [b + 'mode']: [0, 2, 1, 3][e(17)] ?? 2,
+      [b + 'cut']: e(8) === 1 ? Math.round(clamp(flEqFreq(v(10)), 200, 22000)) : 22000, // a low pass in the feedback
+      [b + 'opan']: bi(v(13)), [b + 'out']: bi(v(14)), [b + 'next']: bi(v(15)),
+    });
+  }
+  return out;
+}
+
 /** The FL plugin's settings applied onto a freshly made Infinite effect (in place). */
 export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undefined) {
   if (!ints?.length) return;
@@ -148,6 +199,56 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
   if (name === 'fruity parametric eq 2' && fx.type === 'eq') {
     const r = peq2Bands(ints);
     if (r) { fx.bands = r.bands; fx.params = { ...fx.params, out: r.out }; fx.preset = null; }
+  } else if (name === 'fruity parametric eq' && fx.type === 'eq') {
+    const r = peq1Bands(ints);
+    if (r) { fx.bands = r.bands; fx.params = { ...fx.params, out: r.out }; fx.preset = null; }
+  } else if (name === 'fruity delay bank' && fx.type === 'idbank') {
+    const r = dbankParams(ints);
+    if (r) { fx.params = { ...fx.params, ...r }; fx.preset = null; }
+  } else if (name === 'fruity flanger' && fx.type === 'iflanger' && ints.length >= 13 && ints[0] === 1) {
+    // [ver, delay 1024 = 20 ms, depth, rate 5000 = 5 Hz, phase in degrees, damp, shape, feed %, invert
+    // feedback, invert wet, dry, wet, cross 5000 = 0 dB]; the depth is taken as 5000 = 5 ms
+    const lvl = (v: number) => Math.round(clamp(db(v / 5000), -60, 0) * 10) / 10;
+    fx.params = {
+      ...fx.params,
+      delay: clamp(ints[1] / 51.2, 0, 20), depth: clamp(ints[2] / 1000, 0, 10), rate: clamp(ints[3] / 1000, 0, 5),
+      phase: clamp(ints[4], 0, 360), damp: clamp(ints[5] / 50, 0, 100), shape: clamp(ints[6] / 10.24, 0, 100), feed: clamp(ints[7], 0, 100),
+      invfb: ints[8] >= 512 ? 1 : 0, invwet: ints[9] >= 512 ? 1 : 0, dry: lvl(ints[10]), wet: lvl(ints[11]), cross: lvl(ints[12]),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity phaser' && fx.type === 'iphaser' && ints.length >= 10) {
+    // [ver, sweep 0..5000, min and max depth 0..1000, range small..large, stereo 1024 = 360°, stages,
+    // feedback ‰, dry-wet 0 (all wet) .. 1024 (all dry), gain 2500 = 0 dB]. The two depths are taken as
+    // places on the whole 20 Hz - 20 kHz range
+    const hz = (v: number) => Math.round(20 * Math.pow(1000, clamp(v / 1000, 0, 1)));
+    fx.params = {
+      ...fx.params,
+      sweep: clamp(ints[1] / 50, 0, 100), dmin: hz(ints[2]), dmax: hz(ints[3]), range: ints[4] >= 512 ? 1 : 0,
+      stereo: Math.round(clamp(ints[5] / 1024 * 360, 0, 360)), stages: clamp(ints[6], 1, 23), fb: clamp(ints[7] / 10, 0, 95),
+      mix: Math.round(clamp(100 - ints[8] / 10.24, 0, 100)), gain: Math.round(clamp(db(ints[9] / 2500), -12, 24) * 10) / 10,
+    };
+    fx.preset = null;
+  } else if (name === 'fruity delay' && fx.type === 'idly1' && ints.length >= 7) {
+    // [ver, input, feedback, cutoff, tempo, steps, mode], knobs 0..1024: cutoff at the top = off, tempo 0 =
+    // the song's (the top is near 300 bpm: FL's "Half step at 140"), the mode in three equal parts
+    fx.params = {
+      ...fx.params,
+      input: clamp(ints[1] / 10.24, 0, 100), fb: clamp(ints[2] / 10.24, 0, 100), cut: Math.round(500 * Math.pow(44, clamp(ints[3] / 1024, 0, 1))),
+      tempo: Math.round(clamp(ints[4] / 1024 * 300, 0, 300)), steps: clamp(ints[5], 0.25, 16), mode: clamp(Math.floor(ints[6] / 341.4), 0, 2),
+    };
+    fx.preset = null;
+  } else if (name === 'fruity reeverb' && fx.type === 'irevc' && ints.length >= 11 && ints[0] === 1) {
+    // The first Reeverb: [ver, low cut, high cut, pre-delay ms, size, diffusion, colour 0..40, decay, high
+    // damping, dry, reverb], knobs 0..65536. High cut and damping run to 20 kHz and the decay to 20 s:
+    // FL's factory presets then read 2900 / 3260 / 5100 Hz and 0.5 / 0.6 / 2.2 / 4.5 s
+    const x = (v: number) => clamp(v / 65536, 0, 1);
+    fx.params = {
+      ...fx.params,
+      lcut: Math.round(clamp(x(ints[1]) * 3000, 20, 1000)), hcut: Math.round(clamp(x(ints[2]) * 20000, 1000, 20000)), pre: clamp(ints[3], 0, 200),
+      size: x(ints[4]) * 100, diff: x(ints[5]) * 100, color: clamp(Math.round(ints[6] / 10), 0, 4), dec: Math.round(clamp(x(ints[7]) * 20, 0.1, 20) * 100) / 100,
+      hdamp: Math.round(clamp(x(ints[8]) * 20000, 1000, 20000)), dry: x(ints[9]) * 100, rev: x(ints[10]) * 100,
+    };
+    fx.preset = null;
   } else if (name === 'fruity multiband compressor' && fx.type === 'imb') {
     const r = fmbcParams(ints);
     if (r) { fx.params = { ...fx.params, ...r }; fx.preset = null; }
@@ -157,7 +258,7 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
   } else if (name === 'soundgoodizer' && fx.type === 'imax' && ints.length >= 3) {
     fx.params = { ...fx.params, mode: clamp(ints[1], 0, 3), amount: clamp(ints[2] / 10, 0, 100) };
     fx.preset = null;
-  } else if (name === 'fruity compressor' && fx.type === 'comp' && ints.length >= 7 && ints[0] >= 3) {
+  } else if (name === 'fruity compressor' && fx.type === 'comp' && ints.length >= 7 && ints[0] >= 1 && ints[0] <= 3) {
     fx.params = {
       ...fx.params,
       thr: clamp(ints[1] / 10, -60, 0),
@@ -165,8 +266,8 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       gain: clamp(ints[3] / 10, -30, 30),
       att: clamp(ints[4] / 10, 0.1, 400),
       rel: clamp(ints[5], 1, 4000),
-      knee: clamp(Math.round(ints[6]), 0, 3),
-      ...(ints.length >= 8 ? { tcr: ints[7] ? 1 : 0 } : {}),
+      // the last four types are the first four with /R (TCR); word 7 is "Report latency", not TCR
+      knee: clamp(ints[6], 0, 7) % 4, tcr: ints[6] >= 4 ? 1 : 0,
     };
     fx.preset = null;
   } else if (name === 'fruity soft clipper' && fx.type === 'iclip' && ints.length >= 2) {
@@ -188,24 +289,24 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
     fx.params = { ...fx.params, preband: pct(ints[o]), color: pct(ints[o + 1]), preamp: pct(ints[o + 2]), x100: ints[o + 3] ? 1 : 0, postfilter: pct(ints[o + 4]), postgain: pct(ints[o + 5]) };
     fx.preset = null;
   } else if (name === 'fruity flangus' && fx.type === 'iflang' && ints.length >= 8) {
-    fx.params = { ...fx.params, ord: clamp(ints[0], 1, 16), cross: clamp(ints[5] / 128 * 100, -100, 100), dry: clamp(ints[6] / 128 * 100, -100, 100), wet: clamp(ints[7] / 128 * 100, -100, 100) };
+    fx.params = { ...fx.params, ord: clamp(ints[0], 1, 16), depth: clamp(ints[1] / 10.24, 0, 100), sprd: clamp(ints[4] / 1.28, 0, 100), cross: clamp(ints[5] / 128 * 100, -100, 100), dry: clamp(ints[6] / 128 * 100, -100, 100), wet: clamp(ints[7] / 128 * 100, -100, 100) };
     fx.preset = null;
-  } else if (name === 'fruity limiter' && fx.type === 'ilimit' && ints.length >= 4 && ints[0] >= 7) {
+  } else if (name === 'fruity limiter' && fx.type === 'ilimit' && ints.length >= 4 && ints[0] >= 5) {
     fx.params = {
       ...fx.params,
       gain: Math.round(clamp(db(ints[1] / 1000), -12, 24) * 10) / 10,
       sat: Math.round(clamp(db(ints[2] / 1000), -12, 0) * 10) / 10,
       ceil: Math.round(clamp(db(ints[3] / 1000), -24, 12) * 10) / 10,
       // field names from fileformats.org (DawVert): gain, saturation, ceiling, attack, attack curve,
-      // release, release curve, sustain, threshold, ratio, knee, RMS attack, RMS release, RMS curve,
+      // release, release curve, sustain, threshold, knee, ratio, RMS attack, RMS release, RMS curve,
       // RMS sustain, gate gain, gate threshold, gate release; then a spare copy, scroll speed, mode.
-      // Level words are linear ×1000 like gain; ratio and knee 0..1000; times keep the defaults
-      // (their scale is not known yet)
+      // Level words are linear ×1000 like gain; knee and ratio ±1000 (a ratio below 0 expands: FL's
+      // "Drum expanding" preset); times keep the defaults (their scale is not known yet)
       ...(ints.length >= 19 ? {
         lacurve: clamp(ints[5], 1, 8), lrcurve: clamp(ints[7], 1, 8),
         thr: Math.round(clamp(db(ints[9] / 1000), -60, 0) * 10) / 10,
-        ratio: Math.round(clamp(1 / Math.max(0.033, 1 - ints[10] / 1000), 1, 30) * 100) / 100,
-        knee: clamp(ints[11] / 10, 0, 100),
+        knee: clamp(ints[10] / 10, 0, 100),
+        ratio: Math.round(clamp(1 / Math.max(0.033, 1 - ints[11] / 1000), 0.5, 30) * 100) / 100,
         ccurve: clamp(ints[14], 1, 8),
         ggain: clamp(ints[16] / 10, 0, 100),
         // FL's gate threshold all the way down is the gate off (a 0 word read as −60 dB used to
@@ -245,7 +346,7 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
     fx.preset = null;
   } else if (name === 'fruity reeverb 2' && fx.type === 'ireverb' && ints.length >= 14) {
     // [version, low cut Hz, high cut ×100 Hz, pre-delay ms, size, diffusion %, decay ×0.1 s, damping
-    // ×100 Hz, bass ×0.01, crossover Hz, stereo ±64, dry, early, wet (128 = 100 %), mod speed, mod]
+    // ×100 Hz, bass ×0.01, crossover Hz, stereo ±64, dry, early, wet (128 = 100 %), mod speed, mod ‰]
     // (fileformats.org field order; units read from FL's defaults)
     fx.params = {
       ...fx.params,
@@ -254,6 +355,8 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       damp: clamp(ints[7] * 100, 1000, 20000), bass: clamp(ints[8] / 100, 0.2, 3), cross: clamp(ints[9], 50, 1000),
       sep: clamp(100 + ints[10] / 64 * 100, 0, 100),
       dry: clamp(ints[11] / 1.28, 0, 100), er: clamp(ints[12] / 1.28, 0, 100), wet: clamp(ints[13] / 1.28, 0, 100),
+      // FL's default is no modulation, and presets from before it existed have none
+      mod: ints.length >= 16 ? clamp(ints[15] / 10, 0, 100) : 0,
     };
     fx.preset = null;
   } else if ((name === 'fruity balance' || name === 'fruity stereo enhancer') && fx.type === 'stereo' && ints.length >= 2) {
@@ -269,12 +372,13 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       ...(name === 'fruity stereo enhancer' && ints.length >= 6 ? { invl: ints[5] === 1 ? 1 : 0, invr: ints[5] === 2 ? 1 : 0 } : {}),
     };
     fx.preset = null;
-  } else if (name === 'maximus' && fx.type === 'imaximus' && ints.length >= 61 && ints[0] === 983043) {
-    // Maximus (FL 21+ layout, version word 0x000F0003): one block of 13 words per strip, Low at
-    // word 9, then Mid, High, Master. Measured from presets saved in FL: a gain word is
+  } else if (name === 'maximus' && fx.type === 'imaximus' && ints.length >= 61 && [16, 18, 29, 31].every(i => ints[i] >= 1 && ints[i] <= 8)) {
+    // Maximus: one block of 13 words per strip, Low at word 9, then Mid, High, Master (the oldest files
+    // are laid out differently: there the four curve words, 1..8, are not where they should be). Measured from presets saved in FL: a gain word is
     // 1000 + 50 per dB (Pre +6.3 dB saved as 1316, Ceiling -3 dB as 852); Pre is the block's first
-    // word, Post its second, Ceiling its fifth. The rest (threshold, attack, release, the
-    // band modes) are not mapped yet and keep the defaults
+    // word, Post its second, Ceiling its fifth, and a band's switch (On, Comp off, Muted, Off) its last.
+    // Before the strips: low crossover, its slope, high crossover (Parametric EQ 2's scale), its slope,
+    // look-ahead, LMH mix ‰, a display word, the Master's switch. The compression curve, attack and release are not mapped and keep the defaults
     const db = (w: number, lo: number, hi: number) => Math.round(clamp((w - 1000) / 50, lo, hi) * 10) / 10;
     const next = { ...fx.params };
     (['lo', 'mid', 'hi', 'm'] as const).forEach((b, k) => {
@@ -282,16 +386,19 @@ export function applyFlSettings(fx: Fx, internal: string, ints: number[] | undef
       next[b + '_pre'] = db(ints[at], -24, 24);
       next[b + '_post'] = db(ints[at + 1], -24, 24);
       next[b + '_ceil'] = db(ints[at + 4], -24, 0);
+      next[b + '_mode'] = clamp(b === 'm' ? ints[8] : ints[at + 12], 0, 3);
     });
+    const hz = (w: number, lo: number, hi: number) => Math.round(clamp(20 * Math.pow(1000, clamp(w, 0, 65536) / 65536), lo, hi));
+    next.lowf = hz(ints[1], 20, 2000); next.highf = hz(ints[3], 500, 16000); next.lmhmix = clamp(ints[6] / 10, 0, 100);
     fx.params = next;
     fx.preset = null;
-  } else if (name === 'fruity stereo shaper' && fx.type === 'ishaper' && ints.length >= 4) {
-    // Stereo Shaper's mixer matrix, read from its saved words (100 % = 12800; FL's default saves
-    // [0, 0, 12800, 12800]): right into left, left into right, left, right. The delay, phase and
-    // pre/post words are not mapped yet (their scales are unconfirmed), so they keep our defaults
-    const pc = (v: number) => Math.round(clamp(v / 128, -100, 100));
-    // FL's default runs the delay and phase after the matrix (POST lit in its window)
-    fx.params = { ...fx.params, rl: pc(ints[0]), lr: pc(ints[1]), ll: pc(ints[2]), rr: pc(ints[3]), pre: 1 };
+  } else if (name === 'fruity stereo shaper' && fx.type === 'ishaper' && ints.length >= 5) {
+    // Stereo Shaper: [0, right into left, left, right, left into right, delay, phase, in/out difference,
+    // post] (FL's own "LR to LL", "LR to RR" and "Invert left" presets tell the four apart). A matrix
+    // word is 12800 at 0 dB and 8076 at the -6 dB of its mid/side presets, so its curve is a power of
+    // 1.5. The delay and phase words keep our defaults (their scales are unconfirmed)
+    const pc = (v: number) => Math.round(clamp(Math.sign(v) * Math.pow(Math.abs(v) / 12800, 1.505) * 100, -200, 200));
+    fx.params = { ...fx.params, rl: pc(ints[1]), ll: pc(ints[2]), rr: pc(ints[3]), lr: pc(ints[4]), pre: ints.length < 9 || ints[8] ? 1 : 0 };
     fx.preset = null;
   } else if (name === 'pitcher' && fx.type === 'tune' && ints.length >= 39) {
     // Pitcher's twelve note switches (C..B, one byte each, at bytes 144-155 of its saved state): the

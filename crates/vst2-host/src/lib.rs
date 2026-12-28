@@ -38,7 +38,7 @@ pub mod sys;
 use serde::Serialize;
 
 pub use main_thread::{set_main_thread_executor, MainThreadJob};
-pub use scan::{run_scan_worker_if_requested, scan_both, search_folders, PluginInfo, FORMAT};
+pub use scan::{problems, run_scan_worker_if_requested, scan_again, scan_both, search_folders, PluginInfo, FORMAT};
 
 #[cfg(windows)]
 pub use plugin::{instantiate, instantiate_instrument, Vst2Handle};

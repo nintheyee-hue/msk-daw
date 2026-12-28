@@ -465,7 +465,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("lrcurve", "Release curve", 1.0, 8.0, 3.0, "", false),
         p("thr", "Threshold", -60.0, 0.0, 0.0, "dB", false),
         p("knee", "Knee", 0.0, 100.0, 0.0, "%", false),
-        p("ratio", "Ratio", 1.0, 30.0, 1.0, ":1", true),
+        // below 1:1 it expands: what is over the threshold gets louder
+        p("ratio", "Ratio", 0.5, 30.0, 1.0, ":1", true),
         p("catt", "Comp attack", 0.1, 200.0, 10.0, "ms", true),
         p("crel", "Comp release", 5.0, 2000.0, 100.0, "ms", true),
         p("csus", "Comp sustain", 0.0, 1000.0, 0.0, "ms", false),
@@ -552,10 +553,10 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
     ];
     // order = dsp::infinite_shaper::shaper_idx (Fruity Stereo Shaper's controls)
     const ISHAPER: &[ParamDef] = &[
-        p("ll", "Left", -100.0, 100.0, 100.0, "%", false),
-        p("rl", "Right on left", -100.0, 100.0, 0.0, "%", false),
-        p("lr", "Left on right", -100.0, 100.0, 0.0, "%", false),
-        p("rr", "Right", -100.0, 100.0, 100.0, "%", false),
+        p("ll", "Left", -200.0, 200.0, 100.0, "%", false),
+        p("rl", "Right on left", -200.0, 200.0, 0.0, "%", false),
+        p("lr", "Left on right", -200.0, 200.0, 0.0, "%", false),
+        p("rr", "Right", -200.0, 200.0, 100.0, "%", false),
         p("delay", "Delay", -20.0, 20.0, 0.0, "ms", false),
         choice("pre", "Delay", 0.0, &["Pre", "Post"]),
         choice("phase", "Phase", 0.0, &["Normal", "Invert left", "Invert right"]),

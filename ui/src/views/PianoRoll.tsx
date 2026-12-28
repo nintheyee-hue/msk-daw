@@ -1,4 +1,11 @@
-import { editMark } from '../ui/editMotion';
+import { editMark, motionOK } from '../ui/editMotion';
+import { createGlide, ease, isNotch } from '../lib/glide';
+import { createHead } from '../lib/glideHead';
+import { bpmAt } from '../lib/tempoLane';
+import { resting } from '../state/sheetRest';
+import { sheetMax } from '../state/layers';
+import { DETACHED } from '../lib/detached';
+import { RollPic } from './barPics';
 // The Piano roll (F7), as in FL Studio: a floating window, or a panel docked under the Playlist, that edits the selected channel's
 // notes in the current pattern — every channel, drums included (built-in drums and samplers
 // follow the key). The pattern's other channels show as ghost notes; double right-click one to
@@ -9,7 +16,7 @@ import { createMemo, For, Show, untrack } from 'solid-js';
 import { batch, createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { Id, Note } from '../api/types';
-import { prefs } from '../state/prefs';
+import { prefs, setPref } from '../state/prefs';
 import { t, type TranslationKey } from '../lib/i18n';
 import { zoomAround, type ZRange } from '../lib/zoomBar';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
@@ -28,6 +35,9 @@ import {
   applyProps, fineLine, fineOf, fineText, fitRange, fmtLen, fmtStart, followPage, invertSelection, laneStemAt, legato, MAX_STEP, notesSpan, nudgeNotes, nudgeVelocity, panLine, pasteStart, stretchNotes, velocityLine,
   parseKey, parseLen, parseStart, quantizeStarts, readProps, wheelNotches,
 } from '../lib/rollEdit';
+import {
+  deleteSpace, discardLengths, duplicateBy, insertSpace, notesIn, pickRandom, quantizeNotes, resetLevel, selectNotes, spanOnGrid, type SelectWhat,
+} from '../lib/rollCmds';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPattern, patFrom, patLoopOf, patMode, patPlayhead, putNotes, rollFront, selChan,
   selectChannel, setPatLoop, setPatStart, toggleRollMax,
@@ -47,9 +57,9 @@ import { WindowBoundary } from '../ui/PanelBoundary';
 import { typingHeld } from '../state/typingKeys';
 import { noteClip, setNoteClip } from '../state/noteClipboard';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
-import { Icon } from '../ui/icons';
+import { Icon, ICONS } from '../ui/icons';
 import { drawRecNotes, drawRollLane, drawRoll, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
-import { noteEndNear, onNoteEdge } from './roll/edge';
+import { EDGE_IN, noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
 import { keyName, songKey } from '../state/songKey';
 import { PanelFrame, WinControls } from './PanelFrame';
@@ -57,7 +67,7 @@ import { paneDock, setPaneMenuExtra } from '../state/docking';
 import { KW, type RollCtx, type RollPtr, type Tool } from './roll/types';
 import { rollDown, rollMove } from './roll/grid';
 import { muteNotes } from './roll/mute';
-import { buildTransformOp, TOOL_META, type ToolId } from './roll/noteTools';
+import { buildTransformOp, isLocalTool, runLocalTool, TOOL_KEYS, TOOL_META, type ToolId } from './roll/noteTools';
 import type { TransformVerb } from '../api/types';
 import { STAMP_INVS, STAMP_TYPES } from './roll/stamp';
 
@@ -78,13 +88,17 @@ const ROOM = 64;
 const ROW_H = 20, ROW_MIN = 6, ROW_MAX = 40; // Infinite: rows a little larger by default
 /** Time zoom limits, relative to the fit-the-pattern width. */
 const Z_MIN = 0.5, Z_MAX = 8;
-const ROLL_ICON = 'M4 4h16v16H4z M4 9h16 M4 14h16 M9 4v5 M15 14v6';
 const TOOLS: { id: Tool; key: string; label: Parameters<typeof t>[0]; icon: string; tip: Parameters<typeof t>[0] }[] = [
   { id: 'draw', key: 'p', label: 'b.pe.tool.draw', icon: 'M4 20l4.5-1L19 8.5 15.5 5 5 15.5z M13.5 7l3.5 3.5', tip: 'b.pe.tool.draw.tip' },
   { id: 'paint', key: 'b', label: 'b.pe.tool.paint', icon: 'M18 3l3 3-9 9-3-3z M9 12c-3 0-4 2-4 4s-1 3-2 4c4 0 8-1 8-5', tip: 'b.pe.tool.paint.tip' },
+  { id: 'drum', key: 'n', label: 'b.pe.tool.drum', icon: 'M4 9h4v4H4z M10 9h4v4h-4z M16 9h4v4h-4z M4 17h16', tip: 'b.pe.tool.drum.tip' },
   { id: 'erase', key: 'd', label: 'b.pe.tool.erase', icon: 'M8 20h12 M4.5 15.5L14 6l5 5-7.5 7.5H8z', tip: 'b.pe.tool.erase.tip' },
+  { id: 'mute', key: 't', label: 'b.pe.tool.mute', icon: ICONS.mute, tip: 'b.pe.tool.mute.tip' },
+  { id: 'slice', key: 'c', label: 'b.pe.tool.slice', icon: ICONS.slice, tip: 'b.pe.tool.slice.tip' },
   { id: 'select', key: 'e', label: 'b.pe.tool.select', icon: 'M4 4h4 M12 4h4 M20 4v4 M20 12v4 M20 20h-4 M12 20H8 M4 20v-4 M4 12V8', tip: 'b.pe.tool.select.tip' },
-  { id: 'stamp', key: 'c', label: 'b.pe.tool.stamp', icon: 'M5 14h3v6H5z M10.5 11h3v9h-3z M16 8h3v12h-3z', tip: 'b.pe.tool.stamp.tip' },
+  { id: 'zoom', key: 'z', label: 'b.pe.tool.zoom', icon: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13 M15.5 15.5L20 20 M10.5 8v5 M8 10.5h5', tip: 'b.pe.tool.zoom.tip' },
+  { id: 'play', key: 'y', label: 'b.pe.tool.play', icon: 'M4 9h4l5-4v14l-5-4H4z M17 9a4 4 0 0 1 0 6', tip: 'b.pe.tool.play.tip' },
+  { id: 'stamp', key: 'k', label: 'b.pe.tool.stamp', icon: 'M5 14h3v6H5z M10.5 11h3v9h-3z M16 8h3v12h-3z', tip: 'b.pe.tool.stamp.tip' },
 ];
 
 /** The Piano roll window (shown while `U.rollWin` is set and there is a pattern and a channel). `docked`: laid out under the Playlist. */
@@ -109,15 +123,22 @@ const setLastLen = (len: number, trig = false) => { setLastLenRaw(len); setLastT
 const [lastVel, setLastVel] = createSignal(1);
 const [rollTool, setRollToolRaw] = createSignal<Tool>('draw');
 /** The roll's tool; the app bar's tools (U.tool) follow it where they have the same one (update 29). */
-const setRollTool = (id: Tool) => { setRollToolRaw(id); if (id !== 'stamp' && U.tool !== id) setU('tool', id); };
+/** The roll's tools the Playlist has too: the app bar shows the same one. */
+const onBar = (id: Tool) => (id === 'draw' || id === 'paint' || id === 'erase' || id === 'mute' || id === 'slice' || id === 'select' ? id : null);
+const setRollTool = (id: Tool) => { setRollToolRaw(id); const b = onBar(id); if (b && U.tool !== b) setU('tool', b); };
+/** Shift+Enter (FL): the lane under the grid put away by hand. */
+const [laneHid, setLaneHid] = createSignal(false);
 
 // Infinite (board 5): the Piano roll's title-bar menu. The tools as tiles, the edit commands
 // (each sends the roll the same key its shortcut does, so they behave exactly alike), then the
 // dock choices that the menu always had.
-const sendRollKey = (key: string, mods: { ctrl?: boolean; alt?: boolean } = {}) => {
+const sendRollKey = (key: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean } = {}) => {
   const el = document.querySelector<HTMLElement>('.win.rollwin');
-  el?.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, bubbles: true, cancelable: true }));
+  const code = /^[a-z]$/.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key;
+  el?.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, bubbles: true, cancelable: true }));
 };
+const selectPick = (what: SelectWhat) => window.dispatchEvent(new CustomEvent('inf-roll-select', { detail: what }));
+const openRollTool = (id: ToolId) => window.dispatchEvent(new CustomEvent('inf-roll-tool', { detail: id }));
 function RollToolTiles() {
   return (
     <div class="inf-rm-tools">
@@ -139,11 +160,33 @@ setPaneMenuExtra('roll', () => [
   { t: 'item', label: t('b.pr.m.duplicate'), kbd: 'Ctrl+B', act: () => sendRollKey('b', { ctrl: true }) },
   { t: 'sep' },
   { t: 'item', label: t('b.pr.m.quantize'), kbd: 'Ctrl+Q', act: () => sendRollKey('q', { ctrl: true }) },
-  { t: 'item', label: t('b.pr.m.chop'), kbd: 'Alt+U', act: () => sendRollKey('u', { alt: true }) },
+  { t: 'item', label: t('b.pr.m.quantizeStarts'), kbd: 'Shift+Q', act: () => sendRollKey('q', { shift: true }) },
   { t: 'item', label: t('b.pr.m.legato'), kbd: 'Ctrl+L', act: () => sendRollKey('l', { ctrl: true }) },
-  { t: 'item', label: t('b.pr.m.randomVel'), act: () => window.dispatchEvent(new CustomEvent('inf-roll-tool', { detail: 'humanize' })) },
+  { t: 'item', label: t('b.pr.m.discard'), kbd: 'Shift+D', act: () => sendRollKey('d', { shift: true }) },
+  { t: 'sub', label: t('b.pr.tools'), items: (Object.keys(TOOL_META) as ToolId[]).map(id => {
+    const k = Object.keys(TOOL_KEYS).find(x => TOOL_KEYS[x] === id);
+    return { t: 'item' as const, label: t(TOOL_META[id].label), icon: TOOL_META[id].icon, kbd: k ? 'Alt+' + k.toUpperCase() : undefined, act: () => openRollTool(id) };
+  }) },
+  { t: 'sub', label: t('b.pr.m.select'), items: [
+    { t: 'item', label: t('b.pr.m.selectAll'), kbd: 'Ctrl+A', act: () => sendRollKey('a', { ctrl: true }) },
+    { t: 'item', label: t('b.pr.m.deselect'), kbd: 'Ctrl+D', act: () => sendRollKey('d', { ctrl: true }) },
+    { t: 'item', label: t('b.pr.m.invert'), kbd: 'Shift+I', act: () => sendRollKey('i', { shift: true }) },
+    { t: 'sep' },
+    { t: 'item', label: t('b.pr.m.selRandom'), kbd: 'Shift+R', act: () => sendRollKey('r', { shift: true }) },
+    { t: 'item', label: t('b.pr.m.selMore'), kbd: 'Shift+M', act: () => sendRollKey('m', { shift: true }) },
+    { t: 'item', label: t('b.pr.m.selOdd'), kbd: 'Shift+O', act: () => sendRollKey('o', { shift: true }) },
+    { t: 'item', label: t('b.pr.m.selMuted'), act: () => selectPick('muted') },
+    { t: 'item', label: t('b.pr.m.selOverlap'), act: () => selectPick('overlapping') },
+    { t: 'item', label: t('b.pr.m.selStacked'), act: () => selectPick('stacked') },
+    { t: 'sep' },
+    { t: 'item', label: t('b.pr.m.selTime'), kbd: 'Ctrl+Enter', act: () => sendRollKey('Enter', { ctrl: true }) },
+    { t: 'item', label: t('b.pr.m.insertSpace'), kbd: 'Ctrl+Insert', act: () => sendRollKey('Insert', { ctrl: true }) },
+    { t: 'item', label: t('b.pr.m.deleteSpace'), kbd: 'Ctrl+Del', act: () => sendRollKey('Delete', { ctrl: true }) },
+  ] },
   { t: 'sep' },
-  { t: 'item', label: t('b.pr.m.selectAll'), kbd: 'Ctrl+A', act: () => sendRollKey('a', { ctrl: true }) },
+  { t: 'item', label: t('b.pr.m.ghosts'), kbd: 'Alt+V', checked: prefs().rollGhosts, act: () => sendRollKey('v', { alt: true }) },
+  { t: 'item', label: t('b.pr.m.leftEdge'), kbd: 'Ctrl+Alt+Home', checked: prefs().rollLeftEdge, act: () => sendRollKey('Home', { ctrl: true, alt: true }) },
+  { t: 'sep' },
   { t: 'item', label: t('b.pr.m.delete'), kbd: 'Del', danger: true, act: () => sendRollKey('Delete') },
   { t: 'sep' },
 ]);
@@ -161,6 +204,8 @@ const SLIDE_ICON = 'M4 19h16V6z';
  * chord rooted at the clicked key). */
 const [stampType, setStampType] = createSignal('min');
 const [stampInv, setStampInv] = createSignal(0);
+/** The key pickers' choices, high to low like the keyboard. */
+const ALL_KEYS = Array.from({ length: 128 }, (_, i) => 127 - i);
 /** Where an empty piano roll opens: C5 (MIDI 72), so new notes start there. */
 const ROLL_HOME_KEY = 72;
 const [rollSnap, setRollSnap] = createSignal(1);
@@ -190,7 +235,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   const [laneMode, setLaneMode] = createSignal<RollLaneMode>('vel');
   /** Height the grid and the lane share. */
   const laneRoom = () => size().h + (laneOn() ? laneSize().h : 0);
-  effect(() => { const h = size().h; if (h > 0) setLaneOn(h + (untrack(laneOn) ? untrack(laneSize).h : 0) >= LANE_SHOW_AT); });
+  effect(() => { const h = size().h; if (h > 0) setLaneOn(!laneHid() && h + (untrack(laneOn) ? untrack(laneSize).h : 0) >= LANE_SHOW_AT); });
   /** The lane's height: what the user dragged it to, as far as the window leaves room for the notes. */
   const laneH = createMemo(() => { const room = laneRoom(); return clamp(U.rollLaneH, LANE_MIN, Math.max(LANE_MIN, (room > 0 ? room : Infinity) - GRID_MIN)); });
   /** Drag the lane's top edge: taller or shorter (FL's splitter); right-click = the default height. */
@@ -220,6 +265,8 @@ function Roll(props: { z: number; docked?: boolean }) {
   /** The stamp tool's ghost: what a click at the hovered cell would write, drawn in the grid. */
   const [stampGhost, setStampGhost] = createSignal<{ s: number; len: number; pitches: number[] } | null>(null);
   const [zbox, setZbox] = createSignal<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  /** The slice tool's line while it is dragged (and the playback tool's). */
+  const [cutLine, setCutLine] = createSignal<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   /** The note properties popover (double-click a note): the notes it edits, the clicked one last. */
   const [propsFor, setPropsFor] = createSignal<number[] | null>(null);
   const [view, setViewS] = createSignal({ sx: 0, sy: 0, zoom: 1, rowH: ROW_H });
@@ -233,14 +280,17 @@ function Roll(props: { z: number; docked?: boolean }) {
   const [pop, setPop] = createSignal<'tools' | null>(null);
   const toolsOpen = () => pop() === 'tools', setToolsOpen = (f: boolean | ((v: boolean) => boolean)) => setPop((typeof f === 'function' ? f(toolsOpen()) : f) ? 'tools' : null);
   // Infinite: "Randomize velocity" in the title-bar menu opens the humanize tool
+  const openTool = (id: ToolId) => {
+    // chop and quantize open on the grid the roll is on
+    const grid = snapNow() || 1;
+    setToolId(id); setVals(TOOL_META[id].fields.map((f, i) => (f.kind === 'num' && i === 0 && (id === 'chop' || id === 'quantize') ? clamp(grid, f.min, f.max) : f.def)));
+    setToolsOpen(true);
+  };
   onMount(() => {
-    const open = (e: Event) => {
-      const id = (e as CustomEvent<ToolId>).detail;
-      if (!TOOL_META[id]) return;
-      setToolId(id); setVals(TOOL_META[id].fields.map(f => f.def)); setToolsOpen(true);
-    };
-    window.addEventListener('inf-roll-tool', open);
-    onCleanup(() => window.removeEventListener('inf-roll-tool', open));
+    const open = (e: Event) => { const id = (e as CustomEvent<ToolId>).detail; if (TOOL_META[id]) openTool(id); };
+    const pick = (e: Event) => selectBy((e as CustomEvent<SelectWhat>).detail);
+    window.addEventListener('inf-roll-tool', open); window.addEventListener('inf-roll-select', pick);
+    onCleanup(() => { window.removeEventListener('inf-roll-tool', open); window.removeEventListener('inf-roll-select', pick); });
   });
   let toolMenu!: HTMLDivElement;
   effect(() => {
@@ -252,8 +302,12 @@ function Roll(props: { z: number; docked?: boolean }) {
   const applyTool = () => {
     // the LFO tool writes what the lane under the grid edits (velocity, note pan or fine pitch)
     const lfoLane = lane() === 'pan' ? 'pan' : lane() === 'fine' ? 'fine' : 'velocity';
-    const op = buildTransformOp(toolId(), vals(), toolSeed(), pt().id, pt().len, barOf(pt()), ch().id, sel(), lfoLane);
-    commit([op], t(TOOL_META[toolId()].label));
+    const id = toolId();
+    if (isLocalTool(id)) {
+      const mine = [...sel()].filter(i => notesRaw()[i]?.ch === ch().id), idx = mine.length ? mine : chanNotes().map(x => x.i);
+      if (!idx.length) return;
+      commitNotes(runLocalTool(id, vals(), { notes: notesRaw(), idx, chan: rawOf(ch()), lane: lfoLane, toScale: nearestInScale }), t(TOOL_META[id].label));
+    } else commit([buildTransformOp(id, vals(), toolSeed(), pt().id, pt().len, barOf(pt()), ch().id, sel(), lfoLane)], t(TOOL_META[id].label));
     setSel(new Set<number>());
     say(t('b.pr.toolApplied', { verb: t(TOOL_META[toolId()].label) }));
   };
@@ -381,7 +435,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     const g = cv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const lit = typingHeld();
-    drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4) });
+    drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), cutLine: cutLine(), noGhosts: !prefs().rollGhosts, range: timeSel(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4) });
     // a pattern recording of this pattern: its notes as they are played, over the roll
     const st = patRecState, rec = st.active && st.pattern === pt().id;
     // how many it shows (the journeys read it: canvas pixels are not asserted)
@@ -399,15 +453,15 @@ function Roll(props: { z: number; docked?: boolean }) {
   };
   let rafMain = 0, rafVel = 0;
   effect(() => {
-    data(); sel(); hoverKey(); marq(); zbox(); shownKey(); rollSnap(); themeVersion(); void fonts.epoch; size(); view(); typingHeld(); ch(); pt().len; barOf(pt()); stampGhost(); recV();
-    if (U.mixView) return; // repainted on the way back from the Mix view
+    data(); sel(); hoverKey(); marq(); zbox(); cutLine(); prefs().rollGhosts; timeSel(); shownKey(); rollSnap(); themeVersion(); void fonts.epoch; size(); view(); typingHeld(); ch(); pt().len; barOf(pt()); stampGhost(); recV();
+    if (U.mixView || resting('roll')) return; // repainted on the way back from the Mix view, or out of the stack
     if (!rafMain) rafMain = requestAnimationFrame(() => { rafMain = 0; untrack(drawMain); });
   });
   // the ghost belongs to the stamp tool: gone the moment another tool is picked
   effect(() => { if (rollTool() !== 'stamp') setStampGhost(null); });
   effect(() => {
     data(); sel(); lane(); laneSize(); view(); size(); ch(); pt().len; themeVersion();
-    if (U.mixView) return;
+    if (U.mixView || resting('roll')) return;
     if (!rafVel) rafVel = requestAnimationFrame(() => { rafVel = 0; untrack(drawVel); });
   });
   onCleanup(() => { cancelAnimationFrame(rafMain); cancelAnimationFrame(rafVel); });
@@ -415,23 +469,26 @@ function Roll(props: { z: number; docked?: boolean }) {
   // for a repaint only when the take changed (while a key is held, it does every frame)
   let recSeen = -1;
   onMount(() => onCleanup(addFrameTask(() => {
-    if (!U.rollWin || U.mixView) return;
+    if (!U.rollWin || U.mixView || resting('roll')) return;
     const st = patRecState, v = st.active && st.pattern === pt().id ? st.version : -1;
     if (v !== recSeen) { recSeen = v; setRecV(x => x + 1); }
   })));
+  const line = createHead(() => [phead, phRuler], [0, -KW]);
+  onCleanup(() => line.reset());
+  let headShown = '';
+  const showHead = (o: string) => { if (o !== headShown) headShown = phead.style.opacity = phRuler.style.opacity = o; };
   onMount(() => onCleanup(addFrameTask(() => {
-    const p = curPat(); if (!p || !phead || !U.rollWin || U.mixView) return;
+    const p = curPat(); if (!p || !phead || !U.rollWin || U.mixView || resting('roll')) return;
     const b = patPlayhead(p);
-    if (b < 0) { phead.style.opacity = phRuler.style.opacity = '0'; return; }
+    if (b < 0) { showHead('0'); line.reset(); return; }
     // follow: a store write only when the view flips a page
     if (U.follow && !followHold && !dragging) {
       const to = followPage(b * 4, hRange(), 2);
       if (to != null) { const sx = clamp(to * geo().pps, 0, maxSx()); if (Math.abs(sx - view().sx) > 0.5) setViewS(v => ({ ...v, sx })); }
     }
     const x = rollX(geo(), b * 4);
-    phead.style.opacity = phRuler.style.opacity = x >= KW ? '0.85' : '0';
-    phead.style.transform = `translateX(${Math.round(x)}px)`;
-    phRuler.style.transform = `translateX(${Math.round(x) - KW}px)`;
+    showHead(x >= KW ? '0.85' : '0');
+    line.at(x, (bpmAt(S.project.tempoPoints, S.project.bpm, curBeat()) / 60_000) * 4 * geo().pps);
   })));
   onMount(() => {
     const up = () => { dragging = false; };
@@ -534,6 +591,19 @@ function Roll(props: { z: number; docked?: boolean }) {
     g.globalAlpha = 1;
   };
 
+  /** The time selection in steps: the ruler's loop range (FL: one thing), or null. */
+  const timeSel = createMemo(() => { const r = patLoopOf(patId()); return r && r.b > r.a ? { from: r.a * 4, to: r.b * 4 } : null; }, { equals: (a, b) => a?.from === b?.from && a?.to === b?.to });
+  const setTimeSel = (from: number, to: number) => {
+    const m = barLenMap(barOf(pt()));
+    setPatLoop(pt().id, { a: from / 4, b: to / 4 });
+    say(t('b.pr.loopSet', { a: fmtPos(from / 4, m), b: fmtPos(to / 4, m) }));
+  };
+  /** The Select menu's picks: among the channel's notes. */
+  const selectBy = (what: SelectWhat) => {
+    const s = new Set(selectNotes(notesRaw(), chanNotes().map(x => x.i), rawOf(ch()), what));
+    setSel(s); say(s.size ? t('b.pe.selected', { x: notesText(s.size) }) : t('b.pr.selNone'));
+  };
+
   const pos = (e: PointerEvent | MouseEvent | WheelEvent) => {
     const r = cv.getBoundingClientRect(), G = geo();
     const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -542,6 +612,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   const hitNote = (step: number, key: number) => noteAt(notesRaw(), ch().id, rawOf(ch()), step, key, geo().pps);
   /** Index of another channel's note (a ghost) under (step, key), or −1. */
   const ghostAt = (step: number, key: number) => {
+    if (!prefs().rollGhosts) return -1;
     const ns = notesRaw(), m = chansMap();
     for (let i = ns.length - 1; i >= 0; i--) {
       const n = ns[i]; if (n.ch === ch().id) continue;
@@ -550,6 +621,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     return -1;
   };
   const edgeHit = (i: number, x: number) => { const n = notesRaw()[i], G = geo(); return onNoteEdge(x, rollX(G, n.step), noteWidth(n, G.pps)); };
+  /** Over a note's first few px, when notes may be resized from their start. */
+  const leftHit = (i: number, x: number) => {
+    const n = notesRaw()[i]; if (!prefs().rollLeftEdge || !n || n.trig) return false;
+    const G = geo(), at = x - rollX(G, n.step);
+    return at >= 0 && at < Math.min(EDGE_IN, noteWidth(n, G.pps) * 0.3);
+  };
   const edgeAfter = (key: number, x: number) => { const G = geo(); return noteEndNear(notesRaw(), ch().id, rawOf(ch()), key, x, s => rollX(G, s), G.pps); };
   const commitNotes = (notes: Note[], label: string) => commit([putNotes(pt(), notes)], label);
 
@@ -617,7 +694,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     pt: () => pt(), ch: () => rawOf(ch()), notes: notesRaw, chanNotes: () => chanNotes(), chans: chansMap,
     geo, snap: () => snapNow(),
     toScale: k => (scaleSnap() ? nearestInScale(k) : k),
-    hit: hitNote, edgeHit, edgeAfter, ghostAt,
+    hit: hitNote, edgeHit, leftHit, edgeAfter, ghostAt, xOf: step => rollX(geo(), step),
     tool: () => rollTool(),
     sel: () => sel(), setSel,
     lastLen: () => lastLen(), lastTrig: () => lastTrig(), setLastLen,
@@ -638,7 +715,7 @@ function Roll(props: { z: number; docked?: boolean }) {
       if (x < KW) return;
       for (const key of pitches) editMark(wrap, x, (127 - key) * g.rowH - g.sy + 1, 2, Math.max(1, g.rowH - 2));
     },
-    setMarq, setZoomBox: setZbox, setStampGhost, stampGhost: () => stampGhost(), setHoverChord, setHoverKey,
+    setMarq, setZoomBox: setZbox, setCutLine, setStampGhost, stampGhost: () => stampGhost(), setHoverChord, setHoverKey,
     propsOpen: () => !!propsFor(), closeProps: () => setPropsFor(null), openProps: idx => setPropsFor(idx),
     stamp: () => ({ type: stampType(), inv: stampInv() }),
     keyScale: () => pk(),
@@ -674,6 +751,16 @@ function Roll(props: { z: number; docked?: boolean }) {
     const cur = rollMove(ctx, { ...modsOf(e), p });
     if (cv.style.cursor !== cur) cv.style.cursor = cur;
   };
+  let nudgeAcc = 0;
+  /** Shift+Alt+wheel on note `i` (FL): it moves in time by one tick a notch, off the grid; the selection when it is selected. */
+  const nudgeWheel = (e: WheelEvent, i: number) => {
+    const r = wheelNotches(nudgeAcc, e.deltaY || e.deltaX, e.deltaMode === 1); nudgeAcc = r.acc;
+    if (!r.n) return;
+    const idx = sel().has(i) ? [...sel()].filter(k => notesRaw()[k]?.ch === ch().id) : [i];
+    const notes = nudgeNotes(notesRaw(), idx, r.n / 24);
+    wheelEdit('rollNudge', t('b.pe.gestMove'), [putNotes(pt(), notes)]);
+    say(t('b.pr.nudged', { x: notesText(idx.length), pos: fmtStart(Math.min(...idx.map(k => notes[k].step))) }));
+  };
   let velAcc = 0;
   /** Alt+wheel on note `i`: its velocity (the selection's when it is selected), 5 % a notch, 1 % with Ctrl; one undo step per wheel burst. */
   const velWheel = (e: WheelEvent, i: number) => {
@@ -685,26 +772,61 @@ function Roll(props: { z: number; docked?: boolean }) {
     const vs = idx.map(k => Math.round(velOf(notes[k]) * 100)), lo = Math.min(...vs), hi = Math.max(...vs);
     say(t('b.pr.velX', { x: notesText(idx.length), v: (lo === hi ? lo : lo + '–' + hi) + ' %' }));
   };
+  /** Where the wheel sends the view; the view glides there. Zoom keeps `step` / `key` under `px` / `py`. */
+  let goal: { sx?: number; sy?: number; zoom?: number; step?: number; px?: number; rowH?: number } = {};
+  /** The view the glide set last: any other one means something else moved it (a drag, Follow, a fit), and the glide lets go. */
+  let gliding: ReturnType<typeof view> | null = null;
+  const glide = createGlide();
+  onCleanup(() => glide.stop());
+  const glideStep = (k: number) => {
+    const v = view(), to = goal, n = { ...v };
+    if (v !== gliding) { goal = {}; return false; }
+    if (to.zoom != null) {
+      n.zoom = Math.exp(ease(Math.log(v.zoom), Math.log(to.zoom), k, 0.002));
+      const pps = basePps() * n.zoom;
+      n.sx = clamp(to.step! * pps - to.px!, 0, maxSxAt(pps));
+    } else if (to.sx != null) n.sx = ease(v.sx, clamp(to.sx, 0, maxSx()), k, 0.5);
+    if (to.rowH != null) {
+      const h = size().h, from = Math.max(v.rowH, rowMin()), mid = 127 - (v.sy + h / 2) / from;
+      n.rowH = ease(from, to.rowH, k, 0.02);
+      n.sy = clamp((127 - mid) * n.rowH - h / 2, 0, maxSyAt(n.rowH));
+    } else if (to.sy != null) n.sy = ease(v.sy, clamp(to.sy, 0, maxSyAt(geo().rowH)), k, 0.5);
+    const done = n.sx === v.sx && n.sy === v.sy && n.zoom === v.zoom && n.rowH === v.rowH;
+    if (done) { goal = {}; gliding = null; return false; }
+    gliding = n; setViewS(n);
+    return true;
+  };
+  /** Moves the goal; `now` = without the glide (a touchpad, or motion turned off in Windows). */
+  const glideTo = (more: typeof goal, now: boolean) => {
+    if (view() !== gliding) { goal = {}; gliding = view(); }
+    // one way of moving per axis: a zoom replaces a scroll that still runs, and the other way round
+    if (more.zoom != null) delete goal.sx;
+    if (more.sx != null) { delete goal.zoom; delete goal.step; delete goal.px; }
+    if (more.rowH != null) delete goal.sy;
+    if (more.sy != null) delete goal.rowH;
+    goal = { ...goal, ...more };
+    if (now) { glide.stop(); glideStep(1); goal = {}; gliding = null; } else glide.run(glideStep);
+  };
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
-    const d = e.deltaY || e.deltaX, h = size().h;
+    const d = e.deltaY || e.deltaX, now = !isNotch(e) || !motionOK();
+    /** What the wheel already asked for (several notches add up), else where the view is. */
+    const v = view(), at = v === gliding ? { ...v, ...goal } : v;
     if (e.altKey) {
       // over a note: velocity (Ctrl+Alt = fine); elsewhere Alt+wheel stays the key height
       const p = pos(e), i = p.x >= KW ? hitNote(p.step, p.key) : -1;
-      if (i >= 0) return velWheel(e, i);
+      if (i >= 0) return e.shiftKey ? nudgeWheel(e, i) : velWheel(e, i);
     }
     if (e.ctrlKey || e.metaKey) {
       userScrolled(); // a zoom moves the view as much as a scroll would
-      const p = pos(e), z = clamp(view().zoom * Math.pow(1.0015, -d), zMin(), Z_MAX);
-      const pps = basePps() * z;
-      setViewS(v => ({ ...v, zoom: z, sx: clamp(p.step * pps - (p.x - KW), 0, maxSxAt(pps)) }));
+      const p = pos(e);
+      glideTo({ zoom: clamp(at.zoom * Math.pow(1.0015, -d), zMin(), Z_MAX), step: p.step, px: p.x - KW }, now);
     } else if (e.altKey) {
-      const r0 = geo().rowH, rowH = clamp(r0 * Math.pow(1.0015, -d), rowMin(), ROW_MAX);
-      setViewS(v => { const k = 127 - (v.sy + h / 2) / r0; return { ...v, rowH, sy: clamp((127 - k) * rowH - h / 2, 0, maxSyAt(rowH)) }; });
+      glideTo({ rowH: clamp(Math.max(at.rowH, rowMin()) * Math.pow(1.0015, -d), rowMin(), ROW_MAX) }, now);
     } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       userScrolled();
-      setViewS(v => ({ ...v, sx: clamp(v.sx + d, 0, maxSx()) }));
-    } else { const rh = geo().rowH; setViewS(v => ({ ...v, sy: clamp(v.sy + d * 0.7, 0, maxSyAt(rh)) })); }
+      glideTo({ sx: clamp(at.sx + d, 0, maxSx()) }, now);
+    } else glideTo({ sy: clamp(at.sy + d * 0.7, 0, maxSyAt(geo().rowH)) }, now);
   };
   // a note's own pan is played by sampler and Synkopa Instruments channels; a synth or plugin channel has the lane on velocity only
   const panPlays = () => ch().kind !== 'plugin';
@@ -729,16 +851,26 @@ function Roll(props: { z: number; docked?: boolean }) {
     const g = new Gesture(mode === 'pan' ? 'Pan' : mode === 'fine' ? t('b.pr.laneFineGest') : 'Velocity');
     // FL: the left button draws freehand (every note the stroke passes, also on a fast drag), the right
     // one a straight ramp from where it went down. With a selection, only the selected notes.
-    const ramp = e.button === 2, orig = notesRaw(), p0 = at(e), x0 = e.clientX;
+    // Shift = one value for every note the drag covers, Alt = each note it passes back to its default
+    const flat = e.shiftKey && !e.altKey, reset = e.altKey;
+    const ramp = e.button === 2 && !reset, orig = notesRaw(), p0 = at(e), x0 = e.clientX;
     // A press on a stem holds that one note: dragging up and down changes it alone, however close
     // its neighbours are (a strummed chord's stems sit a few px apart). Moving sideways lets go and draws.
-    let held = ramp ? NaN : laneStemAt(orig, ch().id, sel(), p0.step, LANE_REACH / geo().pps);
+    let held = ramp || flat || reset ? NaN : laneStemAt(orig, ch().id, sel(), p0.step, LANE_REACH / geo().pps);
     let notes = orig, prev = p0;
     const apply = (ev: PointerEvent) => {
       const q = at(ev), tol = LANE_GRAB / geo().pps, unit = ev.ctrlKey || ev.metaKey ? 1 : 10;
       if (!Number.isNaN(held) && Math.abs(ev.clientX - x0) > LANE_HOLD) { prev = { step: held, v: prev.v }; held = NaN; }
-      const [a, b, tl] = Number.isNaN(held) ? [ramp ? p0 : prev, q, tol] : [{ step: held, v: q.v }, { step: held, v: q.v }, 0];
-      const from = ramp ? orig : notes, id = ch().id;
+      const [a, b, tl] = flat ? [{ step: p0.step, v: q.v }, q, tol] : Number.isNaN(held) ? [ramp ? p0 : prev, q, tol] : [{ step: held, v: q.v }, { step: held, v: q.v }, 0];
+      const from = ramp || flat ? orig : notes, id = ch().id;
+      if (reset) {
+        // whatever the stroke touches: the line says which notes, their value goes back to the default
+        const hit = velocityLine(from, id, sel(), a, b, tl), what = mode === 'vel' ? 'velocity' : mode;
+        notes = from.map((n, i) => (hit[i] === n ? n : resetLevel(n, what)));
+        prev = q;
+        g.update([putNotes(pt(), notes)]);
+        return say(ch().name + ' · ' + name + ' ' + laneValue(mode, mode === 'vel' ? 1 : 0.5));
+      }
       notes = mode === 'pan' ? panLine(from, id, sel(), a, b, tl) : mode === 'fine' ? fineLine(from, id, sel(), a, b, tl, unit) : velocityLine(from, id, sel(), a, b, tl);
       prev = q;
       g.update([putNotes(pt(), notes)]);
@@ -746,6 +878,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     };
     apply(e);
     track(apply, () => g.end(), ramp ? 'crosshair' : 'ns-resize');
+  };
+  /** Shift+F, or the wheel over the lane's switch (FL): the lane's next target. */
+  const cycleLane = (d: 1 | -1) => {
+    const all: RollLaneMode[] = panPlays() ? ['vel', 'pan', 'fine'] : ['vel', 'fine'];
+    const m = all[(all.indexOf(lane()) + d + all.length) % all.length];
+    setLaneMode(m); say(t(m === 'vel' ? 'b.pr.laneVel' : m === 'pan' ? 'b.pr.lanePan' : 'b.pr.laneFine'));
   };
   const laneHover = (e: PointerEvent) => {
     if (e.buttons) return;
@@ -819,6 +957,32 @@ function Roll(props: { z: number; docked?: boolean }) {
     const tl = TOOLS.find(x => x.key === k);
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const primaryOnly = m && !e.shiftKey && !e.altKey;
+    // the time selection's own keys (FL): Ctrl+Enter makes it from the notes, Ctrl+Insert / Ctrl+Delete
+    // open and close a gap of its length, Ctrl+←→ move it on by its length, Shift+5 zooms to it
+    if (m && !e.shiftKey && !e.altKey && e.key === 'Enter') {
+      stop();
+      const w = [...sel()], r = spanOnGrid(notesRaw(), w.length ? w : chanNotes().map(x => x.i), snapNow());
+      if (r) setTimeSel(r.from, r.to);
+      return;
+    }
+    if (m && !e.shiftKey && ((e.key === 'Insert') || (e.key === 'Delete' && !e.altKey))) {
+      stop();
+      const r = timeSel(); if (!r) return say(t('b.pr.noTime'));
+      const next = e.key === 'Insert' ? insertSpace(notesRaw(), ch().id, r.from, r.to - r.from, e.altKey) : deleteSpace(notesRaw(), ch().id, r.from, r.to);
+      if (!next) return say(t('b.pr.noRoom'));
+      setSel(new Set<number>());
+      commitNotes(next, t(e.key === 'Insert' ? 'b.pr.m.insertSpace' : 'b.pr.m.deleteSpace'));
+      return;
+    }
+    if (m && !e.shiftKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      stop();
+      const r = timeSel(); if (!r) return say(t('b.pr.noTime'));
+      const len = r.to - r.from, from = r.from + (e.key === 'ArrowLeft' ? -len : len);
+      if (from > -1e-6 && from < pt().len * 4 - 1e-6) setTimeSel(Math.max(0, from), Math.max(0, from) + len);
+      return;
+    }
+    if (m && e.altKey && e.key === 'Home') { stop(); const on = !prefs().rollLeftEdge; setPref('rollLeftEdge', on); say(t(on ? 'b.pr.leftEdgeOn' : 'b.pr.leftEdgeOff')); return; }
+    if (e.shiftKey && !m && !e.altKey && e.key === 'Enter') { stop(); setLaneHid(v => !v); return; }
     // Unassigned modified edit keys must not fall through to Playlist paste/delete.
     if ((m && e.altKey && ['v', 'x', 'c', 'a', 'b', 'd'].includes(k)) ||
         ((m || e.altKey || e.shiftKey) && (e.key === 'Delete' || e.key === 'Backspace'))) { stop(); return; }
@@ -841,6 +1005,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     }
     // zoom: Page Up / Down in / out around the pointer; Shift+1/2/3 = 1/4/16 bars, Shift+4 = the whole pattern
     if (!m && !e.altKey && !e.shiftKey && (e.key === 'PageUp' || e.key === 'PageDown')) { stop(); zoomTimeTo(hRange().len * (e.key === 'PageUp' ? 0.8 : 1.25)); return; }
+    if (e.shiftKey && !m && !e.altKey && e.code === 'Digit5') {
+      stop();
+      const r = timeSel(); if (!r) return say(t('b.pr.noTime'));
+      pushView(); applyH(fitRange(r.from, r.to, hLimits())); say(t('b.pr.zoomTime'));
+      return;
+    }
     if (e.shiftKey && !m && !e.altKey && /^Digit[1-4]$/.test(e.code)) {
       stop();
       const n = +e.code.slice(5);
@@ -859,14 +1029,32 @@ function Roll(props: { z: number; docked?: boolean }) {
       commitNotes(rotateRollNotes(notesRaw(), indices, patBar() * 4, delta), t('b.pr.rotateNotes'));
       return;
     }
-    // Ctrl+Q quantize / Ctrl+L legato: the selection, or every note of the channel
-    if (m && !e.shiftKey && !e.altKey && (k === 'q' || k === 'l')) {
+    const only = e.shiftKey && !m && !e.altKey;
+    if (only && e.code === 'KeyF') { stop(); cycleLane(1); return; }
+    if (only && e.code === 'KeyO') { stop(); selectBy('odd'); return; }
+    if (only && (e.code === 'KeyR' || e.code === 'KeyM')) {
+      stop();
+      const p = pickRandom(chanNotes().map(x => x.i), sel(), e.code === 'KeyM');
+      setSel(p); say(p.size ? t('b.pe.selected', { x: notesText(p.size) }) : t('b.pr.selNone'));
+      return;
+    }
+    if (only && e.code === 'KeyD') {
+      stop();
+      const r = discardLengths(notesRaw(), orAll(), snapNow());
+      if (r.changed) commitNotes(r.notes, t('b.pr.m.discard'));
+      say(t('b.pr.discarded', { x: notesText(r.changed), grid: rollSnapName(snapNow()) ?? fmtLen(snapNow() || 1 / 16) }));
+      return;
+    }
+    // Alt+V: the other channels' notes on or off
+    if (e.altKey && !m && !e.shiftKey && e.code === 'KeyV') { stop(); const on = !prefs().rollGhosts; setPref('rollGhosts', on); say(t(on ? 'b.pr.ghostsOn' : 'b.pr.ghostsOff')); return; }
+    // Ctrl+Q quantizes starts and ends, Shift+Q the starts alone / Ctrl+L legato: the selection, or every note of the channel
+    if ((m || (only && e.code === 'KeyQ')) && !(m && e.shiftKey) && !e.altKey && (k === 'q' || (m && k === 'l'))) {
       stop();
       const idx = s.length ? s : chanNotes().map(x => x.i);
       if (!idx.length) return;
       if (k === 'q') {
         const grid = rollSnapName(snapNow()) ?? '1/16';
-        const r = quantizeStarts(notesRaw(), idx, snapNow());
+        const r = (m ? quantizeNotes : quantizeStarts)(notesRaw(), idx, snapNow());
         if (!r.moved) return say(t('b.pr.onGrid', { grid }));
         commitNotes(r.notes, t('b.pr.quantize'));
         say(t('b.pr.quantized', { x: notesText(r.moved), grid }));
@@ -894,12 +1082,9 @@ function Roll(props: { z: number; docked?: boolean }) {
       setSel(new Set<number>());
       return;
     }
-    if (e.altKey && !m && !e.shiftKey && (k === 'u' || k === 'a' || k === 'o')) {
-      stop();
-      const id: ToolId = k === 'u' ? 'chop' : k === 'o' ? 'lfo' : 'arp';
-      setToolId(id); setVals(TOOL_META[id].fields.map(f => (id === 'chop' && f.kind === 'num' ? Math.max(0.25, snapNow() || 1) : f.def)));
-      setToolsOpen(true);
-      return;
+    if (e.altKey && !m && !e.shiftKey && /^Key[A-Z]$/.test(e.code)) {
+      const id = TOOL_KEYS[e.code.slice(3).toLowerCase()];
+      if (id) { stop(); openTool(id); return; }
     }
     // FL: Alt+M mutes the selection (every note of the channel when none is selected; all of
     // them muted already: unmutes them, as Alt+M does to clips), Alt+Shift+M unmutes it
@@ -946,8 +1131,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     // FL: Ctrl+D deselects (Ctrl+B duplicates)
     if (primaryOnly && k === 'd') { stop(); setSel(new Set<number>()); return; }
     if (primaryOnly && k === 'b') {
-      stop(); const w = orAll(); if (!w.length) return;
-      const r = duplicateRight(notesRaw(), w);
+      stop();
+      // with a time selection the copies land one selection later (FL): its length is the interval, whatever the notes' own
+      const ts = timeSel(), w = s.length ? s : ts ? notesIn(notesRaw(), ch().id, ts.from, ts.to) : orAll();
+      if (!w.length) return;
+      const r = ts ? duplicateBy(notesRaw(), w, ts.to - ts.from) : duplicateRight(notesRaw(), w);
+      if (!r) return say(t('b.pr.noRoom'));
       commitNotes(r.notes, t('b.pe.dupNotes')); setSel(new Set(r.idx));
       say(t('b.pe.dupX', { x: notesText(w.length) }));
       return;
@@ -967,6 +1156,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.shiftKey && !m && !e.altKey) {
       stop(); const w = orAll(); if (!w.length) return;
       commitNotes(nudgeNotes(notesRaw(), w, (e.key === 'ArrowLeft' ? -1 : 1) * (snapNow() || 1 / 32)), t('b.pe.gestMove'));
+      return;
+    }
+    // Alt+←→ (FL): a pixel's worth of time, so the zoom sets how fine it is
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.altKey && !m && !e.shiftKey) {
+      stop(); const w = orAll(); if (!w.length) return;
+      commitNotes(nudgeNotes(notesRaw(), w, (e.key === 'ArrowLeft' ? -1 : 1) / geo().pps), t('b.pe.gestMove'));
       return;
     }
     // Delete only ever removes a selection: F7 then Delete, meant for a clip in the Playlist, must not empty the channel
@@ -1117,10 +1312,9 @@ function Roll(props: { z: number; docked?: boolean }) {
   }
   return (
     <PanelFrame name={t('a.mn.roll')} {...patGeom('rollWin')} z={props.z} class="rollwin" minW={560} minH={300} compactH={380} docked={props.docked} dockId="roll" front={rollFront} onKey={onKey} onHeadDbl={toggleRollMax}
-      controls={<WinControls dock={paneDock('roll')} max={props.docked ? undefined : { on: U.rollMax, toggle: toggleRollMax }}
+      controls={<WinControls dock={paneDock('roll')} max={U.layers && !DETACHED ? sheetMax() : props.docked ? undefined : { on: U.rollMax, toggle: toggleRollMax }}
         close={{ tip: t(props.docked ? 'b.dk.closeRoll' : 'b.pe.close'), act: closeRoll }} />}
       head={<>
-        <span class="tile" style={{ width: '20px', height: '20px', background: ch().color + '2e', color: ch().color }}><Icon d={ROLL_ICON} size={12} /></span>
         <span class="wintitle">Piano roll</span>
         <select class="sel chsel" title={t('b.pr.chTitle')} value={String(ch().id)} style={{ color: ch().color }} onChange={e => { selectChannel(+e.currentTarget.value); backToRoll(e.currentTarget); }}>
           <For each={channels()}>{c => <option value={String(c.id)}>{c.name}</option>}</For>
@@ -1136,6 +1330,7 @@ function Roll(props: { z: number; docked?: boolean }) {
         }}>
           {t('b.pr.midi')}<svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
         </button>
+        <RollPic pat={pt()} ch={ch().id} />
       </>}>
     <div class="roll">
       <div class="ptools">
@@ -1179,7 +1374,7 @@ function Roll(props: { z: number; docked?: boolean }) {
             <div class="toolpop" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setToolsOpen(false); } }}>
               <div class="toolgrid" role="radiogroup">
                 <For each={Object.keys(TOOL_META) as ToolId[]}>{v => (
-                  <button role="radio" aria-checked={toolId() === v ? 'true' : 'false'} class={{ on: toolId() === v }} onClick={() => { setToolId(v); setVals(TOOL_META[v].fields.map(f => f.def)); }}>
+                  <button role="radio" aria-checked={toolId() === v ? 'true' : 'false'} class={{ on: toolId() === v }} onClick={() => openTool(v)}>
                     <Icon d={TOOL_META[v].icon} size={15} sw={1.8} /><span>{t(TOOL_META[v].label)}</span>
                   </button>
                 )}</For>
@@ -1193,7 +1388,11 @@ function Roll(props: { z: number; docked?: boolean }) {
                     onInput={e => setField(i(), +e.currentTarget.value)} onDblClick={() => setField(i(), f.def)} />
                 </label>
               ) : (
-                <label class="tprow"><span>{t(f.label)}</span>{f.kind === 'select' ? (
+                <label class="tprow"><span>{t(f.label)}</span>{f.kind === 'key' ? (
+                  <select class="sel" value={String(vals()[i()] ?? f.def)} onChange={e => setField(i(), +e.currentTarget.value)}>
+                    <For each={ALL_KEYS}>{k => <option value={String(k)}>{noteName(k)}</option>}</For>
+                  </select>
+                ) : f.kind === 'select' ? (
                   <select class="sel" value={String(vals()[i()] ?? f.def)} onChange={e => setField(i(), e.currentTarget.value)}>
                     <For each={f.options}>{o => <option value={o.v}>{t(o.l)}</option>}</For>
                   </select>
@@ -1201,9 +1400,9 @@ function Roll(props: { z: number; docked?: boolean }) {
                   <input type="checkbox" checked={vals()[i()] !== false} onInput={e => setField(i(), e.currentTarget.checked)} />
                 )}</label>
               )}</For>
-              <label class="tprow" title={t('b.pr.seedTip')}><span>{t('b.pr.seed')}</span>
+              <Show when={!isLocalTool(toolId())}><label class="tprow" title={t('b.pr.seedTip')}><span>{t('b.pr.seed')}</span>
                 <input class="textin" type="number" step="1" value={toolSeed()} onInput={e => setToolSeed(e.currentTarget.value)} onKeyDown={e => { if (e.key !== 'Escape') e.stopPropagation(); }} />
-              </label>
+              </label></Show>
               <button class="smallbtn primary" title={t('b.pr.applyTip')} onClick={e => { applyTool(); backToRoll(e.currentTarget); }}>{t('b.pr.apply')}</button>
             </div>
           </Show>
@@ -1252,11 +1451,13 @@ function Roll(props: { z: number; docked?: boolean }) {
         <div ref={laneWrap} class="lanecv">
           <canvas ref={laneCv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'ns-resize' }}
             onPointerDown={laneDown} onPointerMove={laneHover} onContextMenu={e => e.preventDefault()} />
+          <div class="laneswheel" onWheel={e => { e.preventDefault(); e.stopPropagation(); cycleLane((e.deltaY || e.deltaX) > 0 ? 1 : -1); }}>
 <LaneSwitch label={t('b.pr.laneTarget')} value={lane()} onPick={(id, el) => { setLaneMode(id); backToRoll(el); }} items={[
             { id: 'vel', cls: 'vel', label: t('b.pr.laneVel'), icon: LANE_ICONS.vel, tip: t('b.pr.laneVelTip') },
             { id: 'pan', cls: 'pan', label: t('b.pr.lanePan'), icon: LANE_ICONS.pan, tip: t(panPlays() ? 'b.pr.lanePanTip' : 'b.pr.lanePanOff'), disabled: !panPlays() },
             { id: 'fine', cls: 'fine', label: t('b.pr.laneFine'), icon: LANE_ICONS.fine, tip: t(ch().kind === 'plugin' ? 'b.pr.laneFinePlug' : 'b.pr.laneFineTip') },
           ]} />
+          </div>
         </div>
       </div>
       <div class="pstatus mono">

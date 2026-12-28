@@ -4,13 +4,14 @@
 .sheet { position: absolute; transform-origin: 0 0; transition: transform .46s cubic-bezier(.3, .8, .25, 1), translate .18s ease-out, opacity .25s linear; outline: none; }
 .sheet > .sheetbody { position: absolute; inset: 0; display: flex; min-width: 0; min-height: 0; }
 .sheet > .sheetbody > * { flex: 1; min-width: 0; min-height: 0; }
+/* closed beside an open one: out of sight, and the browser leaves the panel alone */
+.sheet > .sheetbody.rest { content-visibility: hidden; }
 .sheet.moving { will-change: transform; }
 .sheet:not(.open) { cursor: pointer; opacity: .93; filter: brightness(1.3); }
 .sheet:not(.open):hover, .sheet:not(.open):focus-visible, .sheet.over { opacity: 1; translate: 0 -7px; }
-.layarea:not(.all) .sheet:not(.open):hover, .layarea:not(.all) .sheet:not(.open):focus-visible, .layarea:not(.all) .sheet.over { translate: 5px 0; }
+.sheet > .sheetbody.rest, .layarea:not(.all) .sheet:not(.open):not(.moving) { pointer-events: none; }
 /* the edge of a sheet in the stack, over whatever its panel draws; the chosen one's in the accent */
 .sheet:not(.open)::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 2px solid rgba(233, 231, 227, .13); border-radius: 14px; }
-.layarea:not(.all) .sheet:not(.open)::after { border-width: 8px; border-radius: 26px; }
 .sheet:not(.open):hover::after, .sheet:not(.open):focus-visible::after, .sheet.over::after { border-color: var(--inf-accent, #e9b872); }
 /* a title bar in the stack does not drag anywhere */
 :root .layers .win.docked > .winhd, :root .layers .mixdock > .mixhd { cursor: default; }
@@ -18,7 +19,6 @@
 .sheetlines { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; overflow: visible; }
 .sheetlines path { fill: none; stroke: currentColor; stroke-width: 1.3; opacity: .75; stroke-dasharray: 1200; animation: sheetline .7s ease-out both; }
 .sheetlines circle { fill: currentColor; animation: sheetdot .3s .35s both; }
-.sheetlines .slot { fill: none; stroke: var(--inf-accent, #e9b872); stroke-width: 1; stroke-dasharray: 3 4; opacity: .55; }
 @keyframes sheetline { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
 @keyframes sheetdot { from { opacity: 0; } to { opacity: 1; } }
 
@@ -26,10 +26,5 @@
   font: 500 17px var(--inf-sans, 'DM Sans', sans-serif); color: var(--inf-fg2, #c9c6c0); white-space: nowrap; }
 .sheetname > i { flex: 1; min-width: 8px; height: 1px; background: currentColor; opacity: .35; }
 .sheetname:hover, .sheetname.over { color: var(--inf-accent, #e9b872); }
-.layarea:not(.all) .sheetname { justify-content: center; height: 17px; font-size: 13px; }
-.layarea:not(.all) .sheetname > i { display: none; }
-.sheetname.on { color: var(--inf-accent, #e9b872); }
-.stackbtn { position: absolute; left: 0; top: 6px; z-index: 6; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 12.5px var(--inf-sans, 'DM Sans', sans-serif); color: var(--inf-dim, #8b8e95); }
-.stackbtn:hover { color: var(--inf-accent, #e9b872); }
 .sheetsplit { position: absolute; z-index: 5; }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } .sheetlines path, .sheetlines circle { animation: none; } }

@@ -111,6 +111,7 @@
               <tr><td>Mixer</td><td><kbd>F9</kbd></td></tr>
               <tr><td>MIDI mappings (every hardware controller link)</td><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd></td></tr>
               <tr><td>Full screen</td><td><kbd>F11</kbd></td></tr>
+              <tr><td>Give the open screen the whole window / leave</td><td><kbd>Shift</kbd> + <kbd>F11</kbd> / <kbd>Esc</kbd></td></tr>
               <tr><td>New empty pattern / rename the current pattern</td><td><kbd>F4</kbd> / <kbd>F2</kbd></td></tr>
               <tr><td>Pick pattern 1–9 / next / previous</td><td>Number pad <kbd>1</kbd>–<kbd>9</kbd> / <kbd>+</kbd> / <kbd>−</kbd></td></tr>
               <tr><td>Undo / redo</td><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td></tr>
@@ -178,7 +179,8 @@
           <div class="table"><table>
             <thead><tr><th scope="col">Action</th><th scope="col">Key or gesture</th></tr></thead>
             <tbody>
-              <tr><td>Tools: Draw, Paint, Erase, Select, Chord stamp</td><td><kbd>P</kbd> <kbd>B</kbd> <kbd>D</kbd> <kbd>E</kbd> <kbd>C</kbd></td></tr>
+              <tr><td>Tools: Draw, Paint, Paint drums, Erase, Mute</td><td><kbd>P</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>D</kbd> <kbd>T</kbd></td></tr>
+              <tr><td>Tools: Slice, Select, Zoom, Playback, Chord stamp</td><td><kbd>C</kbd> <kbd>E</kbd> <kbd>Z</kbd> <kbd>Y</kbd> <kbd>K</kbd></td></tr>
               <tr><td>Add a note / delete it</td><td>Click / right-click</td></tr>
               <tr><td>Draw a note to any length</td><td><kbd>Shift</kbd> + drag on empty grid with Draw (<kbd>P</kbd>): the end snaps to the grid, hold <kbd>Alt</kbd> for a length free of the grid, down to a tiny tick (very short hi-hats, like FL) — <kbd>Shift</kbd> + click leaves a note one grid step long</td></tr>
               <tr><td>Select notes with a box / add a box to the selection</td><td><kbd>Ctrl</kbd> + drag / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + drag, in any tool</td></tr>
@@ -188,10 +190,19 @@
               <tr><td>Change a note's length</td><td>Drag its right edge</td></tr>
               <tr><td>Change a note's velocity (loudness)</td><td><kbd>Alt</kbd> + wheel over it</td></tr>
               <tr><td>Move the selection a semitone / an octave</td><td><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> / <kbd>Ctrl</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-              <tr><td>Quantize note starts</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd></td></tr>
+              <tr><td>Quantize starts and ends / starts only</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd> / <kbd>Shift</kbd> + <kbd>Q</kbd></td></tr>
+              <tr><td>Shorten notes to one grid step</td><td><kbd>Shift</kbd> + <kbd>D</kbd></td></tr>
               <tr><td>Legato (each note lasts until the next)</td><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td></tr>
-              <tr><td>Duplicate to the right</td><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td></tr>
-              <tr><td>Arpeggiator</td><td><kbd>Alt</kbd> + <kbd>A</kbd></td></tr>
+              <tr><td>Duplicate to the right (by the time selection when there is one)</td><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td></tr>
+              <tr><td>Move notes a grid step / a pixel / a tick</td><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> / <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> / <kbd>Shift</kbd> + <kbd>Alt</kbd> + wheel over a note</td></tr>
+              <tr><td>Time selection: from the notes / step it on / zoom to it</td><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd> / <kbd>Ctrl</kbd> + <kbd>←</kbd> <kbd>→</kbd> / <kbd>Shift</kbd> + <kbd>5</kbd></td></tr>
+              <tr><td>Insert / delete that stretch of time</td><td><kbd>Ctrl</kbd> + <kbd>Insert</kbd> / <kbd>Ctrl</kbd> + <kbd>Delete</kbd></td></tr>
+              <tr><td>Arpeggiate, Strum, Chop, Articulate, Flam</td><td><kbd>Alt</kbd> + <kbd>A</kbd> <kbd>S</kbd> <kbd>U</kbd> <kbd>L</kbd> <kbd>F</kbd></td></tr>
+              <tr><td>Flip, Limit, Quantize, Humanize, Scale levels, LFO</td><td><kbd>Alt</kbd> + <kbd>Y</kbd> <kbd>K</kbd> <kbd>Q</kbd> <kbd>R</kbd> <kbd>X</kbd> <kbd>O</kbd></td></tr>
+              <tr><td>Chord progression, Melody generator</td><td><kbd>Alt</kbd> + <kbd>P</kbd> <kbd>E</kbd></td></tr>
+              <tr><td>Select one at random / one more / notes off the beat / the others</td><td><kbd>Shift</kbd> + <kbd>R</kbd> / <kbd>M</kbd> / <kbd>O</kbd> / <kbd>I</kbd></td></tr>
+              <tr><td>Show or hide ghost notes / the lane under the notes</td><td><kbd>Alt</kbd> + <kbd>V</kbd> / <kbd>Shift</kbd> + <kbd>Enter</kbd></td></tr>
+              <tr><td>Next lane (Vel, Pan, Fine)</td><td><kbd>Shift</kbd> + <kbd>F</kbd></td></tr>
               <tr><td>Delete the selected notes</td><td><kbd>Delete</kbd></td></tr>
             </tbody>
           </table></div>
@@ -238,7 +249,7 @@
             <dt id="term-bar">Bar, beat, step</dt>
             <dd>A bar groups notes according to its <a href="arrangement.html#time-signatures">time signature</a>. In the Channel Rack, one step is a sixteenth note. A bar has 16 steps in 4/4, 12 in 3/4 and 14 in 7/8.</dd>
             <dt id="term-bpm">BPM</dt>
-            <dd>Beats per minute: the tempo of the song, shown in the toolbar.</dd>
+            <dd>Beats per minute: the tempo of the song, shown in the bottom bar.</dd>
             <dt id="term-buffer">Buffer</dt>
             <dd>The chunk of sound Synkopa computes ahead of time. Larger means fewer crackles but more delay. See <a href="setup.html#buffer">Fix crackles and delay</a>.</dd>
             <dt id="term-bus">Bus</dt>
@@ -248,7 +259,7 @@
             <dt id="term-clip">Clip</dt>
             <dd>A block on the Playlist: a pattern, a piece of audio or an automation curve placed in time.</dd>
             <dt id="term-clipping">Clipping</dt>
-            <dd>Sound louder than the maximum (0 dBFS). It distorts; the toolbar's output meter shows <strong>CLIP</strong>.</dd>
+            <dd>Sound louder than the maximum (0 dBFS). It distorts; the Mixer's Master meter turns red.</dd>
             <dt id="term-comp">Comp</dt>
             <dd>Short for composite: one performance built from the best parts of several takes. See <a href="record.html#comp">Record and comp</a>. Not the same as a compressor.</dd>
             <dt id="term-compressor">Compressor</dt>
@@ -307,17 +318,17 @@
           <p>Work from the outside in: first check that any sound plays at all, then follow the signal through your song.</p>
           <ol>
             <li>Choose <strong>File → Open demo project</strong> and press <kbd>Space</kbd>.<span class="result">If the demo is silent too, the problem is your audio device: see <a href="setup.html#audio">Choose where the sound plays</a>.</span></li>
-            <li>Open your project again. Check the <strong>PAT / SONG</strong> switch in the toolbar: PAT plays only the current pattern, SONG plays the Playlist from the start marker.</li>
+            <li>Open your project again. Check the <strong>PAT / SONG</strong> switch in the bottom bar: PAT plays only the current pattern, SONG plays the Playlist from the start marker.</li>
             <li>Check that the channel is not muted in the Channel Rack and that its mixer insert's meter moves.</li>
             <li>Look for a solo in the Mixer, and for unlit channel lights in the Channel Rack (a solo turns every other light off).</li>
-            <li>Check that the Master meter moves and the main volume in the toolbar is up.</li>
+            <li>Check that the Master meter moves and the main volume in the top bar is up.</li>
           </ol>
           <p>Only some audio clips are silent and say <strong>FILE MISSING</strong>? <a href="projects.html#relink">Relink their audio</a>. <kbd>Space</kbd> does nothing at all? A text box may have the keyboard: click the Playlist and try again.</p>
         </section>
 
         <section>
           <h2 id="recording">The input meter does not move</h2>
-          <p>The <strong>IN</strong> meter in the toolbar shows the level coming from your microphone or instrument. If it stays still, Synkopa is not receiving anything.</p>
+          <p>The <strong>IN</strong> meter in the bottom bar shows the level coming from your microphone or instrument. If it stays still, Synkopa is not receiving anything.</p>
           <ol>
             <li>In <strong>File → Settings… → Audio</strong>, choose your device under <strong>Input</strong>.</li>
             <li>Check that the interface is connected and that your operating system allows Synkopa to use the microphone.</li>
@@ -335,7 +346,17 @@
             <li>Install the plugin into a standard folder: <code>C:\Program Files\Common Files\VST3</code> on Windows (VST2: <code>C:\Program Files\VSTPlugins</code>, <code>C:\Program Files\Steinberg\VSTPlugins</code> or <code>C:\Program Files\Common Files\VST2</code>, including vendor subfolders), <code>/Library/Audio/Plug-Ins/VST3</code> or <code>~/Library/Audio/Plug-Ins/VST3</code> on macOS, or <code>~/.vst3</code>, <code>/usr/lib/vst3</code> or <code>/usr/local/lib/vst3</code> on Linux.</li>
             <li>Rescan. For an instrument: in the Channel Rack, <strong>+ Channel → Rescan plugins</strong> (at the end of the plugin instruments). For an effect: select an insert, click <strong>Add effect…</strong> (<kbd>Shift</kbd> + <kbd>F9</kbd>), scroll to <strong>Plugins</strong> and click <strong>Rescan</strong>.<span class="result">The plugin appears in the list. If it shows a reason it cannot run, that reason applies to this plugin.</span></li>
           </ol>
-          <p>To add a folder outside the standard ones, open <strong>File → Settings… → Plugins → VST3 search folders → Add folder…</strong>. On Linux, “LV2 is unavailable” means the <code>lilv</code> library is missing: install <code>liblilv-0-0</code> (Debian, Ubuntu), <code>lilv-libs</code> (Fedora) or <code>lilv</code> (Arch) and restart Synkopa.</p>
+          <p>A rescan also looks inside linked folders (junctions and symbolic links), so plugins you moved to another place and linked back are found.</p>
+          <h3>It is in another folder</h3>
+          <p>Open <strong>File → Settings… → Plugins</strong> and click <strong>Search whole PC</strong>. This can take a minute or more. It lists folders with plugins Synkopa does not know yet; click <strong>Add</strong> next to the ones you want. The search only reads file names, so no plugin is opened until you add its folder. Copies inside a downloaded installer can appear too: leave those. To choose a folder yourself, use <strong>Plugin folders → Add folder…</strong>.</p>
+          <h3>It is under “Didn’t open”</h3>
+          <p>The same page lists plugin files that are installed but gave nothing to use, with the reason:</p>
+          <ul>
+            <li><strong>It crashed or stopped answering.</strong> Scans skip it from then on. This is common for a plugin that wants to be activated first. Click <strong>Try again</strong>: if the plugin shows its own sign-in window, you have 3 minutes to finish it.</li>
+            <li><strong>It offered no plugins.</strong> Activate it in its maker’s own app, then click <strong>Try again</strong>.</li>
+            <li><strong>32-bit plugin.</strong> Synkopa is 64-bit and cannot load it. Install the 64-bit version.</li>
+          </ul>
+          <p>On Linux, “LV2 is unavailable” means the <code>lilv</code> library is missing: install <code>liblilv-0-0</code> (Debian, Ubuntu), <code>lilv-libs</code> (Fedora) or <code>lilv</code> (Arch) and restart Synkopa.</p>
           <h3>A plugin says it is not loaded</h3>
           <p>Synkopa tests each new plugin in a separate process first. If the test crashes, the plugin is not loaded: an effect lets the sound pass through unchanged, an instrument stays silent, and its settings stay in the project. Update the plugin, or click its slot: the click loads it anyway (from now on, in every project) and opens its window. Right-clicking the slot and choosing <strong>Load anyway</strong> does the same. To keep a plugin out of future scans, block it in <strong>Settings → Plugins</strong>. A plugin you loaded anyway that was loaded during that crash is not loaded again, so the project (also when it reopens at start) opens without it instead of crashing once more; choose <strong>Load anyway</strong> again to retry it.</p>
           <p>A plugin can also fault <em>while you are playing</em>, after it passed that first check — a known issue with some heavy synths. Synkopa catches that too: the plugin is switched off instead of the whole app closing, so your unsaved song is safe. A short notice names the plugin that stopped; a disabled effect passes the sound through unchanged and a disabled instrument goes silent. It stays off until you reload it — remove and re-add it, or reopen the project. This applies to VST3 plugins.</p>

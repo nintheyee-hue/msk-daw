@@ -8,11 +8,12 @@ use std::sync::OnceLock;
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use wave_plugin_scan::{ModuleScan, ScanTarget};
+use wave_plugin_scan::{find_modules, ModuleScan, Problem, ScanTarget, Visit};
 
 /// The format tag (scan worker, cache and block-list file names, `PluginRef::format`).
 pub const FORMAT: &str = "vst2";
-const MAX_DEPTH: usize = 8;
+/// How the refusal of a DLL that is simply not a plugin ends ([`problems`] leaves those out).
+pub(crate) const NO_ENTRY: &str = "is not a VST2 plugin (it has no VSTPluginMain)";
 
 /// One installed VST2 plugin, in the shape `plugin_scan` lists plugins.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -152,36 +153,40 @@ fn is_dll(path: &Path) -> bool {
     path.extension().is_some_and(|x| x.eq_ignore_ascii_case("dll"))
 }
 
-/// Every DLL under `roots` (not inside a `.vst3` bundle).
+/// Every DLL under `roots` (not inside a `.vst3` bundle), linked folders included.
 fn module_paths(roots: &[PathBuf]) -> Vec<PathBuf> {
-    fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-        if depth > MAX_DEPTH {
-            return;
-        }
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
-            if is_dir {
-                if !path.extension().is_some_and(|x| x.eq_ignore_ascii_case("vst3")) {
-                    walk(&path, depth + 1, out);
-                }
-            } else if is_dll(&path) {
-                out.push(path);
-            }
-        }
+    find_modules(roots, |path, is_dir| match is_dir {
+        true if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("vst3")) => Visit::Skip,
+        true => Visit::Enter,
+        false if is_dll(path) => Visit::Module,
+        false => Visit::Skip,
+    })
+}
+
+/// The app's one scanner: its block list and cache are read once per process.
+fn scanner() -> &'static ModuleScan<Scanned> {
+    static SCANNER: OnceLock<ModuleScan<Scanned>> = OnceLock::new();
+    SCANNER.get_or_init(ModuleScan::persistent)
+}
+
+/// The DLLs in the VST2 folders that are VST2 plugins but offer nothing, and why. The helper
+/// libraries plugins keep next to themselves are not plugins that failed, so they are left out.
+/// From what earlier scans remembered; opens nothing.
+pub fn problems(custom: &[PathBuf]) -> Vec<Problem> {
+    if !cfg!(windows) {
+        return Vec::new();
     }
-    let mut paths = Vec::new();
-    for root in roots {
-        if is_dll(root) && root.is_file() {
-            paths.push(root.clone());
-        } else {
-            walk(root, 0, &mut paths);
-        }
-    }
-    paths.sort();
-    paths.dedup();
-    paths
+    let mut roots = search_folders();
+    roots.extend_from_slice(custom);
+    let mut problems = scanner().problems(&module_paths(&roots));
+    problems.retain(|p| !p.message.ends_with(NO_ENTRY));
+    problems
+}
+
+/// Reads one DLL again although it failed before, waiting long enough for its licence window to
+/// be answered. The next `scan_both(true, ..)` lists what it found.
+pub fn scan_again(module: &Path) {
+    let _ = scanner().scan_again(module);
 }
 
 /// The installed VST2 effects and instruments, in the usual folders and `custom` ones. Without
@@ -191,10 +196,9 @@ pub fn scan_both(rescan: bool, custom: &[PathBuf]) -> (Vec<PluginInfo>, Vec<Plug
     if !cfg!(windows) {
         return (Vec::new(), Vec::new());
     }
-    static SCANNER: OnceLock<ModuleScan<Scanned>> = OnceLock::new();
     static PASS: Mutex<()> = Mutex::new(());
     let _one_at_a_time = PASS.lock();
-    let scanner = SCANNER.get_or_init(ModuleScan::persistent);
+    let scanner = scanner();
     let mut roots = search_folders();
     roots.extend_from_slice(custom);
     let modules = module_paths(&roots);

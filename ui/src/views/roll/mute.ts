@@ -7,7 +7,7 @@ import { keyOf, notesText, noteWidth } from '../../lib/pattern';
 import { segmentHitsBox } from '../../lib/segment';
 import { rollX, rollY } from '../patternDraw';
 import type { Note } from '../../api/types';
-import type { Pt, RollCtx, RollMove, RollPtr } from './types';
+import type { Pt, RollCtx, RollMove, RollPtr, RollTool } from './types';
 
 /** `n` with its mute state set: a sounding note carries no `muted` key (as the engine writes it). */
 export function withMute(n: Note, on: boolean): Note {
@@ -31,7 +31,8 @@ export function muteNotes(notes: readonly Note[], idx: readonly number[], on?: b
   return { notes: out, changed, on: val };
 }
 
-export function muteSweep(ctx: RollCtx, e: RollPtr) {
+/** `now`: the note under the press changes at once (the mute tool), not with the first move. */
+export function muteSweep(ctx: RollCtx, e: RollPtr, now = false) {
   const g = ctx.gest(t('b.pe.gestMuteNotes'));
   const notes = ctx.notes().slice();
   // the first note the stroke crosses decides: muted → the sweep unmutes, else it mutes
@@ -58,10 +59,17 @@ export function muteSweep(ctx: RollCtx, e: RollPtr) {
     }
     if (dirty) g.update([ctx.notesOp(notes)]);
   };
-  ctx.say(t('b.pe.muteSweep'));
+  if (now) sweep(e); else ctx.say(t('b.pe.muteSweep'));
   ctx.beginDrag({ cursor: 'pointer' }, sweep, m => {
     sweep(m);
     g.end();
     ctx.say(changed ? t(val ? 'b.pe.mutedX' : 'b.pe.unmutedX', { x: notesText(changed) }) : t('b.pe.muteSweepNone'));
   });
 }
+
+/** Mute (T, FL): click a note to mute it (or bring it back), drag to do so to every note crossed. */
+export const muteTool: RollTool = {
+  id: 'mute',
+  cursor: (_c, _p, _m, i) => (i >= 0 ? 'pointer' : 'default'),
+  down(ctx, e) { muteSweep(ctx, e, true); },
+};

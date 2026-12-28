@@ -128,6 +128,8 @@ export interface UiState {
   rollWin: PatWin | null;
   /** Layers is on (`state/layers.ts`): the screens are sheets of one stack, `sheets` the ones out of it (none, one, or two with `sheetShare` of the height for the first); `sheetOver`: the one a dragged sound is held over. */
   layers: boolean; sheets: SheetId[]; sheetShare: number; sheetOver: SheetId | null;
+  /** The open sheet fills the window: only the bar along the bottom stays (Esc goes back). */
+  sheetFull: boolean;
   /** Which panels (Channel Rack, Piano roll, Mixer) are docked and where (`lib/dock.ts`); the others float. */
   dock: DockLayout;
   /** The docked panels' wanted thickness per edge kind (the rack's `w` 0 = as wide as the pattern). */
@@ -182,7 +184,7 @@ export const [U, setU] = createStore<UiState>({
   headW: 138, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], rackWin: null, rollWin: null,
-  layers: false, sheets: [], sheetShare: 0.6, sheetOver: null,
+  layers: false, sheets: [], sheetShare: 0.6, sheetOver: null, sheetFull: false,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
   rackGraph: null, rollLaneH: 92, patPlaying: false, takesOpen: {}, compSel: null, autoSel: null, zTop: 1, marquee: null,
   playing: false, previewing: false, previewPath: null, stretchMode: false,

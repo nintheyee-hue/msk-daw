@@ -285,10 +285,11 @@ impl Engine {
         if cancel.load(Relaxed) {
             return Err(EngineError::Cancelled);
         }
+        let states = self.read_plugin_states();
         let (project, mut store_snapshot, stretches, takes, keys, mut smp_ready, smp_jobs) = {
             let mut guard = self.core.lock();
             let c = &mut *guard;
-            self.snapshot_plugin_states(&mut c.project);
+            states.put(&mut c.project);
             let mut map = HashMap::new();
             let mut stretches = vec![];
             let bpm = c.project.bpm;

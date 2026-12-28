@@ -9,8 +9,8 @@ import { t } from '../../lib/i18n';
 import type { RollGeo } from '../patternDraw';
 import { barOf } from '../../lib/pattern';
 
-/** The five pointer tools of the roll header's P/B/E/D/C strip. */
-export type Tool = 'draw' | 'paint' | 'select' | 'erase' | 'stamp';
+/** The pointer tools of the roll header's strip: FL's row (P B N D T C E Z Y) and the chord stamp (K). */
+export type Tool = 'draw' | 'paint' | 'drum' | 'erase' | 'mute' | 'slice' | 'select' | 'zoom' | 'play' | 'stamp';
 
 /** Keyboard-lane width (px): the keys left of the grid. */
 export const KW = 48;
@@ -62,6 +62,10 @@ export interface RollCtx {
   hit(step: number, key: number): number;
   /** True when `x` is on note `i`'s drag-right edge (resize). */
   edgeHit(i: number, x: number): boolean;
+  /** True when `x` is on note `i`'s start and notes may be resized from there (FL's option, off by default). */
+  leftHit(i: number, x: number): boolean;
+  /** Canvas x of a step. */
+  xOf(step: number): number;
   /** Over empty grid: the channel's note on row `key` whose end is just left of `x`, or −1. */
   edgeAfter(key: number, x: number): number;
   /** Index of another channel's note (a ghost) under (step, key), or −1. */
@@ -94,6 +98,8 @@ export interface RollCtx {
   // previews and popovers
   setMarq(m: Box | null): void;
   setZoomBox(b: Box | null): void;
+  /** The slice tool's line, and the scrub line of the playback tool (canvas px). */
+  setCutLine(l: Box | null): void;
   setStampGhost(g: StampGhost | null): void;
   stampAccent(step: number, pitches: number[]): void;
   stampGhost(): StampGhost | null;

@@ -32,9 +32,12 @@
 //! # Format policy
 //! `symphonia` with the formats a musician actually drops on a timeline: **WAV,
 //! AIFF, FLAC and Ogg Vorbis**, plus **MP3** through `minimp3` because
-//! `symphonia-bundle-mp3` has no released 0.6. Default features stay off on
+//! `symphonia-bundle-mp3` has no released 0.6, and **WavPack** ([`wavpack`]), which FL Studio
+//! ships its own sounds in. Default features stay off on
 //! symphonia -- every extra decoder is attack surface for a file this project
 //! did not author.
+
+mod wavpack;
 
 use std::path::{Path, PathBuf};
 
@@ -54,7 +57,7 @@ pub const CHANNELS: usize = 2;
 /// **Not a gate.** [`decode_stereo`] *probes* the stream (and, for `.mp3`,
 /// falls back to minimp3). This exists so a file dialog's type filter, the
 /// library listing and the decoders cannot drift apart.
-pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "flac", "ogg", "oga", "mp3", "aif", "aiff"];
+pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "flac", "ogg", "oga", "mp3", "aif", "aiff", "wv"];
 
 /// Interpolation taps needed before the current frame.
 pub const PAD_LEAD: usize = 1;
@@ -207,6 +210,9 @@ pub fn cubic(taps: [f32; 4], x: f32) -> f32 {
 /// loading ninety files skips the entry and carries on, and a caller loading one
 /// shows the message.
 pub fn decode_stereo(path: &Path, max_frames_for: impl Fn(f64) -> Option<usize>) -> Result<DecodedAudio, DecodeError> {
+    if starts_as_wavpack(path) {
+        return decode_wavpack(path, max_frames_for);
+    }
     match decode_symphonia(path, &max_frames_for) {
         Ok(audio) => Ok(audio),
         Err(first) if looks_like_mp3(path) => match decode_mp3(path, max_frames_for) {
@@ -215,6 +221,46 @@ pub fn decode_stereo(path: &Path, max_frames_for: impl Fn(f64) -> Option<usize>)
         },
         Err(err) => Err(err),
     }
+}
+
+/// By what is in it (the name may say anything), or by its name when a tag stands in front.
+fn starts_as_wavpack(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0_u8; 4];
+    std::fs::File::open(path).is_ok_and(|mut f| f.read_exact(&mut head).is_ok()) && wavpack::is_wavpack(&head)
+        || path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("wv"))
+}
+
+/// WavPack, block by block.
+fn decode_wavpack(path: &Path, max_frames_for: impl Fn(f64) -> Option<usize>) -> Result<DecodedAudio, DecodeError> {
+    let file = std::fs::File::open(path).map_err(|source| DecodeError::Open { path: path.to_path_buf(), source })?;
+    let mut reader = wavpack::Reader::new(std::io::BufReader::new(file));
+    let mut content: Vec<f32> = Vec::new();
+    let mut sample_rate = 0_f64;
+    let (mut max_frames, mut stated, mut truncated) = (None, None, false);
+    while let Some(block) = reader.next_block().map_err(|reason| DecodeError::Decode { path: path.to_path_buf(), reason })? {
+        if sample_rate == 0.0 {
+            if block.rate == 0 {
+                return Err(DecodeError::BadRate { path: path.to_path_buf(), rate: 0 });
+            }
+            sample_rate = f64::from(block.rate);
+            max_frames = max_frames_for(sample_rate);
+            stated = block.total_frames;
+        }
+        let room = max_frames.map_or(usize::MAX, |cap| cap.saturating_sub(content.len() / CHANNELS));
+        let take = block.data.len().min(room.saturating_mul(CHANNELS));
+        content.extend_from_slice(&block.data[..take]);
+        if take < block.data.len() {
+            truncated = true;
+            break;
+        }
+    }
+    if content.is_empty() {
+        return Err(DecodeError::Empty { path: path.to_path_buf() });
+    }
+    let frames = content.len() / CHANNELS;
+    let total_frames = if truncated { stated } else { Some(frames as u64) };
+    Ok(DecodedAudio { data: content, frames, sample_rate, truncated, total_frames })
 }
 
 fn looks_like_mp3(path: &Path) -> bool {

@@ -83,7 +83,9 @@ export function ZoomScrollbar(props: {
       props.onChange(zoomAround(r, lim, anchor, Math.pow(1.0015, d)));
     } else props.onChange(clampPos(r, lim.total, r.pos + (d / 100) * r.len * 0.25));
   };
-  const pos = () => { const th = thumb(); return vert ? { top: th.x + 'px', height: th.w + 'px' } : { left: th.x + 'px', width: th.w + 'px' }; };
+  // moved with a transform on a layer of its own: with `left` / `top` every frame of a scroll laid the
+  // page out again and rebuilt all its layers (a quarter of the frame on a slow computer)
+  const pos = () => { const th = thumb(); return vert ? { transform: `translateY(${th.x}px)`, height: th.w + 'px' } : { transform: `translateX(${th.x}px)`, width: th.w + 'px' }; };
   const r = () => props.range(), tot = () => props.limits().total;
   return (
     <div ref={el} class={'zbar ' + (vert ? 'v' : 'h') + (props.class ? ' ' + props.class : '')} title={props.title}

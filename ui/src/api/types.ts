@@ -1017,7 +1017,8 @@ export interface AutoTailResult { autoTail?: boolean; tailLimited?: boolean }
 export interface StemFile { name: string; file: string; master: boolean; stats: ExportStats }
 /** An FX chain preset in the user's library (`fx_chains.rs`): its effects in order. `error`: the
  *  file cannot be read (listed so it can be renamed or deleted, but it cannot be loaded). */
-export interface FxChainPreset { name: string; effects: { type: FxKind; name: string }[]; plugins: number; error?: string }
+/** `eq`: the insert's own EQ is in it and changes the sound (absent from an older backend). */
+export interface FxChainPreset { name: string; effects: { type: FxKind; name: string }[]; plugins: number; eq?: boolean; error?: string }
 /** `fxChainLoad`: the new effects' ids in chain order, and plugins that would not load (their slots stay). */
 export interface FxChainLoadResult { revision: number; fxIds: Id[]; replaced: boolean; failed: { fxId: Id; name: string; error: string }[] }
 
@@ -1046,7 +1047,14 @@ export type SaveResult = { cancelled: true } | { cancelled?: false; path: string
 export interface RecentDraft { id: string; savedMs: number; details: { bpm: number; tracks: number } | null }
 /** A user template (`File → New from template`): a named snapshot of a whole project. */
 export interface ProjectTemplate { name: string; savedMs: number; bpm: number | null; tracks: number | null }
-export interface RecentProject { path: string; name: string; dir: string; exists: boolean }
+export interface RecentProject { path: string; name: string; dir: string; exists: boolean; /** When its file was last written, ms (0: not known). */ savedMs?: number }
+/** What plays where in a project file, read without opening it (`project_outline`): enough for its picture. */
+export interface ProjectOutline {
+  bpm: number; tracks: { muted: boolean; solo: boolean }[];
+  clips: { track: number; start: number; len: number; offset: number; kind: string; ref: Id; muted: boolean; gain: number }[];
+  patterns: { id: Id; len: number; notes: { step: number; len: number; v?: number; muted?: boolean }[] }[];
+  comps: { id: Id; takes: { id: Id; ref: Id; start: number; offset: number }[]; regions: { take: Id; from: number; to: number }[] }[];
+}
 /** An unsaved project a Synkopa that crashed or was killed left behind (`recovery_list`). */
 /** `project`: the file the unsaved changes belong to (absent: a project that was never saved). */
 export interface RecoveredProject { id: string; savedMs: number; project?: string }
@@ -1108,7 +1116,12 @@ export interface PluginInfo { format: PluginFormat; path: string; cid: string; n
  * machine (LV2 without liblilv). `instruments` is absent from an older backend.
  */
 export interface PluginFolders { supported: boolean; standard: string[]; custom: string[] }
-export interface PluginScan { plugins: PluginInfo[]; instruments?: PluginInfo[]; unavailable: Partial<Record<PluginFormat, string>> }
+/** An installed plugin file the scan could not list: it crashed or never answered, is 32-bit, or held no plugin. */
+export interface PluginFailed { format: PluginFormat; path: string; name: string; why: 'crashed' | 'bits32' | 'empty' }
+/** `failed` is absent from an older backend. */
+export interface PluginScan { plugins: PluginInfo[]; instruments?: PluginInfo[]; unavailable: Partial<Record<PluginFormat, string>>; failed?: PluginFailed[] }
+/** `plugin_search_pc`: folders outside the search folders with plugins the scan does not know; `complete` is false when time ran out. */
+export interface PluginPcSearch { folders: { folder: string; plugins: string[] }[]; complete: boolean }
 /** A plugin that was loaded when the last session ended without exiting: one of these may be why Synkopa died. */
 export interface PluginCrashSuspect { format: string; cid: string; name: string; path: string }
 /**

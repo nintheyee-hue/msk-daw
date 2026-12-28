@@ -27,6 +27,7 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::Mutex;
 
@@ -52,6 +53,11 @@ pub fn data_file(file_name: &str) -> Option<PathBuf> {
     Some(data_dir()?.join(file_name))
 }
 
+/// The line that says which scanner wrote a list. Older scanners also blocked plugins that had
+/// answered and then crashed only while their worker process was closing, so a list without this
+/// line is tried once more on the next rescan ([`BlockList::take_outdated`]).
+const SCANNER_LINE: &str = "# scanner 2";
+
 /// Modules that must not be opened again.
 ///
 /// Keyed by the module path as the scanner sees it. A [`BTreeSet`] rather than a
@@ -61,6 +67,8 @@ pub struct BlockList {
     blocked: Mutex<BTreeSet<PathBuf>>,
     /// `None` disables persistence: the list still works for this process.
     file: Option<PathBuf>,
+    /// The file was written by an older scanner and has not been tried again yet.
+    outdated: AtomicBool,
 }
 
 impl BlockList {
@@ -69,29 +77,43 @@ impl BlockList {
     /// Never fails: a missing, unreadable or malformed file yields an empty list,
     /// because a broken block list must not stop a DAW from starting.
     pub fn load(file_name: &str) -> Self {
-        let file = data_file(file_name);
-        let blocked = file.as_deref().map(Self::read_file).unwrap_or_default();
-        Self { blocked: Mutex::new(blocked), file }
+        data_file(file_name).map_or_else(Self::in_memory, Self::with_file)
     }
 
     /// An in-memory list that is never written anywhere. For tests.
     pub fn in_memory() -> Self {
-        Self { blocked: Mutex::new(BTreeSet::new()), file: None }
+        Self { blocked: Mutex::new(BTreeSet::new()), file: None, outdated: AtomicBool::new(false) }
     }
 
     /// A list backed by an explicit file. For tests, and for a caller that keeps
     /// its plugin database somewhere of its own.
     pub fn with_file(file: impl Into<PathBuf>) -> Self {
         let file = file.into();
-        let blocked = Self::read_file(&file);
-        Self { blocked: Mutex::new(blocked), file: Some(file) }
+        let (blocked, outdated) = Self::read_file(&file);
+        Self { blocked: Mutex::new(blocked), file: Some(file), outdated: AtomicBool::new(outdated) }
     }
 
-    fn read_file(path: &Path) -> BTreeSet<PathBuf> {
+    /// The modules in the file, and whether an older scanner wrote them.
+    fn read_file(path: &Path) -> (BTreeSet<PathBuf>, bool) {
         let Ok(text) = std::fs::read_to_string(path) else {
-            return BTreeSet::new();
+            return (BTreeSet::new(), false);
         };
-        text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).map(PathBuf::from).collect()
+        let current = text.lines().any(|line| line.trim() == SCANNER_LINE);
+        let blocked: BTreeSet<PathBuf> =
+            text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).map(PathBuf::from).collect();
+        let outdated = !current && !blocked.is_empty();
+        (blocked, outdated)
+    }
+
+    /// The modules an older scanner blocked, taken off the list to be read once more; nothing
+    /// for a list this scanner wrote. Whichever still crash or hang are blocked again.
+    pub fn take_outdated(&self) -> Vec<PathBuf> {
+        if !self.outdated.swap(false, Ordering::Relaxed) {
+            return Vec::new();
+        }
+        let taken: Vec<PathBuf> = std::mem::take(&mut *self.blocked.lock()).into_iter().collect();
+        self.persist();
+        taken
     }
 
     /// Whether `module` must be skipped.
@@ -154,6 +176,10 @@ impl BlockList {
              # scan process down, which on Windows almost always means a licensing\n\
              # dialog. Delete a line (or this file) to make Synkopa try it again.\n",
         );
+        if !self.outdated.load(Ordering::Relaxed) {
+            text.push_str(SCANNER_LINE);
+            text.push('\n');
+        }
         for path in self.blocked.lock().iter() {
             text.push_str(&path.display().to_string());
             text.push('\n');
@@ -212,6 +238,26 @@ mod tests {
         // plugin gets it back.
         reloaded.clear();
         assert!(BlockList::with_file(&file).is_empty());
+    }
+
+    #[test]
+    fn what_an_older_scanner_blocked_is_taken_off_once_and_new_blocks_stay() {
+        let dir = scratch_dir("block-outdated");
+        let file = dir.path().join("blocklist.txt");
+        let (old, new) = (PathBuf::from(r"C:\plugins\Old.dll"), PathBuf::from(r"C:\plugins\New.dll"));
+        std::fs::write(&file, "# written by an older version\nC:\\plugins\\Old.dll\n").unwrap();
+
+        // the user blocking a plugin before the first rescan must not use up the second chance
+        BlockList::with_file(&file).block(&new);
+        let list = BlockList::with_file(&file);
+        assert!(list.contains(&old), "listing still skips it until a rescan");
+        assert_eq!(list.take_outdated(), vec![new.clone(), old.clone()]);
+        assert!(list.is_empty() && list.take_outdated().is_empty(), "only once");
+
+        list.block(&old);
+        let reloaded = BlockList::with_file(&file);
+        assert!(reloaded.take_outdated().is_empty(), "blocked by this scanner: it stays blocked");
+        assert!(reloaded.contains(&old));
     }
 
     #[test]

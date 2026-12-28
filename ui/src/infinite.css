@@ -42,10 +42,6 @@
 }
 
 /* ---- status line: a small pill, not a big black bar (board 1) ---- */
-:root:root:root:root .toolbar .tbstatus { height: 22px; align-self: center; justify-self: center; max-width: 420px; padding: 0 12px; border-radius: 999px;
-  background: var(--inf-chip); border: 1px solid var(--inf-line2); color: var(--inf-fg2); font: 500 11px var(--inf-sans); gap: 8px; }
-:root:root:root:root .toolbar .tbstatus .readout { max-width: 340px; font-size: 11px; opacity: 1; color: var(--inf-fg2); }
-:root:root:root:root .toolbar .tbstatus .hled { width: 6px; height: 6px; }
 
 /* ---- channel rack: the add button is just a + (board 3) ---- */
 :root:root:root:root .rack .addrow { display: flex; align-items: center; padding-left: 12px; }
@@ -150,65 +146,14 @@
 :root:root:root:root .menu.submenu .mico svg[stroke] { display: block; }
 
 /* ---- top bar (board 1): one 38px row. Logo + menus | transport capsule | pattern, PIANO, windows ---- */
-:root:root:root:root .toolbar { height: 38px; min-height: 38px; padding: 0 10px; background: var(--inf-panel); border-bottom: 1px solid var(--inf-line); box-shadow: none; }
-:root:root:root:root .toolbar::before, :root:root:root:root .toolbar::after { display: none; }
-:root:root:root:root .toolbar .tbgrid { display: flex; align-items: center; gap: 14px; height: 38px; grid-template: none; padding: 0; }
-:root:root:root:root .toolbar .tbc { grid-area: auto; height: auto; min-width: 0; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
-:root:root:root:root .toolbar .tbc[data-cap]::after { display: none; }
-:root:root:root:root .toolbar .tbdeck { display: contents; }
-:root:root:root:root .toolbar .tbmenus { order: 1; display: flex; align-items: center; gap: 14px; }
-:root:root:root:root .toolbar .tbfill0 { order: 2; flex: 1; display: block; }
-:root:root:root:root .toolbar .tbmode { order: 3; }
-:root:root:root:root .toolbar .tbtransport { order: 4; }
-:root:root:root:root .toolbar .tbtempo { order: 5; }
-:root:root:root:root .toolbar .tbtime { order: 6; }
-:root:root:root:root .toolbar .tbfill:not(.tbfill0) { order: 7; flex: 1; display: block; }
-:root:root:root:root .toolbar .tbpat { order: 8; }
-:root:root:root:root .toolbar .tbtoggles { order: 9; }
-:root:root:root:root .toolbar .tbvol { order: 10; }
-:root:root:root:root .toolbar .tbpanels { order: 11; }
-:root:root:root:root .toolbar .tbpos, :root:root:root:root .toolbar .tbview, :root:root:root:root .toolbar .tbguide { display: none; }
 /* logo: the infinity mark + INFINITE */
-:root:root:root:root .toolbar .mskmark { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0; background: none; border: 0; box-shadow: none; }
-:root:root:root:root .toolbar .mskskull { width: auto; height: 16px; flex: none; filter: none; }
-:root:root:root:root .toolbar .mskskull img { width: auto !important; height: 16px !important; }
-:root:root:root:root .toolbar .mskword { font: 700 11px var(--inf-sans); letter-spacing: .18em; color: var(--inf-fg); background: none; -webkit-text-fill-color: currentColor; }
-:root:root:root:root .toolbar .mskword span { display: none; }
 /* menus */
 :root:root:root:root .menubar { gap: 2px; }
 :root:root:root:root .menubar .mbtn { height: 26px; padding: 0 8px; border-radius: 6px; background: none; box-shadow: none; color: #9aa2af; font: 600 11px var(--inf-sans); letter-spacing: .06em; }
 :root:root:root:root .menubar .mbtn:hover, :root:root:root:root .menubar .mbtn.on { background: var(--inf-chip); color: var(--inf-fg); box-shadow: none; }
 /* the transport capsule: four cells drawn as one rounded box */
-:root:root:root:root .toolbar .tbmode, :root:root:root:root .toolbar .tbtransport, :root:root:root:root .toolbar .tbtempo, :root:root:root:root .toolbar .tbtime {
-  display: flex; align-items: center; gap: 6px; height: 30px; box-sizing: border-box; padding: 3px; background: var(--inf-bg); border-top: 1px solid var(--inf-line); border-bottom: 1px solid var(--inf-line); }
-:root:root:root:root .toolbar .tbmode { border-left: 1px solid var(--inf-line); border-radius: 8px 0 0 8px; margin-right: -14px; }
-:root:root:root:root .toolbar .tbtransport { margin-right: -14px; padding-left: 6px; }
-:root:root:root:root .toolbar .tbtempo { margin-right: -14px; padding: 0 6px; }
-:root:root:root:root .toolbar .tbtime { border-right: 1px solid var(--inf-line); border-radius: 0 8px 8px 0; padding: 0 9px 0 0; }
-:root:root:root:root .toolbar .seg.patsong { display: flex; gap: 6px; background: none; border: 0; padding: 0; box-shadow: none; }
-:root:root:root:root .toolbar .seg.patsong button { height: 22px; padding: 0 8px; border-radius: 5px; border: 0; background: var(--inf-chip); color: #9aa2af; font: 700 10px var(--inf-sans); box-shadow: none; }
-:root:root:root:root .toolbar .seg.patsong button.on { background: var(--inf-accent); color: var(--inf-on-accent); }
-:root:root:root:root .toolbar .seg.tport { display: flex; gap: 6px; background: none; border: 0; padding: 0; box-shadow: none; }
-:root:root:root:root .toolbar .seg.tport button { width: 26px; height: 22px; padding: 0; border-radius: 5px; border: 0; background: var(--inf-chip); color: var(--inf-fg); display: grid; place-items: center; box-shadow: none; }
-:root:root:root:root .toolbar .seg.tport button.play { background: var(--inf-accent-bg); color: var(--inf-accent); }
-:root:root:root:root .toolbar .seg.tport button.rec { color: var(--inf-red); }
-:root:root:root:root .toolbar .seg.tport button.rec.armed { background: #3a1a20; }
-:root:root:root:root .toolbar .clockbox { background: none; border: 0; padding: 0; box-shadow: none; height: auto; }
-:root:root:root:root .toolbar .bpm { font: 500 13px var(--inf-mono); color: var(--inf-accent); background: none; text-shadow: none; }
-:root:root:root:root .toolbar .tbtempo .tag9, :root:root:root:root .toolbar .tbtempo .tapbtn { display: none; }
-:root:root:root:root .toolbar .tbtime, :root:root:root:root .toolbar .tbtime * { font: 500 12px var(--inf-mono); color: var(--inf-fg2); text-shadow: none; }
 /* right side: Pattern 1, PIANO, the window buttons */
-:root:root:root:root .toolbar .tbpat { display: flex; align-items: center; color: var(--inf-dim); font: 400 11px var(--inf-sans); }
-:root:root:root:root .toolbar .tbtoggles { display: flex; align-items: center; gap: 4px; }
-:root:root:root:root .toolbar .tbtoggles .tsw { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--inf-line2); background: var(--inf-chip); color: var(--inf-fg2); font: 600 10px var(--inf-sans); box-shadow: none; }
-:root:root:root:root .toolbar .tbtoggles .tsw.on { border-color: var(--inf-accent); color: var(--inf-accent); background: var(--inf-accent-bg); }
-:root:root:root:root .toolbar .tbpanels { display: flex; align-items: center; gap: 4px; padding-left: 12px; border-left: 1px solid var(--inf-line); height: 18px; }
-:root:root:root:root .toolbar .panelstrip { display: flex; gap: 4px; background: none; border: 0; padding: 0; box-shadow: none; }
-:root:root:root:root .toolbar .panelbtn { width: 26px; height: 24px; padding: 0; border-radius: 6px; border: 0; background: var(--inf-chip); color: #9aa2af; display: grid; place-items: center; box-shadow: none; }
-:root:root:root:root .toolbar .panelbtn .lbl { display: none; }
-:root:root:root:root .toolbar .panelbtn.on { background: var(--x-acc-bg, #1b2a27); color: var(--inf-accent); }
 /* the status pill sits at the bottom right of the studio (board 1) */
-:root:root:root:root .toolbar .tbstatus { position: fixed; right: 14px; bottom: 14px; z-index: 900; order: 12; }
 /* the Playlist strip's right end: the edit tools (moved from the top bar) */
 :root:root:root:root .inf-pltools-r { flex: none; display: flex; align-items: center; height: 28px; padding: 0 6px; }
 :root:root:root:root .inf-pltools-r .pltools { min-width: 0 !important; display: flex; align-items: center; gap: 6px; background: none; border: 0; }
@@ -655,14 +600,6 @@
 :root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .chiprow .chips > button.on { background: var(--inf-accent); color: var(--inf-on-accent); font-weight: 800; }
 :root:root:root:root .menu.ctxmenu:not(.appmenu):not(.pcardmenu) .mdetach { border-radius: 7px; background: var(--inf-chip); color: var(--inf-dim); }
 /* Top-right window switcher (Dec 10): one pill group; the open windows light up in the accent */
-:root:root:root:root .toolbar .panelstrip { gap: 3px; padding: 3px; border-radius: 12px; background: var(--inf-bg); border: 1px solid var(--inf-line); }
-:root:root:root:root .toolbar .panelstrip .panelbtn { width: 30px; height: 26px; border-radius: 9px; background: none; color: var(--inf-dim); transition: background .12s, color .12s; }
-:root:root:root:root .toolbar .panelstrip .panelbtn:hover { background: var(--inf-chip); color: var(--inf-fg); }
-:root:root:root:root .toolbar .panelstrip .panelbtn.on { background: var(--inf-accent); color: var(--inf-on-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--inf-accent) 40%, transparent); }
-@media (min-width: 1600px) {
-  :root:root:root:root .toolbar:not(.f1) .panelstrip .panelbtn { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; }
-  :root:root:root:root .toolbar:not(.f1) .panelstrip .panelbtn .lbl { display: inline; font: 700 11px var(--inf-sans); }
-}
 /* Mixer frame (Dec 10): taller title bar, accent tile, the current insert as a pill, rounded window */
 :root:root:root:root .win.mixwin, :root:root:root:root .mixdock, :root:root:root:root .mixview { border-radius: 16px; border: 1px solid var(--inf-line2); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; }
 :root:root:root:root .win.mixwin > .winhd, :root:root:root:root .winhd.mixhd { min-height: 46px; gap: 10px; padding: 0 12px; background: linear-gradient(180deg, var(--inf-panel2), var(--inf-panel)); border-bottom: 1px solid var(--inf-line); }
@@ -786,6 +723,17 @@
 /* Plugin shelf (Dec 11): plugins as a grid of cards, two or three across */
 :root:root:root:root .plugin-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 :root:root:root:root .plugin-results > li { min-height: 56px; }
+/* plain lines, not cards: folders found elsewhere, and what did not open */
+.plugin-failed > summary small { margin-left: 4px; font: 600 11px var(--inf-mono); color: var(--inf-dim); }
+.plugin-lines { list-style: none; margin: 4px 0 12px; padding: 0; }
+.plugin-lines > li { display: flex; align-items: center; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--inf-line); }
+.plugin-lines > li:last-child { border-bottom: 0; }
+.plugin-lines .plugin-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.plugin-lines .plugin-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plugin-lines .plugin-name > span { font: 600 13px var(--inf-sans); color: var(--inf-fg); }
+.plugin-lines .plugin-name > small { font: 400 11px var(--inf-sans); color: var(--inf-dim); }
+.plugin-lines .plugin-format { font: 600 10px var(--inf-mono); color: var(--inf-dim); }
+.plugin-lines .smallbtn { flex: none; }
 /* Effect windows never run off the bottom of the app: taller than the window = they scroll inside */
 :root:root:root:root .win.fxwin { max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
 :root:root:root:root .win.fxwin > .winhd { position: sticky; top: 0; z-index: 5; }
@@ -1152,23 +1100,6 @@
 
 /* ===== "Console" look (Dec 12, template 2), step 2 ===== */
 /* the transport, tempo and song position as one black display strip with cream / amber readouts */
-:root:root:root:root .toolbar { height: 44px; min-height: 44px; }
-:root:root:root:root .toolbar .tbgrid { height: 44px; }
-:root:root:root:root .toolbar .tbmode, :root:root:root:root .toolbar .tbtransport, :root:root:root:root .toolbar .tbtempo, :root:root:root:root .toolbar .tbtime {
-  height: 34px; background: #000; border-top: 1px solid #2b2d31; border-bottom: 1px solid #2b2d31; }
-:root:root:root:root .toolbar .tbmode { border-left: 1px solid #2b2d31; border-radius: 3px 0 0 3px; padding-left: 6px; }
-:root:root:root:root .toolbar .tbtime { border-right: 1px solid #2b2d31; border-radius: 0 3px 3px 0; padding-right: 12px; }
-:root:root:root:root .toolbar .seg.patsong button { height: 24px; border-radius: 2px; background: #1a1b1e; color: #8c8c86; }
-:root:root:root:root .toolbar .seg.patsong button.on { background: #e7d9b0; color: #111; }
-:root:root:root:root .toolbar .seg.tport button { width: 30px; height: 24px; border-radius: 2px; background: #1a1b1e; color: #ecece8; }
-:root:root:root:root .toolbar .seg.tport button.play { background: #1f3a24; color: #7fdc6a; }
-:root:root:root:root .toolbar .seg.tport button.rec { color: #e2483d; }
-:root:root:root:root .toolbar .seg.tport button.rec.armed { background: #3a1512; }
-:root:root:root:root .toolbar .tbtempo { padding: 0 10px; border-left: 1px solid #1d1e21; }
-:root:root:root:root .toolbar .bpm { font: 500 18px var(--inf-mono); color: #e7d9b0; letter-spacing: .02em; }
-:root:root:root:root .toolbar .tbtempo .tag9 { display: inline; font: 700 10px var(--inf-sans); letter-spacing: .1em; color: #8c8c86; margin-left: 4px; }
-:root:root:root:root .toolbar .tbtime { padding-left: 10px; border-left: 0; }
-:root:root:root:root .toolbar .tbtime, :root:root:root:root .toolbar .tbtime * { font: 500 17px var(--inf-mono); color: #ecece8; }
 /* the mixer: every strip carries its track's colour as a bar across its top, full strength */
 :root:root:root:root .mixer .strip .bar, :root:root:root:root .strip .bar { height: 4px; opacity: 1; border-radius: 0; }
 /* the playlist's track names: cream capitals, like labels on a desk */
@@ -1181,10 +1112,10 @@
 @font-face { font-family: 'Fira Sans'; src: url('/fonts/FiraSans-Light.ttf') format('truetype'); font-weight: 300; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Fira Sans'; src: url('/fonts/FiraSans-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Words in Korean Calligraphy (hijoju). "Infinite Text" is DM Sans with the calligraphy laid over plain letters
-   only: the font draws digits small and accents, Polish letters, −, · and ∞ blank, so those stay DM Sans.
+   only: the font draws digits small, & and round brackets as dots, and accents, Polish letters, −, · and ∞ blank, so those stay DM Sans.
    Numbers keep Fira (--inf-num) and all-caps labels keep DM Sans (--inf-caps, see the end of this file). */
 @font-face { font-family: 'Infinite Text'; src: url('/fonts/DMSans-Variable.ttf') format('truetype'); font-weight: 100 1000; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Infinite Text'; src: url('/fonts/KoreanCalligraphy-Regular.ttf') format('truetype'); font-weight: 100 1000; font-style: normal; font-display: swap; unicode-range: U+0020-0022, U+0026-0029, U+002C-002D, U+003F, U+0041-005A, U+0061-007A; }
+@font-face { font-family: 'Infinite Text'; src: url('/fonts/KoreanCalligraphy-Regular.ttf') format('truetype'); font-weight: 100 1000; font-style: normal; font-display: swap; unicode-range: U+0020-0022, U+0027, U+002C-002D, U+003F, U+0041-005A, U+0061-007A; }
 
 :root:root:root:root[data-skin="canvas"] {
   --x-acc: var(--ia-acc, #e9b872); --x-acc-hi: #f3d29c; --x-acc-bg: #2b2214; --x-acc-rgb: 233, 184, 114;
@@ -1203,43 +1134,9 @@
 :root[data-skin="canvas"] body { background: var(--ia-bg0, #0c0d10); }
 
 /* top bar: the transport sits straight on the bar (no capsule); numbers in a light face */
-:root:root:root:root[data-skin="canvas"] .toolbar { height: 52px; min-height: 52px; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid var(--inf-line); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbgrid { height: 52px; gap: 18px; }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbmode, :root:root:root:root[data-skin="canvas"] .toolbar .tbtransport,
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtempo, :root:root:root:root[data-skin="canvas"] .toolbar .tbtime {
-  height: 40px; margin-right: 0; padding: 0; background: none; border: 0; border-radius: 0; }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtransport { padding: 0 4px; }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtempo { padding-left: 18px; border-left: 1px solid var(--inf-line); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtime { padding-left: 18px; border-left: 1px solid var(--inf-line); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.patsong { gap: 12px; }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.patsong button { height: 24px; padding: 0 2px; border-radius: 0; background: none; color: var(--inf-dim2);
-  font: 500 11px var(--inf-sans); letter-spacing: .1em; text-transform: uppercase; }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.patsong button:hover { color: var(--inf-fg); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.patsong button.on { background: none; color: var(--inf-fg); box-shadow: inset 0 -1.5px var(--inf-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport { gap: 8px; align-items: center; }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button { width: 30px; height: 30px; border-radius: 50%; background: none; color: var(--inf-dim); transition: background .12s, color .12s; }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button:hover { background: rgba(255, 255, 255, .06); color: var(--inf-fg); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button.play { width: 38px; height: 38px; background: var(--inf-accent); color: var(--inf-on-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button.play:hover { background: var(--inf-accent-hi); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button.rec { color: var(--inf-red); }
-:root:root:root:root[data-skin="canvas"] .toolbar .seg.tport button.rec.armed { background: #3a1715; }
-:root:root:root:root[data-skin="canvas"] .toolbar .bpm { font: 300 24px var(--inf-num); color: var(--inf-fg); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtempo .tag9 { display: inline; margin-left: 6px; font: 400 11px var(--inf-sans); letter-spacing: 0; text-transform: lowercase; color: var(--inf-dim2); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtime, :root:root:root:root[data-skin="canvas"] .toolbar .tbtime * {
-  font: 300 24px var(--inf-num); color: var(--inf-fg); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 /* logo, menus, toggles, window buttons: text and thin icons, no chips */
-:root:root:root:root[data-skin="canvas"] .toolbar .mskword { font: 500 12px var(--inf-sans); letter-spacing: .24em; color: var(--inf-fg); }
 :root:root:root:root[data-skin="canvas"] .menubar .mbtn { height: 28px; padding: 0 8px; background: none; color: var(--inf-dim); font: 500 12.5px var(--inf-sans); letter-spacing: 0; }
 :root:root:root:root[data-skin="canvas"] .menubar .mbtn:hover, :root:root:root:root[data-skin="canvas"] .menubar .mbtn.on { background: rgba(255, 255, 255, .05); color: var(--inf-fg); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbpat { color: var(--inf-dim); font: 400 12px var(--inf-sans); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtoggles .tsw { height: 26px; padding: 0 7px; border: 0; background: none; color: var(--inf-dim2); font: 500 11px var(--inf-sans); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtoggles .tsw:hover { color: var(--inf-fg); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbtoggles .tsw.on { background: none; color: var(--inf-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels { border-left-color: var(--inf-line); }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelbtn { width: 30px; height: 28px; border-radius: 0; background: none; color: var(--inf-dim); }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelbtn:hover { color: var(--inf-fg); }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelbtn.on { background: none; color: var(--inf-accent); box-shadow: inset 0 -1.5px var(--inf-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar .tbstatus { background: #131418; border-color: var(--inf-line2); color: var(--inf-fg2); font-family: var(--inf-sans); }
 
 /* Sound Vault: same tabs, list and waveforms, without the cards (selected = a gold line on the left) */
 :root:root:root:root:root[data-skin="canvas"] .browser { --sv-bg: #0d0e11; --sv-card: transparent; --sv-card2: rgba(255, 255, 255, .035); --sv-line: rgba(255, 255, 255, .05);
@@ -1275,7 +1172,6 @@
 :root:root:root:root[data-skin="canvas"] .mixer .strip .bar, :root:root:root:root[data-skin="canvas"] .strip .bar { height: 2px; }
 
 /* Infinite Canvas, part 2: the Playlist as in the drawings (warm black, hairlines, section washes drawn on the grid) */
-:root:root:root:root[data-skin="canvas"] .toolbar { padding-left: 16px; padding-right: 12px; }
 :root:root:root:root[data-skin="canvas"] .plwrap, :root:root:root:root[data-skin="canvas"] .plwrap .lanesCol { background: var(--ia-bg0, #0c0d10); }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { height: 34px; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools .ov { background: #131418; border-color: var(--inf-line); border-radius: 4px; }
@@ -1305,39 +1201,10 @@
 /* Infinite Canvas, part 3: the transport lives in a bar along the bottom (play, the big light numbers,
    pattern, switches), the top bar keeps the logo, menus and windows; song sections are big light names */
 :root:root:root:root[data-skin="canvas"] .app { padding-bottom: 68px; box-sizing: border-box; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; height: 68px; min-height: 68px;
-  display: flex; align-items: center; padding: 0 22px; background: #0b0c0e; border-top: 1px solid var(--inf-line); border-bottom: 0; box-shadow: none; font-family: var(--inf-sans); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar::after { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbdeck { display: flex; align-items: center; gap: 22px; width: 100%; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc { display: flex; align-items: center; height: 44px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 2; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtransport { order: 1; padding: 0; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime { order: 3; border-left: 1px solid var(--inf-line); padding-left: 22px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo { order: 4; border-left: 1px solid var(--inf-line); padding-left: 22px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpat { order: 5; border-left: 1px solid var(--inf-line); padding-left: 22px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 6; gap: 14px; margin-left: auto; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpos { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport { gap: 10px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button { width: 34px; height: 34px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button.play { width: 46px; height: 46px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button svg { transform: scale(1.25); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .bpm, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime,
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime * { font: 300 30px var(--inf-num); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { display: inline-block; margin-left: 8px; height: 22px; padding: 0 8px; border: 0; border-radius: 11px;
-  background: rgba(255, 255, 255, .05); color: var(--inf-dim); font: 500 10px var(--inf-sans); letter-spacing: .08em; cursor: pointer; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn:hover, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn.on { color: var(--inf-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw svg { width: 17px; height: 17px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles .tsw:hover { background: rgba(255, 255, 255, .05); }
 /* the marker row's label on the left of the big section names */
 :root:root:root:root[data-skin="canvas"] .plwrap .mkhead { display: flex; align-items: center; padding-left: 16px; font: 500 10.5px var(--inf-sans); letter-spacing: .13em; text-transform: uppercase; color: var(--inf-dim2); background: var(--ia-bg0, #0c0d10); }
 /* the play button in the bottom bar is always the gold circle; lighter while playing */
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"] { background: var(--inf-accent); color: var(--inf-on-accent); }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .seg.tport button[data-act="play"].play { background: var(--inf-accent-hi); box-shadow: 0 0 0 4px rgba(var(--ia-acc-rgb, 233, 184, 114), .18); }
 /* the song's name next to the menus */
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj { order: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; margin-left: 10px; padding-left: 18px; border-left: 1px solid var(--inf-line); min-width: 0; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj b { font: 500 14px var(--inf-sans); color: var(--inf-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-proj small { font: 400 11px var(--inf-sans); color: var(--inf-dim2); white-space: nowrap; }
 
 /* Infinite Canvas, part 4: Channel Rack, Mixer, Piano Roll and the windows in the same calm style */
 /* windows: one warm-black surface, a hairline edge, soft corners, quiet title bars */
@@ -1366,7 +1233,6 @@
 :root:root:root:root[data-skin="canvas"] .fader .fslot { background: #1d1f24; width: 3px; border-radius: 2px; }
 :root:root:root:root[data-skin="canvas"] .fader .cap { border-radius: 7px; background: #e9e7e3; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
 :root:root:root:root[data-skin="canvas"] .fader .cap > div { background: rgba(0, 0, 0, .25); }
-:root:root:root:root[data-skin="canvas"] .meter > .rms { background: linear-gradient(0deg, #5fae86, #8cc9a6 55%, var(--ia-acc, #e9b872) 84%, #e9876b 89.5%, var(--meter-clip) 90.9%) !important; }
 :root:root:root:root[data-skin="canvas"] .fxchain { background: var(--ia-bg1, #0f1013); border-left-color: var(--inf-line); }
 :root:root:root:root[data-skin="canvas"] .fxchain .slot { border-radius: 8px; }
 /* the clip window's pitch mode switch beside the Pitch knob */
@@ -1532,8 +1398,6 @@
 .sf-out { position: absolute; font-size: 12px; color: #8b8e95; }
 
 /* Infinite Canvas: Smart Session (top bar button, opening screen button, and its window) */
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 1; height: 28px; padding: 0 12px; margin-left: 10px; border: 1px solid #2a2c31; border-radius: 14px; background: none; color: var(--inf-accent); font: 500 12px var(--inf-sans); cursor: pointer; white-space: nowrap; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { border-color: var(--inf-accent); background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
 .st-smart { margin-left: auto; height: 28px; padding: 0 14px; border: 1px solid var(--ia-acc, #e9b872); border-radius: 14px; background: none; color: var(--ia-acc, #e9b872); font: 500 12.5px 'Infinite Text', 'DM Sans', sans-serif; cursor: pointer; }
 .st-smart:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .1); }
 .ss-pop { position: fixed; z-index: 86; left: 50%; top: 12vh; transform: translateX(-50%); width: min(820px, calc(100vw - 40px)); display: flex; flex-direction: column; border-radius: 14px; background: var(--ia-bg2, #15171b); border: 1px solid #26282e;
@@ -1677,11 +1541,6 @@
 .inf-mark { display: grid; place-items: center; width: 40px; height: 32px; margin-left: 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
 .inf-mark:hover { background: rgba(var(--ia-acc-rgb, 233, 184, 114), .08); }
 .inf-mark:disabled { cursor: default; background: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { width: 30px; height: 30px; padding: 0; justify-content: center; border: 0 !important; background: none !important; box-shadow: none !important; color: #6c6f76; }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb; }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: var(--ia-acc, #e9b872); }
-:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip { gap: 4px; background: none; border: 0; }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools { max-height: 7px; min-height: 7px; height: 7px; overflow: hidden; opacity: .0; position: relative; background: var(--ia-bg0, #0c0d10); border-bottom: 1px solid #16171b; }
 :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:hover, :root:root:root:root[data-skin="canvas"] .plwrap .ovrow.tools:focus-within { max-height: 40px; height: 32px; opacity: 1; overflow: visible; }
 :root:root:root:root[data-skin="canvas"] .plwrap:hover .ovrow.tools:not(:hover) { opacity: .6; }
@@ -1690,8 +1549,6 @@
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane:hover .inf-lane-foot, :root:root:root:root[data-skin="canvas"] .lane.inf-lane.armrec .inf-lane-foot { opacity: 1; }
 :root:root:root:root[data-skin="canvas"] .lane.inf-lane { border: 0 !important; background: none !important; }
 /* the transport bar's small labels quiet, its numbers light and large (the drawings) */
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode button { background: none; border: 0; color: #55585e; font: 500 11px 'Infinite Text', 'DM Sans', sans-serif; letter-spacing: .04em; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode button.on { color: #f1efeb; }
 /* Infinite Canvas, the drawings' Sound Vault list: plain rows, a name and its length, a grey
    waveform under it; the picked one gold with a line on its left */
 :root:root:root:root:root[data-skin="canvas"] .browser .sitem, :root:root:root:root:root[data-skin="canvas"] .browser .pitem { background: none !important; box-shadow: none !important; border-radius: 0; margin: 0 !important; padding: 9px 14px 9px 12px; border-left: 2px solid transparent !important; }
@@ -1709,46 +1566,7 @@
 .inf-energy text { fill: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; letter-spacing: .14em; }
 .inf-energy path { stroke-linejoin: round; stroke-linecap: round; }
 
-/* the transport bar's labels over its numbers: time, tempo, key, pattern (the drawings) */
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey,
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat { position: relative; padding-top: 13px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey::before,
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime::before, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::before { position: absolute; left: 2px; top: 6px; font: 400 10px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; letter-spacing: 0; text-transform: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtempo::before { content: 'tempo'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbkey::before { content: 'key'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtime::before { content: 'time'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::before { content: 'pattern'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbpat::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbc.tbtoggles::after { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbkey b { font: 400 14px 'Fira Sans', sans-serif; color: #e9e7e3; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .bpm { font: 400 14px 'Fira Sans', sans-serif !important; color: #e9e7e3; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tag9 { display: none; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo .tapbtn { margin-left: 6px; height: 18px; padding: 0 6px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .04); color: #6c6f76; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; }
-/* the switches with a word under each, like the drawings (click, 1 bar in) */
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count { position: relative; padding-bottom: 10px; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after, :root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 400 10px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; white-space: nowrap; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.metrobtn::after { content: 'click'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.count::after { content: '1 bar in'; }
-:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tsw.on::after { color: var(--ia-acc, #e9b872); }
-/* the zoom meter at the right end */
-.tbzoom { margin-left: auto; display: flex; align-items: flex-end; gap: 12px; padding-right: 8px; }
-.tbzoom-l { display: flex; flex-direction: column; align-items: flex-end; font: 400 11.5px 'Infinite Text', 'DM Sans', sans-serif; color: #d9d7d2; line-height: 1.25; }
-.tbzoom-l small { color: #6c6f76; font-size: 10px; }
-.tbzoom-m { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
-.tbzoom-m i { width: 2px; border-radius: 1px; background: #3a3c42; cursor: pointer; }
-.tbzoom-m i:hover { background: #8b8e95; }
-.tbzoom-m i.on { background: var(--ia-acc, #e9b872); height: 22px !important; }
 /* the drawings' header: the song (name and DNA line) beside the ∞, "Song" as where you are, the cpu at the right */
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-crumb { order: 1; align-self: center; margin-left: 26px; font: 400 12px 'Infinite Text', 'DM Sans', sans-serif; color: #d9d7d2; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu { order: 13; align-self: center; margin: 0 10px; font: 400 11px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; cursor: pointer; white-space: nowrap; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-cpu.hot { color: #e5675f; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart { order: 12; margin-left: auto; border: 0; background: none; color: #8b8e95; font: 400 12px 'Infinite Text', 'DM Sans', sans-serif; }
-:root:root:root:root[data-skin="canvas"] .toolbar .inf-smart:hover { color: var(--ia-acc, #e9b872); background: none; }
-/* the drawings' transport: start, loop, follow as thin icons with a word under each */
-.inf-tpx { display: flex; gap: 14px; align-items: center; margin-left: 10px; }
-.inf-tpb { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #8b8e95; cursor: pointer; }
-.inf-tpb small { font: 400 10px 'Infinite Text', 'DM Sans', sans-serif; color: #6c6f76; }
-.inf-tpb:hover { color: #f1efeb; }
-.inf-tpb.on, .inf-tpb.on small { color: var(--ia-acc, #e9b872); }
 /* inside a section (the drawings, picture 3): the sections beside it fade; a drum pattern's steps under its clip */
 .inf-secfade { position: absolute; top: 0; pointer-events: none; z-index: 3; background: rgba(10, 11, 13, .62); }
 .inf-steps { position: absolute; z-index: 6; padding: 6px 0 4px; background: rgba(15, 16, 19, .94); border: 1px solid #2a2c32; border-radius: 0 0 8px 8px; box-shadow: 0 8px 18px rgba(0, 0, 0, .45); }
@@ -1837,15 +1655,6 @@
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .sctl .kn[data-k]::before { color: #44474d !important; }
 /* the bottom bar in the drawing's order: play buttons, the big time, tempo, key, pattern, then loop/click/follow,
    and the zoom meter alone at the right end (key, start/loop/follow and zoom were landing before the play button) */
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtransport { order: 1; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtime { order: 2; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtempo { order: 3; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbkey { order: 4; border-left: 1px solid var(--inf-line); padding-left: 22px; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbpat { order: 5; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx { order: 6; border-left: 1px solid var(--inf-line); padding-left: 22px; gap: 14px; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 7; margin-left: 0; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 8; opacity: .8; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 9; margin-left: auto; }
 /* the mixer strip like the drawing: the effects listed by name at the top (the fader gives up the room instead of
    "+4 more"), the small icon row and the route arrows quiet until the strip is hovered */
 :root:root:root:root:root[data-skin="canvas"] .mixer .strip .sfx { flex-shrink: 0 !important; }
@@ -1868,20 +1677,8 @@
 :root:root:root:root:root[data-skin="canvas"] .browser .btabs button.on { color: #f1efeb !important; box-shadow: inset 0 -1px 0 var(--ia-acc, #e9b872) !important; }
 :root:root:root:root:root[data-skin="canvas"] .browser .btabs button span { text-transform: none !important; letter-spacing: 0 !important; }
 /* drawing 2, the top bar: thin grey line icons, no coloured tiles; the open window is just lighter */
-:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn { background: none !important; border: 0 !important; box-shadow: none !important; color: #6c6f76 !important; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn:hover { color: #d9d7d2 !important; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn.on { color: #e9e7e3 !important; background: none !important; }
-:root:root:root:root:root[data-skin="canvas"] .toolbar .tbpanels .tbtn .cnt { color: inherit !important; background: none !important; }
 /* drawing 2's bottom bar order: ⏮ ▶ ■ ● · time · tempo · key · pattern · loop, click, 1 bar in, follow · … zoom */
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx { display: contents !important; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(1) { order: 0; margin-right: -10px; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(2) { order: 6; margin-left: 10px; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbtoggles { order: 7; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(3) { order: 8; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbmode { order: 9; margin-left: 18px; }
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .tbzoom { order: 10; margin-left: auto; }
 /* the start button beside play is just the icon (drawing 2), its word only on hover */
-:root:root:root:root:root:root[data-skin="canvas"] .toolbar.inf-tpbar .inf-tpx .inf-tpb:nth-child(1) small { display: none; }
 /* the fader cap like a real console (the owner's FL picture): a tall tan cap with ridges and a dark centre line,
    a hard shadow under it; the mixer's and the channels' faders alike */
 :root:root:root:root:root:root[data-skin="canvas"] .fader .cap { width: 22px !important; height: 30px !important; left: 1px !important; margin-top: -8px !important; border-radius: 3px !important;
@@ -1942,10 +1739,6 @@
 /* drawing 3: the sections either side of the one you are in, their names faded at its edges */
 .inf-secside { position: absolute; z-index: 4; pointer-events: none; font: 300 22px 'Infinite Text', 'Fira Sans', sans-serif; color: rgba(233, 231, 227, .28); white-space: nowrap; }
 /* drawings 3 and 4: the breadcrumb, "Song / Hook / Lead vocal" */
-.inf-crumb { display: flex; align-items: center; gap: 8px; }
-.inf-crumb i { font-style: normal; color: #44474d; }
-.inf-crumb > span:not(:last-child), .inf-crumb > span:has(+ i) { color: #6c6f76; }
-.inf-crumb b { font-weight: 500; color: #f1efeb; }
 .tv-flow > .tv-out { margin-top: 0 !important; }
 /* Settings → Your own colours: two colour wells with their words */
 .thcustom { display: flex; gap: 18px; align-items: center; }
@@ -2034,9 +1827,6 @@
 :root:root:root:root .crow .cfreeze.on { color: #9fd4ff; background: rgba(159,212,255,.12); }
 :root:root:root:root .crow.frozen { background: linear-gradient(90deg, rgba(159,212,255,.07), transparent 70%); }
 :root:root:root:root .crow.frozen .cname { color: #9fd4ff; }
-:root:root:root:root .toolbar .inf-freezetip { order: 13; align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 0 6px; padding: 3px 4px 3px 10px; border-radius: 8px; background: #2a1e10; color: #e9d6b4; font: 400 11px 'Infinite Text', 'DM Sans', sans-serif; white-space: nowrap; }
-:root:root:root:root .toolbar .inf-freezetip button { border: 0; cursor: pointer; border-radius: 6px; padding: 3px 9px; font: 600 11px 'Infinite Text', 'DM Sans', sans-serif; background: #e3b06a; color: #2a1d0c; }
-:root:root:root:root .toolbar .inf-freezetip button.x { background: transparent; color: #8b8e95; padding: 3px 6px; }
 
 /* 808 tuner: the Producer card, the sample's note next to the target */
 .inf-t808-msg { padding: 14px 0 6px; color: #b9b7b2; font-size: 13px; }
@@ -2050,16 +1840,6 @@
 
 /* Piano roll: no hint / status strip (owner asked it gone; shortcuts stay under Help) */
 :root:root:root:root:root .rollwin .pstatus { display: none !important; }
-/* MSK "studio plate" window title bars: a taller plate, the window's name underlined in colour,
-   a hairline after it, and round window buttons (close in red) */
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd { min-height: 40px !important; height: 40px; gap: 10px !important; padding: 0 10px 0 14px !important; background: #1c1d21 !important; border-bottom: 1px solid #26272c !important; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .wintitle, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .wintitle { font: 500 14px 'Infinite Text', 'DM Sans', sans-serif !important; color: #f1efeb !important; padding: 2px 0 !important; border-bottom: 2px solid #d4537e; line-height: 1.1; flex: none; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .wintitle::after, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .wintitle::after { content: ''; display: inline-block; width: 1px; height: 18px; margin: 0 0 -4px 12px; background: #33343a; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .dockbtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .dockbtn, :root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn { width: 22px !important; height: 22px !important; min-width: 22px; padding: 0 !important; border-radius: 50% !important; display: grid !important; place-items: center; background: #2a2b31 !important; color: #9a9aa2 !important; line-height: 1; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .dockbtn:hover, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .dockbtn:hover { background: #34353c !important; color: #f1efeb !important; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn { background: #4b1528 !important; color: #f4c0d1 !important; font-size: 15px !important; }
-:root:root:root:root:root:root:root[data-skin="canvas"] .win > .winhd .closebtn:hover, :root:root:root:root:root:root:root[data-skin="canvas"] .winhd.mixhd .closebtn:hover { background: #72243e !important; color: #fff !important; }
-
 /* MSK: the track EQ's bar is a clear way in: light, "EQ", the curve, then an Open / Close pill */
 :root:root:root:root:root .eqpanel .eqhd { height: 32px; gap: 8px; padding: 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .04); }
 :root:root:root:root:root .eqpanel .eqhd .eqt { font: 600 11px var(--sans); letter-spacing: .12em; color: #f1efeb; text-shadow: none; }
@@ -2130,18 +1910,6 @@
 :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn { width: 24px; height: 24px; border: 0 !important; background: none !important; color: #6c6f76 !important; box-shadow: none !important; }
 :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn:hover, :root:root:root:root:root:root:root:root .rackwin .racktools .iconbtn.on { color: #f1efeb !important; }
 /* MSK top bar window switcher: one group, icons alone (name on hover), a gold line under each open window, then the windows count */
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip { display: flex !important; align-items: center; gap: 2px !important; padding: 2px 6px !important; border-radius: 12px !important; background: #0f1013 !important; border: 1px solid #1d1e22 !important; box-shadow: none !important; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn { position: relative; width: 38px !important; height: 34px !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #6c6f76 !important; display: grid !important; place-items: center; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn svg { width: 17px; height: 17px; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn:hover { color: #f1efeb !important; background: #15161a !important; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on { color: #e9b872 !important; background: none !important; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 16px; height: 2px; margin-left: -8px; border-radius: 1px; background: transparent; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn.on::after { background: #e9b872; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .panelbtn .lbl { display: none !important; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .psep { width: 1px; height: 22px; margin: 0 4px; background: #26272c; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn { height: 26px !important; padding: 0 10px !important; display: inline-flex !important; align-items: center; gap: 6px; border: 0 !important; border-radius: 9px !important; background: #17181c !important; color: #8b8e95 !important; box-shadow: none !important; }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn .cnt { color: #f1efeb; font: 400 12px 'Infinite Text', 'DM Sans', var(--sans); }
-:root:root:root:root:root:root:root:root[data-skin="canvas"] .toolbar .panelstrip .winsbtn:hover { color: #f1efeb !important; }
 /* MSK login in the DAW's colours: warm black, the gold accent, DM Sans; the Infinite Audios logo kept */
 :root:root:root .login { background: radial-gradient(45% 45% at 18% 20%, rgba(233, 184, 114, .10), transparent 70%), radial-gradient(50% 50% at 85% 85%, rgba(212, 83, 126, .07), transparent 70%), #0b0a09; color: #f1efeb; font-family: 'Infinite Text', 'DM Sans', var(--sans); }
 :root:root:root .login .lg-card { background: #0f1013; border: 1px solid #1d1e22; box-shadow: 0 30px 80px rgba(0, 0, 0, .65); }

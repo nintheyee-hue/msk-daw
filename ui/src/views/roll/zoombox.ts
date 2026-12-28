@@ -1,7 +1,7 @@
 // Ctrl+right-drag on the grid: a box to zoom the view to (both axes); a Ctrl+right-click
 // without a drag goes back to the previous view (the component keeps the views-back stack).
 import { t } from '../../lib/i18n';
-import { KW, type RollCtx, type RollMove, type RollPtr } from './types';
+import { KW, type RollCtx, type RollMove, type RollPtr, type RollTool } from './types';
 
 export function zoomBoxDown(ctx: RollCtx, e: RollPtr) {
   const p0 = e.p, G0 = ctx.geo(), ax = p0.x + G0.sx, ay = p0.y + G0.sy;
@@ -28,3 +28,10 @@ export function zoomBoxDown(ctx: RollCtx, e: RollPtr) {
     ctx.say(t('b.pr.zoomBox'));
   });
 }
+
+/** Zoom (Z, FL): drag a box with either button to fill the view with it, click to go back out. */
+export const zoomTool: RollTool = {
+  id: 'zoom',
+  cursor: () => 'zoom-in',
+  down(ctx, e) { zoomBoxDown(ctx, e); },
+};

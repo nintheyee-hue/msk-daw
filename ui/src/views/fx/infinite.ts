@@ -59,7 +59,7 @@ export class InfLimitViz implements Viz {
       g.font = MONO10; g.fillStyle = col; g.textAlign = 'right'; g.fillText(txt, W - 8, q - 5); g.textAlign = 'left';
     };
     line(p.ceil ?? 0, GREEN, 'CEIL ' + (p.ceil ?? 0).toFixed(1), [6, 4]);
-    if ((p.ratio ?? 1) > 1.01 && (p.thr ?? 0) < -0.05) line(p.thr ?? 0, BLUE, 'THRES ' + (p.thr ?? 0).toFixed(1), [2, 4]);
+    if (Math.abs((p.ratio ?? 1) - 1) > 0.01 && (p.thr ?? 0) < -0.05) line(p.thr ?? 0, BLUE, 'THRES ' + (p.thr ?? 0).toFixed(1), [2, 4]);
     g.font = SANS10; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(this.paused ? 'PAUSED · click to go on' : 'GAIN REDUCTION', 10, 12);
     g.font = MONO11; g.fillStyle = '#c9ced8';
     const gr = L ? this.hgr[at(L - 1)] : 0;

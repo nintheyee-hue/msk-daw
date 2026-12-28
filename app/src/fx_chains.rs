@@ -1,7 +1,8 @@
 //! FX chain presets: the effects of a mixer insert, in order, saved by name to the user's library
 //! and loaded onto any insert of any project (FL Studio's *Save / Open mixer track state*, REAPER's
-//! FX chains). A chain holds the effects only: type, parameters, EQ bands, dry/wet, bypass, Warp
-//! maps and hosted plugin (VST3 / LV2) state. Never the insert's volume, pan, name, colour, routing or automation.
+//! FX chains). A chain holds the effects (type, parameters, EQ bands, dry/wet, bypass, Warp maps and
+//! hosted plugin state) and the insert's own EQ and filters, the ones under the chain. Never the
+//! insert's volume, pan, phase, name, colour, routing or automation.
 //!
 //! One JSON file per preset, `<name>.wavechain`, in `%LOCALAPPDATA%\WAVE\FX Chains` (the same
 //! root as the library). The file name is the preset's name.
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use wave_engine::errors::ERR_EXISTS;
-use wave_engine::{Engine, Fx, FxKind, Op};
+use wave_engine::{Engine, Fx, FxKind, Insert, Op, StripEq};
 
 use crate::actions::{arg, need_str, need_u64, Host};
 
@@ -36,6 +37,16 @@ struct ChainFile {
     version: u32,
     /// In chain order; ids are 0 (a load gives them fresh ones).
     fx: Vec<Fx>,
+    /// The insert's own EQ. `None` in a preset saved before chains had it: a load leaves the EQ alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    eq: Option<StripEq>,
+}
+
+impl ChainFile {
+    /// Whether its EQ changes the sound.
+    fn has_eq(&self) -> bool {
+        self.eq.is_some_and(|e| !e.is_flat())
+    }
 }
 
 /// How a chain lands on an insert that already has effects.
@@ -74,7 +85,7 @@ fn find(dir: &Path, name: &str) -> Option<PathBuf> {
     })
 }
 
-fn read(path: &Path) -> R<Vec<Fx>> {
+fn read(path: &Path) -> R<ChainFile> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let head: Value = serde_json::from_str(&text).map_err(|_| "not an FX chain preset (the file is damaged)".to_string())?;
     if head.get("format").and_then(Value::as_str) != Some(FORMAT) {
@@ -83,14 +94,13 @@ fn read(path: &Path) -> R<Vec<Fx>> {
     if head.get("version").and_then(Value::as_u64).is_none_or(|v| v > u64::from(VERSION)) {
         return Err("this preset was saved by a newer version of Infinite Audios".into());
     }
-    let file: ChainFile = serde_json::from_value(head).map_err(|e| {
+    serde_json::from_value(head).map_err(|e| {
         if e.to_string().contains("unknown variant") {
             "this preset uses an effect this version of Infinite Audios does not have".to_string()
         } else {
             format!("the preset is damaged: {e}")
         }
-    })?;
-    Ok(file.fx)
+    })
 }
 
 /// What a list row shows about an effect: the plugin's name for a hosted plugin (VST3 or LV2), else the effect's name.
@@ -112,12 +122,13 @@ pub fn list(dir: &Path) -> Vec<Value> {
         .filter_map(|p| {
             let name = p.file_stem()?.to_string_lossy().into_owned();
             let row = match read(&p) {
-                Ok(fx) => json!({
+                Ok(c) => json!({
                     "name": name,
-                    "effects": fx.iter().map(|f| json!({ "type": f.kind, "name": fx_label(f) })).collect::<Vec<_>>(),
-                    "plugins": fx.iter().filter(|f| f.kind == FxKind::Plugin).count(),
+                    "effects": c.fx.iter().map(|f| json!({ "type": f.kind, "name": fx_label(f) })).collect::<Vec<_>>(),
+                    "plugins": c.fx.iter().filter(|f| f.kind == FxKind::Plugin).count(),
+                    "eq": c.has_eq(),
                 }),
-                Err(e) => json!({ "name": name, "effects": [], "plugins": 0, "error": e }),
+                Err(e) => json!({ "name": name, "effects": [], "plugins": 0, "eq": false, "error": e }),
             };
             Some((name.to_lowercase(), row))
         })
@@ -126,15 +137,15 @@ pub fn list(dir: &Path) -> Vec<Value> {
     out.into_iter().map(|(_, v)| v).collect()
 }
 
-/// Saves the effects of `insert` as preset `name`. An existing preset of that name is replaced
+/// Saves the effects and the EQ of `insert` as preset `name`. An existing preset of that name is replaced
 /// only with `overwrite` (else the error starts with `EXISTS:`). VST3 states are read from the
 /// running plugins first. The file is written next to its final name and renamed into place.
 pub fn save(engine: &Engine, dir: &Path, insert: u64, name: &str, overwrite: bool) -> R<Value> {
     let name = check_name(name)?;
     let p = engine.project_with_plugin_states();
     let m = p.insert(insert).ok_or(format!("no insert {insert}"))?;
-    if m.fx.is_empty() {
-        return Err(format!("{} has no effects to save", if m.name.trim().is_empty() { "the insert" } else { m.name.trim() }));
+    if m.fx.is_empty() && m.eq.is_flat() {
+        return Err(format!("{} has no effects or EQ to save", if m.name.trim().is_empty() { "the insert" } else { m.name.trim() }));
     }
     let existing = find(dir, &name);
     if existing.is_some() && !overwrite {
@@ -142,7 +153,10 @@ pub fn save(engine: &Engine, dir: &Path, insert: u64, name: &str, overwrite: boo
     }
     // a sidechain names an insert of this project: a saved chain is for any insert of any project
     let fx: Vec<Fx> = m.fx.iter().map(|f| Fx { id: 0, key: None, ..f.clone() }).collect();
-    let body = serde_json::to_vec_pretty(&ChainFile { format: FORMAT.into(), version: VERSION, fx }).map_err(|e| e.to_string())?;
+    // inverted phase and swapped sides are kept with the EQ in the project but belong to the recording, not the sound
+    let eq = Some(StripEq { phase: false, swap: false, ..m.eq });
+    let file = ChainFile { format: FORMAT.into(), version: VERSION, fx, eq };
+    let body = serde_json::to_vec_pretty(&file).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let tmp = dir.join(format!(".{name}.{EXT}.tmp"));
     std::fs::write(&tmp, body).map_err(|e| format!("cannot write the preset: {e}"))?;
@@ -154,18 +168,35 @@ pub fn save(engine: &Engine, dir: &Path, insert: u64, name: &str, overwrite: boo
         let _ = std::fs::remove_file(&tmp);
         format!("cannot write the preset: {e}")
     })?;
-    Ok(json!({ "name": name, "effects": m.fx.len() }))
+    Ok(json!({ "name": name, "effects": m.fx.len(), "eq": file.has_eq() }))
 }
 
-/// Puts preset `name` on `insert` as one undo step. On an insert with effects, `mode` must say
-/// whether the chain replaces them or goes after them. Effects get fresh ids; a VST3 plugin that
+/// Which preset to load: by its name in the library, or any preset file (one dropped on the window).
+#[derive(Clone, Copy, Debug)]
+pub enum Preset<'a> {
+    Name(&'a str),
+    File(&'a Path),
+}
+
+impl Preset<'_> {
+    fn path(self, dir: &Path) -> R<PathBuf> {
+        match self {
+            Preset::Name(name) => find(dir, name).ok_or_else(|| format!("no FX chain preset called {}", name.trim())),
+            Preset::File(path) => Ok(path.to_path_buf()),
+        }
+    }
+}
+
+/// Puts a preset on `insert` as one undo step. On an insert with effects, `mode` must say
+/// whether the chain replaces them or goes after them. The insert takes the preset's EQ too, unless
+/// the chain goes after other effects: their EQ is part of how the insert already sounds. Effects get fresh ids; a VST3 plugin that
 /// will not load keeps its slot and state (`failed` names it), like a project opened elsewhere.
-pub fn load(engine: &Engine, dir: &Path, insert: u64, name: &str, mode: Option<Mode>, if_revision: Option<u64>) -> R<Value> {
-    let path = find(dir, name).ok_or_else(|| format!("no FX chain preset called {}", name.trim()))?;
-    let chain = read(&path)?;
-    if chain.is_empty() {
+pub fn load(engine: &Engine, dir: &Path, insert: u64, from: Preset, mode: Option<Mode>, if_revision: Option<u64>) -> R<Value> {
+    let file = read(&from.path(dir)?)?;
+    if file.fx.is_empty() && !file.has_eq() {
         return Err("the preset has no effects".into());
     }
+    let (chain, eq) = (file.fx, file.eq);
     let p = engine.project();
     let m = p.insert(insert).ok_or(format!("no insert {insert}"))?;
     let mode = match (mode, m.fx.is_empty()) {
@@ -183,6 +214,12 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, name: &str, mode: Option<M
     }
     let ids: Vec<u64> = (0..chain.len() as u64).map(|i| p.next_id + i).collect();
     ops.extend(chain.into_iter().zip(&ids).map(|(f, &id)| Op::PutFx { insert_id: insert, fx: Fx { id, key: None, ..f }, index: None }));
+    if let Some(eq) = eq.filter(|_| mode == Mode::Replace || m.fx.is_empty()) {
+        let eq = StripEq { phase: m.eq.phase, swap: m.eq.swap, ..eq.sanitized() };
+        if eq != m.eq {
+            ops.push(Op::PutInsert { insert: Insert { eq, ..m.clone() } });
+        }
+    }
     let revision = engine.apply(&ops, false, if_revision).map_err(|e| e.to_string())?;
     let errors = engine.state().fx_errors;
     let after = engine.project();
@@ -217,7 +254,7 @@ pub fn delete(dir: &Path, name: &str) -> R<Value> {
     Ok(json!({ "deleted": path.file_stem().map(|s| s.to_string_lossy().into_owned()) }))
 }
 
-/// `fx_chains` · `fx_chain_save {insert, name, overwrite?}` · `fx_chain_load {insert, name, mode?}`
+/// `fx_chains` · `fx_chain_save {insert, name, overwrite?}` · `fx_chain_load {insert, name | path, mode?}`
 /// · `fx_chain_rename {name, to}` · `fx_chain_delete {name}`.
 pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>) -> Option<R<Value>> {
     if !COMMANDS.contains(&cmd) {
@@ -238,13 +275,16 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>) -
                 Some("append") => Some(Mode::Append),
                 Some(o) => return Err(format!("mode must be replace or append, not `{o}`")),
             };
-            let name = need_str(a, "name")?;
+            let from = match arg(a, "path").and_then(Value::as_str) {
+                Some(path) => Preset::File(Path::new(path)),
+                None => Preset::Name(need_str(a, "name")?),
+            };
             // from the command line, plugins only run (and report load errors) when asked to
-            let has_plugins = find(&dir, name).and_then(|p| read(&p).ok()).is_some_and(|fx| fx.iter().any(|f| f.kind == FxKind::Plugin));
+            let has_plugins = from.path(&dir).and_then(|p| read(&p)).is_ok_and(|c| c.fx.iter().any(|f| f.kind == FxKind::Plugin));
             if has_plugins {
                 app.ensure_live_plugins();
             }
-            load(engine, &dir, need_u64(a, "insert")?, name, mode, if_revision)
+            load(engine, &dir, need_u64(a, "insert")?, from, mode, if_revision)
         })(),
         "fx_chain_rename" => (|| rename(&dir, need_str(a, "name")?, need_str(a, "to")?))(),
         _ => (|| delete(&dir, need_str(a, "name")?))(),

@@ -189,8 +189,9 @@ impl InfLimiter {
     fn comp_curve(&self, lvl: f32) -> f32 {
         use limit_idx::*;
         let thr = self.p[THR];
-        let ratio = self.p[RATIO].max(1.0);
-        if ratio <= 1.0001 || thr >= -0.01 {
+        // under 1:1 the slope is positive: an expander, what is over the threshold gets louder
+        let ratio = self.p[RATIO].max(0.5);
+        if (ratio - 1.0).abs() <= 1e-4 || thr >= -0.01 {
             return 0.0;
         }
         let w = self.p[KNEE].clamp(0.0, 100.0) / 100.0 * 24.0;
@@ -312,7 +313,7 @@ impl InfLimiter {
                 gain_to_db(det.max(1e-6))
             };
             let target = self.comp_curve(lvl);
-            let k = if target < self.c_env { c_att } else { c_rel };
+            let k = if target.abs() > self.c_env.abs() { c_att } else { c_rel };
             self.c_env = target + (self.c_env - target) * k;
             self.c_env2 = self.c_env + (self.c_env2 - self.c_env) * c_cur;
             let cg = db_to_gain(self.c_env2) * makeup;
@@ -1444,6 +1445,25 @@ mod tests {
         // 0 dB peak into -20 dB 4:1 → about -15 dB
         let pk = gain_to_db(peak(&l[24_000..]));
         assert!(pk < -13.0 && pk > -17.0, "{pk}");
+    }
+
+    #[test]
+    fn limiter_ratio_below_one_expands() {
+        // a −10 dB tone over a −20 dB threshold: 0.5:1 makes it 10 dB louder, 1:1 leaves it alone
+        for (ratio, want) in [(0.5, 0.0), (1.0, -10.0)] {
+            let mut lim = InfLimiter::default();
+            lim.prepare(SR, 512);
+            lim.set_params(&block(&[
+                0.0, 0.0, 12.0, 0.0, 80.0, 0.0, 3.0, 3.0, -20.0, 0.0, ratio, 1.0, 100.0, 0.0, 1.0, 100.0, -80.0, 50.0,
+            ]));
+            let mut l = sine(48_000, 220.0, 0.316, SR);
+            let mut r = l.clone();
+            for (a, b) in l.chunks_mut(512).zip(r.chunks_mut(512)) {
+                lim.process(a, b, &ctx());
+            }
+            let pk = gain_to_db(peak(&l[24_000..]));
+            assert!((pk - want).abs() < 2.0, "{ratio}: {pk}");
+        }
     }
 
     #[test]

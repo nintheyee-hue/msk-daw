@@ -30,7 +30,7 @@ import { outerZ } from '../state/winOrder';
 import { say, setU, U } from '../state/ui';
 import { dblCheck, track } from '../ui/drag';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
-import { FXMETA, Icon } from '../ui/icons';
+import { FXMETA, Icon, CloseIcon } from '../ui/icons';
 import { NumField, parseNum, Segmented } from '../ui/Knob';
 import { rgba, T, theme, themeVersion } from '../ui/theme';
 import { moveWindow } from './FxWindow';
@@ -742,7 +742,7 @@ function PitchBody(props: { clipId: number }) {
         <button class={['smallbtn', { playing: previewing() }]} title={t('d.pitch.solo.tip')} onPointerDown={e => e.stopPropagation()} onClick={solo}>{previewing() ? t('d.pitch.stop') : t('d.pitch.solo')}</button>
         <button class="iconbtn" title={t('d.pitch.fit.tip')} onPointerDown={e => e.stopPropagation()} onClick={() => fitView()}><Icon d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" size={13} /></button>
         <PitchCorrectButton insert={() => S.project.tracks[c().track]?.insert ?? null} keyScale={() => ({ key: key(), scale: scale() })} />
-        <button class="closebtn" title={t('d.pitch.close')} onClick={A.closePitchEditor}>×</button>
+        <button class="closebtn" title={t('d.pitch.close')} onClick={A.closePitchEditor}><CloseIcon /></button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <PanelBoundary name={t('d.pitch.title')}>

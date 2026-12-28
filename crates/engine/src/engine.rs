@@ -667,6 +667,8 @@ pub struct Engine {
     midi_out_sink: MidiOutSink,
     /// Serializes transport changes while the callback drains a stopped take.
     transport_control: Mutex<()>,
+    /// One [`Engine::save`] at a time (it does not hold `core` while it writes).
+    saving: Mutex<()>,
     /// Threads an offline render may use for the insert chains.
     render_workers: std::sync::atomic::AtomicUsize,
     /// The mix assistant listens while playing (`crate::masking`; on by default).
@@ -774,6 +776,7 @@ impl Engine {
             midi_out_rx: Mutex::new(None),
             midi_out_sink: Mutex::new(None),
             transport_control: Mutex::new(()),
+            saving: Mutex::new(()),
             render_workers: std::sync::atomic::AtomicUsize::new(default_render_workers(
                 std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
             )),
@@ -1170,14 +1173,16 @@ impl Engine {
     /// [`Engine::apply`] where the edit is named: the name lands on the undo step and the
     /// Edit menu shows it ("Move clips", a script's `--label`).
     pub fn apply_labeled(&self, ops: &[Op], transient: bool, if_revision: Option<u64>, label: Option<&str>) -> Result<u64, EngineError> {
-        let added: Vec<(Id, &PluginRef, bool)> = ops
-            .iter()
-            .filter_map(|op| match op {
-                Op::PutFx { fx, .. } => fx.plugin.as_ref().map(|p| (fx.id, p, false)),
-                Op::PutChannel { channel, .. } => channel.plugin().map(|p| (channel.id, p, true)),
-                _ => None,
-            })
-            .collect();
+        let mut added: Vec<(Id, &PluginRef, bool)> = vec![];
+        for op in ops {
+            match op {
+                Op::PutFx { fx, .. } => added.extend(fx.plugin.as_ref().map(|p| (fx.id, p, false))),
+                // a whole strip at once: pasted, duplicated, or from a preset
+                Op::PutInsert { insert } => added.extend(insert.fx.iter().filter_map(|f| f.plugin.as_ref().map(|p| (f.id, p, false)))),
+                Op::PutChannel { channel, .. } => added.extend(channel.plugin().map(|p| (channel.id, p, true))),
+                _ => {}
+            }
+        }
         if !added.is_empty() {
             self.factory.vet(&added);
             self.prewarm(&added);
@@ -1375,7 +1380,32 @@ impl Engine {
         self.changed(c);
     }
 
+    /// The plugins an undo or redo brings back are loaded before it takes the lock, like the ones an
+    /// edit adds ([`Self::prewarm`]).
+    fn prewarm_travel(&self, dir: &Travel) {
+        let back: Vec<(Id, PluginRef, bool)> = {
+            let c = self.core.lock();
+            let step = match dir {
+                Travel::Back => c.undo.last(),
+                Travel::Forward => c.redo.last(),
+            };
+            let Some(step) = step else { return };
+            let now: std::collections::HashSet<Id> =
+                c.project.inserts.iter().flat_map(|m| m.fx.iter().map(|f| f.id)).chain(c.project.channels.iter().map(|ch| ch.id)).collect();
+            let fx = step.project.inserts.iter().flat_map(|m| m.fx.iter()).filter_map(|f| f.plugin.as_ref().map(|p| (f.id, p, false)));
+            let inst = step.project.channels.iter().filter_map(|ch| ch.plugin().map(|p| (ch.id, p, true)));
+            fx.chain(inst).filter(|(id, _, _)| !now.contains(id)).map(|(id, p, i)| (id, p.clone(), i)).collect()
+        };
+        if back.is_empty() {
+            return;
+        }
+        let back: Vec<(Id, &PluginRef, bool)> = back.iter().map(|(id, p, i)| (*id, p, *i)).collect();
+        self.factory.vet(&back);
+        self.prewarm(&back);
+    }
+
     pub fn undo(&self) -> bool {
+        self.prewarm_travel(&Travel::Back);
         let Some(need) = self.time_travel(Travel::Back) else { return false };
         self.settle_travel(need);
         true
@@ -1446,6 +1476,7 @@ impl Engine {
     }
 
     pub fn redo(&self) -> bool {
+        self.prewarm_travel(&Travel::Forward);
         let Some(need) = self.time_travel(Travel::Forward) else { return false };
         self.settle_travel(need);
         true

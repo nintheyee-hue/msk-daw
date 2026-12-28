@@ -23,6 +23,21 @@ it('queues a real scan after a cached read, coalesces requests and retains the l
   expect(pluginScan()).toBe(fresh);
 });
 
+it('tries one plugin again without taking the lists off the screen', async () => {
+  scan.mockClear();
+  const listed: PluginScan = { plugins: [], unavailable: {}, failed: [{ format: 'vst3', path: '/a.vst3', name: 'a', why: 'crashed' }] };
+  const opened: PluginScan = { plugins: [], unavailable: {}, failed: [] };
+  let release!: (s: PluginScan) => void;
+  scan.mockResolvedValueOnce(listed).mockImplementationOnce(() => new Promise<PluginScan>(resolve => { release = resolve; }));
+  await requestPluginScan(true);
+  const again = requestPluginScan(true, false, '/a.vst3');
+  expect(pluginScan()).toBe(listed);
+  release(opened);
+  await again;
+  expect(scan.mock.calls).toEqual([[true], [true, '/a.vst3']]);
+  expect(pluginScan()).toBe(opened);
+});
+
 it('scans changed folders even when a full scan is already running', async () => {
   scan.mockClear();
   const result = { plugins: [], unavailable: {} };

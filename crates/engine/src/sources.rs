@@ -72,6 +72,39 @@ impl Audio {
         }
     }
 
+    /// [`Audio::load_path`] for many files, a few at once (a song of long takes opens in a fraction
+    /// of the time, and an old hard disk is not asked for all of them together). In the order given.
+    pub fn load_paths(paths: &[&str], base: &Path) -> Vec<Result<Self, String>> {
+        const AT_ONCE: usize = 4;
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(AT_ONCE).min(paths.len());
+        if workers < 2 {
+            return paths.iter().map(|p| Self::load_path(p, base)).collect();
+        }
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let mut out: Vec<Option<Result<Self, String>>> = paths.iter().map(|_| None).collect();
+        std::thread::scope(|s| {
+            let hands: Vec<_> = (0..workers)
+                .map(|_| {
+                    s.spawn(|| {
+                        let mut mine = vec![];
+                        loop {
+                            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            let Some(p) = paths.get(i) else { return mine };
+                            mine.push((i, Self::load_path(p, base)));
+                        }
+                    })
+                })
+                .collect();
+            for h in hands {
+                // (what a worker that panicked had read is read again below)
+                for (i, r) in h.join().unwrap_or_default() {
+                    out[i] = Some(r);
+                }
+            }
+        });
+        out.into_iter().zip(paths).map(|(r, p)| r.unwrap_or_else(|| Self::load_path(p, base))).collect()
+    }
+
     pub fn seconds(&self) -> f64 {
         self.frames as f64 / self.sr as f64
     }

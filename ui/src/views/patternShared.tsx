@@ -445,7 +445,7 @@ export function PatternChip(props: { pat: Pattern }) {
   };
   return (
     <button class="patname" title={t('b.rk.patTitle')} onWheel={wheel} onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4); }}>
-      <span class="sw" style={{ background: props.pat.color }} /><span class="ell">{props.pat.name}</span>
+      <span class="ell" style={{ color: props.pat.color }}>{props.pat.name}</span>
       <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
     </button>
   );

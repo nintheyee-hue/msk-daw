@@ -8,40 +8,40 @@ import { captureOn } from '../lib/reactive';
 import { clamp } from '../lib/format';
 import { t } from '../lib/i18n';
 import { track } from '../ui/drag';
-import { Icon } from '../ui/icons';
+import { CloseIcon, Icon, WIN_ICON } from '../ui/icons';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { moveWindow } from './FxWindow';
 import { guardKeys, useSize } from './patternShared';
 import type { PaneId } from '../lib/dock';
 import { openDockMenu, paneHeadDown } from '../state/docking';
+import { toggleSheetFull } from '../state/layers';
+import { U } from '../state/ui';
 
 export interface Geom { x: number; y: number; w: number; h: number }
-
-const MAX_ICON = 'M5 5h14v14H5z M5 8h14';
-const RESTORE_ICON = 'M8 9h11v10H8z M8 12h11 M5 15V5h11v4';
 
 /** The controls every window ends its title bar with: dock / float, maximize / restore, close. */
 export function WinControls(props: {
   dock?: { docked: boolean; toggle: () => void; tip: string; icon: string };
-  max?: { on: boolean; toggle: () => void };
+  max?: { on: boolean; toggle: () => void; tip?: string };
   close: { tip: string; act: () => void };
 }) {
   return (
     <>
       <Show when={props.dock}>{d => (
         <button class="iconbtn dockbtn" title={d().tip} aria-label={d().tip} aria-pressed={d().docked ? 'true' : 'false'} onClick={() => d().toggle()}>
-          <Icon d={d().icon} size={13} />
+          <Icon d={d().icon} size={15} sw={1.6} />
         </button>
       )}</Show>
       <Show when={props.max}>{m => {
-        const tip = () => t(m().on ? 'b.dk.restore' : 'b.dk.max');
-        return (
+        const tip = () => m().tip ?? t(m().on ? 'b.dk.restore' : 'b.dk.max');
+        return (<>
+          <Show when={m().on && U.sheetFull}><span class="escnote">esc to leave</span></Show>
           <button class="iconbtn dockbtn maxbtn" title={tip()} aria-label={tip()} aria-pressed={m().on ? 'true' : 'false'} onClick={() => m().toggle()}>
-            <Icon d={m().on ? RESTORE_ICON : MAX_ICON} size={13} />
+            <Icon d={m().on ? WIN_ICON.back : WIN_ICON.full} size={15} sw={1.6} />
           </button>
-        );
+        </>);
       }}</Show>
-      <button class="closebtn" title={props.close.tip} aria-label={props.close.tip} onClick={() => props.close.act()}>×</button>
+      <button class="closebtn" title={props.close.tip} aria-label={props.close.tip} onClick={() => props.close.act()}><CloseIcon /></button>
     </>
   );
 }
@@ -98,7 +98,10 @@ export function PanelFrame(props: {
       onKeyDown={e => guardKeys(e, props.onKey)}>
       <div class="winhd" onPointerDown={e => { if (props.dockId) paneHeadDown(e, props.dockId); else if (!props.docked) moveWindow(e, () => props.geom(), (x, y) => put({ x, y })); }} onWheel={e => props.onHeadWheel?.(e)}
         onContextMenu={e => { if (props.dockId) openDockMenu(e, props.dockId); }}
-        onDblClick={e => { if (!props.docked && !(e.target as HTMLElement).closest('button, select, input, .numf, .seg')) props.onHeadDbl?.(); }}>
+        onDblClick={e => {
+          if ((e.target as HTMLElement).closest('button, select, input, .numf, .seg')) return;
+          if (props.docked && U.layers) toggleSheetFull(); else if (!props.docked) props.onHeadDbl?.();
+        }}>
         {props.head}
         <div style={{ flex: 1 }} />
         {props.controls}

@@ -3,6 +3,7 @@
 // (FL's channel settings strip): an optional lead button, the icon, the name and what it is, the strip
 // (light, pan, volume, pitch, mixer box), then the window's own buttons, Preview and Close. The body is
 // whatever the kind draws. A change here changes every one of these windows.
+import { CloseIcon } from '../ui/icons';
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import type { Id } from '../api/types';
@@ -74,7 +75,7 @@ export function ChannelFrame(props: {
             <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
           </button>
         </Show>
-        <button class="closebtn" aria-label={props.closeTip} title={props.closeTip} onClick={() => props.close()}>×</button>
+        <button class="closebtn" aria-label={props.closeTip} title={props.closeTip} onClick={() => props.close()}><CloseIcon /></button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <div class={props.scroll ? 'chbody' : 'chfill'}>

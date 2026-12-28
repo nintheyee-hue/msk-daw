@@ -3,6 +3,34 @@
 
 use super::*;
 
+/// The running plugins' states ([`Engine::read_plugin_states`]): by effect or channel id, with the
+/// plugin that answered.
+pub(crate) struct PluginStates(HashMap<Id, (PluginRef, String)>);
+impl PluginStates {
+    /// Into a project, where the id still holds the same plugin (an edit may have come between).
+    pub(crate) fn put(&self, project: &mut Project) {
+        let put = |id: Id, pl: &mut PluginRef| {
+            if let Some((p, st)) = self.0.get(&id) {
+                if p.same_class(pl) {
+                    pl.state = Some(st.clone());
+                }
+            }
+        };
+        for f in project.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()) {
+            let id = f.id;
+            if let Some(pl) = f.plugin.as_mut() {
+                put(id, pl);
+            }
+        }
+        for ch in project.channels.iter_mut() {
+            let id = ch.id;
+            if let ChannelSrc::Plugin { plugin } = &mut ch.src {
+                put(id, plugin);
+            }
+        }
+    }
+}
+
 impl Engine {
     /// Drops every plugin-instrument instance (the next sync makes new ones from the saved
     /// states). The audio thread's are removed by command (a rebuilt stream has none).
@@ -47,6 +75,26 @@ impl Engine {
                 }
             }
         }
+    }
+
+    /// What the running plugins report as their state, read without the engine lock: a plugin
+    /// answers on the UI thread, and a mixer full of big ones takes seconds, during which Play and
+    /// Stop have to work. [`put_plugin_states`] writes them into a project.
+    pub(crate) fn read_plugin_states(&self) -> PluginStates {
+        let bare = |p: &PluginRef| PluginRef {
+            format: p.format.clone(),
+            path: p.path.clone(),
+            cid: p.cid.clone(),
+            name: String::new(),
+            vendor: String::new(),
+            state: None,
+        };
+        let plugins: Vec<(Id, PluginRef)> = {
+            let c = self.core.lock();
+            let fx = c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter_map(|f| f.plugin.as_ref().map(|p| (f.id, bare(p))));
+            fx.chain(c.project.channels.iter().filter_map(|ch| ch.plugin().map(|p| (ch.id, bare(p))))).collect()
+        };
+        PluginStates(plugins.into_iter().filter_map(|(id, p)| self.factory.state(id).map(|st| (id, (p, st)))).collect())
     }
 
     /// Pushes the project to the audio thread.
@@ -862,7 +910,9 @@ pub(crate) fn build_graph(
                     })
                     .collect();
             let sends = order.sends[k].iter().zip(&routes.sends[k]).map(|(&(t, g), &d)| SendRt::new(t, p.inserts[t].id, g, d)).collect();
-            InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_delay(routes.master[k]).with_routing(
+            // the master's line is for what plays straight into it (see `InsertRt::pdc_pre`)
+            let delay = if k == 0 { routes.at_master } else { routes.master[k] };
+            InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_delay(delay).with_routing(
                 order.level[k],
                 k == 0 || m.master,
                 sends,

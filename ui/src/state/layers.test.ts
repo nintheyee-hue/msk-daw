@@ -86,6 +86,14 @@ describe('Layers', () => {
     under = { id: 'rack' }; L.dragOverSheets(10, 10); vi.advanceTimersByTime(500);
     expect(out()).toBe('rack');
   });
+  it('full screen: needs an open screen, stays on from one to the next, and ends with the stack', () => {
+    L.toggleSheetFull(); expect(ui.U.sheetFull).toBe(false); expect(ui.U.readout).toContain('Open a screen first');
+    L.openSheet('mix'); L.toggleSheetFull(); expect(ui.U.sheetFull).toBe(true);
+    P.toggleRoll(); expect(out()).toBe('roll'); expect(ui.U.sheetFull).toBe(true);
+    L.toggleSheetFull(); expect(ui.U.sheetFull).toBe(false); expect(out()).toBe('roll');
+    L.toggleSheetFull(); P.closeRoll(); expect(out()).toBe('stack'); expect(ui.U.sheetFull).toBe(false);
+    L.openSheet('rack'); L.toggleSheetFull(); L.toggleLayers(); expect(ui.U.sheetFull).toBe(false);
+  });
   it('the open screens are there again at the next start', async () => {
     L.openSheet('playlist'); L.openBeside('mix'); L.setShare(0.4);
     mock.dispose();

@@ -23,7 +23,7 @@ import { tele } from '../state/telemetry';
 import { openMenu, say } from '../state/ui';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
-import { Icon } from '../ui/icons';
+import { Icon, CloseIcon } from '../ui/icons';
 import { moveWindow } from './FxWindow';
 import { PanelBoundary, WindowBoundary } from '../ui/PanelBoundary';
 
@@ -227,7 +227,7 @@ function NotebookWindow() {
         <div style={{ flex: 1 }} />
         <Show when={pages().length}><button class={['nb-tog', { on: NB.rhymes }]} title={tl('a.nb.rhymesTip')} onClick={() => { setNB('rhymes', !NB.rhymes); savePrefs(); }}>{tl('a.nb.rhymes')}</button></Show>
         <Show when={pages().length}><button class={['nb-tog', { on: NB.wrap }]} title={tl('a.nb.wrapTip')} onClick={toggleWrap}>{tl('a.nb.wrap')}</button></Show>
-        <button class="closebtn" title={tl('a.nb.close')} onClick={closeNotebook}>×</button>
+        <button class="closebtn" title={tl('a.nb.close')} onClick={closeNotebook}><CloseIcon /></button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <PanelBoundary name={tl('a.nb.title')}>

@@ -26,7 +26,9 @@ mod mix_assist;
 mod models;
 mod net;
 mod open_guard;
+mod outline;
 mod pitch_actions;
+mod plugin_finder;
 mod plugin_folders;
 mod plugin_header;
 #[cfg(target_os = "linux")]
@@ -359,11 +361,11 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
 /// the app.
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --enable-gpu-rasterization --enable-zero-copy";
 
-/// The plugins inside an FL Studio preset (`.fst`) or project (`.flp`) dropped on the window.
+/// What is inside a preset dropped on the window: FL Studio's (`.fst`, `.flp`) or a plugin's own
+/// (`.vstpreset`, `.fxp`, `.fxb`).
 #[tauri::command]
-async fn fl_preset_read(path: String) -> R<Vec<fl_preset::FlPlugin>> {
-    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
-    fl_preset::read(&bytes)
+async fn fl_preset_read(path: String) -> R<fl_preset::FlPreset> {
+    fl_preset::open(std::path::Path::new(&path))
 }
 
 #[tauri::command]
@@ -1398,16 +1400,30 @@ async fn project_open(
 #[tauri::command]
 async fn recent_projects(app: St<'_>) -> R<Value> {
     let list = app.settings.lock().recent.clone();
-    let rows: Vec<Value> = list
-        .iter()
-        .map(|p| {
-            let path = std::path::Path::new(p);
-            let name = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone());
-            let dir = path.parent().map(|d| d.display().to_string()).unwrap_or_default();
-            json!({ "path": p, "name": name, "dir": dir, "exists": path.is_file() })
-        })
-        .collect();
+    let rows: Vec<Value> =
+        list.iter()
+            .map(|p| {
+                let path = std::path::Path::new(p);
+                let name = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone());
+                let dir = path.parent().map(|d| d.display().to_string()).unwrap_or_default();
+                // when it was last saved: the menu says "today", "yesterday" or the date
+                let saved = path.metadata().ok().filter(|m| m.is_file()).map(|m| {
+                    m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64)
+                });
+                json!({ "path": p, "name": name, "dir": dir, "exists": saved.is_some(), "savedMs": saved.unwrap_or(0) })
+            })
+            .collect();
     Ok(json!(rows))
+}
+
+/// What plays where in a recent project, read from its file without opening it (the logo menu's
+/// pictures). Only a project on the recent list: the window cannot ask for any other file.
+#[tauri::command]
+async fn project_outline(app: St<'_>, path: String) -> R<outline::Outline> {
+    if !app.settings.lock().recent.contains(&path) {
+        return Err("not a recent project".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || outline::read(std::path::Path::new(&path))).await.map_err(es)?
 }
 
 /// Takes a project off File → Open recent (`path` absent: clears the list).
@@ -1726,9 +1742,17 @@ async fn plugin_search_folders(path: Option<std::path::PathBuf>, remove: Option<
 }
 
 #[tauri::command]
-async fn plugin_scan(app: St<'_>, rescan: bool) -> R<plugins::ScanResult> {
+async fn plugin_scan(app: St<'_>, rescan: bool, again: Option<String>) -> R<plugins::ScanResult> {
     let a = app.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || actions::plugin_scan(&*a, rescan)).await.map_err(es)?
+    tauri::async_runtime::spawn_blocking(move || actions::plugin_scan(&*a, rescan, again.as_deref())).await.map_err(es)?
+}
+
+/// Folders outside the search folders that hold plugins the scan does not know. Looks at file
+/// names only: nothing is opened until the user adds a folder.
+#[tauri::command]
+async fn plugin_search_pc(app: St<'_>) -> R<plugin_finder::Search> {
+    let plugins = app.plugins.clone();
+    tauri::async_runtime::spawn_blocking(move || plugin_finder::search(&plugins.scan(false))).await.map_err(es)?
 }
 
 #[tauri::command]
@@ -2268,6 +2292,7 @@ pub fn run(project_arg: Option<&str>) {
             take_project_open_requests,
             project_save,
             recent_projects,
+            project_outline,
             recent_forget,
             project_export_zip,
             recovery_write,
@@ -2285,6 +2310,7 @@ pub fn run(project_arg: Option<&str>) {
             export_cancel,
             plugin_scan,
             plugin_search_folders,
+            plugin_search_pc,
             plugin_thumbnail,
             plugin_add,
             plugin_editor,
@@ -2320,13 +2346,19 @@ pub fn run(project_arg: Option<&str>) {
         .build(tauri::generate_context!())
         .expect("error while building Infinite Audios");
     boot.mark("tauri built, entering the event loop");
-    tapp.run(|h, ev| {
+    let on_event = |h: &AppHandle, ev: tauri::RunEvent| {
         if let tauri::RunEvent::Exit = ev {
             if let Some(app) = h.try_state::<Arc<App>>() {
                 shutdown(h, &app);
             }
         }
-    });
+    };
+    // `run` ends in `ExitProcess`, where a hosted plugin can hang the app after its window is
+    // gone: it stayed in Task Manager for good, and kept the next start or update waiting
+    #[cfg(windows)]
+    wave_plugin_scan::leave_process(tapp.run_return(on_event));
+    #[cfg(not(windows))]
+    tapp.run(on_event);
 }
 
 fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {

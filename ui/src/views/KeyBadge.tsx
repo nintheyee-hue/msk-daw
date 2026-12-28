@@ -1,8 +1,9 @@
 import { settleSelection } from '../ui/editMotion';
+import { pageZoom } from '../lib/pageZoom';
 // The song's key as a badge (toolbar and Piano roll): a tiny keyboard marks the scale's notes (root
 // brightest), the name beside it; a click opens the root and scale pickers. One key for the whole
 // project. With no key known it says so — the keyboard dims and the picker offers detection.
-import { createMemo, For, Show } from 'solid-js';
+import { createMemo, For, Show, untrack } from 'solid-js';
 import { Portal } from '@solidjs/web';
 import { createSignal, effect, onCleanup } from '../lib/reactive';
 import { t, type TranslationKey } from '../lib/i18n';
@@ -115,9 +116,11 @@ function ScaleKeys(props: { root: number; scale: number; known: boolean }) {
  * the keyboard back to its grid). The picker is placed under the badge in the window's coordinates,
  * so a toolbar or title bar that clips its children does not cut it off.
  */
-export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) => void }) {
+export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) => void;
+  /** Listen to the song for its key only once the picker is opened: the badge is always on screen, and the listening costs. */
+  lazy?: boolean }) {
   const k = createMemo(songKey, { equals: (a, b) => a.root === b.root && a.scale === b.scale && a.from === b.from });
-  watchProjectKey();
+  if (!untrack(() => props.lazy)) watchProjectKey();
   /** A key the song sounds in now that fits clearly better than the one in use. */
   const sug = createMemo(keySuggestion);
   /** The suggestion as a scale of the same family as the current one (a pentatonic stays pentatonic). */
@@ -143,7 +146,7 @@ export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) =
     commit([setKeyOp(g.root, scale)], t('b.sk.applied', { key: keyName({ root: g.root, scale }) }));
     recheckProjectKey();
   };
-  const [open, setOpen] = createSignal<{ x: number; y: number } | null>(null);
+  const [open, setOpen] = createSignal<{ x: number; y: number; up: boolean } | null>(null);
   let box!: HTMLDivElement;
   let popEl: HTMLDivElement | undefined;
   effect(() => {
@@ -165,8 +168,11 @@ export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) =
   });
   const toggle = (el: HTMLElement) => {
     if (open()) return setOpen(null);
+    watchProjectKey();
     const r = el.getBoundingClientRect();
-    setOpen({ x: Math.max(8, Math.min(r.left, window.innerWidth - POP_W - 8)), y: r.bottom + 6 });
+    // from the bar along the bottom it opens upwards, above the whole bar
+    const bar = el.closest('.inf-tpbar')?.getBoundingClientRect(), z = pageZoom();
+    setOpen({ x: Math.max(8, Math.min(r.left, window.innerWidth - POP_W * z - 8)) / z, y: (bar ? window.innerHeight - bar.top + 6 : r.bottom + 6) / z, up: !!bar });
   };
   const pick = (root: number, scale: number, el: HTMLElement) => {
     const changed = k().from === 'none' || root !== k().root || scale !== k().scale;
@@ -194,7 +200,7 @@ export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) =
       {/* on the page's top layer: the toolbar is a stacking context of its own, so a picker drawn
           inside it opened behind a floating window (the Piano roll) */}
       <Show when={open()}>{pos => (<Portal>
-        <div class="toolpop keypop" ref={el => { popEl = el; }} role="dialog" aria-label={t('b.pr.songKey')} style={{ position: 'fixed', left: pos().x + 'px', top: pos().y + 'px', right: 'auto' }}>
+        <div class="toolpop keypop" ref={el => { popEl = el; }} role="dialog" aria-label={t('b.pr.songKey')} style={{ position: 'fixed', left: pos().x + 'px', right: 'auto', ...(pos().up ? { top: 'auto', bottom: pos().y + 'px' } : { top: pos().y + 'px' }) }}>
           <div class="tphd">{t('b.pr.songKey')}</div>
           <Show when={sug()}>
             <div class="keysug" role="status">

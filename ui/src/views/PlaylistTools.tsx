@@ -13,7 +13,7 @@ import { barToolToRoll } from './PianoRoll';
 import type { Tool } from '../state/ui';
 
 /** A tool from the app bar (update 29): the Playlist's, and the Piano roll's too while it is open (FL: the
- *  bar's tools work in whichever editor you use). Mute, Slip and Slice exist on the Playlist only. */
+ *  bar's tools work in whichever editor you use). Slip exists on the Playlist only. */
 function pickTool(id: Tool) {
   setU('tool', id);
   if (U.rollWin && !barToolToRoll(id)) say(t('b.pe.rollToolNA', { tool: t(TOOLS.find(x => x[0] === id)![2]) }));

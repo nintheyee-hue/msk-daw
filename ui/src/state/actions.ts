@@ -4,7 +4,7 @@ import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
 import { t, tName } from '../lib/i18n';
-import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track, unsafeReason } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, type PluginScan, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track, unsafeReason } from '../api/types';
 import { clampMove, duplicateSpan, insertTrackOps, moveClips, moveTrackOps, muteOps, newClip, pasteClips, sliceClip, swapTrackOps, TOTAL } from '../lib/clipOps';
 import { parseViews, rememberView, viewFor } from '../lib/projView';
 import { clamp, fmtPos } from '../lib/format';
@@ -12,6 +12,7 @@ import { compiledSig } from '../lib/signatures';
 import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
 import { applyFlSettings, flStripEq } from '../lib/flSettings';
+import { isVstSlot, matchPlugin, settingsFor } from '../lib/presetMatch';
 import { DETACHED, forwardToMain, postWin } from '../lib/detached';
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
@@ -24,7 +25,7 @@ import { flushNotebook } from './notebook';
 import { within, type GuardResult } from '../lib/closeGuard';
 import { openStart } from './startScreen';
 import { clearPeaks } from './peaks';
-import { addFlInstrument, forgetAuditioned, isFlInstrument, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
+import { addFlInstrument, addSamplerFiles, forgetAuditioned, modePattern, openRack, patMode, pluginPresetOps, selectChannel, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, S, setTransport } from './store';
 import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { notify } from './notice';
@@ -903,108 +904,104 @@ const FL_SWAP: [RegExp, AnyBuiltinKind][] = [
   [/^(fruity vocoder|vocodex)$/i, 'ivocoder'],
   [/^(fruity db meter|wave candy|wavecandy|fruity spectroman)$/i, 'analyzer'],
 ];
-const plugKey = (s: string) => s.toLowerCase().replace(/\(x64\)|\(x86\)|vst3?|\.dll|\.vst3/g, '').replace(/[^a-z0-9]/g, '');
-
+/** The scan the presets are matched against: the last one, or the one still running (it says so when that takes a while). */
+async function scanForPreset(file: string) {
+  const have = pluginScan(); if (have) return have;
+  const slow = setTimeout(() => say(t('d.act.preset.scanning', { file })), 1500);
+  try { return await requestPluginScan(false); } finally { clearTimeout(slow); }
+}
 /**
- * An FL Studio preset (.fst) or project (.flp) dropped on an insert: FL's own effects become their
- * Infinite versions (Fruity Limiter → Infinite Limiter …), every VST loads the real plugin when it is
- * installed here. One undo step. Anything that cannot load is listed in a popup with the reason.
+ * A preset file dropped on an insert: FL Studio's (.fst, or a whole .flp) or one a plugin saved
+ * (.vstpreset, .fxp, .fxb). FL's own effects become their Infinite versions (Fruity Limiter →
+ * Infinite Limiter …), every VST loads the real plugin with its settings when it is installed here.
+ * Like FL, a mixer-track preset replaces what is on the insert, a preset of one plugin is added to it
+ * and opens, and an instrument's becomes a channel. One undo step. Anything that cannot load is
+ * listed in a popup with the reason. Returns the sound file of an audio clip's preset: the caller
+ * knows where on the Playlist it was dropped.
  */
-export async function importFlPreset(path: string, insId: Id) {
+export async function importFlPreset(path: string, insId: Id): Promise<string | undefined> {
   const file = path.split(/[\\/]/).pop() ?? path;
-  let list;
-  try { list = await be().flPresetRead(path); } catch (e) { say(String(e)); return; }
-  if (!list.length) { say(file + ': no plugins in this FL preset'); return; }
-  say('Loading FL preset ' + file + '…');
-  // the last plugin scan when there is one; a scan still running (a full rescan of a big plugin
-  // folder takes minutes) is waited for at most 8 s, so a preset never just sits there
-  const none = { plugins: [], instruments: [], unavailable: {} };
-  let scan = pluginScan();
-  if (!scan) {
-    try { scan = await Promise.race([requestPluginScan(false), new Promise<typeof none>(r => setTimeout(() => r(none), 8000))]); } catch { scan = none; }
+  let preset;
+  try { preset = await be().flPresetRead(path); } catch (e) { say(file + ': ' + String(e).replace(/^Error:\s*/, '')); return; }
+  const { kind, plugins: list, inserts, sample } = preset;
+  if (sample && !list.length) {
+    if (!sample.found) { showMissingPlugins(file, [], [{ name: sample.path.split(/[\\/]/).pop() ?? sample.path, why: t('d.act.preset.noSound', { path: sample.path }) }]); return; }
+    if (sample.clip) return sample.path;
+    await addSamplerFiles([{ path: sample.path }]);
+    return;
   }
-  if (!S.catalog) return;
-  const ops: Op[] = [], loaded: string[] = [], missing: MissingPlugin[] = [], plainDefaults: string[] = [];
-  let firstId: Id | null = null;
+  if (!list.length && !inserts.some(i => i.eq || i.gain != null || i.pan != null)) { say(t('d.act.preset.empty', { file })); return; }
+  let scan: PluginScan = { plugins: [], instruments: [], unavailable: {} };
+  if (list.some(isVstSlot)) {
+    say(t('d.act.preset.loading', { file }));
+    try { scan = await scanForPreset(file); } catch (e) { say(t('d.act.preset.scanFailed', { file, err: String(e).replace(/^Error:\s*/, '') })); return; }
+  }
+  if (!S.catalog || !S.project.inserts.some(m => m.id === insId)) return;
+  const effects = scan.plugins, instruments = scan.instruments ?? [];
+  const loaded: string[] = [], missing: MissingPlugin[] = [], plainDefaults: string[] = [], made: { info: PluginInfo; state?: string; name: string }[] = [];
+  const put = new Map<Id, Fx[]>();
   // FL inserts → ours: the first FL insert goes on the insert it was dropped on, the next ones on the
   // inserts after it (a mixer-track preset is one insert; a whole project can be several)
-  const mixerOnes = list.some(p => p.insert != null);
-  const flIns = [...new Set(list.map(p => (mixerOnes ? p.insert : 0)).filter((x): x is number => x != null))].sort((x: number, y: number) => x - y);
+  const mixerOnes = kind === 'mixer' || kind === 'project';
+  const flIns = [...new Set([...list.map(p => (mixerOnes ? p.insert : 0)), ...(mixerOnes ? inserts.map(i => i.index) : [])].filter((x): x is number => x != null))].sort((x, y) => x - y);
   const order = S.project.inserts.map(m => m.id);
   const start = Math.max(0, order.indexOf(insId));
   const target = (fl: number | undefined) => { const k = flIns.indexOf(mixerOnes ? fl ?? -1 : 0); return k < 0 ? null : order[start + k] ?? null; };
-  const swapped = (g: string) => g.length === 32 ? g.slice(6, 8) + g.slice(4, 6) + g.slice(2, 4) + g.slice(0, 2) + g.slice(10, 12) + g.slice(8, 10) + g.slice(14, 16) + g.slice(12, 14) + g.slice(16) : g;
-  const faders = new Map<Id, { gain?: number; pan?: number; eq?: number[] }>();
   const sorted = [...list].sort((x, y) => (x.insert ?? -1) - (y.insert ?? -1) || (x.slot ?? 0) - (y.slot ?? 0));
-  // like FL: a mixer preset replaces what is on the insert (dropping it again doesn't stack a second copy)
-  const cleared = new Set<Id>();
   for (const p of sorted) {
-    const to = target(p.insert);
-    if (to == null || cleared.has(to) || isFlInstrument(p.internal)) continue;
-    cleared.add(to);
-    for (const f of S.project.inserts.find(m => m.id === to)?.fx ?? []) ops.push({ op: 'removeFx', fxId: f.id });
-  }
-  for (const p of sorted) {
-    const shown = p.name || p.vstName || p.internal;
+    const shown = p.name || p.vstName || (isVstSlot(p) ? t('d.act.preset.unnamed') : p.internal);
     // FL's stock instruments (3x Osc, TS404, FL Keys…) load an Infinite instrument as a new channel
-    if (!/^fruity wrapper$/i.test(p.internal)) {
+    if (!isVstSlot(p)) {
       const gen = addFlInstrument(p.internal);
       if (gen) { loaded.push(gen); continue; }
     }
     const to = target(p.insert);
-    if (to == null) {
-      // a channel's plugin (an instrument) in a project: not a mixer effect
-      if (/^fruity wrapper$/i.test(p.internal)) missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
-      continue;
-    }
-    if (mixerOnes && !faders.has(to)) faders.set(to, { gain: p.insGain, pan: p.insPan, eq: p.insEq });
-    const wrap = (f: Fx): Fx => {
+    const place = (f: Fx) => {
       if (p.mix != null) f.mix = Math.round(p.mix * 1000) / 1000;
       if (p.enabled === false) f.bypass = true;
-      return f;
+      put.set(to!, [...(put.get(to!) ?? []), f]);
     };
-    if (/^fruity wrapper$/i.test(p.internal)) {
-      const want = plugKey(p.vstName || p.name || '');
-      const vend = plugKey(p.vstVendor ?? '');
-      const keys = [p.vstName, p.name, (p.vstPath ?? '').split(/[\\/]/).pop()].filter((x): x is string => !!x).map(plugKey)
-        .flatMap(k => vend && k.startsWith(vend) && k.length > vend.length + 2 ? [k, k.slice(vend.length)] : [k]).filter(k => k.length > 1);
-      const guid = p.vstGuid?.toUpperCase();
-      const live = scan.plugins.filter(q => !q.unsupported);
-      // the class id first (exact, and tells a Waves shell's plugins apart), then the name
-      const hit = (guid ? live.find(q => q.cid?.toUpperCase() === guid || q.cid?.toUpperCase() === swapped(guid)) : undefined)
-        ?? (/waveshell/i.test(p.vstName ?? '') && p.name ? live.find(q => plugKey(q.name) === plugKey(p.name!)) : undefined)
-        ?? live.find(q => plugKey(q.name) === want)
-        // someone else's preset: their copy may be a VST2 and yours a VST3, named with or without the
-        // maker ("FabFilter Pro-Q 3" / "Pro-Q 3") or only by its file: every one of those names is tried
-        ?? live.find(q => { const k = plugKey(q.name), kv = plugKey((q.vendor ?? '') + q.name); return keys.some(w => w === k || w === kv); })
-        ?? live.find(q => { const k = plugKey(q.name); return k.length > 3 && keys.some(w => w.length > 3 && (k.includes(w) || w.includes(k))); });
-      if (hit) {
-        const state = hit.format === 'vst3' && p.vstState ? p.vstState : undefined;
-        const f: Fx = wrap({ id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: hit.format, path: hit.path, cid: hit.cid, name: hit.name, vendor: hit.vendor, ...(state ? { state } : {}) } });
-        ops.push({ op: 'putFx', insertId: to, fx: f }); loaded.push(hit.name + (state ? ' (with its settings)' : '')); firstId ??= f.id;
-      } else if ((scan.instruments ?? []).some(q => plugKey(q.name) === want)) {
-        missing.push({ name: p.vstName || shown, why: 'An instrument: load it in the Channel rack instead' });
-      } else {
-        missing.push({ name: p.vstName || shown, why: 'VST not installed on this computer' + (p.vstVendor ? ' (' + p.vstVendor + ')' : '') + ' — install it, then Rescan in the plugin list' });
+    if (isVstSlot(p)) {
+      const m = matchPlugin(p, kind === 'channel' ? [instruments, effects] : [effects, instruments]);
+      if (m) {
+        const info = m.hit, state = settingsFor(p, info);
+        const instrument = instruments.includes(info);
+        // a project's channels are its song, not this preset: they are named, not added
+        if (kind === 'project' && (instrument || to == null)) { missing.push({ name: p.vstName || shown, why: t('d.act.preset.projInst') }); continue; }
+        const note = m.standIn ? t('d.act.preset.standIn', { name: p.vstName || shown }) : state ? t('d.act.preset.withSettings') : t('d.act.preset.ownSettings');
+        loaded.push(info.name + ' (' + note + ')');
+        if (instrument) made.push({ info, state, name: p.name || info.name });
+        else if (to != null) place({ id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: info.format, path: info.path, cid: info.cid, name: info.name, vendor: info.vendor, ...(state ? { state } : {}) } });
+        if (!state) plainDefaults.push(info.name);
+        continue;
       }
-      continue;
+      if (to == null) { missing.push({ name: p.vstName || shown, why: t('d.act.preset.projInst') }); continue; }
     }
-    const swap = FL_SWAP.find(([re]) => re.test(p.internal.trim()));
+    if (to == null) continue;
+    const flName = (isVstSlot(p) ? p.vstName ?? '' : p.internal).trim();
+    const swap = FL_SWAP.find(([re]) => re.test(flName));
     if (swap) {
-      const f = wrap(newFx(S.catalog, allocId(), swap[1], S.project.bpm));
+      const f = newFx(S.catalog, allocId(), swap[1], S.project.bpm);
       const before = JSON.stringify([f.params, f.bands, f.preset]);
-      applyFlSettings(f, p.internal, p.ints);
-      ops.push({ op: 'putFx', insertId: to, fx: f }); firstId ??= f.id;
+      applyFlSettings(f, flName, p.ints);
+      place(f);
       // its settings came over, or it starts at our default (that FL plugin's saved settings can't be read yet)
       const read = JSON.stringify([f.params, f.bands, f.preset]) !== before;
-      if (!read) plainDefaults.push(p.internal);
-      loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + p.internal + (read ? ', with its settings' : ', default settings') + ')');
-    } else {
-      missing.push({ name: shown, why: 'FL Studio only (' + p.internal + ') — no Infinite version yet' });
-    }
+      if (!read) plainDefaults.push(flName);
+      loaded.push(tName(S.catalog.types[swap[1]]?.name ?? swap[1]) + ' (for ' + flName + ', ' + t(read ? 'd.act.preset.withSettings' : 'd.act.preset.ownSettings') + ')');
+    } else if (isVstSlot(p)) missing.push({ name: p.vstName || shown, why: t('d.act.preset.notInstalled', { maker: p.vstVendor ? ' (' + p.vstVendor + ')' : '' }) });
+    else missing.push({ name: shown, why: t('d.act.preset.flOnly', { name: p.internal }) });
+  }
+  const ops: Op[] = [];
+  for (const [to, fx] of put) {
+    // like FL: a mixer preset replaces what is on the insert (dropping it again doesn't stack a second
+    // copy); an insert nothing could be loaded for keeps its effects
+    if (mixerOnes) for (const f of S.project.inserts.find(m => m.id === to)?.fx ?? []) ops.push({ op: 'removeFx', fxId: f.id });
+    for (const f of fx) ops.push({ op: 'putFx', insertId: to, fx: f });
   }
   // the FL insert's fader and pan (FL 0 dB = our unity; the fader is gain = t³ around VOL_UNITY)
-  for (const [id, v] of faders) {
+  if (mixerOnes) for (const v of inserts) {
+    const id = target(v.index); if (id == null || (list.length && !put.has(id))) continue;
     const patch: Partial<Insert> = {};
     if (v.gain != null && Math.abs(v.gain - 1) > 0.001) patch.vol = Math.min(1, Math.max(0, VOL_UNITY * Math.cbrt(v.gain)));
     if (v.pan != null && Math.abs(v.pan) > 0.001) patch.pan = v.pan;
@@ -1014,13 +1011,33 @@ export async function importFlPreset(path: string, insId: Id) {
     if (eq) patch.eq = { ...(S.project.inserts.find(m => m.id === id)?.eq ?? {}), ...eq };
     if (Object.keys(patch).length) { const op = insertOp(id, patch); if (op) ops.push(op); }
   }
+  const channels = pluginPresetOps(made);
+  ops.push(...channels.ops);
+  const own = [...new Set(plainDefaults)];
   if (ops.length) {
-    commit(ops, 'FL preset: ' + file);
-    setU({ mixSel: insId, fxSel: firstId });
-    say('FL preset ' + file + ': ' + loaded.length + ' loaded' + (missing.length ? ', ' + missing.length + ' missing' : '')
-      + (plainDefaults.length ? ' · ' + [...new Set(plainDefaults)].join(', ') + ': settings not read yet, starts at the default sound' : ''));
-  } else if (!missing.length) say('FL preset ' + file + ': nothing in it that loads here');
+    commit(ops, 'Preset: ' + file);
+    const first = put.get(insId)?.[0]?.id ?? [...put.values()][0]?.[0]?.id ?? null;
+    if (put.size) setU({ mixSel: insId, fxSel: first });
+    if (channels.ids.length) selectChannel(channels.ids[0]);
+    say(t('d.act.preset.done', { file, n: Math.max(1, loaded.length) }) + (missing.length ? ' · ' + t('d.act.preset.missing', { n: missing.length }) : '')
+      + (own.length ? ' · ' + t('d.act.preset.own', { names: own.join(', ') }) : ''));
+    // a preset of one plugin: open it, as FL does
+    if (kind === 'plugin' || kind === 'channel') { if (channels.ids.length) void showPlugin(channels.ids[0], () => {}); else if (first != null) openPlug(first); }
+  } else if (!missing.length && !loaded.length) say(t('d.act.preset.empty', { file }));
   if (missing.length) showMissingPlugins(file, loaded, missing);
+}
+
+/** An effect preset file of ours (.wavechain) dropped on an insert: its effects and EQ replace the insert's, like an FL mixer preset. */
+export async function importChainFile(path: string, insId: Id) {
+  const m = S.project.inserts.find(x => x.id === insId), file = path.split(/[\\/]/).pop()!.replace(/\.wavechain.*$/i, '');
+  try {
+    await enqueue(() => Promise.resolve());
+    const r = await be().fxChainLoad(insId, { path }, m?.fx.length ? 'replace' : undefined);
+    await resync();
+    setU({ mixSel: insId, fxSel: r.fxIds[0] ?? null });
+    say(t(r.replaced ? 'e.fxc.loadedReplace' : 'e.fxc.loaded', { name: file, n: r.fxIds.length, ins: m ? insName(m) : '' })
+      + (r.failed.length ? ' · ' + t('e.fxc.failedPlugins', { names: r.failed.map(f => f.name).join(', ') }) : ''));
+  } catch (e) { say(t('e.fxc.fail', { err: String(e).replace(/^Error:\s*/, '') })); }
 }
 
 /** Put a scanned plugin on an insert. One that cannot run here (`unsupported`) is refused with its reason. */

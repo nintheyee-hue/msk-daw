@@ -83,7 +83,7 @@ fn the_plugin_parameter_verbs_ask_the_host_for_live_plugins() {
     let h = Headless::new(Project::empty());
     let p = Probed(&h, AtomicUsize::new(0), AtomicUsize::new(0));
 
-    let _ = crate::actions::plugin_scan(&p, false);
+    let _ = crate::actions::plugin_scan(&p, false, None);
     assert_eq!(live_asked(&p), 1, "plugin_scan ensures live plugins");
     let _ = crate::actions::plugin_params(&p, 4242);
     assert_eq!(live_asked(&p), 2, "plugin_params ensures live plugins");

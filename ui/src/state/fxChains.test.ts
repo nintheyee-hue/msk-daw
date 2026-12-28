@@ -45,9 +45,9 @@ describe('FX chain presets', () => {
     await mock.applyOps([{ op: 'putInsert', insert: { ...store.plain(empty), vol: 0.3, pan: -0.5, name: 'Lead Vox', color: '#ff00aa' } }]);
     await sync();
     const before = store.plain(ins(empty.id));
-    expect(await mock.fxChainSave(src.id, '  Vocal chain ')).toEqual({ name: 'Vocal chain', effects: src.fx.length });
+    expect(await mock.fxChainSave(src.id, '  Vocal chain ')).toMatchObject({ name: 'Vocal chain', effects: src.fx.length });
     const { presets } = await mock.fxChains();
-    expect(presets).toEqual([{ name: 'Vocal chain', effects: src.fx.map(f => ({ type: f.type, name: expect.any(String) })), plugins: 0 }]);
+    expect(presets).toMatchObject([{ name: 'Vocal chain', effects: src.fx.map(f => ({ type: f.type, name: expect.any(String) })), plugins: 0 }]);
 
     const r = await mock.fxChainLoad(empty.id, 'VOCAL CHAIN');
     await sync();
@@ -105,9 +105,29 @@ describe('FX chain presets', () => {
     await expect(mock.fxChainLoad(target.id, 'Zeta', 'append')).rejects.toThrow(/no FX chain preset/);
   });
 
-  it('refuses to save an insert without effects', async () => {
+  it('brings the EQ at the bottom of the strip along, but not its phase or swap switch', async () => {
+    const { src, empty } = pick();
+    await mock.applyOps([{ op: 'putInsert', insert: { ...store.plain(src), eq: { on: true, lo: 4, mid: -3, hi: 2, loF: 120, midF: 900, hiF: 7000, phase: true } } }]);
+    await sync();
+    expect(await mock.fxChainSave(src.id, 'With EQ')).toMatchObject({ eq: true });
+    expect((await mock.fxChains()).presets[0]).toMatchObject({ name: 'With EQ', eq: true });
+    await mock.fxChainLoad(empty.id, 'With EQ'); await sync();
+    expect(ins(empty.id).eq).toMatchObject({ on: true, lo: 4, mid: -3, hi: 2, loF: 120, midF: 900, hiF: 7000 });
+    expect(ins(empty.id).eq?.phase ?? false).toBe(false);
+    await A.undo(); await sync();
+    expect(ins(empty.id).eq?.lo ?? 0).toBe(0);
+  });
+
+  it('saves an insert that has only its EQ turned', async () => {
     const { empty } = pick();
-    await expect(mock.fxChainSave(empty.id, 'Nothing')).rejects.toThrow(/no effects/);
+    await mock.applyOps([{ op: 'putInsert', insert: { ...store.plain(empty), eq: { on: true, lo: 0, mid: 0, hi: 5, loF: 90, midF: 1500, hiF: 8000 } } }]);
+    await sync();
+    expect(await mock.fxChainSave(empty.id, 'Air')).toMatchObject({ effects: 0, eq: true });
+  });
+
+  it('refuses to save an insert without effects or EQ', async () => {
+    const { empty } = pick();
+    await expect(mock.fxChainSave(empty.id, 'Nothing')).rejects.toThrow(/no effects or EQ/);
     expect((await mock.fxChains()).presets).toEqual([]);
   });
 });

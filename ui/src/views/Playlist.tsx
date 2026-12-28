@@ -41,6 +41,10 @@ import { ZoomScrollbar } from '../ui/ZoomScrollbar';
 import { FitViewButton } from '../ui/FitViewButton';
 import { playlistRightDown, type PlRightEv } from './playlistRight';
 import type { ZRange } from '../lib/zoomBar';
+import { createGlide, ease, isNotch } from '../lib/glide';
+import { calm } from '../lib/calm';
+import { createHead } from '../lib/glideHead';
+import { resting } from '../state/sheetRest';
 import { laneOverlaps } from '../lib/overlaps';
 import { damageRects, followScroll, planTile, snapPx, type Rect, type Tile } from './playlistTile';
 import { generateLfo } from '../state/automation';
@@ -69,7 +73,7 @@ import { MAX_TEMPO_POINTS, type TempoPoint } from '../api/types';
 // sit on top, and Chromium then kept stale pixels after scrolls (a clip or a ghost stayed on
 // screen until something repainted it).
 
-export const geom = { grid: null as HTMLDivElement | null, scroll: null as HTMLDivElement | null, tops: [0] as number[], top: RULER_H };
+export const geom = { grid: null as HTMLDivElement | null, scroll: null as HTMLDivElement | null, tops: [0] as number[], top: RULER_H, x: 0, y: 0 };
 
 function trackAtY(y: number): number {
   const t = geom.tops; if (y < 0) return -1;
@@ -330,7 +334,7 @@ export function Playlist() {
   const editable = () => U.tool === 'draw' || U.tool === 'paint' || U.tool === 'select';
   const toolCursor = () => ({ draw: 'crosshair', paint: 'copy', erase: 'not-allowed', mute: 'pointer', slip: 'default', slice: 'col-resize', select: 'crosshair' })[U.tool];
 
-  let dirtyGrid = true, dirtyFade = true, dirtyRuler = true, dirtyOv = true, lastRecV = -1, lastPhX = -1, fontEpoch = 0, themeEpoch = -1, lastDpr = 0;
+  let dirtyGrid = true, dirtyFade = true, dirtyRuler = true, dirtyOv = true, lastRecV = -1, fontEpoch = 0, themeEpoch = -1, lastDpr = 0;
   /** Where the grid canvases sit in grid coordinates (see playlistTile.ts); null = redraw all. */
   let tile: Tile | null = null, rulerTile: Tile | null = null;
   /**
@@ -364,6 +368,54 @@ export function Playlist() {
     if (v.bw !== U.bw) setU('bw', v.bw);
     scrollEl.scrollLeft = v.x; scrollEl.scrollTop = v.y;
     setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+    if (v === glideView) glideSeen = { bw: v.bw, x: scrollEl.scrollLeft, y: scrollEl.scrollTop };
+  };
+  /**
+   * The wheel's glide (lib/glide.ts): where it is heading, the view it queued last (exact, the
+   * browser rounds what it scrolls to) and what became of that. Any other view on screen means
+   * something else moved it (a drag, Follow, a fit), and the glide lets go. A zoom keeps `beat` at `mx`.
+   */
+  let glideGoal: { x?: number; y?: number; bw?: number; beat?: number; mx?: number } = {};
+  type PlView = { bw: number; x: number; y: number };
+  let glideView: PlView | null = null, glideSeen: PlView | null = null;
+  const glide = createGlide();
+  onCleanup(() => glide.stop());
+  const gliding = () => {
+    if (!glideView) return false;
+    if (pendingView) return pendingView === glideView;
+    const s = glideSeen;
+    return !!s && U.bw === s.bw && Math.abs(scrollEl.scrollLeft - s.x) < 1.5 && Math.abs(scrollEl.scrollTop - s.y) < 1.5;
+  };
+  const glideStep = (k: number) => {
+    if (!gliding()) { glideGoal = {}; glideView = null; return false; }
+    const v = glideView!, to = glideGoal;
+    const bw = to.bw == null ? v.bw : Math.exp(ease(Math.log(v.bw), Math.log(to.bw), k, 0.002));
+    const x = to.bw != null ? to.beat! * bw - to.mx! : to.x == null ? v.x : ease(v.x, to.x, k, 0.5);
+    const y = to.y == null ? v.y : ease(v.y, to.y, k, 0.5);
+    if (bw === v.bw && x === v.x && y === v.y) { glideGoal = {}; glideView = null; return false; }
+    queueView(bw, x, y); glideView = pendingView;
+    return true;
+  };
+  /** Sends the view on (px and px per beat); one way of moving per axis, so a zoom ends a sideways scroll and the other way round. */
+  const glideTo = (more: typeof glideGoal) => {
+    if (!gliding()) { glideGoal = {}; const v = viewNow(); queueView(v.bw, v.x, v.y); glideView = pendingView; }
+    if (more.bw != null) delete glideGoal.x;
+    if (more.x != null) { delete glideGoal.bw; delete glideGoal.beat; delete glideGoal.mx; }
+    glideGoal = { ...glideGoal, ...more };
+    glide.run(glideStep);
+  };
+  /** Zooms by one wheel step around `mx` px from the grid's left edge. */
+  const zoomStep = (e: WheelEvent, dir: number, mx: number) => {
+    const v = viewNow(), beat = (v.x + mx) / v.bw, from = gliding() ? glideGoal.bw ?? v.bw : v.bw;
+    const bw = clamp(from * (dir < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
+    if (isNotch(e) && motionOK()) glideTo({ bw, beat, mx }); else queueView(bw, beat * bw - mx, v.y);
+  };
+  /** Scrolls by a wheel step (px). */
+  const scrollStep = (e: WheelEvent, dx: number, dy: number) => {
+    if (!isNotch(e) || !motionOK()) { glide.stop(); scrollEl.scrollLeft += dx; scrollEl.scrollTop += dy; setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop }); return; }
+    const v = viewNow(), g = gliding() ? glideGoal : {};
+    glideTo(dx ? { x: clamp((g.x ?? v.x) + dx, 0, Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth)) }
+      : { y: clamp((g.y ?? v.y) + dy, 0, Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight)) });
   };
   /** Frame intervals after the last full paints (ms): their median says whether a full paint fits in a frame. */
   const paintGaps: number[] = [];
@@ -372,8 +424,9 @@ export function Playlist() {
   const ZOOM_SETTLE_MS = 90;
   /** Bumped when the clip lookups of `drawGrid` (patterns, sources, …) may be stale: not for a clip-only edit. */
   let lookVer = 0;
-  /** The icon a lane header shows when its track has none and its name says nothing: its clips' (one pass per arrangement edit). */
-  const laneIcons = createMemo((): (string | null)[] => { arrVersion(); return laneAutoIcons(rawOf(S.project)); },
+  /** The icon a lane header shows when its track has none and its name says nothing: its clips' (a pass over every clip, so a drag asks for it a few times a second, not on every frame). */
+  const iconsAt = calm(arrVersion, 250);
+  const laneIcons = createMemo((): (string | null)[] => { iconsAt(); return laneAutoIcons(rawOf(S.project)); },
     { equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) });
   /** The automation clip under the pointer, and the point / tension handle there. */
   const [envHover, setEnvHover] = createSignal<NonNullable<View['env']> | null>(null);
@@ -385,7 +438,7 @@ export function Playlist() {
     ? tempoClock(S.project.tempoPoints, S.project.bpm) : undefined);
   watch(compTempo, () => { dirtyGrid = true; }, { defer: true });
   // back from the Mix view: paint everything again (a webview may have dropped the hidden canvases' pixels)
-  effect(() => { if (!U.mixView) { dirtyGrid = dirtyFade = dirtyRuler = dirtyOv = true; tile = null; } });
+  effect(() => { if (!U.mixView && !resting('playlist')) { dirtyGrid = dirtyFade = dirtyRuler = dirtyOv = true; tile = null; } });
   // a zoom step is handled in `draw`: a full paint, or the tile stretched until the zoom settles
   watch(() => U.bw, () => { zoomed = true; }, { defer: true });
   // the loop range is shaded on the overlay: moving it repaints no clip
@@ -538,7 +591,7 @@ export function Playlist() {
   let flashOn = false;
   const draw = (now: number) => {
     applyView();
-    if (U.mixView) return; // under the Mix view: nothing to paint (following catches up on the way back)
+    if (U.mixView || resting('playlist')) return; // under the Mix view or put away in the stack: nothing to paint (following catches up on the way back)
     if (paintedFull && lastDrawAt) { paintGaps.push(now - lastDrawAt); if (paintGaps.length > 5) paintGaps.shift(); }
     lastDrawAt = now; paintedFull = false;
     const recActive = recState.active && tele.frame.playing;
@@ -675,12 +728,11 @@ export function Playlist() {
     mkCv.style.transform = `translateX(${t.x}px)`;
   };
   /** The playhead lives in grid coordinates like the canvases: it scrolls with them. */
+  const head = createHead(() => [phGrid, phRuler]);
+  onCleanup(() => head.reset());
   const placePlayhead = (beat: number) => {
-    const x = Math.max(0, beat) * U.bw;
-    if (x !== lastPhX) {
-      lastPhX = x;
-      phGrid.style.transform = phRuler.style.transform = `translateX(${x}px)`;
-    }
+    const speed = tele.frame.playing ? (bpmAt(tpShown(), S.project.bpm, Math.max(0, beat)) / 60_000) * U.bw : 0;
+    head.at(Math.max(0, beat) * U.bw, speed);
   };
   /** The head cell's live BPM: what the map plays at the playhead (the draw loop runs per frame). */
   const updateTpHead = (beat: number) => {
@@ -693,7 +745,7 @@ export function Playlist() {
     geom.grid = gridEl; geom.scroll = scrollEl;
     const ro = new ResizeObserver(() => { setVw(scrollEl.clientWidth); setVh(scrollEl.clientHeight); });
     ro.observe(scrollEl);
-    const onScroll = () => setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+    const onScroll = () => { setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop }); geom.x = scrollEl.scrollLeft; geom.y = scrollEl.scrollTop; };
     scrollEl.addEventListener('scroll', onScroll, { passive: true });
     scrollEl.addEventListener('wheel', onWheel, { passive: false });
     gridCv.style.transformOrigin = fadeCv.style.transformOrigin = '0 0';
@@ -724,23 +776,19 @@ export function Playlist() {
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scrollEl.clientHeight : 1;
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       e.preventDefault(); holdFollow();
-      scrollEl.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
-      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+      scrollStep(e, (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit, 0);
       return;
     }
     if (!e.deltaY) return;
     const r = scrollEl.getBoundingClientRect();
     if (!(e.ctrlKey || e.metaKey) || e.clientX - r.left < U.headW) {
       e.preventDefault();
-      scrollEl.scrollTop += e.deltaY * unit;
-      setScroll({ x: scrollEl.scrollLeft, y: scrollEl.scrollTop });
+      scrollStep(e, 0, e.deltaY * unit);
       return;
     }
     e.preventDefault(); holdFollow();
     const mx = e.clientX - r.left - U.headW;
-    const v = viewNow(), beat = (v.x + mx) / v.bw;
-    const bw = clamp(v.bw * (e.deltaY < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
-    queueView(bw, beat * bw - mx, v.y);
+    zoomStep(e, e.deltaY, mx);
   };
   /** FL: the plain wheel over the timeline (the section names and the bar numbers) zooms around the pointer. */
   const onTimelineWheel = (e: WheelEvent) => {
@@ -748,9 +796,7 @@ export function Playlist() {
     const r = scrollEl.getBoundingClientRect(), mx = e.clientX - r.left - U.headW;
     if (!d || mx < 0) return;
     e.preventDefault(); e.stopPropagation(); holdFollow();
-    const v = viewNow(), beat = (v.x + mx) / v.bw;
-    const bw = clamp(v.bw * (d < 0 ? 1.15 : 1 / 1.15), A.BW_MIN, A.BW_MAX);
-    queueView(bw, beat * bw - mx, v.y);
+    zoomStep(e, d, mx);
   };
 
   // ---------- view navigation: pan, edge auto-scroll, zoom ----------

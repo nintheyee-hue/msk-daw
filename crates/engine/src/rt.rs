@@ -473,7 +473,8 @@ pub struct InsertRt {
     low_lat: bool,
     /// Monitored through its look-ahead effects (not `low_lat`): the insert's own PDC line runs
     /// *before* the chain, on the playback only. The live input is late by the effects alone, and
-    /// the playback still lines up with the other inserts.
+    /// the playback still lines up with the other inserts. Always set on the master: its line
+    /// delays what plays straight into it to where the inserts' outputs arrive.
     pdc_pre: bool,
     /// Routing (see `crate::routing`): processed after every insert sending into it.
     pub level: usize,
@@ -675,10 +676,14 @@ impl Graph {
         }
     }
 
-    pub fn new(inserts: Vec<InsertRt>, tracks: Vec<TrackRt>, monitor_track: Option<usize>, max_block: usize) -> Self {
+    pub fn new(mut inserts: Vec<InsertRt>, tracks: Vec<TrackRt>, monitor_track: Option<usize>, max_block: usize) -> Self {
         let track_bufs = tracks.iter().map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
         let track_dirty = vec![false; tracks.len()];
         let depth = inserts.iter().skip(1).map(|i| i.level).max().unwrap_or(0);
+        // the master's line delays what plays straight into it, before the other inserts join
+        if let Some(master) = inserts.first_mut() {
+            master.pdc_pre = true;
+        }
         Self {
             inserts,
             tracks,
@@ -1736,6 +1741,9 @@ pub struct Rt {
     rec_loop: bool,
     rec_start: f64,
     rec_drain: usize,
+    /// How much of what already plays into the recorded insert goes around it to the master (0 or 1,
+    /// ramped across one block). See `Rt::goes_around`.
+    around: f32,
     count_end: f64,
     /// Where this playback run began (count-in included) and the loop it last wrapped
     /// around: the heard position is clamped to / wrapped by them.
@@ -1939,6 +1947,7 @@ impl Rt {
             rec_loop: false,
             rec_start: 0.0,
             rec_drain: 0,
+            around: 0.0,
             count_end: f64::NEG_INFINITY,
             run_start: 0.0,
             wrapped: None,
@@ -2428,6 +2437,8 @@ impl Rt {
                     self.rec = rec;
                     self.rec_loop = rec && rec_loop;
                     self.rec_start = from;
+                    // nothing sounds yet: no ramp, or the first block would hold a bit of the old take
+                    self.around = if rec { 1.0 } else { 0.0 };
                     if rec {
                         self.shared.set_rec_start(from);
                     }
@@ -3057,6 +3068,16 @@ impl Rt {
         self.graph.rec_pick.is_some_and(|(_, p)| p != RecPickup::Input)
     }
 
+    /// Whether what already plays into insert `k` stays out of it for now: a take is taken inside it
+    /// (Pre FX, Post FX, Post) and it listens to an interface input. That is a voice being recorded
+    /// with its effects; the earlier takes of it play through the same insert and must not end up in
+    /// the new one. They are heard past the insert, without its effects. An insert with no input
+    /// picked records what plays (resampling).
+    fn goes_around(&self, k: usize) -> bool {
+        let picked = !matches!(self.graph.monitor_input, 0 | 0xFFFF);
+        picked && self.graph.rec_pick.is_some_and(|(r, p)| r == k && p != RecPickup::Input)
+    }
+
     /// Records frames `start..end` of this block: the device input at once, or (picking up in an
     /// insert) a note to send them from that insert after the mixer has run.
     fn capture(&mut self, input: Option<(&[f32], &[f32])>, start: usize, end: usize) {
@@ -3546,18 +3567,15 @@ impl Rt {
         if let Some((il, ir)) = input {
             let pk = il.iter().chain(ir.iter()).fold(0f32, |a, b| a.max(b.abs()));
             fmax(&self.shared.in_level, pk);
-            if self.monitor && mon_ins.is_none() {
-                if let Some(t) = self.graph.monitor_track {
-                    if let Some((l, r)) = self.graph.track_bufs.get_mut(t) {
-                        self.graph.track_dirty[t] = true;
-                        for i in 0..n.min(il.len()) {
-                            l[i] += il[i];
-                            r[i] += ir[i];
-                        }
-                    }
-                }
-            }
         }
+
+        let around = mon_ins.is_some_and(|k| self.goes_around(k));
+        // while the take runs or is about to, and until its late end is in
+        let (a0, a1) = match around && ((self.rec && self.rec_start < f64::INFINITY) || self.rec_drain > 0) {
+            true => (self.around, 1.0),
+            false => (self.around, 0.0),
+        };
+        self.around = a1;
 
         // ---- tracks → inserts
         let g = &mut *self.graph;
@@ -3578,14 +3596,49 @@ impl Rt {
         // is not an input track). It is heard only through an armed mixer insert, and from there
         // only where that insert is linked (its master link and sends).
 
+        let aligned = self.playing || pat_ctx.is_some() || self.instant.is_none();
+        // what plays straight into the master meets the inserts there, however long the slowest
+        // chain takes (a beat on the master stays with a vocal that goes through a pitch corrector)
+        if let Some(master) = g.inserts.first_mut().filter(|m| !m.pdc_l.is_empty() && (aligned || m.pdc_on)) {
+            if master.dirty {
+                master.quiet = 0;
+                master.parked = false;
+            }
+            master.dirty = true;
+            run_pdc(master, n, aligned);
+        }
+        // an armed track that plays into the master: its live input joins undelayed
+        if let (Some((il, ir)), None, true) = (input, mon_ins, self.monitor) {
+            let track = g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on);
+            if let Some((t, ins)) = track.and_then(|t| Some((t, g.inserts.get_mut(t.insert)?))) {
+                ins.dirty = true;
+                for i in 0..n.min(il.len()) {
+                    ins.l[i] += il[i] * t.gain;
+                    ins.r[i] += ir[i] * t.gain;
+                }
+            }
+        }
+
         if let Some(k) = mon_ins {
             // playback on the monitored insert is compensated before the chain; the live
             // input joins after the delay, scaled and muted by its track like the playback
-            let ins = &mut g.inserts[k];
+            let (head, tail) = g.inserts.split_at_mut(1);
+            let (master, ins) = (&mut head[0], &mut tail[k - 1]);
             ins.dirty = true;
+            // what goes around the insert meets the other inserts at the master
+            if around && !ins.low_lat {
+                self.tmp_l[..n].copy_from_slice(&ins.l[..n]);
+                self.tmp_r[..n].copy_from_slice(&ins.r[..n]);
+                g.mon.0.run(&mut self.tmp_l[..n]);
+                g.mon.1.run(&mut self.tmp_r[..n]);
+            }
             if ins.low_lat {
                 g.mon.0.run(&mut ins.l[..n]);
                 g.mon.1.run(&mut ins.r[..n]);
+                if around {
+                    self.tmp_l[..n].copy_from_slice(&ins.l[..n]);
+                    self.tmp_r[..n].copy_from_slice(&ins.r[..n]);
+                }
             } else if !ins.pdc_l.is_empty() {
                 let d = ins.pdc_l.len();
                 for i in 0..n {
@@ -3593,6 +3646,18 @@ impl Rt {
                     std::mem::swap(&mut ins.pdc_l[w], &mut ins.l[i]);
                     std::mem::swap(&mut ins.pdc_r[w], &mut ins.r[i]);
                     ins.pdc_w = if w + 1 == d { 0 } else { w + 1 };
+                }
+            }
+            if around && (a0 > 0.0 || a1 > 0.0) {
+                let gain = if ins.on { ins.gain } else { 0.0 };
+                let (gl, gr) = (gain * (1.0 - ins.pan.max(0.0)), gain * (1.0 + ins.pan.min(0.0)));
+                master.dirty = true;
+                for i in 0..n {
+                    let a = a0 + (a1 - a0) * (i + 1) as f32 / n as f32;
+                    master.l[i] += self.tmp_l[i] * (a * gl);
+                    master.r[i] += self.tmp_r[i] * (a * gr);
+                    ins.l[i] *= 1.0 - a;
+                    ins.r[i] *= 1.0 - a;
                 }
             }
             if let Some((il, ir)) = input {
@@ -3619,7 +3684,6 @@ impl Rt {
         let count = g.inserts.len();
         if count > 0 {
             let (enabled, watch) = (self.skip_silent, &self.watch[..self.watch_n]);
-            let aligned = ctx.playing || self.instant.is_none();
             // the mix assistant hears what plays (song or pattern loop), not live auditions
             let listen = ctx.playing && !self.mask_taps.is_empty() && self.shared.assist.load(Relaxed);
             for ins in g.inserts.iter_mut() {
@@ -4354,32 +4418,41 @@ fn process_insert(
         ins.rec_l[..n].copy_from_slice(&ins.l[..n]);
         ins.rec_r[..n].copy_from_slice(&ins.r[..n]);
     }
-    if !ins.pdc_l.is_empty() && !ins.low_lat && !ins.pdc_pre && (aligned || ins.pdc_on) {
-        let d = ins.pdc_l.len();
-        // a stop switches from delayed to direct output: crossfade across this block instead of
-        // jumping (tails still ringing would click). A start switches at once: the line is empty
-        // then, and what plays first is the pre-roll, not heard.
-        let (from, to) = (if ins.pdc_on && !aligned { 1.0 } else { 0.0 }, if aligned { 1.0 } else { 0.0 });
-        let from = if aligned { 1.0 } else { from };
-        let step = (to - from) / n as f32;
-        for i in 0..n {
-            let w = ins.pdc_w;
-            let (a, b) = (ins.pdc_l[w], ins.pdc_r[w]);
-            ins.pdc_l[w] = ins.l[i];
-            ins.pdc_r[w] = ins.r[i];
-            let k = if from == to { to } else { from + step * (i + 1) as f32 };
-            ins.l[i] = a * k + ins.l[i] * (1.0 - k);
-            ins.r[i] = b * k + ins.r[i] * (1.0 - k);
-            ins.pdc_w = if w + 1 == d { 0 } else { w + 1 };
-        }
-        if !aligned {
-            // stopped: the line restarts empty at the next play (bounded: the line's length, once per stop)
-            ins.pdc_l.fill(0.0);
-            ins.pdc_r.fill(0.0);
-            ins.pdc_w = 0;
-        }
-        ins.pdc_on = aligned;
+    if !ins.low_lat && !ins.pdc_pre {
+        run_pdc(ins, n, aligned);
     }
+}
+
+/// Delays what is in the insert's buffer by its PDC line. `aligned`: the line is in the path (see
+/// `InsertRt::pdc_on`).
+fn run_pdc(ins: &mut InsertRt, n: usize, aligned: bool) {
+    if ins.pdc_l.is_empty() || !(aligned || ins.pdc_on) {
+        return;
+    }
+    let d = ins.pdc_l.len();
+    // a stop switches from delayed to direct output: crossfade across this block instead of
+    // jumping (tails still ringing would click). A start switches at once: the line is empty
+    // then, and what plays first is the pre-roll, not heard.
+    let (from, to) = (if ins.pdc_on && !aligned { 1.0 } else { 0.0 }, if aligned { 1.0 } else { 0.0 });
+    let from = if aligned { 1.0 } else { from };
+    let step = (to - from) / n as f32;
+    for i in 0..n {
+        let w = ins.pdc_w;
+        let (a, b) = (ins.pdc_l[w], ins.pdc_r[w]);
+        ins.pdc_l[w] = ins.l[i];
+        ins.pdc_r[w] = ins.r[i];
+        let k = if from == to { to } else { from + step * (i + 1) as f32 };
+        ins.l[i] = a * k + ins.l[i] * (1.0 - k);
+        ins.r[i] = b * k + ins.r[i] * (1.0 - k);
+        ins.pdc_w = if w + 1 == d { 0 } else { w + 1 };
+    }
+    if !aligned {
+        // stopped: the line restarts empty at the next play (bounded: the line's length, once per stop)
+        ins.pdc_l.fill(0.0);
+        ins.pdc_r.fill(0.0);
+        ins.pdc_w = 0;
+    }
+    ins.pdc_on = aligned;
 }
 
 /// Sends a block's planned frames from the recorded insert's pickup buffer (and the pass marks

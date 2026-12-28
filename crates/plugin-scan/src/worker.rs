@@ -215,7 +215,32 @@ pub fn run_worker_if_requested(handlers: &[WorkerHandler]) {
     // Not `return`: a worker has done its whole job, and running the DAW's
     // start-up after having loaded a stranger's DLL is exactly what this
     // process exists to avoid.
-    std::process::exit(0);
+    leave_process(0);
+}
+
+/// End this process **now**, without running the shutdown code of the plugins it loaded.
+///
+/// `std::process::exit` on Windows is `ExitProcess`: it stops every other thread and then calls
+/// each loaded DLL's `DllMain(DLL_PROCESS_DETACH)`. Plugins crash there (a scan worker that had
+/// already answered looked like a crash, and the plugin was block-listed for good) or wait for a
+/// thread that no longer exists (the app stays behind as a process that never ends). Whatever has
+/// to be saved must be saved before this is called; stdout is flushed here.
+pub fn leave_process(code: i32) -> ! {
+    use std::io::Write;
+    let _ = std::io::stdout().flush();
+    #[cfg(windows)]
+    {
+        extern "system" {
+            fn GetCurrentProcess() -> *mut std::ffi::c_void;
+            fn TerminateProcess(process: *mut std::ffi::c_void, code: u32) -> i32;
+        }
+        // SAFETY: both take and return plain values; the pseudo handle always names this process.
+        unsafe {
+            TerminateProcess(GetCurrentProcess(), code as u32);
+        }
+    }
+    // elsewhere, and if Windows refused
+    std::process::exit(code)
 }
 
 /// Run one handler, turning a panic into a message rather than an abort.

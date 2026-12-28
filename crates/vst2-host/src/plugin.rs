@@ -260,7 +260,8 @@ fn save_state(e: *mut AEffect) -> Vec<u8> {
     out
 }
 
-/// Put settings saved by [`save_state`] back. UI thread, before the plugin is started.
+/// Put settings saved by [`save_state`] back, or the chunk of one program from a preset file (mode 2,
+/// `app/src/fl_preset.rs`). UI thread, before the plugin is started.
 fn restore_state(e: *mut AEffect, bytes: &[u8]) -> Result<(), String> {
     if bytes.len() < 14 || &bytes[..4] != STATE_MAGIC {
         return Err("these are not VST2 settings saved by Infinite Audios".into());
@@ -275,12 +276,12 @@ fn restore_state(e: *mut AEffect, bytes: &[u8]) -> Result<(), String> {
             dispatch(e, EFF_SET_PROGRAM, 0, program as isize, NULL, 0.0);
         }
         match mode {
-            0 => {
+            0 | 2 => {
                 if body.len() < count {
                     return Err("the saved chunk is cut short".into());
                 }
                 let mut chunk = body[..count].to_vec();
-                dispatch(e, EFF_SET_CHUNK, 0, count as isize, chunk.as_mut_ptr().cast(), 0.0);
+                dispatch(e, EFF_SET_CHUNK, i32::from(mode == 2), count as isize, chunk.as_mut_ptr().cast(), 0.0);
             }
             1 => {
                 if body.len() < count * 4 {

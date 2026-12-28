@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextSheets, onSheet, parseLayers, placeSheets, railWidth, SHEET_MIN_H, SHEET_SPLIT, SHEETS, splitHeights, type SheetId } from './layers';
+import { nextSheets, onSheet, parseLayers, placeSheets, SHEET_MIN_H, SHEET_SPLIT, SHEETS, splitHeights, type SheetId } from './layers';
 
 describe('nextSheets: which sheets are out after a screen opened or closed', () => {
   it('a screen that opens takes the place of the one that was out', () => {
@@ -29,13 +29,17 @@ describe('placeSheets', () => {
     }
     for (let i = 1; i < SHEETS.length; i++) expect(p[SHEETS[i]].m![5]).toBeGreaterThan(p[SHEETS[i - 1]].m![5]);
   });
-  it.each(sizes)('the small stack keeps to its column in a %i × %i area', (w, h) => {
-    const p = placeSheets(w, h, ['roll']);
-    for (const id of SHEETS) for (const q of p[id].slot) { expect(q.x).toBeGreaterThanOrEqual(-0.5); expect(q.x).toBeLessThanOrEqual(railWidth(w) + 0.5); }
+  it.each(sizes)('beside an open sheet the closed ones have gone up out of a %i × %i area, each to its picture', (w, h) => {
+    const up = { mix: 300, playlist: 400, rack: 600 }, p = placeSheets(w, h, ['roll'], 0.6, up);
+    for (const id of ['mix', 'playlist', 'rack'] as const) {
+      const c = [[0, 0], [p[id].w, 0], [p[id].w, p[id].h], [0, p[id].h]].map(([x, y]) => onSheet(p[id], x, y));
+      for (const q of c) expect(q.y).toBeLessThan(0);
+      expect((c[0].x + c[2].x) / 2).toBeCloseTo(up[id], 6);
+    }
   });
-  it('an open sheet lies flat beside the small stack, and has the same size in the stack (so it is never laid out again)', () => {
+  it('an open sheet lies flat over the whole area, and has the same size in the stack (so it is never laid out again)', () => {
     const all = placeSheets(1400, 800, []), one = placeSheets(1400, 800, ['rack']);
-    expect(one.rack).toMatchObject({ m: null, x: railWidth(1400), y: 0, w: 1400 - railWidth(1400), h: 800 });
+    expect(one.rack).toMatchObject({ m: null, x: 0, y: 0, w: 1400, h: 800 });
     for (const id of SHEETS) expect([all[id].w, all[id].h]).toEqual([one[id].w, one[id].h]);
   });
   it('two open sheets share the height', () => {

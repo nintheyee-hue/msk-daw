@@ -123,7 +123,19 @@ function melodic(p: PreviewPattern, chans: Map<Id, Channel>): Set<Id> {
 }
 /** Row of a note in the clip preview: one row per key of a melodic channel, one row per channel for the rest. */
 const rowKey = (n: Note, chans: Map<Id, Channel>, multi: Set<Id>) => (multi.has(n.ch) ? 'p' + keyOf(n, chans.get(n.ch)) : 'c' + n.ch);
+/** Signatures by note array (an edit makes a new one), so that editing one pattern does not walk the notes of all the others. */
+const sigCache = new WeakMap<readonly Note[], { chans: string; sig: string }>();
+const chanKeys = new WeakMap<Map<Id, Channel>, string>();
 function patSig(p: PreviewPattern, chans: Map<Id, Channel>): string {
+  let ck = chanKeys.get(chans);
+  if (ck === undefined) chanKeys.set(chans, ck = [...chans.values()].map(c => c.id + ':' + (c.root ?? '')).join(','));
+  const had = sigCache.get(p.notes);
+  if (had && had.chans === ck) return had.sig;
+  const sig = makeSig(p, chans);
+  sigCache.set(p.notes, { chans: ck, sig });
+  return sig;
+}
+function makeSig(p: PreviewPattern, chans: Map<Id, Channel>): string {
   const multi = melodic(p, chans);
   const notes = p.notes.map(n => rowKey(n, chans, multi) + '@' + n.step + ':' + n.len + (n.muted ? 'm' : ''));
   // Drum rows follow channel order even when their notes stay the same.

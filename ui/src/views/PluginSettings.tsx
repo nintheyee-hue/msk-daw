@@ -1,6 +1,6 @@
 import { createMemo, For, Show } from 'solid-js';
 import { be } from '../api/backend';
-import { PLUGIN_FORMAT_LABEL, type PluginFolders, type PluginInfo } from '../api/types';
+import { PLUGIN_FORMAT_LABEL, type PluginFailed, type PluginFolders, type PluginInfo, type PluginPcSearch } from '../api/types';
 import { t } from '../lib/i18n';
 import { createSignal, onMount } from '../lib/reactive';
 import { pluginScan, requestPluginScan } from '../state/pluginScan';
@@ -19,6 +19,10 @@ function PluginGroup(p: { title: string; destination: string; instrument?: boole
   </Show>;
 }
 
+const WHY = { crashed: 'd.ps.why.crashed', bits32: 'd.ps.why.bits32', empty: 'd.ps.why.empty' } as const satisfies Record<PluginFailed['why'], string>;
+/** Names shown for a found folder before "+ n more". */
+const NAMES = 4;
+
 export function PluginSettings() {
   const [query, setQuery] = createSignal('');
   const matching = (items: PluginInfo[]) => {
@@ -30,6 +34,10 @@ export function PluginSettings() {
   const effects = createMemo(() => matching(pluginScan()?.plugins ?? []));
   const [folders, setFolders] = createSignal<PluginFolders | null>(null);
   const [busy, setBusy] = createSignal(false);
+  /** The one plugin being tried again: its own window may be waiting for the user. */
+  const [trying, setTrying] = createSignal('');
+  const [searching, setSearching] = createSignal(false);
+  const [elsewhere, setElsewhere] = createSignal<PluginPcSearch | null>(null);
   const [error, setError] = createSignal('');
   const run = async (action: () => Promise<void>) => {
     if (busy()) return;
@@ -47,6 +55,19 @@ export function PluginSettings() {
     setFolders(await be().pluginSearchFolders(path, remove != null));
     await requestPluginScan(true, true);
   });
+  const searchPc = () => run(async () => {
+    setSearching(true); setElsewhere(null);
+    try { setElsewhere(await be().pluginSearchPc()); } finally { setSearching(false); }
+  });
+  const addFound = (folder: string) => run(async () => {
+    setFolders(await be().pluginSearchFolders(folder, false));
+    setElsewhere(e => e && { ...e, folders: e.folders.filter(f => f.folder !== folder) });
+    await requestPluginScan(true, true);
+  });
+  const tryAgain = (path: string) => run(async () => {
+    setTrying(path);
+    try { await requestPluginScan(true, false, path); } finally { setTrying(''); }
+  });
   onMount(() => { void load(); });
   return <>
     <Show when={error()}><p class="note err" role="alert">{error()}</p></Show>
@@ -60,9 +81,20 @@ export function PluginSettings() {
           <input type="search" aria-label={t('d.ps.search')} placeholder={t('d.ps.search')} value={query()} onInput={e => setQuery(e.currentTarget.value)} />
         </label>
         <button class="smallbtn" aria-label={t('d.ps.find')} disabled={busy()} onClick={() => run(async () => { await requestPluginScan(true); })}>
-          <Icon d="M20 5v5h-5 M20 10a8 8 0 1 0-1 7" size={14} />{busy() ? t('d.set.scanning') : t('d.ps.find')}
+          <Icon d="M20 5v5h-5 M20 10a8 8 0 1 0-1 7" size={14} />{busy() && !searching() && !trying() ? t('d.set.scanning') : t('d.ps.find')}
         </button>
+        <button class="smallbtn" disabled={busy()} title={t('d.ps.pc.tip')} onClick={searchPc}>{searching() ? t('d.ps.pc.busy') : t('d.ps.pc')}</button>
       </div>
+      <Show when={elsewhere()}>{found => <section class="plugin-elsewhere" role="status">
+        <Show when={found().folders.length} fallback={<p class="note">{t(found().complete ? 'd.ps.pc.none' : 'd.ps.pc.late')}</p>}>
+          <h3 class="sechd plugin-heading">{t('d.ps.pc.found')} <small>{found().folders.length}</small></h3>
+          <ul class="plugin-lines"><For each={found().folders}>{f => <li>
+            <div class="plugin-name"><span title={f.plugins.join(', ')}>{f.plugins.slice(0, NAMES).join(', ')}{f.plugins.length > NAMES ? ' ' + t('d.ps.pc.more', { n: f.plugins.length - NAMES }) : ''}</span><small title={f.folder}>{f.folder}</small></div>
+            <button class="smallbtn" disabled={busy()} aria-label={t('d.ps.pc.add') + ': ' + f.folder} onClick={() => addFound(f.folder)}>{t('d.ps.pc.add')}</button>
+          </li>}</For></ul>
+          <Show when={!found().complete}><p class="note">{t('d.ps.pc.late')}</p></Show>
+        </Show>
+      </section>}</Show>
       <details class="plugin-folders"><summary>{t('d.ps.folders')}</summary>
         <ul class="plugin-inventory"><For each={f().standard}>{path => <li>{path}</li>}</For>
           <For each={f().custom}>{path => <li><span>{path}</span><button class="smallbtn" disabled={busy()} aria-label={t('d.ps.remove') + ': ' + path} onClick={() => edit(path)}>{t('d.ps.remove')}</button></li>}</For>
@@ -70,6 +102,15 @@ export function PluginSettings() {
         <button class="smallbtn" disabled={busy()} onClick={() => edit()}>{t('d.ps.add')}</button>
       </details>
       <Show when={pluginScan()}>{s => <>
+        <Show when={s().failed?.length}>
+          <details class="plugin-folders plugin-failed"><summary>{t('d.ps.failed')} <small>{s().failed!.length}</small></summary>
+            <ul class="plugin-lines"><For each={s().failed}>{p => <li>
+              <div class="plugin-name"><span title={p.path}>{p.name}</span><small>{t(trying() === p.path ? 'd.ps.trying' : WHY[p.why])}</small></div>
+              <span class="plugin-format">{PLUGIN_FORMAT_LABEL[p.format]}</span>
+              <Show when={p.why !== 'bits32'}><button class="smallbtn" disabled={busy()} aria-label={t('d.ps.again') + ': ' + p.name} onClick={() => tryAgain(p.path)}>{t('d.ps.again')}</button></Show>
+            </li>}</For></ul>
+          </details>
+        </Show>
         <For each={Object.entries(s().unavailable)}>{entry => <p class="note warn">{entry[0].toUpperCase()} · {entry[1]}</p>}</For>
         <Show when={!error() && !busy() && !s().plugins.length && !s().instruments?.length}><p class="note">{t('d.ps.empty')}</p></Show>
         <Show when={query().trim() && !instruments().length && !effects().length && (s().plugins.length || s().instruments?.length)}><p class="note" role="status">{t('d.ps.noMatch')}</p></Show>

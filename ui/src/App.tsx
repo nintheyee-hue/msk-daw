@@ -36,7 +36,7 @@ import { flipToSettings, onPluginChan, startHeaderSync } from './state/pluginHea
 import { playlistZoom } from './views/Playlist';
 import { DockGuides, Workspace } from './views/PatDock';
 import { LayersStage } from './views/LayersStage';
-import { dragOverSheets, sheetOpen, togglePlaylistSheet } from './state/layers';
+import { dragOverSheets, sheetOpen, togglePlaylistSheet, toggleSheetFull } from './state/layers';
 import { SampleEditor } from './views/SampleEditor';
 import { ChannelWindow } from './views/ChannelWindow';
 import { PitchEditor } from './views/PitchEditor';
@@ -214,6 +214,7 @@ function onKey(e: KeyboardEvent) {
     }
     // the window in front closes, whichever kind it is (FL: Esc closes the focused window)
     if (top) { clipKeysAway = null; return closeFloating(top); }
+    if (U.sheetFull) return toggleSheetFull();
     if (U.compSel) return setU('compSel', null);
     return setU('sel', []);
   }
@@ -263,6 +264,8 @@ function onKey(e: KeyboardEvent) {
   if (m && e.shiftKey && k === 'c') { e.preventDefault(); return clonePattern(); }
   // Layers: F5 is the Playlist's sheet, out of the stack and back; with it out and windows open, the windows as ever
   if (e.key === 'F5' && U.layers && !(sheetOpen('playlist') && (anyTucked() || topFloating()))) { e.preventDefault(); clipKeysAway = null; A.playlistFront(); return togglePlaylistSheet(); }
+  // the open screen over the whole window, and back (F11 alone is the whole monitor)
+  if (e.key === 'F11' && e.shiftKey && !m && !e.altKey) { e.preventDefault(); if (!e.repeat) toggleSheetFull(); return; }
   if (e.key === 'F5') { e.preventDefault(); clipKeysAway = null; return anyTucked() ? A.showPlugs() : A.playlistFront(); }
   if (e.key === 'F9') { e.preventDefault(); return toggleMixer(); }
   // FL: route the selected Channel Rack channels to the selected mixer insert (Shift: one per insert from it on)
@@ -468,7 +471,7 @@ export function App() {
 
   return (
     <>
-    <div class="app" inert={U.openingProject} onContextMenu={e => e.preventDefault()}>
+    <div class={['app', { sheetfull: U.sheetFull && U.layers && !U.mixView && !otherSideOpen() }]} inert={U.openingProject} onContextMenu={e => e.preventDefault()}>
       <Toolbar />
       <div class="stage">
         <Show when={U.layers} fallback={<Workspace />}><LayersStage /></Show>

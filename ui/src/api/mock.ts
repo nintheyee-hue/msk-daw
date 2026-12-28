@@ -1,4 +1,5 @@
-import type { ImportResult, MetronomeSound } from './types';
+import type { ImportResult, MetronomeSound, StripEq } from './types';
+import { EQ_DEFAULT, eqFlat, eqOf } from '../lib/stripEq';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -50,7 +51,7 @@ import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
   AudioToMidiArgs, ClipSample, AudioToMidiResult,
   PreviewWave,
-  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, ChordModelStatus, ChordQuality, ChordSegment, ChordsToPatternResult, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginCrashSuspect, RelinkCandidate,
+  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, ChordModelStatus, ChordQuality, ChordSegment, ChordsToPatternResult, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, ProjectOutline, RecentProject, Source, StateDto, Track, TransportDto, PluginFailed, PluginInfo, PluginParam, PluginPcSearch, PluginRef, PluginScan, PluginCrashSuspect, RelinkCandidate,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
 } from './types';
 import { exportRange, exportSeconds, patternProject, patternSilent, safeFileStem, stemInserts, uniqueFileStems } from '../lib/export';
@@ -69,6 +70,8 @@ import { candidate, rank, unambiguous } from '../lib/relink';
 const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
 const BAND_F = new Float32Array(SPEC_BANDS).map((_, k) => 20 * Math.pow(1000, k / (SPEC_BANDS - 1)));
 const delay = (ms = 0) => new Promise<void>(r => setTimeout(r, ms));
+/** What an EQ sets (its phase and swap switches belong to the insert, not to a preset). */
+const EQ_KEYS = Object.keys(EQ_DEFAULT) as (keyof typeof EQ_DEFAULT)[];
 /** The stem model download (crates/stems `MODEL_BYTES`). */
 const MOCK_CHORD_MODEL_BYTES = 17_080_550;
 const MOCK_STEM_MODEL_BYTES = 90_358_774;
@@ -1704,7 +1707,7 @@ export class MockBackend implements Backend {
     for (const [from, to] of Object.entries(m)) this.moved.set(from, to);
     this.emit('state', this.dto());
   }
-  private fileExists(path: string) { return !this.moved.has(path) && /^([a-z]:[\\/]|[\\/])/i.test(path) && /\.(wav|flac|ogg|oga|mp3)$/i.test(path); }
+  private fileExists(path: string) { return !this.moved.has(path) && /^([a-z]:[\\/]|[\\/])/i.test(path) && /\.(wav|flac|ogg|oga|mp3|wv)$/i.test(path); }
   async relinkSources(items: { sourceId: Id; path: string }[]) {
     await delay(20);
     for (const it of items) {
@@ -1871,7 +1874,7 @@ export class MockBackend implements Backend {
     return { out: a.out, what, tracks: new Set(sounding.map(n => n.ch)).size, notes, bpm: this.p.bpm };
   }
   // ---- FX chain presets (app/src/fx_chains.rs): kept for the session, across projects
-  private chains = new Map<string, { name: string; fx: Fx[] }>();
+  private chains = new Map<string, { name: string; fx: Fx[]; eq?: StripEq }>();
   private chainName(name: string) {
     const n = name.trim();
     if (!n) throw new Error('give the preset a name');
@@ -1915,21 +1918,21 @@ export class MockBackend implements Backend {
     await delay(10);
     const label = (f: Fx) => f.type === 'plugin' ? (f.plugin?.name ?? 'Plugin') : (mockCatalog().types[f.type]?.name ?? f.type);
     const presets = [...this.chains.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
-      .map(c => ({ name: c.name, effects: c.fx.map(f => ({ type: f.type, name: label(f) })), plugins: c.fx.filter(f => f.type === 'plugin').length }));
+      .map(c => ({ name: c.name, effects: c.fx.map(f => ({ type: f.type, name: label(f) })), plugins: c.fx.filter(f => f.type === 'plugin').length, eq: !eqFlat(eqOf(c)) }));
     return { dir: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\FX Chains', presets };
   }
   async fxChainSave(insert: Id, name: string, overwrite = false) {
     await delay(10);
     const n = this.chainName(name), m = this.p.inserts.find(x => x.id === insert);
     if (!m) throw new Error(`no insert ${insert}`);
-    if (!m.fx.length) throw new Error(`${m.name.trim() || 'the insert'} has no effects to save`);
+    if (!m.fx.length && eqFlat(eqOf(m))) throw new Error(`${m.name.trim() || 'the insert'} has no effects or EQ to save`);
     if (this.chains.has(n.toLowerCase()) && !overwrite) throw new Error(`${ERR_EXISTS} a preset called ${n} already exists`);
-    this.chains.set(n.toLowerCase(), { name: n, fx: m.fx.map(f => ({ ...structuredClone(f), id: 0 })) });
-    return { name: n, effects: m.fx.length };
+    this.chains.set(n.toLowerCase(), { name: n, fx: m.fx.map(f => ({ ...structuredClone(f), id: 0 })), eq: { ...eqOf(m), phase: undefined, swap: undefined } });
+    return { name: n, effects: m.fx.length, eq: !eqFlat(eqOf(m)) };
   }
-  async fxChainLoad(insert: Id, name: string, mode?: 'replace' | 'append') {
+  async fxChainLoad(insert: Id, from: string | { path: string }, mode?: 'replace' | 'append') {
     await delay(10);
-    const c = this.chainOf(name), m = this.p.inserts.find(x => x.id === insert);
+    const c = this.chainOf(typeof from === 'string' ? from : from.path.split(/[\\/]/).pop()!.replace(/\.wavechain$/i, '')), m = this.p.inserts.find(x => x.id === insert);
     if (!m) throw new Error(`no insert ${insert}`);
     if (m.fx.length && !mode) throw new Error('the insert already has effects: say whether the preset replaces them or goes after them (mode replace or append)');
     const prev = structuredClone(this.p);
@@ -1937,9 +1940,11 @@ export class MockBackend implements Backend {
     const ops: Op[] = [
       ...(mode === 'replace' ? m.fx.map(f => ({ op: 'removeFx' as const, fxId: f.id })) : []),
       ...c.fx.map((f, i) => ({ op: 'putFx' as const, insertId: insert, fx: { ...structuredClone(f), id: ids[i] } })),
+      // appended to other effects, the insert keeps its own EQ; one that is the same already is left alone
+      ...(c.eq && (mode === 'replace' || !m.fx.length) && EQ_KEYS.some(k => eqOf(c)[k] !== eqOf(m)[k]) ? [{ op: 'putInsert' as const, insert: { ...structuredClone(m), eq: { ...eqOf(c), phase: m.eq?.phase, swap: m.eq?.swap } } }] : []),
     ];
     this.p = applyAll(this.p, ops);
-    this.p.nextId = Math.max(this.p.nextId, ids[ids.length - 1] + 1);
+    this.p.nextId = Math.max(this.p.nextId, ...ids.map(i => i + 1));
     this.pushUndo(prev); this.changed();
     return { revision: this.revision, fxIds: ids, replaced: mode === 'replace', failed: [] };
   }
@@ -2034,7 +2039,7 @@ export class MockBackend implements Backend {
     return { sourceId: src.id, sampler, root: c.root ?? SAMPLE_ROOT, name, color: src.color, rendered: false, vol, pan };
   }
   /** The browser has one window: detaching needs the desktop app. */
-  async flPresetRead(_path: string): Promise<never> { throw new Error('FL presets open in the desktop app'); }
+  async flPresetRead(_path: string): Promise<never> { throw new Error('Preset files open in the desktop app'); }
   async openDetached(_kind: string, _arg?: string): Promise<void> { throw new Error('Detached windows work in the desktop app'); }
   /** engine `freeze_channel`: the browser mock has no plugins to render. */
   async freezeChannel(_chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number }> {
@@ -2679,8 +2684,18 @@ export class MockBackend implements Backend {
   async recentProjects(): Promise<RecentProject[]> {
     return this.recent.map(path => {
       const m = /^(.*)[\\/]([^\\/]+?)(\.[^.\\/]+)?$/.exec(path);
-      return { path, name: m?.[2] ?? path, dir: m?.[1] ?? '', exists: !this.gone.has(path) };
+      return { path, name: m?.[2] ?? path, dir: m?.[1] ?? '', exists: !this.gone.has(path), savedMs: this.gone.has(path) ? 0 : this.savedAt(path) };
     });
+  }
+  /** When the pretend files were saved: the open one just now, the others over the last weeks. */
+  private savedAt(path: string): number { return this.recentAt - Math.round([0, 1, 7, 19, 40][this.recent.indexOf(path)] ?? 60) * 864e5; }
+  private readonly recentAt = Date.now();
+  async projectOutline(path: string): Promise<ProjectOutline> {
+    if (!this.recent.includes(path)) throw new Error('not a recent project');
+    if (this.gone.has(path)) throw new Error(path + ': not there');
+    // every pretend file holds the demo song, moved along a little so they can be told apart
+    const p = sketchProject(this.cat), k = this.recent.indexOf(path);
+    return { bpm: p.bpm, tracks: p.tracks, patterns: p.patterns, comps: p.comps ?? [], clips: p.clips.map(c => ({ ...c, start: c.start + (c.track * k) % 24 })) };
   }
   async recentForget(path?: string): Promise<void> {
     const key = (p: string) => p.replace(/\\/g, '/').toLowerCase();
@@ -2841,6 +2856,11 @@ export class MockBackend implements Backend {
 
   // ---------- hosted plugins ----------
   private customPluginFolders = new Set<string>();
+  /** Like the engine's scan: one plugin that crashed (it opens when tried again) and a 32-bit one. */
+  private failedPlugins: PluginFailed[] = [
+    { format: 'vst3', path: '/usr/lib/vst3/Balance Meter.vst3', name: 'Balance Meter', why: 'crashed' },
+    { format: 'vst2', path: '/usr/lib/vst/Old Recorder.dll', name: 'Old Recorder', why: 'bits32' },
+  ];
   /** Like a real scan, only some plugins ship a picture of themselves: here Pro-Q 3. */
   async pluginThumbnail(path: string, _cid: string) {
     if (!path.includes('Pro-Q 3')) return null;
@@ -2855,8 +2875,17 @@ export class MockBackend implements Backend {
     else if (path && !standard.includes(path)) this.customPluginFolders.add(path);
     return { supported: true, standard, custom: [...this.customPluginFolders] };
   }
-  async pluginScan(rescan: boolean): Promise<PluginScan> {
+  async pluginSearchPc(): Promise<PluginPcSearch> {
+    await delay(600);
+    const folders = [{ folder: '/home/me/Music/Plugins', plugins: ['Tape Room', 'Vocal Air'] }].filter(f => !this.customPluginFolders.has(f.folder));
+    return { folders, complete: true };
+  }
+  async pluginScan(rescan: boolean, again?: string): Promise<PluginScan> {
     await delay(rescan ? 600 : 20);
+    if (again) {
+      if (!this.failedPlugins.some(p => p.path === again)) throw new Error('that plugin is not in the list of plugins that did not open; run a plugin scan first');
+      this.failedPlugins = this.failedPlugins.filter(p => p.path !== again || p.why === 'bits32');
+    }
     const mk = mockVst3;
     const lv2 = Object.entries(MOCK_LV2).map(([cid, p]): PluginInfo => ({ format: 'lv2', cid, name: p.name, vendor: p.vendor, category: p.category, path: '/usr/lib/lv2/' + p.bundle, ...(p.unsupported ? { unsupported: p.unsupported } : {}) }));
     return {
@@ -2864,6 +2893,7 @@ export class MockBackend implements Backend {
         mk('Decapitator', 'Soundtoys', 'Fx|Distortion'), mk('EchoBoy', 'Soundtoys', 'Fx|Delay'), mk('OTT', 'Xfer Records', 'Fx|Dynamics'), mk('Serum FX', 'Xfer Records', 'Fx'), ...lv2],
       instruments: MOCK_INSTRUMENTS.map(([name, vendor, category]) => mk(name, vendor, category)),
       unavailable: {},
+      failed: [...this.failedPlugins],
     };
   }
   /** A loaded hosted plugin by id, like the engine's handles: an effect slot, or a plugin channel that loaded. */

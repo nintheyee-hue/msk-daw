@@ -2,6 +2,7 @@ import { recentSamples, rememberSample } from '../state/recentSamples';
 import { favs, isFav, toggleFav } from '../state/browserFavs';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { batch, createSignal, createStore, effect, onCleanup, onMount } from '../lib/reactive';
+import { calm } from '../lib/calm';
 import { be } from '../api/backend';
 import type { Channel, ClipKind, Id, Kit, LibFile, LibraryProgress, Pattern, SampleKey, SampleOrigin, SampleTempo, Source } from '../api/types';
 import { clamp, fmtBytes, baseName } from '../lib/format';
@@ -10,7 +11,7 @@ import { rackSampleDrop } from '../lib/rack';
 import { snapFloor } from '../lib/snap';
 import * as A from '../state/actions';
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
-import { patternDataVersion, rawOf, S } from '../state/store';
+import { insName, patternDataVersion, rawOf, S } from '../state/store';
 import { barOf } from '../lib/pattern';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { commit } from '../state/edit';
@@ -229,8 +230,10 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
     ro.observe(el);
     onCleanup(() => ro.disconnect());
   });
+  // only what the picture shows: the pattern object itself is a new one after every edit
+  const id = createMemo(() => props.pat.id), len = createMemo(() => props.pat.len), color = createMemo(() => props.pat.color);
   const src = createMemo(() => {
-    const W = w(), p = props.pat;
+    const W = w(), p = { id: id(), len: len(), color: color() };
     if (!W) return '';
     const r = patternPreview({ id: p.id, len: p.len, notes: props.notes }, props.chans, PREVIEW_H);
     const dpr = window.devicePixelRatio || 1;
@@ -300,6 +303,9 @@ function pressPattern(p: Pattern, e: PointerEvent) {
     (x, y, alt) => { dropPatternsAt(x, y, refs, alt); });
 }
 
+/** How often a pattern's little picture follows a drag in the Piano roll (each one is an image to encode and lay out). */
+const PREVIEW_MS = 150;
+
 function PatternsTab() {
   const chanMap = createMemo(() => new Map((S.project.channels ?? []).map(c => [c.id, c])));
   return (
@@ -308,26 +314,28 @@ function PatternsTab() {
         <button class="linkbtn add plusonly" title={t('d.br.newpat.tip')} aria-label={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }} />
       </div>
       <div class="plist">
-        <For each={S.project.patterns}>
+        {/* by id: a note edit replaces the pattern object, and a row must not be rebuilt on every step of a drag */}
+        <For each={S.project.patterns} keyed={p => p.id}>
           {p => {
             // Follow note-array replacement in the plain mirror without subscribing to each
             // note field. During a local note drag only the edited row gets a new array.
-            const notes = createMemo(() => { patternDataVersion(); return rawOf(p).notes; });
-            return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p.id) : U.cur?.kind === 'pat' && U.cur.ref === p.id }]} title={t('d.br.pat.tip')} style={{ '--c': p.color }}
-              onContextMenu={e => { e.preventDefault(); patternItemMenu(p, e.clientX, e.clientY); }}
-              onPointerDown={e => pressPattern(p, e)}>
+            const notes = createMemo(() => { patternDataVersion(); return rawOf(p()).notes; });
+            const shown = calm(notes, PREVIEW_MS);
+            return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p().id) : U.cur?.kind === 'pat' && U.cur.ref === p().id }]} title={t('d.br.pat.tip')} style={{ '--c': p().color }}
+              onContextMenu={e => { e.preventDefault(); patternItemMenu(p(), e.clientX, e.clientY); }}
+              onPointerDown={e => pressPattern(p(), e)}>
               <div class="prow">
-                <Show when={patternIcon({ name: p.name, notes: notes() }, chanMap(), (id: number) => S.project.sources.find(s => s.id === id))} fallback={<span style={{ width: '8px', height: '8px', 'border-radius': '2px', flex: 'none', background: p.color }} />}>
-                  {id => <span class="picon" style={{ color: p.color }}><InstIcon id={id()} size={12} /></span>}
+                <Show when={patternIcon({ name: p().name, notes: shown() }, chanMap(), (id: number) => S.project.sources.find(s => s.id === id))} fallback={<span style={{ width: '8px', height: '8px', 'border-radius': '2px', flex: 'none', background: p().color }} />}>
+                  {id => <span class="picon" style={{ color: p().color }}><InstIcon id={id()} size={12} /></span>}
                 </Show>
-                <span class="nm">{p.name}</span>
-                <span class="meta">{t('d.br.bars', { n: p.len / barOf(p) })}</span>
-                <button type="button" class="pdel" title="Delete this pattern (Ctrl+Z undoes)" aria-label={'Delete ' + p.name}
-                  onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); deletePattern(p); }}>
+                <span class="nm">{p().name}</span>
+                <span class="meta">{t('d.br.bars', { n: p().len / barOf(p()) })}</span>
+                <button type="button" class="pdel" title="Delete this pattern (Ctrl+Z undoes)" aria-label={'Delete ' + p().name}
+                  onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); deletePattern(p()); }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13" /></svg>
                 </button>
               </div>
-              <PatPreview pat={p} notes={notes()} chans={chanMap()} />
+              <PatPreview pat={p()} notes={shown()} chans={chanMap()} />
             </div>;
           }}
         </For>
@@ -752,9 +760,10 @@ function midiOver(x: number, y: number): string | null {
   return into ? t('d.br.dropMidiInto', { name: into.ch.name }) : null;
 }
 let osPaths: string[] = [];
-/** An FL Studio preset or project (its plugins are loaded, Fruity effects as their Infinite versions). */
-const isFlFile = (p: string) => /\.(fst|flp)$/i.test(p);
-/** The insert an FL preset dropped at x, y goes on: the mixer strip under the pointer, else the selected insert, else Insert 1. */
+/** A preset file: FL Studio's (.fst, .flp), a plugin's own (.vstpreset, .fxp, .fxb) or ours (.wavechain), also as a second download named “x.fst (1)”. */
+export const isPresetFile = (p: string) => /\.(fst|flp|vstpreset|fxp|fxb|wavechain)( ?\(\d+\))?$/i.test(p);
+const isChainFile = (p: string) => /\.wavechain( ?\(\d+\))?$/i.test(p);
+/** The insert a preset dropped at x, y goes on: the mixer strip under the pointer, else the selected insert, else Insert 1. */
 function flTargetInsert(x: number, y: number) {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-ins]');
   const id = el ? Number(el.dataset.ins) : NaN;
@@ -769,10 +778,10 @@ function flTargetInsert(x: number, y: number) {
 export function osDragOver(x: number, y: number, paths: string[] = []): boolean {
   // the files are named when the drag enters the window, not on every move
   if (paths.length) osPaths = paths;
-  // an FL Studio preset: its plugins go on the insert under the pointer (or the selected one)
-  if (osPaths.some(isFlFile)) {
+  // a preset: its plugins go on the insert under the pointer (or the selected one)
+  if (osPaths.some(isPresetFile)) {
     const ins = flTargetInsert(x, y), m = S.project.inserts.find(q => q.id === ins);
-    setU('ghost', { x: x + 12, y: y + 8, name: 'FL preset → ' + (m ? m.name : 'Insert'), color: '#8f6bff' });
+    setU('ghost', { x: x + 12, y: y + 8, name: t('d.br.dropPreset', { name: m ? insName(m) : '' }), color: '#8f6bff' });
     return true;
   }
   const label = osPaths.some(isMidi) ? midiOver(x, y) : sampleOver(x, y);
@@ -782,11 +791,16 @@ export function osDragOver(x: number, y: number, paths: string[] = []): boolean 
 export function osDragEnd() { osPaths = []; markRow(); setU('ghost', null); }
 export function osDrop(paths: string[], x: number, y: number, alt: boolean) {
   osDragEnd();
-  const fl = paths.filter(isFlFile);
-  if (fl.length) {
+  const presets = paths.filter(isPresetFile);
+  if (presets.length) {
     const ins = flTargetInsert(x, y);
-    void fl.reduce((p, f) => p.then(() => A.importFlPreset(f, ins)).catch(e => say('FL preset ' + baseName(f) + ': ' + String(e))), Promise.resolve());
-    paths = paths.filter(f => !isFlFile(f));
+    void presets.reduce((done, f) => done.then(async () => {
+      if (isChainFile(f)) return A.importChainFile(f, ins);
+      // an audio clip's preset is its sound: it lands where it was dropped
+      const sound = await A.importFlPreset(f, ins);
+      if (sound) dropFiles([{ path: sound }], x, y, alt);
+    }).catch(e => say(baseName(f) + ': ' + String(e))), Promise.resolve());
+    paths = paths.filter(f => !isPresetFile(f));
     if (!paths.length) return;
   }
   dropFiles(paths.map(path => ({ path })), x, y, alt);

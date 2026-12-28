@@ -12,6 +12,7 @@
 //! | one child process per module, and the protocol it speaks | [`worker`] |
 //! | what was found last time, so nothing is opened twice | [`cache`] |
 //! | what must never be opened again | [`blocklist`] |
+//! | which modules there are, linked folders included | [`walk`] |
 //! | the pass that puts the three together | [`ModuleScan`] |
 //!
 //! A host supplies one [`ScanTarget`] implementation -- its plugin-info type,
@@ -43,6 +44,7 @@
 
 pub mod blocklist;
 pub mod cache;
+pub mod walk;
 pub mod worker;
 
 #[cfg(test)]
@@ -56,7 +58,10 @@ use serde::Serialize;
 
 pub use blocklist::{data_dir, data_file, BlockList};
 pub use cache::{Fingerprint, Outcome, ScanCache};
-pub use worker::{declare_worker_capable, run_worker_if_requested, WorkerHandler, WorkerOutcome, WorkerSpawn, CHILD_TIMEOUT};
+pub use walk::{find_modules, Visit};
+pub use worker::{
+    declare_worker_capable, leave_process, run_worker_if_requested, WorkerHandler, WorkerOutcome, WorkerSpawn, CHILD_TIMEOUT,
+};
 
 /// One plugin format, from the scanner's point of view.
 ///
@@ -142,6 +147,16 @@ impl std::fmt::Display for ScanFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.message())
     }
+}
+
+/// A module that is installed but offers nothing, as the plugin list tells the user about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub module: PathBuf,
+    /// What the module's reader said; empty for a block-listed module (the list keeps no reason).
+    pub message: String,
+    /// It crashed or never answered, so scans skip it until [`ModuleScan::scan_again`].
+    pub blocked: bool,
 }
 
 /// What one pass over a set of modules found.
@@ -300,10 +315,41 @@ impl<T: ScanTarget> ModuleScan<T> {
     ///
     /// This is Rescan: it starts a child for every module the cache does not
     /// already know. Do not call it to populate a plugin list.
+    ///
+    /// A block list written by an older scanner is tried once more first (see
+    /// [`BlockList::take_outdated`]).
     pub fn scan_all(&self, modules: &[PathBuf]) -> ScanPass<T> {
+        self.blocklist.take_outdated();
+        self.pass(modules, Duration::ZERO)
+    }
+
+    /// Read one module that failed before, whatever is remembered about it, giving it
+    /// [`PATIENT_TIMEOUT`]: long enough to sign in to the window it puts up. For "Try again".
+    pub fn scan_again(&self, module: &Path) -> ScanPass<T> {
+        self.blocklist.unblock(module);
+        self.cache.forget(module);
+        self.pass(&[module.to_path_buf()], PATIENT_TIMEOUT)
+    }
+
+    /// Which of `modules` are known to offer nothing, and why. **Never opens a module.**
+    pub fn problems(&self, modules: &[PathBuf]) -> Vec<Problem> {
+        let problem = |module: &PathBuf| {
+            if self.blocklist.contains(module) {
+                return Some(Problem { module: module.clone(), message: String::new(), blocked: true });
+            }
+            match self.cache.get(module, Fingerprint::of(&T::fingerprint_path(module))?)? {
+                Outcome::Refused(message) => Some(Problem { module: module.clone(), message, blocked: false }),
+                Outcome::Found(_) => None,
+            }
+        };
+        modules.iter().filter_map(problem).collect()
+    }
+
+    /// One pass over `modules`, each given at least `patience` to answer.
+    fn pass(&self, modules: &[PathBuf], patience: Duration) -> ScanPass<T> {
         let started = Instant::now();
         let mut pass = ScanPass::default();
-        let mut learned_something = false;
+        let mut unsaved = 0_usize;
 
         for module in modules {
             // a plugin shell blocked for being slow (Waves' WaveShell opens every plugin it holds,
@@ -321,7 +367,7 @@ impl<T: ScanTarget> ModuleScan<T> {
             }
 
             let fingerprint = Fingerprint::of(&T::fingerprint_path(module));
-            let outcome = match self.read_one(module, &mut pass) {
+            let outcome = match self.read_one(module, patience, &mut pass) {
                 Some(outcome) => outcome,
                 // No worker at all: the module was opened in this process, and
                 // if it hung, this process is now poisoned. Stop.
@@ -337,23 +383,29 @@ impl<T: ScanTarget> ModuleScan<T> {
                     let plugins: Vec<T> = plugins.into_iter().map(|plugin| plugin.with_module_path(module)).collect();
                     if let Some(print) = fingerprint {
                         self.cache.put(module, print, Outcome::Found(plugins.clone()));
-                        learned_something = true;
+                        unsaved += 1;
                     }
                     pass.found.extend(plugins);
                 }
                 Err(ScanFailure::Refused(message)) => {
                     if let Some(print) = fingerprint {
                         self.cache.put(module, print, Outcome::Refused(message.clone()));
-                        learned_something = true;
+                        unsaved += 1;
                     }
                     log::debug!("skipping plugin module {}: {message}", module.display());
                     pass.failures.push((module.clone(), ScanFailure::Refused(message)));
                 }
                 Err(ScanFailure::Blocked(message)) => self.block(module, &mut pass, message),
             }
+            // a first scan of hundreds of plugins takes minutes: closing the app in the middle
+            // must not throw all of it away
+            if unsaved >= SAVE_EVERY {
+                self.cache.save();
+                unsaved = 0;
+            }
         }
 
-        if learned_something {
+        if unsaved > 0 {
             self.cache.save();
         }
         pass.elapsed = started.elapsed();
@@ -380,8 +432,8 @@ impl<T: ScanTarget> ModuleScan<T> {
     /// `None` means there was no worker and the module was opened *here*, on a
     /// worker thread with a deadline, and that deadline passed -- so this process
     /// may now be holding a poisoned loader lock.
-    fn read_one(&self, module: &Path, pass: &mut ScanPass<T>) -> Option<Result<Vec<T>, ScanFailure>> {
-        let timeout = self.timeout_for(module);
+    fn read_one(&self, module: &Path, patience: Duration, pass: &mut ScanPass<T>) -> Option<Result<Vec<T>, ScanFailure>> {
+        let timeout = self.timeout_for(module).max(patience);
         if let Some(outcome) = worker::scan_in_child(&self.spawn, T::FORMAT, module, timeout) {
             pass.children += 1;
             return Some(match outcome {
@@ -419,6 +471,12 @@ impl<T: ScanTarget> ModuleScan<T> {
 /// How long a plugin shell (one module holding many plugins) gets to list them: Waves'
 /// WaveShell holds hundreds and checks its licences, which takes minutes, not seconds.
 pub const SHELL_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// How long a module gets when the user asked to try it again: its licence window may be up.
+pub const PATIENT_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// How many newly read modules a pass keeps in memory before writing the cache.
+const SAVE_EVERY: usize = 25;
 
 /// Whether `module` is a plugin shell (Waves' WaveShell, as a VST3 bundle or a VST2 DLL).
 pub fn is_shell(module: &Path) -> bool {
@@ -605,6 +663,40 @@ mod tests {
         assert_eq!(spawned.load(Ordering::Relaxed), 1, "the second pass must not start a child for a blocked module");
         assert_eq!(again.skipped, vec![one]);
         assert!(again.newly_blocked.is_empty());
+    }
+
+    #[test]
+    fn a_blocked_module_is_named_as_a_problem_and_comes_back_when_tried_again() {
+        let dir = scratch_dir("pass-again");
+        let one = module(dir.path(), "one.fake", "One");
+        let bad = module(dir.path(), "bad.fake", "bad file");
+        let licensed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let now = Arc::clone(&licensed);
+        let (scan, _) = counting_scan(move |_, target| {
+            let answer = if target.ends_with("bad.fake") {
+                r#"{"status":"error","v":1,"message":"not a plugin"}"#
+            } else if now.load(Ordering::Relaxed) {
+                r#"{"status":"ok","v":1,"plugins":[{"name":"One"}]}"#
+            } else {
+                return trivial_worker("exit 3");
+            };
+            trivial_worker(&format!("echo {}{answer}", worker::RESULT_PREFIX))
+        });
+        let both = [one.clone(), bad.clone()];
+        assert!(scan.problems(&both).is_empty(), "nothing is known before the first scan");
+
+        scan.scan_all(&both);
+        let blocked = Problem { module: one.clone(), message: String::new(), blocked: true };
+        let refused = Problem { module: bad.clone(), message: "not a plugin".into(), blocked: false };
+        assert_eq!(scan.problems(&both), vec![blocked.clone(), refused.clone()]);
+
+        assert!(scan.scan_again(&one).found.is_empty(), "still crashing");
+        assert_eq!(scan.problems(&both), vec![blocked, refused.clone()]);
+
+        licensed.store(true, Ordering::Relaxed);
+        assert_eq!(scan.scan_again(&one).found.len(), 1);
+        assert_eq!(scan.problems(&both), vec![refused]);
+        assert_eq!(scan.list_cached(&both).found.len(), 1, "and it is listed from now on");
     }
 
     #[test]

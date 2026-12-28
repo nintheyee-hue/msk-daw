@@ -25,7 +25,7 @@ pub(crate) fn entry(path: &Path) -> Result<PluginMain, String> {
             return Ok(f);
         }
     }
-    Err(format!("{} is not a VST2 plugin (it has no VSTPluginMain)", file_name(path)))
+    Err(format!("{} {}", file_name(path), crate::scan::NO_ENTRY))
 }
 
 fn load(path: &Path) -> Result<usize, String> {

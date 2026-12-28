@@ -5,37 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Infinite Audios</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- The start-up screen, painted before any script runs and kept over the app while it starts (at least
-         SPLASH_MS, main.tsx says when the app is ready). A click or a key skips the rest once the app is
-         ready. Automated browsers (tests) and detached windows skip it. -->
+    <!-- The MSK start-up screen, painted before any script runs and kept over the app while it
+         starts (at least SPLASH_MS, main.tsx says when the app is ready). A click or a key skips
+         the rest once the app is ready. Automated browsers (tests) and detached windows skip it. -->
     <style>
       @font-face { font-family: 'Fira Sans'; font-weight: 300; src: url('/fonts/FiraSans-Light.ttf'); }
       @font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans-Variable.ttf'); }
-      @font-face { font-family: 'Infinite Brush'; src: url('/fonts/KoreanCalligraphy-Regular.ttf'); }
       html, body { margin: 0; height: 100%; background: #0a0b0d; }
-      #msk-splash { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; color: #e9e7e3; font: 400 15px 'Infinite Brush', 'DM Sans', system-ui, sans-serif; }
-      #msk-splash .bg { position: absolute; inset: 0; background: #0a0b0d; transition: opacity .6s ease-in .12s; }
+      #msk-splash { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: radial-gradient(120% 90% at 50% 45%, #16171b 0, #0a0b0d 62%, #060607 100%);
+        color: #e9e7e3; font-family: 'DM Sans', system-ui, sans-serif; transition: opacity .8s ease, visibility .8s; }
+      #msk-splash.out { opacity: 0; visibility: hidden; }
       #msk-splash canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-      #msk-splash .st, #msk-splash .skip { position: absolute; bottom: 34px; opacity: 0; transition: opacity .35s; color: #8b8e95; }
-      #msk-splash .st { left: 40px; }
-      #msk-splash .st b { font: 300 15px 'Fira Sans', 'DM Sans', sans-serif; color: #e9b872; margin-left: 10px; font-variant-numeric: tabular-nums; }
-      #msk-splash .skip { right: 40px; }
-      #msk-splash.run .st, #msk-splash.ready .skip { opacity: 1; }
-      #msk-splash.out { pointer-events: none; }
-      #msk-splash.out .bg, #msk-splash.out .st, #msk-splash.out .skip { opacity: 0; }
-      #msk-splash.still.out canvas { opacity: 0; transition: opacity .5s; }
+      #msk-splash .word { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font: 300 46px 'Fira Sans', system-ui, sans-serif; letter-spacing: .42em; padding-left: .42em; color: #f1efeb; opacity: 0; }
+      #msk-splash .by { position: absolute; left: 0; right: 0; top: calc(58% + 64px); text-align: center; font: 400 11px 'DM Sans', system-ui, sans-serif; letter-spacing: .5em; padding-left: .5em; color: #8b8e95; opacity: 0; }
+      #msk-splash .st { position: absolute; left: 0; right: 0; bottom: 56px; text-align: center; font-size: 12px; color: #6c6f76; opacity: 0; }
+      #msk-splash .st b { color: #e9b872; font-weight: 500; margin-left: 10px; }
+      #msk-splash .line { position: absolute; left: 50%; bottom: 44px; width: 220px; margin-left: -110px; height: 1px; background: #1d1f24; opacity: 0; }
+      #msk-splash .line i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e9b872; box-shadow: 0 0 10px rgba(233, 184, 114, .7); }
+      #msk-splash .skip { position: absolute; bottom: 22px; right: 28px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(233, 231, 227, .3); opacity: 0; transition: opacity .4s; }
+      #msk-splash.ready .skip { opacity: 1; }
     </style>
   </head>
   <body>
-    <!-- The start-up screen: a cloud of notes at every depth streams past from the side, like a piano roll in
-         three dimensions. The camera swings round, and from the one place where it all lines up they are the
-         infinity mark and the name. Then a playhead runs round the mark and lights the notes it passes, the
-         name fills up as the app loads, and at the end the camera flies through the notes into the app. -->
+    <!-- The start-up screen (Infinite Canvas, "waveform to infinity"): painted before any script runs and kept
+         over the app while it starts, at least SPLASH_MS; main.tsx says what it is doing (stage) and when it
+         is ready. A gold waveform draws across, folds into the infinity mark, the name comes in, a light
+         runs around the mark until the app is ready. A click or a key skips the rest once it is ready.
+         Automated browsers (tests) skip it. -->
     <div id="msk-splash" role="progressbar" aria-label="Loading Infinite Audios" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-tauri-drag-region>
-      <div class="bg" data-tauri-drag-region></div>
       <canvas data-tauri-drag-region></canvas>
-      <div class="st"><span class="sw">Starting</span><b class="pc">0%</b></div>
-      <div class="skip">click to skip</div>
+      <div class="word" data-tauri-drag-region>INFINITE</div><div class="by">AUDIOS · BY MSK</div>
+      <div class="line"><i></i></div><div class="st"><span class="sw">Starting</span><b class="pc">0%</b></div>
+      <div class="skip">Click to skip</div>
     </div>
     <div id="root"></div>
     <script>
@@ -45,151 +46,78 @@
         // a panel in a window of its own (lib/detached.ts) opens at once
         if (navigator.webdriver || /[?&#]detached=/.test(location.href)) { el.remove(); window.__mskSplash = { stage: function () {}, ready: function () {}, fail: function () {} }; return; }
         var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var cv = el.querySelector('canvas'), g = cv.getContext('2d'), sw = el.querySelector('.sw'), pc = el.querySelector('.pc');
-        if (still) el.classList.add('still');
+        var cv = el.querySelector('canvas'), g = cv.getContext('2d'), word = el.querySelector('.word'), by = el.querySelector('.by');
+        var st = el.querySelector('.st'), sw = el.querySelector('.sw'), pc = el.querySelector('.pc'), line = el.querySelector('.line'), bar = el.querySelector('.line i');
         var W = 0, H = 0;
-        function size() { var d = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+        function size() { var d = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
         size(); addEventListener('resize', size);
         function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
         function seg(t, a, b) { return cl((t - a) / (b - a), 0, 1); }
-        function io(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-        var seed = 7;
-        function rnd(a, b) { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); }
-
-        // ---- the notes. Drawn flat in a space of 1000 x 620 around the middle, each is cut out of the mark or the
-        // name; its depth is anything, and it widens away from the eye, so from the front nothing shows of that.
-        var LOCK = 3.3, EYE = 1500, BACK = -1500, FRONT = 1000, MARK_Y = -62, bits = [];
-        // the tracks' colours, then the gold and the name's white
-        var PAL = [[233, 135, 107], [233, 184, 114], [169, 154, 224], [229, 143, 179], [140, 201, 166], [126, 174, 220]];
-        var GOLD = [[233, 184, 114], [243, 210, 156], [214, 160, 88]], WHITE = [241, 239, 235];
-        function inf(u) { var s = Math.sin(u), c = Math.cos(u), d = 1 + s * s; return [262 * c / d, MARK_Y + 262 * s * c / d * 1.32]; }
-        function cut(draw, row, gap, lo, hi, word, born) {
-          var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-          c.width = 1000; c.height = 620; x.translate(500, 310); x.fillStyle = '#fff'; draw(x);
-          var px = x.getImageData(0, 0, 1000, 620).data;
-          for (var y = 0; y + row <= 620; y += row) {
-            var line = Math.floor(y + row / 2) * 4000, a = -1;
-            for (var i = 0; i <= 1000; i++) {
-              var on = i < 1000 && px[line + i * 4 + 3] > 110;
-              if (on && a < 0) a = i;
-              if (!on && a >= 0 && !word && i - a < 14) a = -1; // a crumb off the pen's edge
-              if (!on && a >= 0) {
-                while (a < i) {
-                  var e = Math.min(i, a + rnd(lo, hi)); if (i - e < lo) e = i;
-                  if (e - a > gap) bits.push({ x: a - 500, y: y - 310, w: e - a - gap, h: row - gap, z: rnd(BACK, FRONT), len: rnd(90, 560), c: Math.floor(rnd(0, 6)), d: Math.floor(rnd(0, 3)), word: word, born: born, u: 0 });
-                  a = e;
-                }
-                a = -1;
-              }
-            }
-          }
-        }
-        // the mark, with a broad pen held at a slant; every note knows how far round it lies
-        cut(function (x) {
-          for (var k = 0; k < 900; k++) {
-            var u = k / 900 * Math.PI * 2, p = inf(u), q = inf(u + 0.01), r = 9 + 19 * Math.pow(Math.abs(Math.sin(Math.atan2(q[1] - p[1], q[0] - p[0]) + 0.7)), 1.3);
-            x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fill();
-          }
-        }, 6, 1.4, 24, 118, false, 0);
-        bits.forEach(function (b) {
-          var best = 1e9;
-          for (var k = 0; k < 128; k++) { var p = inf(k / 128 * Math.PI * 2), d = Math.hypot(p[0] - b.x - b.w / 2, p[1] - b.y - b.h / 2); if (d < best) { best = d; b.u = k / 128; } }
-        });
-        // the name, once its lettering is in (a system font after a second without it)
-        var named = false;
-        function name() {
-          if (named || gone) return; named = true;
-          cut(function (x) {
-            x.font = "100px 'Infinite Brush', 'DM Sans', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-            x.font = Math.min(150, 100 * 560 / x.measureText('infinite audios').width) + "px 'Infinite Brush', 'DM Sans', sans-serif";
-            x.fillText('infinite audios', 0, 170);
-          }, 3, 0.7, 10, 46, true, still ? -9 : (performance.now() - t0) / 1000);
-        }
-
-        // ---- painting
-        var P = new Float64Array(16), hull = new Int8Array(20);
-        function ink(c, k, light) { return 'rgb(' + cl(Math.round(c[0] * k + light), 0, 255) + ',' + cl(Math.round(c[1] * k + light), 0, 255) + ',' + cl(Math.round(c[2] * k + light), 0, 255) + ')'; }
-        /** The long side of a note: darker, and fuller in colour, so it does not go muddy. */
-        function side(c) { var m = (c[0] + c[1] + c[2]) / 3; return ink([m + (c[0] - m) * 1.55, m + (c[1] - m) * 1.55, m + (c[2] - m) * 1.55], 0.55, 0); }
-        function mix(a, b, m) { return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, a[2] + (b[2] - a[2]) * m]; }
-        /** The outline of the 8 projected corners (monotone chain), as a path. */
-        function outline() {
-          var o = [0, 1, 2, 3, 4, 5, 6, 7].sort(function (a, b) { return P[a * 2] - P[b * 2] || P[a * 2 + 1] - P[b * 2 + 1]; }), n = 0, i, lo;
-          function turn(a, b, c) { return (P[b * 2] - P[a * 2]) * (P[c * 2 + 1] - P[a * 2 + 1]) - (P[b * 2 + 1] - P[a * 2 + 1]) * (P[c * 2] - P[a * 2]); }
-          for (i = 0; i < 8; i++) { while (n > 1 && turn(hull[n - 2], hull[n - 1], o[i]) <= 0) n--; hull[n++] = o[i]; }
-          for (i = 6, lo = n + 1; i >= 0; i--) { while (n >= lo && turn(hull[n - 2], hull[n - 1], o[i]) <= 0) n--; hull[n++] = o[i]; }
-          g.beginPath(); g.moveTo(P[hull[0] * 2], P[hull[0] * 2 + 1]);
-          for (i = 1; i < n - 1; i++) g.lineTo(P[hull[i] * 2], P[hull[i] * 2 + 1]);
-          g.closePath();
-        }
-        /** `t`: seconds in; `p`: how much is loaded; `go`: 0..1 flying through at the end. */
-        function paint(t, p, go) {
+        function ease(x) { return 1 - Math.pow(1 - cl(x, 0, 1), 3); }
+        var COLS = ['#e9876b', '#e9b872', '#a99ae0', '#e58fb3', '#8cc9a6', '#7eaedc', '#c9b08e'];
+        function inf(u, cx, cy, r) { var s = Math.sin(u), c = Math.cos(u), d = 1 + s * s; return [cx + r * c / d, cy + r * s * c / d * 1.15]; }
+        function wave(x) { return Math.pow(Math.abs(Math.sin(x * 0.055)), 1.6) * (0.55 + 0.45 * Math.sin(x * 0.013 + 1.3)); }
+        function paint(t) {
           g.clearRect(0, 0, W, H);
-          var S = Math.min(W / 1000, H / 620) * 0.92, turn = io(seg(t, 0.35, LOCK)), yaw = -1.22 * (1 - turn), tilt = 0.5 * (1 - turn);
-          var zoom = S * (1 + 0.55 * (1 - turn)), cx = W / 2, cy = H / 2, sy = Math.sin(yaw), cyw = Math.cos(yaw), st = Math.sin(tilt), ct = Math.cos(tilt);
-          var flat = turn === 1 && !go, gold = seg(t, LOCK - 0.7, LOCK + 0.25), flow = 620 * t, span = FRONT - BACK;
-          // the way out is through the right loop of the mark
-          var dolly = go * go * (EYE + 1450), ox = -150 * Math.min(1, go * 1.6), oy = -MARK_Y * Math.min(1, go * 1.6);
-          var beat = t - LOCK, lap = beat > 0 ? (beat / 2.8) % 1 : -1, list = bits, i, k;
-          if (!flat) {
-            for (i = 0; i < bits.length; i++) {
-              var b0 = bits[i], z0 = BACK + ((b0.z - BACK + flow) % span + span) % span;
-              b0.at = z0; b0.key = -(b0.x + b0.w / 2) * sy + z0 * cyw;
-            }
-            list = bits.slice().sort(function (a, b) { return a.key - b.key; });
+          var cx = W / 2, cy = H * 0.40, R = Math.min(W, H) * 0.22, N = 260;
+          var p1 = ease(seg(t, 0.2, 2.2)), p2 = ease(seg(t, 2.2, 4.0)), fade = seg(t, 2.0, 3.2), pts = [], i, k;
+          for (i = 0; i <= N; i++) {
+            k = i / N; var x = W * 0.08 + k * W * 0.84, a = wave(x) * H * 0.09 * (0.4 + 0.6 * Math.sin(Math.PI * k)), q = inf(Math.PI / 2 + k * Math.PI * 2, cx, cy, R);
+            pts.push([x + (q[0] - x) * p2, cy + (q[1] - cy) * p2, a * (1 - p2)]);
           }
-          for (i = 0; i < list.length; i++) {
-            var b = list[i], bx = b.x, by = b.y, bw = b.w, bh = b.h, near, far, c, a = seg(t, b.born, b.born + 0.5), lit = 0;
-            // the notes land: a kick goes out from the middle of the mark
-            if (beat > 0 && beat < 0.9) by -= 15 * Math.sin(Math.PI * seg(beat, Math.hypot(bx, by - MARK_Y) / 1500, Math.hypot(bx, by - MARK_Y) / 1500 + 0.32));
-            if (b.word) {
-              c = mix(PAL[b.c], WHITE, gold);
-              if ((bx + 290) / 580 > p) a *= 1 - 0.76 * gold;
-            } else {
-              if (lap >= 0) { var back = (lap - b.u + 1) % 1; lit = back < 0.2 ? Math.pow(1 - back / 0.2, 1.5) * seg(beat, 0.3, 0.7) : 0; }
-              c = mix(mix(PAL[b.c], GOLD[b.d], gold), PAL[b.c === 1 ? 3 : b.c], lit);
-              by -= 1.2 * lit; bh += 2.4 * lit;
-            }
-            if (a <= 0.01) continue;
-            if (flat) { g.globalAlpha = a; g.fillStyle = ink(c, 1, 26 * lit); g.fillRect(cx + bx * S, cy + by * S, bw * S, bh * S); continue; }
-            near = b.at; far = near - b.len;
-            // cut off what is behind the eye
-            var lim = EYE - dolly - 70; if (go && far > lim) continue; if (go && near > lim) near = lim;
-            var ends = seg(b.at, BACK, BACK + 300) * (1 - seg(b.at, FRONT - 260, FRONT));
-            for (k = 0; k < 8; k++) {
-              var z = k < 4 ? far : near, wide = (EYE - z) / EYE, X = (bx + (k === 1 || k === 2 || k === 5 || k === 6 ? bw : 0)) * wide + ox, Y = (by + (k % 4 > 1 ? bh : 0)) * wide + oy;
-              var x1 = X * cyw + z * sy, z1 = -X * sy + z * cyw, y2 = Y * ct - z1 * st, z2 = Y * st + z1 * ct, f = EYE / Math.max(60, EYE - z2 - dolly);
-              P[k * 2] = cx + x1 * f * zoom; P[k * 2 + 1] = cy + y2 * f * zoom;
-            }
-            g.globalAlpha = a * (go ? 1 - seg(go, 0.75, 1) : 1 - (1 - ends) * (1 - gold));
-            outline(); g.fillStyle = side(c); g.fill();
-            g.beginPath(); g.moveTo(P[8], P[9]); g.lineTo(P[10], P[11]); g.lineTo(P[12], P[13]); g.lineTo(P[14], P[15]); g.closePath();
-            g.fillStyle = ink(c, 1, 26 * lit); g.fill();
+          var up = Math.floor(N * p1);
+          if (up > 1) {
+            g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+            for (i = 0; i <= up; i++) g.lineTo(pts[i][0], pts[i][1] - pts[i][2]);
+            for (i = up; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1] + pts[i][2]);
+            g.closePath();
+            var gr = g.createLinearGradient(W * 0.08, 0, W * 0.92, 0);
+            COLS.forEach(function (c, j) { gr.addColorStop(j / (COLS.length - 1), c); });
+            g.globalAlpha = 0.55 * (1 - fade); g.fillStyle = gr; g.fill(); g.globalAlpha = 1;
+            g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+            for (i = 1; i <= up; i++) g.lineTo(pts[i][0], pts[i][1]);
+            g.strokeStyle = '#e9b872'; g.lineWidth = 1.6 + 2.4 * p2; g.lineCap = 'round'; g.lineJoin = 'round';
+            g.shadowColor = 'rgba(233, 184, 114, .8)'; g.shadowBlur = 10 + 18 * p2; g.stroke(); g.shadowBlur = 0;
+            var tp = pts[up];
+            g.globalAlpha = p1 < 1 ? 1 : 1 - seg(t, 4, 4.6);
+            g.beginPath(); g.arc(tp[0], tp[1], 3.5, 0, Math.PI * 2); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 16; g.fill();
+            g.globalAlpha = 1; g.shadowBlur = 0;
           }
-          g.globalAlpha = 1;
+          if (t > 4) {
+            var u = (t - 4) * 1.6;
+            for (k = 0; k < 26; k++) {
+              var p = inf(Math.PI / 2 + u - k * 0.045, cx, cy, R);
+              g.beginPath(); g.arc(p[0], p[1], 2.6 * (1 - k / 26), 0, Math.PI * 2);
+              g.fillStyle = 'rgba(255, 245, 225, ' + (0.9 * (1 - k / 26)) * seg(t, 4, 4.6) + ')'; g.fill();
+            }
+          }
+          for (i = 0; i < 60; i++) {
+            var sx = i * 137.5 % W, sy = i * 89.3 % H, dy = (t * 8 * (1 + i % 3)) % H;
+            g.fillStyle = 'rgba(233, 184, 114, ' + (0.05 + 0.06 * (i % 4) / 3) * seg(t, 0.5, 2) + ')'; g.fillRect(sx, (sy - dy + H) % H, 1.3, 1.3);
+          }
+          word.style.opacity = String(ease(seg(t, 3.4, 4.6)));
+          word.style.letterSpacing = (0.62 - 0.2 * ease(seg(t, 3.4, 5))) + 'em';
+          by.style.opacity = String(ease(seg(t, 4, 5)));
+          st.style.opacity = line.style.opacity = String(ease(seg(t, 0.6, 1.4)));
         }
-
-        var t0 = performance.now(), ready = false, gone = false, left = 0, raf = 0, shown = 0;
-        if (document.fonts && document.fonts.load) document.fonts.load("100px 'Infinite Brush'").then(name, name);
-        setTimeout(name, 1000);
-        requestAnimationFrame(function () { el.classList.add('run'); });
+        var t0 = performance.now(), ready = false, gone = false, raf = 0;
         function leave() {
-          if (gone) return; gone = true; left = performance.now();
-          pc.textContent = '100%'; el.setAttribute('aria-valuenow', '100');
+          if (gone) return; gone = true;
+          bar.style.width = '100%'; pc.textContent = '100%'; el.setAttribute('aria-valuenow', '100');
           el.classList.add('out');
           removeEventListener('keydown', key, true);
-          setTimeout(function () { cancelAnimationFrame(raf); removeEventListener('resize', size); el.remove(); }, 950);
+          setTimeout(function () { cancelAnimationFrame(raf); removeEventListener('resize', size); el.remove(); }, 900);
         }
-        function tick(now) {
-          var ms = Math.max(0, now - t0), t = still ? LOCK + 0.95 : ms / 1000, f = Math.min(1, ms / SPLASH_MS);
-          // what is loaded eases out and waits at 96 % until the app says it is ready
+        function tick() {
+          var ms = performance.now() - t0, t = still ? 6 : ms / 1000, f = Math.min(1, ms / SPLASH_MS);
+          paint(t);
+          // the progress line eases out and waits at 96 % until the app says it is ready
           var p = 1 - Math.pow(1 - f, 1.6);
           if (!ready) p = Math.min(p, 0.96);
-          if (gone) p = 1;
-          paint(t, p, gone && !still ? seg(now - left, 0, 900) : 0);
-          var n = Math.floor(p * 100); if (n !== shown) { shown = n; pc.textContent = n + '%'; el.setAttribute('aria-valuenow', String(n)); }
+          bar.style.width = (p * 100).toFixed(2) + '%';
+          var n = Math.floor(p * 100); pc.textContent = n + '%'; el.setAttribute('aria-valuenow', String(n));
           if (f >= 1 && ready) leave();
-          raf = requestAnimationFrame(tick);
+          if (!gone) raf = requestAnimationFrame(tick);
         }
         raf = requestAnimationFrame(tick);
         function skip() { if (ready) leave(); }

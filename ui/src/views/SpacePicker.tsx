@@ -103,7 +103,7 @@ function Cards(props: { c: Channel }) {
     }
     for (const [g, fs] of stdLibGroups()) for (const f of fs) {
       const group = libGroup(g);
-      out.push({ key: 'lib:' + f.path, name: f.name.replace(/\.(wav|flac|mp3|ogg|aiff?)$/i, ''), sub: group, fam: 'smp', group, icon: null,
+      out.push({ key: 'lib:' + f.path, name: f.name.replace(/\.(wav|flac|mp3|ogg|aiff?|wv)$/i, ''), sub: group, fam: 'smp', group, icon: null,
         hear: () => be().previewFile(f.path), pick: () => { void replaceWithFile(props.c, f); close(); } });
     }
     for (const s of S.project.sources.filter(s => !s.path.startsWith(LIB_SCHEME + FACTORY_KIT + '/'))) {

@@ -25,25 +25,23 @@ export const SHEET_SPLIT = 8;
 export const SHEET_MIN_H = 170;
 export const SHARE_MIN = 0.2, SHARE_MAX = 0.8;
 
-/** Width of the small stack beside an open sheet. */
-export const railWidth = (w: number) => Math.round(Math.max(96, Math.min(188, w * 0.125)));
+/** How big a closed sheet gets on its way to its picture in the top bar, px across. */
+const GONE_W = 90;
 
 export interface SheetPlace {
   /** The sheet as laid out (px in the area): the size and place it has when it is open. */
   x: number; y: number; w: number; h: number;
-  /** Where it lies in the stack: `matrix(a, b, c, d, tx, ty)` from its place above; null when it is open. */
+  /** Where it lies while it is closed: `matrix(a, b, c, d, tx, ty)` from its place above; null when it is open. */
   m: Matrix | null;
   /** Its slot in the stack (kept free while it is open), its corners clockwise from the top left. */
   slot: { x: number; y: number }[];
   /** Middle of its slot's left edge, for its name in the whole stack. */
   label: { x: number; y: number };
-  /** The bottom of its slot, for its name in the small stack. */
-  foot: number;
 }
 type Matrix = [number, number, number, number, number, number];
 
-/** The slant of a sheet in the whole stack, and the steeper one of the small stack, where a sheet has to stay readable at a tenth of its size. */
-const ALL = { a: 0.95, b: 0.045, c: -0.3, d: 0.31 }, RAIL = { a: 0.97, b: 0.07, c: -0.12, d: 0.74 };
+/** The slant of a sheet in the whole stack. */
+const ALL = { a: 0.95, b: 0.045, c: -0.3, d: 0.31 };
 /** Room for the names left of the whole stack, and around it. */
 const NAME_W = 150, PAD = 22;
 
@@ -54,31 +52,32 @@ export function splitHeights(h: number, share: number): [number, number] {
   return [a, room - a];
 }
 
-/** Where every sheet lies in an area of `w` × `h` px with `open` sheets out. */
-export function placeSheets(w: number, h: number, open: readonly SheetId[], share = 0.6): Record<SheetId, SheetPlace> {
-  const rail = railWidth(w), fw = Math.max(1, w - rail), n = SHEETS.length, all = !open.length;
-  const { a, b, c, d } = all ? ALL : RAIL;
+/**
+ * Where every sheet lies in an area of `w` × `h` px with `open` sheets out. Open ones have the whole area;
+ * the closed ones have gone up out of it, each to its picture in the top bar (`up`: the pictures' middles,
+ * px from the area's left edge). With none open they are the stack.
+ */
+export function placeSheets(w: number, h: number, open: readonly SheetId[], share = 0.6, up?: Partial<Record<SheetId, number>>): Record<SheetId, SheetPlace> {
+  const fw = Math.max(1, w), n = SHEETS.length, { a, b, c, d } = ALL;
   const bw = a * fw - c * h, bh = b * fw + d * h;
   // the whole stack is as wide as the area lets it; every sheet shows most of itself under the next
-  const s = all
-    ? Math.min(1, (w - NAME_W - PAD * 2) / bw, (h - PAD * 2) / (bh * (1 + (n - 1) * 0.72)))
-    : Math.min((rail - 22) / bw, (h - 40) / (bh * n * 0.86));
-  const top = all ? PAD : 30, bottom = all ? PAD : 14;
-  const step = Math.min((h - top - bottom - bh * s) / (n - 1), bh * s * (all ? 1.02 : 1.28));
-  const used = step * (n - 1) + bh * s, y0 = top + Math.max(0, (h - top - bottom - used) / 2);
-  const left = all ? NAME_W + PAD + Math.max(0, (w - NAME_W - PAD * 2 - bw * s) / 2) : (rail - bw * s) / 2;
+  const s = Math.min(1, (w - NAME_W - PAD * 2) / bw, (h - PAD * 2) / (bh * (1 + (n - 1) * 0.72)));
+  const step = Math.min((h - PAD * 2 - bh * s) / (n - 1), bh * s * 1.02);
+  const used = step * (n - 1) + bh * s, y0 = PAD + Math.max(0, (h - PAD * 2 - used) / 2);
+  const left = NAME_W + PAD + Math.max(0, (w - NAME_W - PAD * 2 - bw * s) / 2);
   const [h1, h2] = open.length > 1 ? splitHeights(h, share) : [h, h];
   const out = {} as Record<SheetId, SheetPlace>;
   SHEETS.forEach((id, i) => {
     const at = open.indexOf(id), y = at === 1 ? h1 + SHEET_SPLIT : 0;
-    const sx = left - c * h * s, sy = y0 + i * step;
-    const m: Matrix = [a * s, b * s, c * s, d * s, sx - rail, sy];
+    const sx = left - c * h * s, sy = y0 + i * step, k = GONE_W / fw;
+    const m: Matrix = !open.length ? [a * s, b * s, c * s, d * s, sx, sy]
+      : [k, 0, -0.2 * k, k, (up?.[id] ?? w * (0.3 + 0.133 * i)) - GONE_W / 2 + 0.1 * h * k, -h * k - 12];
     const at0 = (px: number, py: number) => ({ x: sx + s * (a * px + c * py), y: sy + s * (b * px + d * py) });
     out[id] = {
-      x: rail, y, w: fw, h: at === 0 ? h1 : at === 1 ? h2 : h,
+      x: 0, y, w: fw, h: at === 0 ? h1 : at === 1 ? h2 : h,
       m: at >= 0 ? null : m,
       slot: [at0(0, 0), at0(fw, 0), at0(fw, h), at0(0, h)],
-      label: at0(0, h / 2), foot: sy + bh * s,
+      label: at0(0, h / 2),
     };
   });
   return out;

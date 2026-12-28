@@ -8108,7 +8108,7 @@
           "label": "Ratio",
           "log": true,
           "max": 30.0,
-          "min": 1.0,
+          "min": 0.5,
           "unit": ":1"
         },
         {
@@ -9331,8 +9331,8 @@
           "id": "ll",
           "label": "Left",
           "log": false,
-          "max": 100.0,
-          "min": -100.0,
+          "max": 200.0,
+          "min": -200.0,
           "unit": "%"
         },
         {
@@ -9340,8 +9340,8 @@
           "id": "rl",
           "label": "Right on left",
           "log": false,
-          "max": 100.0,
-          "min": -100.0,
+          "max": 200.0,
+          "min": -200.0,
           "unit": "%"
         },
         {
@@ -9349,8 +9349,8 @@
           "id": "lr",
           "label": "Left on right",
           "log": false,
-          "max": 100.0,
-          "min": -100.0,
+          "max": 200.0,
+          "min": -200.0,
           "unit": "%"
         },
         {
@@ -9358,8 +9358,8 @@
           "id": "rr",
           "label": "Right",
           "log": false,
-          "max": 100.0,
-          "min": -100.0,
+          "max": 200.0,
+          "min": -200.0,
           "unit": "%"
         },
         {

@@ -10,13 +10,15 @@ import { notesText } from '../../lib/pattern';
 import { notesOfKey } from '../../lib/rollEdit';
 import { noteName } from '../../lib/pitch';
 import { chordName } from '../../lib/transforms';
-import { moveDrag, drawTool, paintTool, lenDrawDown } from './draw';
+import { moveDrag, drawTool, drumTool, paintTool, lenDrawDown } from './draw';
 import { eraseDrag, eraseTool } from './erase';
-import { muteSweep } from './mute';
+import { muteSweep, muteTool } from './mute';
+import { playTool } from './playback';
+import { sliceTool } from './slice';
 import { armMuteSweep, takeMuteSweep } from '../../lib/muteArm';
 import { selectTool, marqueeDrag } from './select';
 import { stampAt, stampEraseDrag, stampTool } from './stamp';
-import { zoomBoxDown } from './zoombox';
+import { zoomBoxDown, zoomTool } from './zoombox';
 import { keyboardDrag } from './keys';
 import { KW, type RollCtx, type RollMove, type RollPtr, type RollTool, type Tool } from './types';
 
@@ -24,10 +26,21 @@ import { KW, type RollCtx, type RollMove, type RollPtr, type RollTool, type Tool
 export const TOOL_BY_ID: Record<Tool, RollTool> = {
   draw: drawTool,
   paint: paintTool,
+  drum: drumTool,
   select: selectTool,
   erase: eraseTool,
+  mute: muteTool,
+  slice: sliceTool,
+  zoom: zoomTool,
+  play: playTool,
   stamp: stampTool,
 };
+
+/** The tools that shape notes: a double-click with them opens the note's properties. The others act on
+ * every click, so two quick ones are just two. */
+const SHAPES: ReadonlySet<Tool> = new Set(['draw', 'paint', 'select']);
+/** The tools with a meaning of their own for Shift, or none: it never selects or clones there. */
+const OWN_SHIFT: ReadonlySet<Tool> = new Set(['slice', 'mute', 'drum', 'play', 'zoom']);
 
 /** The whole grid pointer-down, in the order above. */
 export function rollDown(ctx: RollCtx, e: RollPtr): void {
@@ -37,7 +50,7 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
   e.raw?.preventDefault();
   ctx.setDragging(true);
   const p = e.p;
-  if (e.button === 2 && e.ctrl && p.x >= KW) return zoomBoxDown(ctx, e);
+  if (e.button === 2 && (e.ctrl || ctx.tool() === 'zoom') && p.x >= KW) return zoomBoxDown(ctx, e);
   // every right press consumes the armed click: true for the second press of a double
   // right-click that began with a clean click on empty grid (FL's quick mute)
   const muteNow = e.button === 2 && takeMuteSweep('roll', p.x, p.y);
@@ -59,8 +72,8 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
   const i = ctx.hit(p.step, p.key);
   // double-click a note: its properties (the selection's when it is selected). The first
   // click's move-drag has not moved anything (it starts after 3 px), so nothing is nudged.
-  // Stamp mode never opens it: there a double-click is just two stamps (re-stamp replaces).
-  if (e.button === 0 && i >= 0 && !e.ctrl && !e.shift && tool.id !== 'erase' && tool.id !== 'stamp' && ctx.dbl('rn' + i)) {
+  // Only the note-shaping tools open it: a double-click with the stamp is just two stamps.
+  if (e.button === 0 && i >= 0 && !e.ctrl && !e.shift && SHAPES.has(tool.id) && ctx.dbl('rn' + i)) {
     const idx = ctx.sel().has(i)
       ? [...ctx.sel()].filter(k => k !== i && ctx.notes()[k]?.ch === ctx.ch().id).concat(i)
       : [i];
@@ -97,7 +110,7 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
   // The draw tool is the exception FL makes: Shift+drag there draws a new note to the dragged
   // length (Shift+click leaves one grid step). The additive box keeps a gesture anyway —
   // Ctrl+Shift+drag, which the Ctrl branch above already reads (`marqueeDrag`'s add flag).
-  if (e.button === 0 && e.shift) {
+  if (e.button === 0 && e.shift && !OWN_SHIFT.has(tool.id)) {
     if (i < 0) {
       if (tool.id === 'draw') return lenDrawDown(ctx, e);
       return marqueeDrag(ctx, e, true);
@@ -121,7 +134,7 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
   if (tool.id === 'stamp' && e.button === 2) return stampEraseDrag(ctx, e, arm);
   if (e.button === 2 || tool.id === 'erase') return eraseDrag(ctx, e, arm);
   if (tool.id === 'select') return selectTool.down(ctx, e, i);
-  return tool.down(ctx, e, i); // draw and paint
+  return tool.down(ctx, e, i);
 }
 
 /** The hover over the grid: returns the cursor, and updates the previews. The component

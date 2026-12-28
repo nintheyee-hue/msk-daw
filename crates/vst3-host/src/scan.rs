@@ -25,17 +25,13 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use vst3::ComPtr;
 use vst3::Steinberg::{kResultOk, IPluginFactory, IPluginFactory2, IPluginFactory2Trait, IPluginFactoryTrait, PClassInfo, PClassInfo2};
-use wave_plugin_scan::{ModuleScan, ScanTarget, WorkerSpawn};
+use wave_plugin_scan::{find_modules, ModuleScan, Problem, ScanTarget, Visit, WorkerSpawn};
 
 use crate::module::{c_string_to_string, has_vst3_extension, ClassId, Module};
 
 /// The `category` of a class a host can instantiate as a plugin (a `#define`
 /// in the headers, so not in the generated bindings).
 pub(crate) const AUDIO_MODULE_CLASS: &str = "Audio Module Class";
-
-/// How deep to recurse under a search root (vendors nest one level; the limit
-/// only bounds a pathological tree or a symlink loop).
-const MAX_SCAN_DEPTH: usize = 8;
 
 /// Name of the optional dedicated scan worker this crate ships.
 pub const SCAN_WORKER_BIN: &str = "wave-vst3-scan-worker";
@@ -241,34 +237,9 @@ pub fn default_search_paths() -> Vec<PathBuf> {
 
 /// Every `*.vst3` entry under `roots`, sorted and deduplicated. A `.vst3`
 /// entry is never descended into: a bundle's insides are not more plugins.
+/// Linked folders are entered like real ones.
 pub(crate) fn module_paths(roots: &[PathBuf]) -> Vec<PathBuf> {
-    fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-        if depth > MAX_SCAN_DEPTH {
-            return;
-        }
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return; // missing or unreadable root: normal
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if has_vst3_extension(&path) {
-                out.push(path);
-            } else if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                walk(&path, depth + 1, out);
-            }
-        }
-    }
-    let mut paths = Vec::new();
-    for root in roots {
-        if has_vst3_extension(root) && root.exists() {
-            paths.push(root.clone());
-        } else {
-            walk(root, 0, &mut paths);
-        }
-    }
-    paths.sort();
-    paths.dedup();
-    paths
+    find_modules(roots, |path, _| if has_vst3_extension(path) { Visit::Module } else { Visit::Enter })
 }
 
 /// How the scanner starts a child: the dedicated worker when it sits next to
@@ -381,8 +352,27 @@ pub fn search_folders() -> Vec<PathBuf> {
     roots
 }
 
-pub fn scan_both(rescan: bool, custom: &[PathBuf]) -> (Vec<PluginInfo>, Vec<PluginInfo>) {
+/// The app's one scanner: its block list and cache are read once per process.
+fn scanner() -> &'static ModuleScan<ScannedClass> {
     static SCANNER: OnceLock<ModuleScan<ScannedClass>> = OnceLock::new();
+    SCANNER.get_or_init(|| ModuleScan::persistent().with_spawn(worker_spawn()))
+}
+
+/// The installed modules that offer no plugin, and why: what the plugin list shows as "didn't
+/// open". From what earlier scans remembered; opens nothing.
+pub fn problems(custom: &[PathBuf]) -> Vec<Problem> {
+    let mut roots = search_folders();
+    roots.extend_from_slice(custom);
+    scanner().problems(&module_paths(&roots))
+}
+
+/// Reads one module again although it failed before, waiting long enough for its licence window
+/// to be answered. The next `scan_both(true, ..)` lists what it found.
+pub fn scan_again(module: &Path) {
+    let _ = scanner().scan_again(module);
+}
+
+pub fn scan_both(rescan: bool, custom: &[PathBuf]) -> (Vec<PluginInfo>, Vec<PluginInfo>) {
     type Lists = (Vec<PluginInfo>, Vec<PluginInfo>);
     static LIST: Mutex<Option<(Vec<PathBuf>, Lists)>> = Mutex::new(None);
     let cached = || LIST.lock().as_ref().filter(|(folders, _)| folders == custom).map(|(_, lists)| lists.clone());
@@ -398,7 +388,7 @@ pub fn scan_both(rescan: bool, custom: &[PathBuf]) -> (Vec<PluginInfo>, Vec<Plug
             return lists;
         }
     }
-    let scanner = SCANNER.get_or_init(|| ModuleScan::persistent().with_spawn(worker_spawn()));
+    let scanner = scanner();
     let bundled: Vec<PathBuf> = BUNDLED.lock().iter().filter(|dir| dir.is_dir()).cloned().collect();
     if !rescan && !bundled.is_empty() {
         // opens only what the cache does not know yet (a new or updated install)

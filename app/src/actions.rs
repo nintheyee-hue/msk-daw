@@ -557,10 +557,14 @@ pub fn music_analysis(app: &dyn Host, clip: Option<u64>, exclude: Option<u64>) -
     app.engine().music_analysis(clip, exclude).map_err(|e| e.to_string())
 }
 
-/// The plugin scan, with the project's plugins running live while it is read.
-pub fn plugin_scan(app: &dyn Host, rescan: bool) -> Result<crate::plugins::ScanResult, String> {
+/// The plugin scan, with the project's plugins running live while it is read. `again`: the path
+/// of one plugin file that did not open, to be read once more first.
+pub fn plugin_scan(app: &dyn Host, rescan: bool, again: Option<&str>) -> Result<crate::plugins::ScanResult, String> {
     app.ensure_live_plugins();
-    Ok(app.plugins().scan(rescan))
+    match again {
+        Some(path) => app.plugins().scan_again(path),
+        None => Ok(app.plugins().scan(rescan)),
+    }
 }
 
 /// A hosted plugin's parameters, with the project's plugins running live.
@@ -2667,7 +2671,10 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             let target = arg(a, "target").and_then(as_index).map(|t| t as usize);
             master_listen(app, fx, target, if_revision, label, &mut |_| {})
         }
-        "plugin_scan" => Ok(json!(plugin_scan(app, arg(a, "rescan").and_then(Value::as_bool).unwrap_or(false))?)),
+        "plugin_scan" => {
+            let again = arg(a, "again").and_then(Value::as_str);
+            Ok(json!(plugin_scan(app, arg(a, "rescan").and_then(Value::as_bool).unwrap_or(false), again)?))
+        }
         "vst3_scan" => {
             let r = app.plugins().scan(arg(a, "rescan").and_then(Value::as_bool).unwrap_or(false));
             Ok(json!(r.plugins.into_iter().filter(|p| p.format == PluginRef::VST3).collect::<Vec<_>>()))

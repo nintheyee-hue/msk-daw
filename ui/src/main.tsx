@@ -4,6 +4,7 @@ import '@fontsource-variable/geist-mono';
 import './styles.css';
 import './infinite.css';
 import './layers.css';
+import './bars.css';
 import { render } from '@solidjs/web';
 import { getBackend } from './api/backend';
 import { setPointerLock, setPointerWarp } from './ui/drag';

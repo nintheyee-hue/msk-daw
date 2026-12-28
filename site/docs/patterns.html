@@ -109,7 +109,7 @@
             <li>On the <strong>Kick</strong> row, click steps 1, 5, 9 and 13.</li>
             <li>On the <strong>Clap</strong> row, click steps 5 and 13.</li>
             <li>On the <strong>Hat</strong> row, click every odd step (1, 3, 5 … 15).</li>
-            <li>Make sure <strong>PAT</strong> is lit in the toolbar (press <kbd>L</kbd> to switch), then press <kbd>Space</kbd>.<span class="result">You hear a kick on every beat, a clap on beats 2 and 4, and hats in between.</span></li>
+            <li>Make sure <strong>PAT</strong> is lit in the bottom bar (press <kbd>L</kbd> to switch), then press <kbd>Space</kbd>.<span class="result">You hear a kick on every beat, a clap on beats 2 and 4, and hats in between.</span></li>
           </ol>
           <figure class="annotated-shot">
             <div class="shot-frame">
@@ -246,13 +246,63 @@
               <tr><td>Rotate notes one grid step within their own bars, wrapping at either edge</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> or <kbd>→</kbd> (use <kbd>Cmd</kbd> on macOS). Select notes first, or rotate the whole current channel.</td></tr>
               <tr><td>Center the Piano roll on the playhead once</td><td><kbd>Shift</kbd> + <kbd>0</kbd> (top number row). When stopped, this centers the start marker.</td></tr>
               <tr><td>Repeat the selection immediately after its last note</td><td><kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> on macOS). The copies stay selected for the next repeat.</td></tr>
-              <tr><td>Pull note starts onto the grid</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd> (<dfn>quantize</dfn>)</td></tr>
+              <tr><td>Pull notes onto the grid</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd> (<dfn>quantize</dfn>) moves both starts and ends. <kbd>Shift</kbd> + <kbd>Q</kbd> moves the starts and keeps each note's length</td></tr>
+              <tr><td>Cut notes in two</td><td>With <strong>Slice</strong> (<kbd>C</kbd>), drag a line across them: each one splits where the line crosses it, on the grid (<kbd>Alt</kbd>: exactly there). A click cuts the one note under the pointer</td></tr>
+              <tr><td>Make notes one grid step long</td><td><kbd>Shift</kbd> + <kbd>D</kbd></td></tr>
               <tr><td>Make a note softer or louder</td><td>Drag its bar in the <strong>Vel</strong> lane under the notes</td></tr>
               <tr><td>Make the selected notes take more or less time</td><td>Drag the <strong>stretch handle</strong>: the double arrow that appears right of the selected notes (see <a href="#stretch-notes">below</a>)</td></tr>
             </tbody>
           </table>
           <div class="note"><p>With nothing selected, <kbd>Ctrl</kbd> + <kbd>B</kbd>, <kbd>Ctrl</kbd> + <kbd>Q</kbd> and the arrow-key moves act on every note of the channel in this pattern. If quantize moved too much, undo, select only the notes to fix and try again.</p></div>
           <p>To edit a later bar while a pattern loops, scroll or zoom horizontally to that bar during playback. The Piano roll stays there across repeats. Restart playback or switch Follow off and on to follow the playhead again. In both the Piano roll and Playlist, hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) and scroll the wheel down to zoom out around the pointer.</p>
+          <h3 id="roll-tools">Pick the right tool</h3>
+          <p>The tools sit at the left of the Piano roll's bottom bar. Each has a letter, the same as in FL Studio. A right-click deletes the note under it with every tool except <strong>Zoom</strong>.</p>
+          <table class="windows">
+            <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Draw</strong> (<kbd>P</kbd>)</td><td>One note per click; drag notes to move them, drag their right edge for the length</td></tr>
+              <tr><td><strong>Paint</strong> (<kbd>B</kbd>)</td><td>Drag to write a line of notes, one after the other. Paint over a line on another key to make chords</td></tr>
+              <tr><td><strong>Paint drums</strong> (<kbd>N</kbd>)</td><td>Drag to write notes one grid step long, for hi-hats and fills. Click a note to mute it or bring it back. Hold <kbd>Alt</kbd> as you press for notes twice as fine</td></tr>
+              <tr><td><strong>Erase</strong> (<kbd>D</kbd>)</td><td>Click or drag over notes to delete them</td></tr>
+              <tr><td><strong>Mute</strong> (<kbd>T</kbd>)</td><td>Click or drag over notes to mute them, or bring muted ones back</td></tr>
+              <tr><td><strong>Slice</strong> (<kbd>C</kbd>)</td><td>Drag a line across notes to cut them</td></tr>
+              <tr><td><strong>Select</strong> (<kbd>E</kbd>)</td><td>Drag a box around notes</td></tr>
+              <tr><td><strong>Zoom</strong> (<kbd>Z</kbd>)</td><td>Drag a box to fill the view with it; click to go back</td></tr>
+              <tr><td><strong>Playback</strong> (<kbd>Y</kbd>)</td><td>Click a note to hear it. Drag sideways to hear every note under the pointer. Nothing is changed</td></tr>
+              <tr><td><strong>Chord stamp</strong> (<kbd>K</kbd>)</td><td>Click to write a whole chord with its root on that key</td></tr>
+            </tbody>
+          </table>
+          <h3 id="time-selection">Work on a stretch of time</h3>
+          <p>A <dfn>time selection</dfn> is a range of the ruler above the notes. It is also what the pattern loops, and it shows as a faint band across the grid.</p>
+          <ol>
+            <li>Right-drag on the ruler, or hold <kbd>Ctrl</kbd> and drag. To take it from the notes, select them and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.<span class="result">Pattern playback now loops that range.</span></li>
+            <li>Press <kbd>Ctrl</kbd> + <kbd>B</kbd> to repeat its notes.<span class="result">The copies land one selection later, so a two-bar selection always repeats after two bars, even when the last note is short.</span></li>
+            <li>Double-click the ruler to go back to the whole pattern.</li>
+          </ol>
+          <ul>
+            <li><kbd>Ctrl</kbd> + <kbd>←</kbd> and <kbd>Ctrl</kbd> + <kbd>→</kbd> move the selection on by its own length; <kbd>Shift</kbd> + <kbd>5</kbd> zooms to it.</li>
+            <li><kbd>Ctrl</kbd> + <kbd>Insert</kbd> opens an empty gap of that length and moves the later notes back. <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Insert</kbd> also cuts the notes sounding there. <kbd>Ctrl</kbd> + <kbd>Delete</kbd> removes that stretch and closes the gap. These act on the channel you are editing.</li>
+          </ul>
+          <h3 id="note-tools">Shape many notes at once</h3>
+          <p>Open <strong>Tools</strong> in the bottom bar, pick a tool, set it and click <strong>Apply</strong>. It works on the selected notes, or on every note of the channel when none are selected. These have a key of their own:</p>
+          <table class="windows">
+            <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Strum</strong> (<kbd>Alt</kbd> + <kbd>S</kbd>)</td><td>Spreads the notes of each chord in time, like a strummed guitar</td></tr>
+              <tr><td><strong>Arpeggiate</strong> (<kbd>Alt</kbd> + <kbd>A</kbd>)</td><td>Turns each chord into a run of its notes</td></tr>
+              <tr><td><strong>Chop</strong> (<kbd>Alt</kbd> + <kbd>U</kbd>)</td><td>Cuts long notes into equal pieces. <kbd>Ctrl</kbd> + <kbd>U</kbd> does it at the grid size without asking</td></tr>
+              <tr><td><strong>Articulate</strong> (<kbd>Alt</kbd> + <kbd>L</kbd>)</td><td>Sets how far each note reaches toward the next: legato all the way, portato three quarters, staccato half</td></tr>
+              <tr><td><strong>Flam</strong> (<kbd>Alt</kbd> + <kbd>F</kbd>)</td><td>Adds a quick, softer hit just before each note</td></tr>
+              <tr><td><strong>Flip</strong> (<kbd>Alt</kbd> + <kbd>Y</kbd>)</td><td>Mirrors the notes in time, in pitch, or both</td></tr>
+              <tr><td><strong>Limit</strong> (<kbd>Alt</kbd> + <kbd>K</kbd>)</td><td>Moves notes outside a range of keys into it by octaves, and onto the song's key if you want</td></tr>
+              <tr><td><strong>Quantize</strong> (<kbd>Alt</kbd> + <kbd>Q</kbd>)</td><td>Pulls starts toward a grid you choose, as strongly as you choose</td></tr>
+              <tr><td><strong>Humanize</strong> (<kbd>Alt</kbd> + <kbd>R</kbd>)</td><td>Shifts timing and velocity a little at random</td></tr>
+              <tr><td><strong>Scale levels</strong> (<kbd>Alt</kbd> + <kbd>X</kbd>)</td><td>Multiplies, moves or inverts what the lane under the notes shows: velocity, pan or fine pitch</td></tr>
+              <tr><td><strong>LFO</strong> (<kbd>Alt</kbd> + <kbd>O</kbd>)</td><td>Draws a repeating wave into the lane</td></tr>
+            </tbody>
+          </table>
+          <p>To pick notes for a tool, open the menu in the Piano roll's title bar and choose <strong>Select</strong>: one at random (<kbd>Shift</kbd> + <kbd>R</kbd>), one more (<kbd>Shift</kbd> + <kbd>M</kbd>), the notes off the beat (<kbd>Shift</kbd> + <kbd>O</kbd>), the muted, overlapping or stacked ones.</p>
+          <p>The same menu hides the other channels' <strong>Ghost notes</strong> (<kbd>Alt</kbd> + <kbd>V</kbd>) and turns on <strong>Resize notes from the start too</strong> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Home</kbd>), so you can also drag a note's left edge.</p>
           <h3 id="note-lane">Set each note's velocity, pan and fine pitch</h3>
           <p>The lane under the notes shows one bar per note. The switch at its left picks what the bars set: <strong>Vel</strong> (how hard the note is played), <strong>Pan</strong> (the note's own place between left and right, added to the channel's pan) or <strong>Fine</strong> (the note's tuning, up to an octave sharper or flatter; the middle line is in tune).</p>
           <table class="windows">
@@ -263,7 +313,10 @@
               <tr><td>Draw a straight ramp</td><td>Right-drag from the first value to the last</td></tr>
               <tr><td>Change only some notes of a chord</td><td>Select them in the grid first: the lane then changes the selected notes only. Notes that start together share one bar position</td></tr>
               <tr><td>Tune by single cents</td><td>In <strong>Fine</strong>, hold <kbd>Ctrl</kbd> while dragging (otherwise the steps are 10 cents)</td></tr>
-              <tr><td>Make the lane taller or shorter</td><td>Drag its top edge. Right-click the edge for the default height</td></tr>
+              <tr><td>Give many notes the same value</td><td>Hold <kbd>Shift</kbd> and drag across them</td></tr>
+              <tr><td>Put a note back to its default</td><td>Hold <kbd>Alt</kbd> and click its bar, or drag over several</td></tr>
+              <tr><td>Switch between Vel, Pan and Fine</td><td><kbd>Shift</kbd> + <kbd>F</kbd>, or the mouse wheel over the switch</td></tr>
+              <tr><td>Make the lane taller or shorter</td><td>Drag its top edge. Right-click the edge for the default height. <kbd>Shift</kbd> + <kbd>Enter</kbd> hides or shows the lane</td></tr>
             </tbody>
           </table>
           <p>Synkopa's own instruments (sampler, Synth, Hybrid, Music Box, Synkopa Instruments) always play <strong>Fine</strong>. A VST3 instrument is sent it as the note's tuning, which not every plugin follows: if a plugin's notes stay in tune, it ignores note tuning. <strong>Pan</strong> for single notes is not available on a plugin channel, because a plugin mixes its own notes.</p>

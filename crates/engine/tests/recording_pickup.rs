@@ -160,6 +160,76 @@ fn a_pickup_inside_the_insert_resamples_internal_audio_with_no_device_input() {
     assert_ne!(track.insert, ins, "the take does not play through the insert it recorded");
 }
 
+/// The song of a singer who records with the effects on: an earlier take (a steady `OLD`) plays
+/// through the insert that listens to the microphone and is recorded at `pickup`.
+const OLD: f32 = 0.2;
+fn over_an_old_take(pickup: RecPickup, latent: bool, tag: &str) -> (Arc<Engine>, Id) {
+    let wav = std::env::temp_dir().join(format!("wave-pickup-old-{tag}-{}.wav", std::process::id()));
+    let tone: Vec<f32> = (0..SR as usize * 8).flat_map(|_| [OLD, OLD]).collect();
+    wave_engine::sources::write_wav(&wav, &tone, SR).unwrap();
+    let mut p = project(pickup);
+    p.tracks[0].arm = false;
+    let ins = p.tracks[0].insert;
+    let bpm = p.bpm;
+    let m = p.inserts.iter_mut().find(|m| m.id == ins).unwrap();
+    m.input = Some(InsertInput { ch: 0, stereo: false });
+    if latent {
+        let mut tune = new_fx(9300, FxKind::Tune, bpm);
+        tune.mix = 0.0;
+        m.fx.push(tune);
+    }
+    let e = engine(p, tag);
+    e.import_audio(std::slice::from_ref(&wav), Some((0, 0.0))).unwrap();
+    (e, ins)
+}
+
+#[test]
+fn recording_over_an_old_take_holds_only_the_voice() {
+    for (pickup, gain) in [(RecPickup::PreFx, 1.0), (RecPickup::PostFx, db(FX_DB)), (RecPickup::PostTrack, db(FX_DB))] {
+        for latent in [false, true] {
+            let (e, _) = over_an_old_take(pickup, latent, &format!("over-{pickup:?}-{latent}"));
+            let take = record(&e, 4.0, 0, Some(&|_| LEVEL));
+            let want = LEVEL * gain;
+            // from the very start: no piece of the old take in the first block either
+            let off = take.iter().skip(4 * BLOCK).map(|x| (x - want).abs()).fold(0f32, f32::max);
+            assert!(off < 3e-3, "{pickup:?} latent {latent}: {off} away from the voice alone ({want})");
+            let loudest = take.iter().fold(0f32, |a, x| a.max(x.abs()));
+            assert!(loudest < want + 3e-3, "{pickup:?} latent {latent}: {loudest} at the start");
+        }
+    }
+}
+
+#[test]
+fn the_old_take_is_still_heard_while_recording_over_it_and_joins_in_without_a_click() {
+    let (e, ins) = over_an_old_take(RecPickup::PostTrack, false, "heard");
+    // heard at the insert's volume, without its effects; the voice comes through the insert
+    let vol = e.project().inserts.iter().find(|m| m.id == ins).map(|m| fader_gain(m.vol)).unwrap();
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.play(0.0);
+    let quiet = [0f32; BLOCK];
+    let mut heard = vec![];
+    let mut run = |rt: &mut wave_engine::rt::Rt, blocks: usize| {
+        for _ in 0..blocks {
+            let (mut l, mut r) = ([0f32; BLOCK], [0f32; BLOCK]);
+            rt.process(&mut l, &mut r, Some((&quiet, &quiet)));
+            heard.extend(l);
+        }
+        heard.len()
+    };
+    let punched = run(&mut rt, 100);
+    e.set_transport(None, None, Some(true), None);
+    let out = run(&mut rt, 100);
+    e.set_transport(None, None, Some(false), None);
+    run(&mut rt, 100);
+    let near = |i: usize, want: f32| assert!((heard[i] - want).abs() < 3e-3, "frame {i}: {} (want {want})", heard[i]);
+    near(punched - 1, OLD * db(FX_DB) * vol);
+    near(out - 1, OLD * vol);
+    near(heard.len() - 1, OLD * db(FX_DB) * vol);
+    let step = heard[BLOCK * 20..].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0f32, f32::max);
+    assert!(step < 2e-3, "no jump at the punch in or out: {step}");
+    let _ = e.stop();
+}
+
 #[test]
 fn a_post_fx_take_is_moved_earlier_by_the_effects_latency() {
     // a pitch corrector at 0 % mix on the recorded insert only delays the dry signal by its

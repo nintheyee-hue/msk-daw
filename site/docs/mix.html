@@ -218,9 +218,19 @@
           <ul>
             <li>Each effect row has a <strong>Mix</strong> control that blends the effect with the unprocessed sound (<dfn>dry/wet</dfn>: dry is the original, wet is the effect). Effects with their own Mix knob, such as Reverb, are easier to set there.</li>
             <li>Drag an effect onto another strip to move it there. Hold <kbd>Ctrl</kbd> to copy it.</li>
-            <li>To reuse a whole chain, right-click the insert and choose <strong>FX chain preset → Save FX chain as preset…</strong>. On another insert, <strong>Load FX chain preset…</strong> brings it back: <strong>Append</strong> adds it after the effects already there, <strong>Replace</strong> swaps them out.</li>
+            <li>To reuse a whole chain, right-click the insert and choose <strong>FX chain preset → Save FX chain as preset…</strong>. On another insert, <strong>Load FX chain preset…</strong> brings it back: <strong>Append</strong> adds it after the effects already there, <strong>Replace</strong> swaps them out. The EQ at the bottom of the strip is saved with the chain and comes back with it (not with <strong>Append</strong>, where the insert keeps its own). A preset saved before the EQ was included has none: save it again once.</li>
+            <li>You can also drag a preset file onto a strip, from your computer or the Browser: an FX chain (<code>.wavechain</code>), an FL Studio preset or project (<code>.fst</code>, <code>.flp</code>), or a plugin's own preset (<code>.vstpreset</code>, <code>.fxp</code>, <code>.fxb</code>). See <a href="#preset-files">Open preset files</a>.</li>
           </ul>
           <p>To change an effect as the song plays (a filter that opens in the chorus), see <a href="automation.html">Automate controls</a>.</p>
+          <h3 id="preset-files">Open preset files</h3>
+          <p>Drop the file on the mixer strip it is for.</p>
+          <ul>
+            <li><strong>A mixer track preset from FL Studio</strong> replaces the effects on the strip and sets its fader, pan and bottom EQ. FL's own effects open as the closest Infinite effect; VST plugins open as themselves with their settings. It is one step to undo.</li>
+            <li><strong>A preset of one plugin</strong> adds that plugin with its settings and opens its window. An instrument becomes a new channel.</li>
+            <li><strong>A sampler channel preset</strong> adds its sound as a channel, if the sound file is on this computer.</li>
+            <li><strong>If a plugin is missing</strong>, a window names it. When only another version is installed, that one opens at its own starting sound, and the window's list says so.</li>
+            <li>The status line names the effects whose saved settings could not be read. They start at their default sound.</li>
+          </ul>
         </section>
 
         <section>

@@ -27,8 +27,9 @@ test('Piano roll keeps the edit position across pattern loops and resumes Follow
   await app.keyboard.down('Shift');
   await app.mouse.wheel(0, 1200);
   await app.keyboard.up('Shift');
-  await expect.poll(async () => Number(await time.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
-  const position = await time.getAttribute('aria-valuenow');
+  // the wheel glides: read the position once two reads in a row agree
+  let position = await time.getAttribute('aria-valuenow');
+  await expect.poll(async () => { const was = position; await app.waitForTimeout(80); position = await time.getAttribute('aria-valuenow'); return Number(position) > 0 && position === was; }).toBe(true);
   await app.evaluate(async () => {
     const url = '/src/state/telemetry.ts';
     const { tele } = await import(url);

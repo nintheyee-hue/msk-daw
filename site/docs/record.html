@@ -90,8 +90,8 @@
             <li>Plug the microphone into your audio interface and put on headphones. With speakers, the backing track would leak into the microphone.</li>
             <li>Choose <strong>File → Settings… → Audio</strong>. Set <strong>Input</strong> to your interface and <strong>Output</strong> to the device your headphones are plugged into.</li>
             <li>In the Playlist, right-click the header of the track you want to sing on and choose <strong>Record into this track</strong>.<span class="result">A red dot on the header shows that recordings go there.</span></li>
-            <li>Right-click the round <strong>Record</strong> button in the toolbar. Tick <strong>Audio</strong> and untick <strong>Notes</strong> and <strong>Automation</strong> for an audio-only take.</li>
-            <li>Click <strong>Record</strong>, or press <kbd>R</kbd>.<span class="result">The button turns red and an <strong>IN</strong> meter appears in the toolbar.</span></li>
+            <li>Right-click the round <strong>Record</strong> button in the bottom bar. Tick <strong>Audio</strong> and untick <strong>Notes</strong> and <strong>Automation</strong> for an audio-only take.</li>
+            <li>Click <strong>Record</strong>, or press <kbd>R</kbd>.<span class="result">The button turns red and an <strong>IN</strong> meter appears in the bottom bar.</span></li>
             <li>Back in <strong>Settings → Audio</strong>, set <strong>Input channel</strong> to the socket your microphone uses: <strong>Input 1</strong> for the first one. The list fills only while Record or monitoring is on.</li>
             <li>Sing the loudest line of the song.<span class="result">The <strong>IN</strong> meter moves. If it reaches the top, turn down the gain knob on your interface.</span></li>
           </ol>
@@ -115,7 +115,7 @@
           <h3>Choose one way to hear yourself</h3>
           <ul>
             <li><strong>Through your interface.</strong> Many interfaces have a direct-monitor knob or switch. You hear yourself with no delay, but without Synkopa's effects. Leave Synkopa's monitoring off, or you hear a second, late copy of your voice.</li>
-            <li><strong>Through Synkopa.</strong> Click the headphones button in the toolbar, or choose <strong>View → Monitor input</strong>. Your voice plays through the track you record on, with the effects on its mixer insert. Effects that add delay (Vocal Rider, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. The recording itself is always your clean input.</li>
+            <li><strong>Through Synkopa.</strong> Pick your microphone as the input on a Mixer insert. You hear it right away, and it stops when you set the input back to none. Your voice plays through that insert and the effects on it. Effects that add delay (Vocal Rider, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. The recording itself is always your clean input.</li>
           </ul>
           <p>If your voice sounds late when monitoring through Synkopa, choose a smaller <strong>Buffer</strong> in <strong>Settings → Audio</strong>: 128 or 256 samples works for most recording. If you then hear clicks, or the <strong>Underruns</strong> or <strong>Input dropouts</strong> count rises, go one size up. Switch back to a larger buffer for mixing.</p>
           <p>On Windows with WASAPI, <strong>Input dropouts</strong> also includes gaps reported by the capture driver. When the driver provides usable timing, Synkopa keeps the gap in the take so the rest stays in time, and fades its edges to soften clicks. If you hear a missing part when you play the take back, record that part again.</p>
@@ -150,8 +150,8 @@
           <p>A <dfn>take</dfn> is one recorded pass of a part. Start with a single take of one phrase.</p>
           <ol>
             <li>If part of the ruler is highlighted, a loop is set. Double-click the highlighted ruler area to clear it before recording a single pass.</li>
-            <li>Click the Playlist ruler a bar before the phrase.<span class="result">The playhead moves there and the toolbar switches to <strong>SONG</strong>.</span></li>
-            <li>Optional: turn on <strong>1 BAR</strong> in the toolbar for a bar of clicks before recording starts, and press <kbd>Ctrl</kbd> + <kbd>M</kbd> for the metronome.</li>
+            <li>Click the Playlist ruler a bar before the phrase.<span class="result">The playhead moves there and the bottom bar switches to <strong>SONG</strong>.</span></li>
+            <li>Optional: turn on <strong>1 BAR</strong> in the bottom bar for a bar of clicks before recording starts, and press <kbd>Ctrl</kbd> + <kbd>M</kbd> for the metronome.</li>
             <li>Make sure <strong>Record</strong> is red. Press <kbd>R</kbd> only if it is off.<span class="result">The status line shows where the recording will go.</span></li>
             <li>Press <kbd>Space</kbd> and perform the phrase. If <strong>1 BAR</strong> is on, wait for the count-in to end before you play.</li>
             <li>Press <kbd>Space</kbd> to stop.<span class="result">A new audio clip appears on the track.</span></li>
@@ -195,6 +195,7 @@
             <li><strong>Where the take lands:</strong> with <strong>Input</strong>, on the armed track as usual. With the other three, the take already holds what the insert does, so it goes to the first track that is free for that stretch and does not play into the recorded insert. If no track qualifies, a new track is added and sent to the Master. That way the effects are not applied twice, and the clip you resampled stays where it was.</li>
             <li><strong>Timing:</strong> effects that delay the sound, such as a look-ahead limiter or Infinite Tune, are taken into account. With <strong>Post FX</strong> and <strong>Post</strong>, the take is moved earlier by that delay, so it still lands on the beat.</li>
             <li><strong>Resampling without a microphone:</strong> <strong>Pre FX</strong>, <strong>Post FX</strong> and <strong>Post</strong> record even when no audio interface input is open. Arm the insert, turn Record on and play: what the insert plays becomes the take.</li>
+            <li><strong>Recording over an old take:</strong> while a take records from an insert that has an <strong>Input</strong> picked, clips and channels already playing through that insert go around its effects and stay out of the take. You still hear them, dry, and the new take holds only your voice.</li>
             <li>The setting is saved with the song, per insert. The Master has no <strong>Record</strong> row because it is never recorded.</li>
           </ul>
         </section>

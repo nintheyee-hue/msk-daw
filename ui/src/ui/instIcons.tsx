@@ -62,9 +62,16 @@ const RULES: [RegExp, string][] = [
 /** Icon id guessed from a name, or null. */
 export function guessIcon(name: string | null | undefined): string | null {
   if (!name) return null;
-  for (const [re, id] of RULES) if (re.test(name)) return id;
-  return null;
+  let id = guesses.get(name);
+  if (id === undefined) {
+    id = RULES.find(([re]) => re.test(name))?.[1] ?? null;
+    if (guesses.size > 5000) guesses.clear();
+    guesses.set(name, id);
+  }
+  return id;
 }
+/** Names already looked up: the Playlist asks for every lane, clip and channel again on each edit. */
+const guesses = new Map<string, string | null>();
 
 /** A track's icon: the picked one, else a guess from its name. */
 export const trackIcon = (t: { icon?: string | null; name: string }): string | null => t.icon ?? guessIcon(t.name);

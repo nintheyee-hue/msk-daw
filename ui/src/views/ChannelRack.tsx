@@ -29,6 +29,9 @@ import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
 import { ensurePluginScan } from '../state/pluginScan';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { resting } from '../state/sheetRest';
+import { sheetMax } from '../state/layers';
+import { DETACHED } from '../lib/detached';
 import { edgeScroller, track } from '../ui/drag';
 import { WindowBoundary } from '../ui/PanelBoundary';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
@@ -110,7 +113,7 @@ function Rack(props: { z: number; docked?: boolean }) {
 
   effect(() => {
     data(); const G = geo(), { w, h } = size(); void fonts.epoch;
-    if (!w || !h || U.mixView) return; // repainted on the way back from the Mix view
+    if (!w || !h || U.mixView || resting('rack')) return; // repainted on the way back from the Mix view, or out of the stack
     fitCanvas(cv, w, h); fitCanvas(head, w, h);
     const g = cv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -118,7 +121,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     lastHead = -2;
   });
   effect(() => {
-    const mode = graph(); if (!mode || U.mixView) return;
+    const mode = graph(); if (!mode || U.mixView || resting('rack')) return;
     data(); const G = geo(), { w, h } = graphSize(), c = selCh();
     if (!w || !h) return;
     fitCanvas(graphCv, w, h);
@@ -136,7 +139,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   // the cached plugin list (opens no plugin), so "+" lists the VST3 instruments at once
   onMount(ensurePluginScan);
   onMount(() => onCleanup(addFrameTask(() => {
-    const p = curPat(); if (!p || !head || U.mixView) return;
+    const p = curPat(); if (!p || !head || U.mixView || resting('rack')) return;
     const s = playStep(p);
     if (s === lastHead) return;
     lastHead = s;
@@ -525,7 +528,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   return (
     <PanelFrame name={t('a.mn.rack')} {...patGeom('rackWin')} z={props.z} class="rackwin" minW={RACK_MIN_W} minH={200} compactH={230}
       snapW={w => rackSnapWidth(w, { left: RACK_LEFT, cw: stepW(), pad: RACK_FRAME_X, min: RACK_MIN_W, max: window.innerWidth - (U.rackWin?.x ?? 0) - 10 })} fixedH={() => prefs().rackAutoH} docked={props.docked} dockId="rack" front={rackFront} onKey={onKey} onHeadWheel={headWheel}
-      controls={<WinControls dock={paneDock('rack')} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
+      controls={<WinControls dock={paneDock('rack')} max={U.layers && !DETACHED ? sheetMax() : undefined} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
         <span class="wintitle">Channel rack</span>
         <PatTabs cur={pt().id} />
@@ -722,16 +725,19 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
  */
 function PatTabs(props: { cur: Id }) {
   let strip!: HTMLDivElement;
-  // the current tab stays in view when it changes (a pattern picked elsewhere, a new one)
-  watch(() => props.cur, () => queueMicrotask(() => strip?.querySelector('.pattab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })));
+  // the current tab stays in view when it changes (a pattern picked elsewhere, a new one). The memo:
+  // every note edit replaces the pattern object, and scrolling on each one stalled a drag in the Piano roll
+  const cur = createMemo(() => props.cur);
+  watch(cur, () => queueMicrotask(() => strip?.querySelector('.pattab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })));
   return (
     <div class="pattabs" role="tablist" aria-label={t('b.rk.patTitle')}>
       <div class="pattabstrip" ref={strip} onWheel={e => { if (e.shiftKey) return; e.preventDefault(); e.stopPropagation(); strip.scrollLeft += e.deltaY || e.deltaX; }}>
-        <For each={S.project.patterns}>{p => (
-          <button role="tab" class={['pattab', { on: p.id === props.cur }]} aria-selected={p.id === props.cur ? 'true' : 'false'} style={{ '--pc': p.color }}
-            title={p.name} onClick={() => setCurPattern(p.id)}
-            onContextMenu={e => { e.preventDefault(); e.stopPropagation(); patternItemMenu(p, e.clientX, e.clientY); }}>
-            <span class="ell">{p.name}</span>
+        {/* by id: a note edit replaces the pattern object, and a tab must not be rebuilt on every step of a drag */}
+        <For each={S.project.patterns} keyed={p => p.id}>{p => (
+          <button role="tab" class={['pattab', { on: p().id === props.cur }]} aria-selected={p().id === props.cur ? 'true' : 'false'} style={{ '--pc': p().color }}
+            title={p().name} onClick={() => setCurPattern(p().id)}
+            onContextMenu={e => { e.preventDefault(); e.stopPropagation(); patternItemMenu(p(), e.clientX, e.clientY); }}>
+            <span class="ell">{p().name}</span>
           </button>
         )}</For>
       </div>

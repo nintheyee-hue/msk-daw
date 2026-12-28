@@ -8,13 +8,49 @@ const fire = (type: string, init: PointerEventInit = {}) => window.dispatchEvent
 afterEach(() => { fire('pointerup'); dragCursor(null); });
 
 describe('drag cursor', () => {
-  it('forces the drag cursor on the whole page, and releases it', () => {
+  const over = (el: Element) => el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  const pair = () => {
+    const a = document.createElement('canvas'), b = document.createElement('div');
+    a.style.cursor = 'grab';
+    document.body.append(a, b);
+    return { a, b, done: () => { a.remove(); b.remove(); } };
+  };
+  it('wins over the cursor of whatever the pointer is on, and gives each one its own back', () => {
+    const { a, b, done } = pair();
     dragCursor('grabbing');
     expect(root.classList.contains('dragcur')).toBe(true);
-    expect(root.style.getPropertyValue('--drag-cursor')).toBe('grabbing');
+    over(a);
+    expect(a.style.cursor).toBe('grabbing');
+    over(b);
+    expect([a.style.cursor, b.style.cursor]).toEqual(['grab', 'grabbing']);
     dragCursor(null);
+    expect([a.style.cursor, b.style.cursor]).toEqual(['grab', '']);
     expect(root.classList.contains('dragcur')).toBe(false);
-    expect(root.style.getPropertyValue('--drag-cursor')).toBe('');
+    over(a);
+    expect(a.style.cursor).toBe('grab');
+    done();
+  });
+  it('a cursor the view sets during the drag is hidden by the drag and kept after it', () => {
+    const { a, done } = pair();
+    dragCursor('grabbing');
+    over(a);
+    a.style.cursor = 'copy';
+    over(a);
+    expect(a.style.cursor).toBe('grabbing');
+    dragCursor('ew-resize');
+    over(a);
+    expect(a.style.cursor).toBe('ew-resize');
+    dragCursor(null);
+    expect(a.style.cursor).toBe('copy');
+    done();
+  });
+  it('restyles nothing but that element: no style lands on the page itself', () => {
+    const { a, done } = pair();
+    dragCursor('grabbing');
+    over(a);
+    expect(root.getAttribute('style') ?? '').toBe('');
+    dragCursor(null);
+    done();
   });
   it('leaves the cursor alone for a drag that names none', () => {
     track(() => {});
