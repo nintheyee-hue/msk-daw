@@ -5,6 +5,7 @@ edition.workspace = true
 version.workspace = true
 license.workspace = true
 publish.workspace = true
+default-run = "wave-perf" # `cargo run -p wave-perf`: the benchmarks, not wave-perf-vst3
 
 [features]
 # hosted VST3 effects (wave-perf-vst3)

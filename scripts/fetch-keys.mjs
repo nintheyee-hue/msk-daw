@@ -19,6 +19,11 @@ const out = join(root, 'app', 'resources', 'keys');
 await mkdir(src, { recursive: true });
 await mkdir(out, { recursive: true });
 
+/** Tries per file: about 3 minutes of waiting in all. */
+const TRIES = 8;
+// on GitHub the reason shows on the run's page, not only in its log
+process.on('uncaughtException', e => { if (process.env.GITHUB_ACTIONS) console.log(`::error::fetch-keys: ${e.message}`); console.error(e); process.exit(1); });
+
 const sha = b => createHash('sha256').update(b).digest('hex');
 async function fetchOne(s) {
   const dst = join(src, s.file);
@@ -28,15 +33,17 @@ async function fetchOne(s) {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(s.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { wait: Number(res.headers.get('retry-after')) * 1000 });
       const buf = Buffer.from(await res.arrayBuffer());
       if (sha(buf) !== s.sha256.toLowerCase()) throw new Error('checksum mismatch');
       await writeFile(dst + '.part', buf);
       await rename(dst + '.part', dst);
       return true;
     } catch (e) {
-      if (attempt === 4) throw new Error(`${s.file}: ${e.message}`);
-      await new Promise(r => setTimeout(r, 2000 * attempt));
+      const why = e.cause?.code ?? e.cause?.message ?? '';
+      if (attempt === TRIES) throw new Error(`${s.file}: ${e.message} ${why}`.trim());
+      // the server turns away a build machine that asks for much at once: it says how long, or we wait longer each time
+      await new Promise(r => setTimeout(r, Math.min(60_000, Math.max(e.wait || 0, 2000 * 2 ** (attempt - 1))) + Math.random() * 1000));
     }
   }
 }

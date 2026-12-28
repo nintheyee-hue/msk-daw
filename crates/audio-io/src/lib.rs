@@ -804,7 +804,10 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     };
     let sc = cpal::StreamConfig { channels, sample_rate: rate, buffer_size: buffer };
     OUT_BLOCK.store(0, Relaxed);
+    // (only Windows' own low-delay modes, below, change these)
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let (mut rate, mut buffer, mut range) = (rate, buffer, range);
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut nominal = match buffer {
         cpal::BufferSize::Fixed(b) => b,
         // the ASIO driver's own size: what was asked for is the best guess of what it runs at
