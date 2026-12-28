@@ -17,6 +17,7 @@ import * as MK from './state/markers';
 import { findFx, setS, S } from './state/store';
 import { swapTake } from './state/comp';
 import { closeMenu, docked, openRename, say, setU, tucked, U } from './state/ui';
+import { toggleFollow } from './state/follow';
 import { StartScreen } from './views/StartScreen';
 import { SmartSession } from './views/SmartSession';
 import { VocalSuite } from './views/VocalSuite';
@@ -325,7 +326,7 @@ function onKey(e: KeyboardEvent) {
   if (!m && !e.altKey) {
     if (k === 'r') return A.toggleRec();
     if (k === 'l') return A.switchMode(!patMode());
-    if (k === 'f') { setU('follow', !U.follow); return say(U.follow ? tl('a.app.followOn') : tl('a.app.followOff')); }
+    if (k === 'f') return toggleFollow();
     const t = TOOLS.find(x => x[1].toLowerCase() === k);
     if (t) { setU('tool', t[0]); say(tl('a.app.tool', { name: tl(t[2]) })); }
   }

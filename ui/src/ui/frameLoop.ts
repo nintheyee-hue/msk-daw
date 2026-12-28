@@ -40,7 +40,7 @@ function stats(a: Float32Array) {
   return { avg: v.reduce((s, x) => s + x, 0) / v.length, p95: v[Math.floor(v.length * 0.95)], max: v[v.length - 1] };
 }
 
-(window as unknown as { __wavePerf: unknown }).__wavePerf = {
+if (typeof window !== 'undefined') (window as unknown as { __wavePerf: unknown }).__wavePerf = {
   reset() { wi = 0; wn = 0; lastStart = 0; },
   get work() { return stats(work); },
   get gaps() { return stats(gaps); },

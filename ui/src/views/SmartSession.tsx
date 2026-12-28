@@ -8,6 +8,7 @@ import { createSignal } from '../lib/reactive';
 import { commit } from '../state/edit';
 import { allocId, plain, S } from '../state/store';
 import { say } from '../state/ui';
+import { modal } from '../ui/modal';
 import { newFx } from '../lib/presets';
 import { VOL_UNITY, type AnyBuiltinKind, type Insert, type Op, type SessionDna } from '../api/types';
 
@@ -95,7 +96,7 @@ export function SmartSession() {
     <Show when={open()}>
       <Portal mount={document.body}>
         <div class="dna-back" style={{ background: 'rgba(0,0,0,.45)' }} onPointerDown={() => setOpen(false)} />
-        <div class="ss-pop" role="dialog" aria-label="Smart Session" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+        <div class="ss-pop" role="dialog" aria-label="Smart Session" ref={el => modal(el, { close: () => setOpen(false) })}>
           <div class="ss-head"><b>✦ Smart Session</b><span>pick a starting point, everything gets wired for you</span><button type="button" class="ss-x" onClick={() => setOpen(false)}>✕</button></div>
           <div class="ss-body">
             <div class="ss-list">

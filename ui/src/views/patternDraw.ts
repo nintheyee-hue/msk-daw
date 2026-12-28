@@ -7,9 +7,10 @@ import { t } from '../lib/i18n';
 import { mix } from '../lib/color';
 import { BEAT_GAP, gridW, inScale, keyOf, loopStepsOf, noteWidth, stepAt, stepSpans, stepX, panOf, velOf } from '../lib/pattern';
 import { isBlack, noteName } from '../lib/pitch';
-import type { Layer } from '../ui/frameLoop';
+import { Layer } from '../ui/frameLoop';
 import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
+import { type RestOf, sameRest } from '../lib/rollRest';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
 const MUTED_ALPHA = 0.3;
@@ -502,36 +503,36 @@ function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, r
 
 /** How far a gold note's glow reaches, in device px (a canvas blur does not scale with the page). */
 const GLOW = 8, GLOW_SEL = 12;
-const goldStamps = new Map<string, HTMLCanvasElement>();
+const goldStamps = new Map<string, HTMLCanvasElement | ImageBitmap>();
 /**
  * A gold note with its glow, painted once per size and then stamped. Blurring every note again on
  * every frame is what made a drag in an ordinary beat run at 10 frames a second on a slow computer.
  * `w`, `h` and `r` (the bar and its corners) in device px.
  */
-function goldStamp(w: number, h: number, r: number, sel: boolean): HTMLCanvasElement {
+function goldStamp(w: number, h: number, r: number, sel: boolean): HTMLCanvasElement | ImageBitmap {
   const key = w + '|' + h + '|' + r + '|' + sel;
-  let cv = goldStamps.get(key); if (cv) return cv;
+  const had = goldStamps.get(key); if (had) return had;
   // zooming goes through many sizes: start over rather than keep them all
   if (goldStamps.size > 400) goldStamps.clear();
   const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2;
-  cv = document.createElement('canvas');
+  // a finished picture is cheaper to stamp than a canvas, which the browser copies first on every use
+  const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w + pad * 2, h + pad * 2) : null, cv = off ?? document.createElement('canvas');
   cv.width = w + pad * 2; cv.height = h + pad * 2;
-  const g = cv.getContext('2d')!;
+  const g = cv.getContext('2d') as CanvasRenderingContext2D;
   const grd = g.createLinearGradient(0, pad, 0, pad + h);
   grd.addColorStop(0, sel ? '#fff4dc' : GOLD_HI); grd.addColorStop(1, sel ? GOLD_HI : GOLD_LO);
   g.shadowColor = rgba(GOLD, sel ? 0.9 : 0.5); g.shadowBlur = blur; g.fillStyle = grd;
   g.beginPath(); rr(g, pad, pad, w, h, r); g.fill();
-  goldStamps.set(key, cv);
-  return cv;
+  const pic = off?.transferToImageBitmap ? off.transferToImageBitmap() : (cv as HTMLCanvasElement);
+  goldStamps.set(key, pic);
+  return pic;
 }
-/** Draws a gold note's bar at (x, y) css px. A long one is a stamp's two ends with its middle stretched between them. */
+/** Draws a gold note's bar at (x, y) css px, on a canvas set to device px. A long one is a stamp's two ends with its middle stretched between them. */
 function goldBar(g: CanvasRenderingContext2D, dpr: number, x: number, y: number, w: number, h: number, r: number, sel: boolean) {
   const X = Math.round(x * dpr), Y = Math.round(y * dpr), W = Math.max(1, Math.round((x + w) * dpr) - X), H = Math.max(1, Math.round((y + h) * dpr) - Y);
   const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2, R = Math.min(Math.round(r * dpr), W / 2, H / 2);
   // an end holds the corner and the stretch in which the glow above and below fades towards it
   const end = Math.ceil(r * dpr) + pad, full = end * 2 + 2;
-  g.save();
-  g.setTransform(1, 0, 0, 1, 0, 0);
   if (W <= full) g.drawImage(goldStamp(W, H, R, sel), X - pad, Y - pad);
   else {
     const cv = goldStamp(full, H, R, sel), a = pad + end, hh = H + pad * 2;
@@ -539,9 +540,51 @@ function goldBar(g: CanvasRenderingContext2D, dpr: number, x: number, y: number,
     g.drawImage(cv, a, 0, 2, hh, X - pad + a, Y - pad, W - end * 2, hh);
     g.drawImage(cv, a + 2, 0, a, hh, X + W - end, Y - pad, a, hh);
   }
-  g.restore();
 }
 
+/**
+ * The grid with every note that is not selected, kept as one picture while only the selection moves
+ * (a drag, a resize) or nothing does (the pointer passing over the keys, a marquee, the stamp's
+ * ghost). Painted on the second frame that can use it, so scrolling and zooming, where every frame
+ * is a new view, never pay for a picture that is thrown away.
+ */
+export class RollRest {
+  private readonly layer = new Layer();
+  private of: RestOf | null = null;
+  private n = 0;
+  /** The picture for `of`, or null while this frame should be drawn directly. */
+  get(of: RestOf, W: number, H: number, draw: (g: CanvasRenderingContext2D) => void): CanvasImageSource | null {
+    if (!this.of || !sameRest(this.of, of)) { this.of = of; this.n++; return null; }
+    return this.layer.get(W, H, String(this.n), draw);
+  }
+}
+
+/** A full drawing of the notes that takes longer than this (ms) does not fit in a frame next to the rest of the app. */
+const HEAVY_MS = 3;
+/**
+ * Zooming a roll that is slow to draw (many notes, a small computer): the notes as they were drawn
+ * last are stretched to the new zoom, only the edges it uncovers are drawn, and all of it is drawn
+ * sharp again once the zoom rests. Where a full drawing fits in a frame nothing is ever stretched.
+ */
+export class RollZoom {
+  /** How long the last full drawing took (ms). */
+  cost = 0;
+  private readonly layer = new Layer();
+  private of: RestOf | null = null;
+  private pps = 1; private sx = 0; private n = 0;
+  /** The picture and where the grid's part of it goes (canvas px), or null: draw the notes themselves. */
+  get(of: RestOf, G: RollGeo, W: number, H: number, draw: (g: CanvasRenderingContext2D) => void): { pic: CanvasImageSource; x: number; w: number } | null {
+    if (this.cost < HEAVY_MS) { this.of = null; return null; }
+    const had = this.of, r = G.pps / this.pps, x = G.kw + this.sx * r - G.sx, w = (W - G.kw) * r;
+    const bare = Math.max(0, x - G.kw) + Math.max(0, W - x - w);
+    if (had && sameRest(had, of) && had.notes === of.notes && r > 0.6 && r < 1.6 && bare < (W - G.kw) * 0.4)
+      return { pic: this.layer.get(W, H, String(this.n), draw), x, w };
+    this.of = of; this.pps = G.pps; this.sx = G.sx; this.n++;
+    return { pic: this.layer.get(W, H, String(this.n), draw), x: G.kw, w: W - G.kw };
+  }
+}
+
+/** Draws the grid and its notes; true when they were stretched for a zoom that is under way, to be drawn again once it rests. */
 export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, layer: Layer, o: {
   pt: Pattern; ch: Channel; chans: Map<Id, Channel>; sel: Set<number>; root: number; mask: number;
   /** Snap grid in steps: its lines are drawn (triplet grids get triplet lines). */
@@ -558,51 +601,19 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   noGhosts?: boolean;
   /** The time selection (steps): the loop range, faint over the grid. */
   range?: { from: number; to: number } | null;
-}) {
-  g.clearRect(0, 0, W, H);
-  const gold = isCanvasLook();
-  const bg = layer.get(W, H, ['roll', gold ? 'gold' : 'std', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|'), (gg, w, h) => rollBg(gg, w, h, G, o.root, o.mask, o.grid, o.spb));
-  g.drawImage(bg, 0, 0, W, H);
-  g.save();
-  g.beginPath(); g.rect(G.kw, 0, W - G.kw, H); g.clip();
-  if (o.range) {
-    const x0 = rollX(G, o.range.from), x1 = rollX(G, o.range.to), c = gold ? T.blue : T.green;
-    g.fillStyle = rgba(c, 0.045); g.fillRect(x0, 0, x1 - x0, H);
-    g.fillStyle = rgba(c, 0.35); g.fillRect(Math.round(x0), 0, 1, H); g.fillRect(Math.round(x1) - 1, 0, 1, H);
-  }
-  // ghost notes: the pattern's other channels, faint (double right-click one to edit its channel)
-  if (!o.noGhosts) for (const n of o.pt.notes) {
-    if (n.ch === o.ch.id) continue;
-    const c = o.chans.get(n.ch); if (!c) continue;
-    const x = rollX(G, n.step), y = rollY(G, keyOf(n, c)), w = noteWidth(n, G.pps);
-    if (x > W || x + w < G.kw || y > H || y + G.rowH < 0) continue;
-    g.fillStyle = rgba(c.color, gold ? 0.12 : 0.16); g.fillRect(x, y + 1, w, G.rowH - 2);
-  }
-  // this channel's loop (FL 20.1's channel looping): its cell repeats, faint like the
-  // other ghosts — what actually sounds past the step you are editing
-  const loop = loopStepsOf(o.pt, o.ch.id);
-  if (loop > 0) {
-    const end = Math.round(o.pt.len * 4);
-    for (const n of o.pt.notes) {
-      if (n.ch !== o.ch.id || n.step >= loop) continue;
-      const y = rollY(G, keyOf(n, o.ch)), w = noteWidth(n, G.pps);
-      for (let k = 1; ; k++) {
-        const s = n.step + k * loop;
-        if (s >= end) break;
-        const x = rollX(G, s);
-        if (x > W) break;
-        if (x + w < G.kw) continue;
-        g.fillStyle = rgba(o.ch.color, 0.16);
-        g.fillRect(x, y + 1, w, G.rowH - 2);
-      }
-    }
-  }
-  g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+  /** Keeps what a drag leaves alone from frame to frame. */
+  rest?: RollRest;
+  /** The view is being zoomed right now: a slow drawing is stretched instead. */
+  zoom?: RollZoom; zooming?: boolean;
+}): boolean {
+  const gold = isCanvasLook(), view = ['roll', gold ? 'gold' : 'std', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|');
   const dpr = window.devicePixelRatio || 1;
-  o.pt.notes.forEach((n, i) => {
+  /** The part of the grid being drawn (canvas px): all of it, or an edge that a zoom uncovers. */
+  let from = G.kw, to = W;
+  const note = (g: CanvasRenderingContext2D, n: Note, i: number) => {
     if (n.ch !== o.ch.id) return;
     const k = keyOf(n, o.ch), x = rollX(G, n.step), y = rollY(G, k), w = noteWidth(n, G.pps);
-    if (x > W || x + w < G.kw || y > H || y + G.rowH < 0) return;
+    if (x > to || x + w < from || y > H || y + G.rowH < 0) return;
     const sel = o.sel.has(i), v = velOf(n);
     if (n.muted) {
       // FL's muted note: still there, greyed out — a dark body with its channel's outline, so it
@@ -631,7 +642,9 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       // Gold light: a glowing gold bar, louder = brighter; a selected note is lit near-white
       const r = Math.min(4, (G.rowH - 1) / 2), a = 0.45 + 0.55 * v;
       g.globalAlpha = sel ? 1 : a;
+      g.setTransform(1, 0, 0, 1, 0, 0);
       goldBar(g, dpr, x, y + 0.5, w, G.rowH - 1, r, sel);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.globalAlpha = 1;
       if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, r); g.stroke(); }
       if (n.trig || w > 10) { g.fillStyle = 'rgba(42,29,12,0.35)'; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
@@ -645,7 +658,77 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     // resize grip
     if (n.trig || w > 10) { g.fillStyle = rgba(T.onFill, 0.35); g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
     if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(T.onFill, 0.85); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
-  });
+  };
+  const inGrid = (g: CanvasRenderingContext2D, draw: () => void) => {
+    g.save();
+    g.beginPath(); g.rect(from, 0, to - from, H); g.clip();
+    draw();
+    g.restore();
+  };
+  const grid = (g: CanvasRenderingContext2D) => {
+    g.clearRect(0, 0, W, H);
+    const bg = layer.get(W, H, view, (gg, w, h) => rollBg(gg, w, h, G, o.root, o.mask, o.grid, o.spb));
+    g.drawImage(bg, 0, 0, W, H);
+    if (o.range) {
+      const r = o.range;
+      inGrid(g, () => {
+        const x0 = rollX(G, r.from), x1 = rollX(G, r.to), c = gold ? T.blue : T.green;
+        g.fillStyle = rgba(c, 0.045); g.fillRect(x0, 0, x1 - x0, H);
+        g.fillStyle = rgba(c, 0.35); g.fillRect(Math.round(x0), 0, 1, H); g.fillRect(Math.round(x1) - 1, 0, 1, H);
+      });
+    }
+  };
+  /** The other channels' notes and this one's: without the selected ones, or with them on top. */
+  const notes = (g: CanvasRenderingContext2D, all: boolean) => {
+    // ghost notes: the pattern's other channels, faint (double right-click one to edit its channel)
+    if (!o.noGhosts) for (const n of o.pt.notes) {
+      if (n.ch === o.ch.id) continue;
+      const c = o.chans.get(n.ch); if (!c) continue;
+      const x = rollX(G, n.step), y = rollY(G, keyOf(n, c)), w = noteWidth(n, G.pps);
+      if (x > to || x + w < from || y > H || y + G.rowH < 0) continue;
+      g.fillStyle = rgba(c.color, gold ? 0.12 : 0.16); g.fillRect(x, y + 1, w, G.rowH - 2);
+    }
+    // this channel's loop (FL 20.1's channel looping): its cell repeats, faint like the
+    // other ghosts — what actually sounds past the step you are editing
+    const loop = loopStepsOf(o.pt, o.ch.id);
+    if (loop > 0) {
+      const end = Math.round(o.pt.len * 4);
+      for (const n of o.pt.notes) {
+        if (n.ch !== o.ch.id || n.step >= loop) continue;
+        const y = rollY(G, keyOf(n, o.ch)), w = noteWidth(n, G.pps);
+        for (let k = 1; ; k++) {
+          const s = n.step + k * loop;
+          if (s >= end) break;
+          const x = rollX(G, s);
+          if (x > to) break;
+          if (x + w < from) continue;
+          g.fillStyle = rgba(o.ch.color, 0.16);
+          g.fillRect(x, y + 1, w, G.rowH - 2);
+        }
+      }
+    }
+    g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+    o.pt.notes.forEach((n, i) => { if (!o.sel.has(i)) note(g, n, i); });
+    // the selection on top: it is what moves
+    if (all) for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
+  };
+  const of = (key: unknown[]): RestOf => ({ key: key.join('|'), loop: loopStepsOf(o.pt, o.ch.id), pt: o.pt.id, notes: o.pt.notes, sel: o.sel, ch: o.ch, chans: o.chans });
+  const flat = o.zooming ? o.zoom?.get(of([gold, G.sy, G.rowH, G.kw, !!o.noGhosts, o.pt.len, dpr]), G, W, H, gg => inGrid(gg, () => notes(gg, true))) : null;
+  if (flat) {
+    grid(g);
+    inGrid(g, () => g.drawImage(flat.pic, G.kw * dpr, 0, (W - G.kw) * dpr, H * dpr, flat.x, 0, flat.w, H));
+    for (const [x0, x1] of [[G.kw, flat.x], [flat.x + flat.w, W]]) if (x1 - x0 > 0.5) { from = x0; to = x1; inGrid(g, () => notes(g, true)); }
+    from = G.kw; to = W;
+  } else {
+    const t0 = performance.now();
+    const picture = o.rest?.get(of([view, o.range?.from, o.range?.to, !!o.noGhosts, o.pt.len, dpr]), W, H, gg => { grid(gg); inGrid(gg, () => notes(gg, false)); });
+    if (picture) {
+      g.clearRect(0, 0, W, H); g.drawImage(picture, 0, 0, W, H);
+      inGrid(g, () => { g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left'; for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i); });
+    } else { grid(g); inGrid(g, () => notes(g, true)); if (o.zoom) o.zoom.cost = performance.now() - t0; }
+  }
+  g.save();
+  g.beginPath(); g.rect(G.kw, 0, W - G.kw, H); g.clip();
   if (o.stampGhost) {
     const gh = o.stampGhost, w = Math.max(3, gh.len * G.pps - 1), x = rollX(G, gh.s);
     for (const k of gh.pitches) {
@@ -680,6 +763,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     if (y > H || y + G.rowH < 0) continue;
     g.fillStyle = gold ? rgba(GOLD, 0.85) : rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
   }
+  return !!flat;
 }
 
 /** A note of a pattern recording that runs (telemetry `RecNoteF`): steps, MIDI key, velocity 0..1. */

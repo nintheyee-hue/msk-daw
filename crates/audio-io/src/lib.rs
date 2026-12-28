@@ -67,6 +67,11 @@ pub struct AudioConfig {
     /// 10 ms. Other apps go quiet on those devices while it is on.
     #[serde(default)]
     pub exclusive: bool,
+    /// Windows audio only: the lowest delay that leaves other apps' sound playing. The output is
+    /// shared at its driver's smallest period with one period waiting, and the microphone alone is
+    /// held exclusively (its own period, about 3 ms on USB). `exclusive` wins when both are on.
+    #[serde(default)]
+    pub low_shared: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -111,6 +116,10 @@ pub struct AudioStatus {
     pub exclusive_active: bool,
     /// The recording input runs in WASAPI exclusive mode.
     pub input_exclusive: bool,
+    /// The output is shared with other apps at the low delay (`low_shared` took effect).
+    pub low_active: bool,
+    /// The recording input runs at its own short period while other apps can use it too.
+    pub input_low: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -414,7 +423,7 @@ enum Held {
         /// Held: dropping it stops the device.
         #[allow(dead_code)]
         stream: wasapi_excl::Stream,
-        exclusive: bool,
+        mode: wasapi_excl::Mode,
     },
 }
 
@@ -431,7 +440,16 @@ impl Held {
         match self {
             Held::Cpal(_) => false,
             #[cfg(windows)]
-            Held::Win { exclusive, .. } => *exclusive,
+            Held::Win { mode, .. } => *mode == wasapi_excl::Mode::Exclusive,
+        }
+    }
+
+    /// Shared with other apps at the device's own short period.
+    fn low(&self) -> bool {
+        match self {
+            Held::Cpal(_) => false,
+            #[cfg(windows)]
+            Held::Win { mode, .. } => *mode == wasapi_excl::Mode::Low,
         }
     }
 }
@@ -570,6 +588,7 @@ impl Device for Running {
             st.actual_input = None;
             st.input_channels = 0;
             st.input_exclusive = false;
+            st.input_low = false;
             return;
         }
         let mut note = None;
@@ -589,6 +608,7 @@ impl Device for Running {
         match opened {
             Ok(Some(o)) => {
                 st.input_exclusive = o.stream.exclusive();
+                st.input_low = o.stream.low();
                 if self.swap.push(Some(o.side)).is_err() {
                     st.note = Some("Recording input could not start (the output is not running).".into());
                     return;
@@ -819,31 +839,42 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         mirror: None,
     });
 
-    // ---- Windows exclusive mode (the low-latency switch). The output opens first: it settles the
-    // rate the engine and the microphone run at. Refused (device busy, format, policy): shared mode.
+    // ---- Windows' two low-delay modes: exclusive, or shared with other apps. The output opens first:
+    // it settles the rate the engine and the microphone run at. Refused (device busy, format, policy):
+    // the normal shared stream.
     #[cfg(windows)]
-    let excl_out = if exclusive_wanted(cfg, &host_name) {
+    let own_mode = own_output_mode(cfg, &host_name);
+    #[cfg(windows)]
+    let excl_out = if let Some(mode) = own_mode {
         // exclusive mode does not convert rates and the engine runs at one: with no rate chosen, the
         // output follows the microphone's (a USB mic that only takes 48 kHz then opens exclusive too)
-        let want_rate =
-            cfg.sample_rate.or_else(|| if cfg.input.as_deref() == Some("") { None } else { wasapi_excl::input_rate(cfg.input.as_deref()) });
-        let opened = wasapi_excl::open_output(Some(&out_name), want_rate, cfg.buffer_size.unwrap_or(0), error.clone(), |info| {
+        // (sharing, the output runs at the rate Windows gave it, whatever the microphone's)
+        let want_rate = cfg.sample_rate.or_else(|| match (mode, cfg.input.as_deref()) {
+            (wasapi_excl::Mode::Low, _) | (_, Some("")) => None,
+            (_, name) => wasapi_excl::input_rate(name),
+        });
+        let opened = wasapi_excl::open_output(Some(&out_name), want_rate, cfg.buffer_size.unwrap_or(0), mode, error.clone(), |info| {
             let mut w = wires.take().expect("the output wires are taken once");
             w.buffer = info.period;
             let mut rt = start_rt(engine, info.rate as f32, (info.period as usize).clamp(64, 2048), &mut w);
             rt.set_instant_start(Some(0.7));
-            excl_render(info, rt, w)
+            excl_render(info, mode == wasapi_excl::Mode::Low, rt, w)
         });
         match opened {
             Ok((stream, info)) => {
                 rate = info.rate;
                 nominal = info.period;
                 buffer = cpal::BufferSize::Fixed(info.period);
-                range = Some((info.min_period, wasapi_excl::MAX_PERIOD.max(info.min_period)));
-                Some(stream)
+                range = Some((info.min_period, info.max_frames));
+                Some(Held::Win { stream, mode })
             }
             Err(e) if wires.is_some() => {
-                note = Some(format!("Low latency could not take {out_name} ({e}). Playing through the Windows mixer at its 10 ms period."));
+                note = Some(match mode {
+                    wasapi_excl::Mode::Low => {
+                        format!("The low delay did not start on {out_name} ({e}). It plays at Windows' normal delay.")
+                    }
+                    _ => format!("Low latency could not take {out_name} ({e}). Playing through the Windows mixer at its 10 ms period."),
+                });
                 None
             }
             Err(e) => return Err(OpenError::Failed(format!("{out_name}: {e}"))),
@@ -899,10 +930,10 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     } else {
         (None, None)
     };
-    let exclusive_active = excl_out.is_some();
+    let exclusive_active = excl_out.as_ref().is_some_and(Held::exclusive);
+    let low_active = excl_out.as_ref().is_some_and(Held::low);
     let out = match (excl_out, wires.take()) {
-        #[cfg(windows)]
-        (Some(stream), _) => Held::Win { stream, exclusive: true },
+        (Some(own), _) => own,
         (_, Some(mut wires)) => {
             wires.mirror = mirror_tx;
             let mut rt = start_rt(engine, rate as f32, (nominal as usize).clamp(64, 2048), &mut wires);
@@ -926,6 +957,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     }
     let input_open = inp.is_some();
     let input_exclusive = inp.as_ref().is_some_and(Held::exclusive);
+    let input_low = inp.as_ref().is_some_and(Held::low);
     let status = AudioStatus {
         config: cfg.clone(),
         running: true,
@@ -945,6 +977,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         buffer_max: range.map(|r| r.1),
         exclusive_active,
         input_exclusive,
+        low_active,
+        input_low,
         ..Default::default()
     };
     let run = Running {
@@ -1210,8 +1244,21 @@ fn exclusive_wanted(cfg: &AudioConfig, host: &str) -> bool {
     cfg.exclusive && host.eq_ignore_ascii_case("wasapi")
 }
 
-/// Opens the recording input: in exclusive mode when the low-latency switch is on (falling back
-/// to shared mode, with `note` saying so), else through cpal.
+/// The output mode of this crate's own WASAPI thread the settings ask for (`None`: cpal's normal
+/// shared stream). ASIO is low latency already.
+#[cfg(windows)]
+fn own_output_mode(cfg: &AudioConfig, host: &str) -> Option<wasapi_excl::Mode> {
+    if exclusive_wanted(cfg, host) {
+        Some(wasapi_excl::Mode::Exclusive)
+    } else if cfg.low_shared && host.eq_ignore_ascii_case("wasapi") {
+        Some(wasapi_excl::Mode::Low)
+    } else {
+        None
+    }
+}
+
+/// Opens the recording input: at the low delay when one of the two switches is on (falling back
+/// to normal shared mode, with `note` saying so), else through cpal.
 #[allow(clippy::too_many_arguments)]
 fn open_any_input(
     host: &cpal::Host,
@@ -1224,11 +1271,20 @@ fn open_any_input(
     note: &mut Option<String>,
 ) -> Result<Option<OpenedInput>, String> {
     #[cfg(windows)]
-    if exclusive_wanted(cfg, host.id().name()) {
+    if let Some(mode) = own_output_mode(cfg, host.id().name()) {
         let want = match buffer {
             cpal::BufferSize::Fixed(b) => b,
             cpal::BufferSize::Default => 0,
         };
+        // sharing: the output's period may be Windows' 10 ms, the microphone still runs at its own
+        // smallest; one whose driver shares short periods (many built-in ones) stays open to other apps
+        let low = mode == wasapi_excl::Mode::Low;
+        let want = if low { 0 } else { want };
+        if low {
+            if let Ok(o) = open_win_input(name, cfg, rate, want, wasapi_excl::Mode::Low, err.clone(), stats.clone()) {
+                return Ok(o);
+            }
+        }
         match open_win_input(name, cfg, rate, want, wasapi_excl::Mode::Exclusive, err.clone(), stats.clone()) {
             Ok(o) => return Ok(o),
             Err(e) => {
@@ -1242,7 +1298,7 @@ fn open_any_input(
                 return match open_input(host, name, cfg, rate, buffer, err, stats) {
                     Ok(o) => {
                         *note = Some(format!(
-                            "The microphone could not open in low-latency mode ({e}). It records through the Windows mixer, about 10 ms later.{fix}"
+                            "The microphone could not open at the low delay ({e}). It records through the Windows mixer, about 10 ms later.{fix}"
                         ));
                         Ok(o)
                     }
@@ -1307,14 +1363,14 @@ fn open_win_input(
         })
     })?;
     let side = side.ok_or("the microphone opened without its lanes")?;
-    let exclusive = mode == wasapi_excl::Mode::Exclusive;
-    Ok(Some(OpenedInput { stream: Held::Win { stream, exclusive }, side, name: Some(info.name), channels: info.channels }))
+    Ok(Some(OpenedInput { stream: Held::Win { stream, mode }, side, name: Some(info.name), channels: info.channels }))
 }
 
-/// The exclusive output's processing: the engine's render, written interleaved for the device.
+/// The processing of an output on this crate's own WASAPI thread (`low`: shared at the low delay):
+/// the engine's render, written interleaved for the device.
 #[cfg(windows)]
-fn excl_render(info: &wasapi_excl::Info, rt: wave_engine::Rt, w: OutWires) -> wasapi_excl::RenderFn {
-    let ch = info.channels.max(1) as usize;
+fn excl_render(info: &wasapi_excl::Info, low: bool, rt: wave_engine::Rt, w: OutWires) -> wasapi_excl::RenderFn {
+    let (ch, device) = (info.channels.max(1) as usize, info.latency);
     let crashed = w.crashed.clone();
     let mut render = make_render(info.rate, rt, w);
     Box::new(move |buf: &mut [f32], frames: usize, out_lat: u32, now_ns: f64| {
@@ -1323,7 +1379,9 @@ fn excl_render(info: &wasapi_excl::Info, rt: wave_engine::Rt, w: OutWires) -> wa
             buf.fill(0.0);
             return;
         }
-        OUT_BLOCK.store(frames as u32, Relaxed);
+        // shared: with what still waits in Windows (more than one block when the buffer setting asks
+        // for it, or when the computer needed it)
+        OUT_BLOCK.store(if low { frames as u32 + out_lat.saturating_sub(device) } else { frames as u32 }, Relaxed);
         let ok = guarded(&crashed, || {
             render(frames, out_lat, now_ns, &mut |i, a, b| {
                 let base = i * ch;

@@ -170,7 +170,7 @@ export function TunePanel(props: { fx: Fx }) {
         <div class="itn-ab">
           <button class={['itn-btn', { on: slot() === 0 }]} onClick={() => pick(0)} title="Settings A">A</button>
           <button class={['itn-btn', { on: slot() === 1 }]} onClick={() => pick(1)} title="Settings B">B</button>
-          <button class="itn-btn ghost" onClick={copyAB} title="Copy these settings to the other slot">Copy {slot() ? 'B→A' : 'A→B'}</button>
+          <button class="itn-btn plain" onClick={copyAB} title="Copy these settings to the other slot">Copy {slot() ? 'B→A' : 'A→B'}</button>
         </div>
       </div>
 

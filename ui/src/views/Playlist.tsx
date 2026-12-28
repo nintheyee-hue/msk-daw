@@ -24,6 +24,7 @@ import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementCh
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
+import { FollowHold } from '../state/follow';
 import { Icon } from '../ui/icons';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
@@ -272,18 +273,6 @@ export function Playlist() {
   // the marker strip shows above the ruler while the song has markers; the tempo lane sits
   // between them when the user shows it, or while the song has a tempo map (lib/tempoLane)
   const mkH = () => (S.project.markers?.length ? markerH() : 0);
-  /** Infinite Canvas (drawing 2): the track names sit inside the song, on the colour of the section at the
-   *  left edge of the view (it follows the scroll), so the names column and the lanes read as one */
-  const leftWash = () => {
-    const ms = S.project.markers;
-    if (!isCanvasLook() || !ms?.length || !(U.bw > 0)) return null;
-    const b = scroll().x / U.bw;
-    // the colour index is the marker's place in the list, as the marker strip draws it (markerDraw);
-    // only the corner beside the strip takes it: the track names stay uncoloured
-    let k = -1, at = -Infinity;
-    ms.forEach((m, i) => { if (m.at <= b + 1e-6 && m.at >= at) { k = i; at = m.at; } });
-    return k < 0 ? null : SECTION_COLORS[k % SECTION_COLORS.length];
-  };
   /** Infinite Canvas: the section the view is inside, once its own name (drawn at its start in the
    *  marker strip) has scrolled off the left edge, so a zoomed-in view still says where it is. */
   const stickySection = () => {
@@ -309,6 +298,7 @@ export function Playlist() {
   const gridH = () => tops()[tops().length - 1];
   const cw = () => Math.max(1, Math.min(vw() - U.headW, gridW()));
   // the energy line: per bar, how many tracks have something playing (muted clips left out)
+  const ENERGY_ROOM = 72;
   const barEnergy = createMemo(() => {
     const per = new Map<number, Set<number>>();
     for (const c of S.project.clips) {
@@ -321,7 +311,8 @@ export function Playlist() {
   });
   const energyPath = createMemo(() => {
     const bw = U.bw, x0 = scroll().x, w = cw(), e = barEnergy();
-    if (w <= 1 || !e.counts.size) return '';
+    // it has the room under the last track to itself, or it is not drawn: never over a track or its name
+    if (w <= 1 || !e.counts.size || vh() - rowH() - (gridH() - scroll().y) < ENERGY_ROOM) return '';
     const a = Math.max(0, Math.floor(x0 / bw / 4) - 1), b = Math.ceil((x0 + w) / bw / 4) + 1;
     let d = '';
     for (let i = a; i <= b; i++) {
@@ -579,9 +570,12 @@ export function Playlist() {
     return out;
   };
   /** Follow playback: scrolls before anything is drawn, so grid, ruler and playhead change in one frame. */
-  const follow = (b: number) => {
-    if (!U.follow || followHold || !tele.frame.playing || b < 0) return;
-    const sl = scrollEl.scrollLeft, to = followScroll(b * U.bw, sl, cw());
+  const hold = new FollowHold();
+  const follow = (b: number, now: number) => {
+    if (!U.follow || !tele.frame.playing || b < 0) return;
+    const x = b * U.bw, sl = scrollEl.scrollLeft;
+    if (!hold.follows(now, x >= sl && x <= sl + cw())) return;
+    const to = followScroll(x, sl, cw());
     if (to === sl) return;
     scrollEl.scrollLeft = to;
     // the scroll event comes a frame later: the overview follows now
@@ -591,7 +585,7 @@ export function Playlist() {
   let flashOn = false;
   const draw = (now: number) => {
     applyView();
-    if (U.mixView || resting('playlist')) return; // under the Mix view or put away in the stack: nothing to paint (following catches up on the way back)
+    if (U.mixView || resting('playlist')) { hold.release(); return; } // under the Mix view or put away in the stack: nothing to paint (following catches up on the way back)
     if (paintedFull && lastDrawAt) { paintGaps.push(now - lastDrawAt); if (paintGaps.length > 5) paintGaps.shift(); }
     lastDrawAt = now; paintedFull = false;
     const recActive = recState.active && tele.frame.playing;
@@ -612,7 +606,7 @@ export function Playlist() {
       editedPats.clear();
     }
     const beat = curBeat();
-    follow(beat);
+    follow(beat, now);
     const sx = scrollEl.scrollLeft, sy = scrollEl.scrollTop, W = cw(), H = ch();
     if (zoomed) {
       zoomed = false; zoomAt = now;
@@ -753,14 +747,10 @@ export function Playlist() {
     onCleanup(() => { ro.disconnect(); stop(); scrollEl.removeEventListener('scroll', onScroll); scrollEl.removeEventListener('wheel', onWheel); });
   });
 
-  // the user moved the view while playing: stop following until the next Play (no tug of war)
-  let followHold = false;
-  const holdFollow = () => {
-    if (!U.follow || !U.playing || followHold) return;
-    followHold = true; say(tl('a.pl.followPaused'));
-  };
-  watch(() => U.playing, p => { if (p) followHold = false; });
-  watch(() => U.follow, f => { if (f) followHold = false; }, { defer: true });
+  // the user moved the view while playing: following waits (state/follow.ts)
+  const holdFollow = () => { if (U.playing) hold.moved(); };
+  watch([() => U.playing, () => U.follow], () => hold.release(), { defer: true });
+  onCleanup(() => hold.release());
   // ---------- wheel ----------
   // The plain wheel scrolls the tracks up and down; Ctrl+wheel zooms in and out around the
   // pointer; Shift+wheel scrolls sideways; Alt+wheel sizes the tracks.
@@ -2370,7 +2360,7 @@ export function Playlist() {
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }} onWheel={onTimelineWheel}>
-            <div class="plhead" style={{ width: U.headW + 'px', ...(leftWash() ? { background: `linear-gradient(${rgba(leftWash()!, 0.17)}, ${rgba(leftWash()!, 0.17)}), var(--ia-bg0, #0c0d10)` } : {}) }}>
+            <div class="plhead" style={{ width: U.headW + 'px' }}>
               <Show when={mkH()}><div class="mkhead" style={{ height: markerH() + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
                 <div class="tphead" style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}>

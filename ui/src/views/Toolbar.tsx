@@ -25,6 +25,7 @@ import * as MK from '../state/markers';
 import { S } from '../state/store';
 import { tele } from '../state/telemetry';
 import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
+import { toggleFollow } from '../state/follow';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
 import { sheetName, toggleLayers, toggleSheetFull } from '../state/layers';
@@ -306,7 +307,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mb.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
       { t: 'item', label: t('a.mb.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
       { t: 'sec', label: t('a.mb.playlistSec') },
-      { t: 'item', label: t('a.mb.follow'), kbd: 'F', checked: U.follow, act: () => setU('follow', !U.follow) },
+      { t: 'item', label: t('a.mb.follow'), kbd: 'F', checked: U.follow, act: toggleFollow },
       tempoLaneMenuItem(),
       { t: 'item', label: t('a.mn.zoomIn'), glyph: G.zoomIn, kbd: 'Ctrl+=', act: () => A.zoomAt(1.25) },
       { t: 'item', label: t('a.mn.zoomOut'), glyph: G.zoomOut, kbd: 'Ctrl+−', act: () => A.zoomAt(0.8) },

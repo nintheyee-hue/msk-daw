@@ -7,6 +7,7 @@ import { createSignal } from '../lib/reactive';
 import { commit } from '../state/edit';
 import { S } from '../state/store';
 import { openRename, say } from '../state/ui';
+import { modal } from '../ui/modal';
 import * as A from '../state/actions';
 import { baseName } from '../lib/format';
 import { NOTE_NAMES } from '../lib/pitch';
@@ -55,8 +56,8 @@ function DnaEditor(props: { x: number; y: number; close: () => void }) {
   return (
     <Portal mount={document.body}>
       <div class="dna-back" onPointerDown={props.close} />
-      <div class="dna-pop" role="dialog" aria-label="Session DNA" style={{ left: Math.min(props.x, window.innerWidth - 420) + 'px', top: props.y + 'px' }}
-        onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); props.close(); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); }}>
+      <div class="dna-pop" role="dialog" aria-label="Session DNA" ref={el => modal(el, { close: props.close })} style={{ left: Math.min(props.x, window.innerWidth - 420) + 'px', top: props.y + 'px' }}
+        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); }}>
         <div class="dna-h">Session DNA<small>saved with this song</small></div>
         <label>Genre</label>
         <div class="dna-chips">

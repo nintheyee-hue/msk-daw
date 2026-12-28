@@ -885,6 +885,9 @@ export interface AudioConfig {
    *  period (about 3 ms on USB mics) instead of the Windows mixer's fixed 10 ms. Other apps go
    *  quiet on those devices while it is on. */
   exclusive?: boolean;
+  /** Windows audio only: the lowest delay that leaves other apps' sound playing: the output shared
+   *  at its driver's smallest period, the mic alone held exclusively. `exclusive` wins over it. */
+  lowShared?: boolean;
 }
 export interface AudioStatus extends AudioConfig {
   /** The Windows output the master is being copied to right now (null: not running). */
@@ -894,6 +897,10 @@ export interface AudioStatus extends AudioConfig {
   bufferMin?: number | null; bufferMax?: number | null;
   /** The output (and the mic) really run in exclusive mode: `exclusive` was asked and Windows agreed. */
   exclusiveActive?: boolean; inputExclusive?: boolean;
+  /** The output runs at the shared low delay (`lowShared` was asked and the device agreed). */
+  lowActive?: boolean;
+  /** The mic runs at its own short period and other apps can use it too. */
+  inputLow?: boolean;
   /** The output open right now: the device or driver "Default" found (empty: none). */
   actualOutput?: string;
   /** The recording input open right now (null: none). */

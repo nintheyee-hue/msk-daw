@@ -2353,15 +2353,19 @@ export class MockBackend implements Backend {
     // mode runs at the asked size, never below the device's smallest period (3 ms on a USB mic)
     const rate = cfg.sampleRate ?? 48000;
     const exclusiveActive = running && cfg.host === 'wasapi' && !!cfg.exclusive;
-    const minPeriod = Math.round(rate * 0.003);
-    const buffer = cfg.host === 'wasapi' ? (exclusiveActive ? Math.max(cfg.bufferSize ?? 0, minPeriod) : rate / 100) : cfg.bufferSize ?? 480;
+    // the shared low delay: this output's driver shares 10 ms periods only, two of them at most
+    const lowActive = running && cfg.host === 'wasapi' && !!cfg.lowShared && !cfg.exclusive;
+    const minPeriod = Math.round(rate * (lowActive ? 0.01 : 0.003)), maxFrames = lowActive ? Math.round(rate * 0.022) : 4096;
+    const own = exclusiveActive || lowActive;
+    const buffer = cfg.host !== 'wasapi' ? cfg.bufferSize ?? 480 : lowActive ? minPeriod * Math.max(1, Math.min(2, Math.round((cfg.bufferSize ?? 0) / minPeriod)))
+      : exclusiveActive ? Math.max(cfg.bufferSize ?? 0, minPeriod) : rate / 100;
     this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null,
       actualOutput: running ? cfg.output || (cfg.host === 'asio' ? 'Focusrite USB ASIO' : 'Głośniki (Realtek High Definition Audio)') : '',
       actualRate: running ? rate : 0, actualBuffer: running ? buffer : 0,
       latencyMs: running ? Math.round((buffer * 2 / rate) * 10000) / 10 : 0,
-      inputChannels: running ? 2 : 0, exclusiveActive, inputExclusive: exclusiveActive,
-      bufferMin: exclusiveActive ? minPeriod : cfg.host === 'wasapi' ? null : this.audio.bufferMin,
-      bufferMax: exclusiveActive ? 4096 : cfg.host === 'wasapi' ? null : this.audio.bufferMax };
+      inputChannels: running ? 2 : 0, exclusiveActive, lowActive, inputExclusive: own, inputLow: false,
+      bufferMin: own ? minPeriod : cfg.host === 'wasapi' ? null : this.audio.bufferMin,
+      bufferMax: own ? maxFrames : cfg.host === 'wasapi' ? null : this.audio.bufferMax };
     this.emit('audio-status', { ...this.audio });
     return { ...this.audio };
   }

@@ -3591,7 +3591,7 @@ button.chip { color: var(--fg); }
 .smpwin .smpbox .smpqgrid .shq { width: 100%; justify-content: center; text-align: center; }
 .smpwin .smpbox .smprow { margin: 0; padding: 0; border: 0; flex-wrap: wrap; }
 .smpwin .smpbox .smpchecks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
-.smpwin .smpbox .smpknobline { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.smpwin .smpknobline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 10px; }
 .smpwin .smpbox .smpenvknobs { display: flex; gap: 8px; flex-wrap: wrap; }
 .smpwin .smpbox .smpplay { flex-wrap: wrap; row-gap: 6px; }
 .smpwin .smpwavebig { margin-top: 8px; }
@@ -3800,7 +3800,9 @@ button.chip { color: var(--fg); }
 .smpwin .sschips { display: flex; flex-wrap: wrap; gap: 5px; }
 .smpwin .sschips > * { flex: none; }
 .smpwin .ssfx { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-.smpwin .sstrip { max-height: 62vh; overflow-y: auto; }
+/* what is around the strip and the bottom bar take ~545 px: the window ends above the bar on any screen (the strip scrolls) */
+.smpwin .sstrip { max-height: clamp(120px, calc(100vh - var(--win-y, 64px) - 545px), 62vh); overflow-y: auto; }
+.detached-root .smpwin .sstrip { max-height: clamp(120px, calc(100vh - 480px), 100vh); }
 
 /* ===== MSK update 16: the login screen (views/LoginGate.tsx, design B: split) ===== */
 .login { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: radial-gradient(50% 50% at 20% 20%, rgba(15, 58, 51, .45), transparent 70%), radial-gradient(55% 55% at 85% 85%, rgba(58, 31, 122, .5), transparent 70%), #06070b; font-family: var(--sans); color: #e8e6f0; }

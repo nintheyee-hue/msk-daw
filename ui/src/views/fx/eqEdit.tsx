@@ -123,7 +123,7 @@ export function compareSwap(fxId: Id) {
 export const hasSpare = (fxId: Id) => spare.has(fxId);
 
 /** Under the graph (board 11): the analyser switch and the mouse hints. */
-export function EqFooter() {
+export function EqFooter(props: { fxId: Id }) {
   const [mode, setMode] = createSignal(eqMon.mode);
   const pick = (m: 'off' | 'in' | 'out') => { eqMon.mode = m; setMode(m); };
   return (
@@ -134,8 +134,12 @@ export function EqFooter() {
         <button class={{ on: mode() === 'in' }} title="The sound going into the EQ" onClick={() => pick('in')}>In</button>
         <button class={{ on: mode() === 'out' }} title="The sound coming out of the EQ" onClick={() => pick('out')}>Out</button>
       </span>
-      <span style={{ flex: 1 }} />
-      <span class="eqhint">Double-click: new band · Shift+click: solo · Alt+click: reset · Wheel: width · Right-click: type, slope, key</span>
+      <div class="eqcompare">
+        <span class="eqhq" title="HQ+ filters: bells and shelves keep their true shape up to 20 kHz (always on)">HQ+</span>
+        <button class="chip" title="Save this EQ to the compare slot (FL: Compare)" onClick={() => compareStore(props.fxId)}>Save B</button>
+        <button class="chip" title="Switch between this EQ and the saved one (A⇄B)" onClick={() => compareSwap(props.fxId)}>A⇄B</button>
+      </div>
+      <span class="eqhint" title="Double-click: new band · Shift+click: solo · Alt+click: reset · Wheel: width · Right-click: type, slope, key">Double-click: new band · Shift+click: solo · Alt+click: reset · Wheel: width · Right-click: type, slope, key</span>
     </div>
   );
 }
@@ -149,11 +153,6 @@ export function EqRulers(props: { fxId: Id }) {
     <div class="eqrulers">
       <div class="eqrow notes"><For each={cs}>{c => <span style={{ left: pos(c.f) }}>C{c.o}</span>}</For></div>
       <div class="eqrow regions"><For each={EQ_REGIONS}>{r => <span style={{ left: pos(r[1]), width: 'calc((100% - ' + 2 * EQ_PAD + 'px) * ' + (fx2x(r[2], 1) - fx2x(r[1], 1)).toFixed(4) + ' - 2px)' }}>{r[0]}</span>}</For></div>
-      <div class="eqcompare">
-        <span class="eqhq" title="HQ+ filters: bells and shelves keep their true shape up to 20 kHz (always on)">HQ+</span>
-        <button class="chip" title="Save this EQ to the compare slot (FL: Compare)" onClick={() => compareStore(props.fxId)}>Save B</button>
-        <button class="chip" title="Switch between this EQ and the saved one (A⇄B)" onClick={() => compareSwap(props.fxId)}>A⇄B</button>
-      </div>
     </div>
   );
 }

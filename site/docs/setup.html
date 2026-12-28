@@ -226,15 +226,21 @@
           <p>Changing the buffer size, sample rate or device restarts the audio for a moment. VST3 plugins stay loaded through it, with their windows open and their sound as you left it: a big instrument such as ZENOLOGY does not load again. VST2 and LV2 plugins load again from their last settings.</p>
 
           <h3 id="low-latency">Low latency with a USB microphone (Windows)</h3>
-          <p>With the <strong>WASAPI</strong> driver, Windows mixes every app&apos;s sound and runs it in fixed 10 ms steps, so the <strong>Buffer size</strong> setting has no effect there; Settings says so and keeps the box locked. <strong>Low latency (exclusive)</strong> hands your output and microphone to Synkopa alone, so they run at the devices&apos; own speed, about 3 ms on most USB microphones.</p>
+          <p>With the <strong>WASAPI</strong> driver, Windows mixes every app&apos;s sound and keeps about 20 ms of it waiting, so the <strong>Buffer size</strong> setting has no effect there; Settings says so and keeps the box locked. <strong>Delay</strong> has two shorter choices:</p>
+          <ul>
+            <li><strong>Low</strong>: your other apps keep playing. The output runs at the shortest time its driver can share (about 3 ms on many built-in outputs, 10 ms on most USB and HDMI ones), and the microphone runs at its own speed, about 3 ms on most USB microphones.</li>
+            <li><strong>Lowest (mutes other apps)</strong>: your output and microphone belong to Synkopa alone, so both run at the devices&apos; own speed, about 3 ms each.</li>
+          </ul>
           <ol>
             <li>Open <strong>Settings → Audio</strong> and choose the <strong>WASAPI</strong> driver, your <strong>Output</strong> and your microphone as <strong>Input</strong>.</li>
-            <li>Turn on <strong>Low latency (exclusive)</strong>.<span class="result"><strong>Buffer (real)</strong> drops to the device&apos;s smallest size, for example 144 samples (3.0 ms) at 48 kHz.</span></li>
+            <li>Set <strong>Delay</strong> to <strong>Low</strong>.<span class="result">The text under it says how many milliseconds your output runs at now. Music from your browser keeps playing.</span></li>
+            <li>If you still hear yourself late and do not need other apps, choose <strong>Lowest (mutes other apps)</strong>.<span class="result"><strong>Buffer (real)</strong> drops to the device&apos;s smallest size, for example 144 samples (3.0 ms) at 48 kHz.</span></li>
             <li>Choose a larger <strong>Buffer size</strong> only if you hear crackles. <strong>Smallest</strong> uses the least the device allows.</li>
           </ol>
           <ul>
-            <li>While it is on, other apps (a browser, Discord) go quiet on those devices. Turn it off to share them again.</li>
-            <li>With Low latency off, a microphone at a different sample rate than the output still records: Windows converts its rate. With it on, the output and the microphone must run at the same sample rate. Most USB microphones only take 48000 Hz: if Settings says the microphone could not open in low-latency mode, set your output to 48000 Hz in Windows Sound settings (or in your interface&apos;s own panel, such as UA Console) and the microphone joins.</li>
+            <li>With <strong>Low</strong>, other apps keep playing, but they cannot use a USB microphone while it is open in Synkopa: on a Discord call, your friends stop hearing you until you stop recording or monitoring. With <strong>Lowest</strong>, other apps also go quiet.</li>
+            <li>If the computer cannot keep up at <strong>Low</strong>, Synkopa lengthens the delay a little by itself instead of crackling. The number under <strong>Delay</strong> shows it.</li>
+            <li>At the <strong>Normal</strong> delay, a microphone at a different sample rate than the output still records: Windows converts its rate. At the two shorter ones, the output and the microphone must run at the same sample rate. Most USB microphones only take 48000 Hz: if Settings says the microphone could not open at the low delay, set your output to 48000 Hz in Windows Sound settings (or in your interface&apos;s own panel, such as UA Console) and the microphone joins.</li>
             <li>If Windows refuses (another app holds the device, or exclusive mode is switched off for it under <strong>Sound settings → Device properties → Additional device properties → Advanced</strong>), Synkopa keeps playing through the Windows mixer and says why under the settings.</li>
             <li>About 3 ms is the floor for USB microphones on Windows. For around 1 ms, use an audio interface with an <strong>ASIO</strong> driver at 32 or 64 samples.</li>
           </ul>

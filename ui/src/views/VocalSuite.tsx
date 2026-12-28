@@ -10,6 +10,7 @@ import { createSignal } from '../lib/reactive';
 import { commit, Gesture } from '../state/edit';
 import { allocId, plain, S } from '../state/store';
 import { say } from '../state/ui';
+import { modal } from '../ui/modal';
 import * as A from '../state/actions';
 import { newFx } from '../lib/presets';
 import type { AnyBuiltinKind, EqBand, Fx, Id, Insert, Op } from '../api/types';
@@ -176,7 +177,8 @@ export function VocalSuite() {
     <Show when={open()}>
       <Portal mount={document.body}>
         <div class="dna-back" style={{ background: 'rgba(0,0,0,.45)' }} onPointerDown={closeVocalSuite} />
-        <div class="vs-pop" role="dialog" aria-label="Vocal Suite" onKeyDown={e => { if (e.key === 'Escape') closeVocalSuite(); }}>
+        <div class="vs-pop" role="dialog" aria-label="Vocal Suite"
+          ref={el => modal(el, { close: closeVocalSuite, passKeys: e => e.code === 'Space' || ((e.ctrlKey || e.metaKey) && /^[zys]$/i.test(e.key)) })}>
           <div class="ss-head">
             <b>Vocal Suite</b>
             <select class="vs-ins" aria-label="Insert" value={String(target() ?? '')} onChange={e => { setTarget(+e.currentTarget.value); setSound(null); }}>

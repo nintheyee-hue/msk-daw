@@ -14,6 +14,9 @@ import { PanelBoundary } from '../ui/PanelBoundary';
 import { moveWindow } from './FxWindow';
 import { DETACHED } from '../lib/detached';
 
+/** The bottom bar (bars.css `.botbar`): a window that scrolls ends above it, not under it. */
+const BAR_H = 68;
+
 export function ChannelFrame(props: {
   /** Extra classes on the window, for a kind's own styles (`smpwin`). */
   class?: string;
@@ -55,7 +58,7 @@ export function ChannelFrame(props: {
   const g = props.geom;
   return (
     <div class={['win chanwin', props.class]} data-editor={props.editor ? '' : undefined} data-channel-window={props.channelId}
-      style={{ left: g().x + 'px', top: g().y + 'px', width: g().w + 'px', 'max-height': props.scroll ? `calc(100vh - ${g().y + 8}px)` : undefined, 'z-index': outerZ(g().z) }}
+      style={{ left: g().x + 'px', top: g().y + 'px', '--win-y': g().y + 'px', width: g().w + 'px', 'max-height': props.scroll ? `calc(100vh - ${g().y + BAR_H + 8}px)` : undefined, 'z-index': outerZ(g().z) }}
       ref={captureOn('pointerdown', () => props.front())}>
       <div class="winhd" onPointerDown={e => moveWindow(e, g, props.move)} title={t('b.cw.headTip')}
         onDblClick={e => { if (!(e.target as HTMLElement).closest('button, select, input')) props.showInsert(); }}>

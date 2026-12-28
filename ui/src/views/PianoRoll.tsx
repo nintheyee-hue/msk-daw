@@ -44,6 +44,7 @@ import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPat
 } from '../state/pattern';
 import { patternDataVersion, rawOf, S } from '../state/store';
 import { closeMenu, openMenu, say, setU, U } from '../state/ui';
+import { FollowHold } from '../state/follow';
 import { GridChip, ToolSeg, type ChipOption } from '../ui/EditorBar';
 import { Knob } from '../ui/Knob';
 import { LANE_ICONS, LaneSwitch } from '../ui/LaneSwitch';
@@ -58,7 +59,7 @@ import { typingHeld } from '../state/typingKeys';
 import { noteClip, setNoteClip } from '../state/noteClipboard';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
 import { Icon, ICONS } from '../ui/icons';
-import { drawRecNotes, drawRollLane, drawRoll, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
+import { drawRecNotes, drawRollLane, drawRoll, RollRest, RollZoom, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
 import { EDGE_IN, noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
 import { keyName, songKey } from '../state/songKey';
@@ -247,7 +248,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     track(ev => setU('rollLaneH', clamp(Math.round(h0 - (ev.clientY - y0)), LANE_MIN, max)), null, 'row-resize');
   };
   const data = useDataVersion(patternDataVersion);
-  const layer = new Layer();
+  const layer = new Layer(), rest = new RollRest(), stretch = new RollZoom();
   const [sel, setSelRaw] = createSignal<Set<number>>(new Set(), { equals: (before, after) => {
     if (before.size !== after.size) return false;
     const next = after.values();
@@ -391,13 +392,11 @@ function Roll(props: { z: number; docked?: boolean }) {
   // Follow the playhead (the app-wide Follow toggle): the frame task flips the view a page when
   // the playhead leaves it. Manual navigation holds the view across loop boundaries until playback restarts
   // or the musician enables Follow again.
-  let followHold = false, dragging = false;
-  watch(() => U.follow, () => { followHold = false; }, { defer: true });
-  watch([() => U.playing, () => U.patPlaying], () => { followHold = false; }, { defer: true });
-  const userScrolled = () => {
-    if ((!U.playing && !U.patPlaying) || !U.follow || followHold) return;
-    followHold = true; say(t('b.pr.followPaused'));
-  };
+  const hold = new FollowHold(true);
+  let dragging = false;
+  watch([() => U.playing, () => U.patPlaying, () => U.follow], () => hold.release(), { defer: true });
+  onCleanup(() => hold.release());
+  const userScrolled = () => hold.moved();
   /** The time scrollbar (scrolls or zooms by hand). */
   const setH = (r: ZRange) => applyH(r);
   const vRange = (): ZRange => { const G = geo(), h = Math.max(1, size().h); return { pos: G.sy / G.rowH, len: h / G.rowH }; };
@@ -429,13 +428,21 @@ function Roll(props: { z: number; docked?: boolean }) {
   });
   // Drawing runs at most once per frame: a touchpad sends several wheel / pointer events per
   // frame and each one redrew the whole roll synchronously.
+  /** How long after its last step a zoom counts as over (ms): the notch after it is part of the same zoom. */
+  const ZOOM_REST_MS = 140;
+  let zoomSeen = 0, zoomedAt = -Infinity, sharpen: ReturnType<typeof setTimeout> | undefined;
+  const [sharpV, setSharpV] = createSignal(0);
+  onCleanup(() => clearTimeout(sharpen));
   const drawMain = () => {
     const { w, h } = size(); if (!w || !h) return;
     fitCanvas(cv, w, h);
     const g = cv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const lit = typingHeld();
-    drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), cutLine: cutLine(), noGhosts: !prefs().rollGhosts, range: timeSel(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4) });
+    const lit = typingHeld(), now = performance.now(), z = view().zoom;
+    if (z !== zoomSeen) { if (zoomSeen) zoomedAt = now; zoomSeen = z; }
+    clearTimeout(sharpen);
+    const stretched = drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), cutLine: cutLine(), noGhosts: !prefs().rollGhosts, range: timeSel(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4), rest, zoom: stretch, zooming: now - zoomedAt < ZOOM_REST_MS });
+    if (stretched) sharpen = setTimeout(() => setSharpV(x => x + 1), ZOOM_REST_MS);
     // a pattern recording of this pattern: its notes as they are played, over the roll
     const st = patRecState, rec = st.active && st.pattern === pt().id;
     // how many it shows (the journeys read it: canvas pixels are not asserted)
@@ -453,7 +460,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   };
   let rafMain = 0, rafVel = 0;
   effect(() => {
-    data(); sel(); hoverKey(); marq(); zbox(); cutLine(); prefs().rollGhosts; timeSel(); shownKey(); rollSnap(); themeVersion(); void fonts.epoch; size(); view(); typingHeld(); ch(); pt().len; barOf(pt()); stampGhost(); recV();
+    data(); sel(); hoverKey(); marq(); zbox(); cutLine(); prefs().rollGhosts; timeSel(); shownKey(); rollSnap(); themeVersion(); void fonts.epoch; size(); view(); typingHeld(); ch(); pt().len; barOf(pt()); stampGhost(); recV(); sharpV();
     if (U.mixView || resting('roll')) return; // repainted on the way back from the Mix view, or out of the stack
     if (!rafMain) rafMain = requestAnimationFrame(() => { rafMain = 0; untrack(drawMain); });
   });
@@ -477,12 +484,12 @@ function Roll(props: { z: number; docked?: boolean }) {
   onCleanup(() => line.reset());
   let headShown = '';
   const showHead = (o: string) => { if (o !== headShown) headShown = phead.style.opacity = phRuler.style.opacity = o; };
-  onMount(() => onCleanup(addFrameTask(() => {
-    const p = curPat(); if (!p || !phead || !U.rollWin || U.mixView || resting('roll')) return;
+  onMount(() => onCleanup(addFrameTask(now => {
+    const p = curPat(); if (!p || !phead || !U.rollWin || U.mixView || resting('roll')) { hold.release(); return; }
     const b = patPlayhead(p);
     if (b < 0) { showHead('0'); line.reset(); return; }
     // follow: a store write only when the view flips a page
-    if (U.follow && !followHold && !dragging) {
+    if (U.follow && !dragging && hold.follows(now, false)) {
       const to = followPage(b * 4, hRange(), 2);
       if (to != null) { const sx = clamp(to * geo().pps, 0, maxSx()); if (Math.abs(sx - view().sx) > 0.5) setViewS(v => ({ ...v, sx })); }
     }

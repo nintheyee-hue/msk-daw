@@ -67,7 +67,11 @@ export function fitGeom() {
   const w = clamp(g.w, 300, Math.max(300, W - 20)), h = clamp(g.h, 240, Math.max(240, H - 20));
   setNB('geom', { w, h, x: clamp(g.x, 80 - w, W - 80), y: clamp(g.y, 0, H - 40) });
 }
-export function openNotebook() { fitGeom(); setNB({ open: true, front: true }); }
+export function openNotebook() {
+  // never moved: beside the right edge of the window as it is now, not as it was when the app started
+  if (load<NbGeom>(GEOM_KEY).x == null) setNB('geom', initialGeom());
+  fitGeom(); setNB({ open: true, front: true });
+}
 export function closeNotebook() { flushNotebook(); setNB('open', false); }
 /** F8 / the toolbar button. */
 export const toggleNotebook = () => (NB.open ? closeNotebook() : openNotebook());

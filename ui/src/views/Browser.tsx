@@ -2,7 +2,7 @@ import { recentSamples, rememberSample } from '../state/recentSamples';
 import { favs, isFav, toggleFav } from '../state/browserFavs';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { batch, createSignal, createStore, effect, onCleanup, onMount } from '../lib/reactive';
-import { calm } from '../lib/calm';
+import { edges } from '../lib/calm';
 import { be } from '../api/backend';
 import type { Channel, ClipKind, Id, Kit, LibFile, LibraryProgress, Pattern, SampleKey, SampleOrigin, SampleTempo, Source } from '../api/types';
 import { clamp, fmtBytes, baseName } from '../lib/format';
@@ -303,7 +303,7 @@ function pressPattern(p: Pattern, e: PointerEvent) {
     (x, y, alt) => { dropPatternsAt(x, y, refs, alt); });
 }
 
-/** How often a pattern's little picture follows a drag in the Piano roll (each one is an image to encode and lay out). */
+/** A pattern's little picture skips the middle of a drag, until the notes rest this long: each one is an image to encode and lay out. */
 const PREVIEW_MS = 150;
 
 function PatternsTab() {
@@ -320,7 +320,7 @@ function PatternsTab() {
             // Follow note-array replacement in the plain mirror without subscribing to each
             // note field. During a local note drag only the edited row gets a new array.
             const notes = createMemo(() => { patternDataVersion(); return rawOf(p()).notes; });
-            const shown = calm(notes, PREVIEW_MS);
+            const shown = edges(notes, PREVIEW_MS);
             return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p().id) : U.cur?.kind === 'pat' && U.cur.ref === p().id }]} title={t('d.br.pat.tip')} style={{ '--c': p().color }}
               onContextMenu={e => { e.preventDefault(); patternItemMenu(p(), e.clientX, e.clientY); }}
               onPointerDown={e => pressPattern(p(), e)}>

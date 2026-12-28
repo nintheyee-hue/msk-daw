@@ -66,7 +66,7 @@ const color = i => COLORS[i % COLORS.length];
 const VOL_UNITY = 0.7937;
 const f32 = x => Math.fround(x); // the engine stores these fields as f32
 
-const SAMPLER = { start: 0, end: 1, reverse: false, norm: false, semi: 0, fine: 0, gate: false, attack: 0, decay: 0, sustain: 1, release: 20, cut: 0, fadeInMs: 0, fadeOutMs: 0 };
+const SAMPLER = { start: 0, end: 1, reverse: false, norm: false, semi: 0, fine: 0, gate: false, delay: 0, attack: 0, hold: 0, decay: 0, sustain: 1, release: 20, cut: 0, fadeInMs: 0, fadeOutMs: 0 };
 
 export const SPECS = {
   // a sketch: what most sessions look like early on

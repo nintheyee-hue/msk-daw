@@ -399,8 +399,8 @@
 :root:root:root:root .inf-syn .syn-card { grid-area: auto !important; padding: 10px; gap: 8px; border-radius: 10px !important; border: 1px solid var(--inf-line) !important; background: var(--inf-bg) !important; box-shadow: none; }
 :root:root:root:root .inf-syn .syn-chd .t { font: 700 11px var(--inf-sans); letter-spacing: .06em; color: var(--inf-fg); }
 :root:root:root:root .inf-syn .syn-chd .syn-sel, :root:root:root:root .inf-syn .syn-chd select { height: 22px; max-width: 120px; border: 0; background: transparent; color: var(--inf-fg2); font: 400 11px var(--inf-sans); cursor: pointer; }
-:root:root:root:root .inf-syn .syn-chd .seg2 { gap: 6px; background: none; border: 0; padding: 0; }
-:root:root:root:root .inf-syn .syn-chd .seg2 > button { height: 20px; padding: 0 2px; color: var(--inf-dim2) !important; }
+:root:root:root:root .inf-syn .syn-chd .seg2 { gap: 4px; background: none; border: 0; padding: 0; }
+:root:root:root:root .inf-syn .syn-chd .seg2 > button { height: 20px; padding: 0 1px; color: var(--inf-dim2) !important; }
 :root:root:root:root .inf-syn .syn-chd .seg2 > button.on { background: none !important; color: var(--sc) !important; }
 :root:root:root:root .inf-syn .syn-plot { height: 50px; border-radius: 6px; }
 :root:root:root:root .inf-syn .flt .syn-plot, :root:root:root:root .inf-syn .amp .syn-plot { height: 60px; }
@@ -771,21 +771,21 @@
 :root:root:root:root .eqrulers .eqrow span { position: absolute; top: 0; height: 14px; line-height: 14px; font: 600 10px/14px var(--mono, ui-monospace, monospace); color: var(--fg-mid, #9aa0b4); white-space: nowrap; }
 :root:root:root:root .eqrulers .eqrow.notes span { padding-left: 4px; border-left: 1px solid color-mix(in srgb, var(--fg-mid, #9aa0b4) 45%, transparent); }
 :root:root:root:root .eqrulers .eqrow.regions span { text-align: center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fg-mid, #9aa0b4) 12%, transparent); letter-spacing: -.08em; }
-:root:root:root:root .eqrulers .eqcompare { position: absolute; right: 0; top: -1px; display: flex; gap: 4px; }
-:root:root:root:root .eqrulers .eqcompare .chip { height: 15px; padding: 0 7px; font-size: 10px; line-height: 15px; }
+:root:root:root:root .eqfoot .eqcompare { flex: none; display: flex; align-items: center; gap: 4px; }
+:root:root:root:root .eqfoot .eqcompare .chip { height: 22px; padding: 0 9px; font-size: 11px; line-height: 22px; }
 
 /* ---- Infinite EQ (board 11): graph with rulers + analyser bar, a channel per band ---- */
 :root:root:root:root .eqmain { height: auto; gap: 14px; padding: 12px; background: #0d0f14; align-items: stretch; }
 :root:root:root:root .eqmain .eqgraph { display: flex; flex-direction: column; gap: 6px; background: transparent; border: 0; box-shadow: none; overflow: visible; }
 :root:root:root:root .eqmain .eqgraph .vizcv, :root:root:root:root .eqmain .eqgraph canvas { border-radius: 12px; }
-:root:root:root:root .eqrulers .eqhq { height: 15px; padding: 0 8px; border-radius: 6px; font: 800 10px/15px Inter, var(--sans); color: #c8b8ff; background: rgba(143, 107, 255, .14); box-shadow: inset 0 0 0 1px #8f6bff; }
-:root:root:root:root .eqfoot { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
+:root:root:root:root .eqfoot .eqhq { height: 15px; padding: 0 8px; border-radius: 6px; font: 800 10px/15px Inter, var(--sans); color: #c8b8ff; background: rgba(143, 107, 255, .14); box-shadow: inset 0 0 0 1px #8f6bff; }
+:root:root:root:root .eqfoot { display: flex; align-items: center; gap: 10px; padding: 2px 10px 0; }
 :root:root:root:root .eqfoot .eqfl { font: 700 10px var(--sans); letter-spacing: .1em; color: var(--fg5, #6f7785); }
 :root:root:root:root .eqfoot .eqseg { display: flex; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px #2a2f38; }
 :root:root:root:root .eqfoot .eqseg button { height: 22px; padding: 0 11px; border: 0; background: transparent; color: #8b93a1; font: 700 11px var(--sans); cursor: pointer; }
 :root:root:root:root .eqfoot .eqseg button + button { box-shadow: inset 1px 0 0 #2a2f38; }
 :root:root:root:root .eqfoot .eqseg button.on { background: #1b2030; color: #eceef2; }
-:root:root:root:root .eqfoot .eqhint { font-size: 11px; color: #7c8492; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root .eqfoot .eqhint { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #7c8492; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 :root:root:root:root .eqbank { max-width: none; border-left: 0; padding: 0; gap: 6px; align-items: stretch; }
 :root:root:root:root .eqbank .eqstriprow { gap: 4px; }
@@ -911,7 +911,8 @@
 :root:root:root:root:root .browser .inf-kseg > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding: 0 4px; }
 :root:root:root:root:root .browser .inf-kseg .inf-kn { margin-left: 3px; font-size: 10px; opacity: .8; }
 :root:root:root:root:root .browser .inf-fchip { border-radius: 99px; }
-:root:root:root:root:root .browser .grow { height: 30px; margin: 1px 6px; padding: 0 8px; border: 0 !important; border-radius: 8px; color: var(--sv-fg); }
+/* as tall as the list counts on (GHEAD_H in lib/libraryView.ts): it places the rows by that number */
+:root:root:root:root:root .browser .grow { height: 31px; box-sizing: border-box; margin: 0 6px; padding: 0 8px; border: 0 !important; border-radius: 8px; color: var(--sv-fg); }
 :root:root:root:root:root .browser .grow:hover, :root:root:root:root:root .browser .grow[aria-expanded="true"] { background: var(--sv-card); }
 :root:root:root:root:root .browser .fitem { margin: 0 6px; padding: 0 8px 0 24px; border: 0 !important; border-radius: 7px; color: #b7bcc7; }
 :root:root:root:root:root .browser .fitem:hover { background-color: var(--sv-card); color: #fff; }
@@ -1562,7 +1563,7 @@
 
 /* the energy line along the bottom of the Playlist */
 :root[data-skin="canvas"] .plwrap { position: relative; }
-.inf-energy { position: absolute; bottom: 14px; height: 44px; pointer-events: none; z-index: 6; overflow: visible; }
+.inf-energy { position: absolute; bottom: 14px; height: 44px; pointer-events: none; z-index: 6; overflow: hidden; }
 .inf-energy text { fill: #55585e; font: 500 10px 'Infinite Text', 'DM Sans', sans-serif; letter-spacing: .14em; }
 .inf-energy path { stroke-linejoin: round; stroke-linecap: round; }
 

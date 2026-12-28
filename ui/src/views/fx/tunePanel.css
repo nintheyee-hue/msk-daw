@@ -9,7 +9,7 @@
   background:linear-gradient(180deg,#2b2d32,#17181b);box-shadow:inset 0 1px 0 #ffffff1c,0 3px 8px #0009;color:#b9b7b2}
 .itn-btn:hover{color:#fff}
 .itn-btn.on{background:linear-gradient(180deg,#f3cf8f,#c8954c);color:#2a1d0c;box-shadow:0 0 18px #e9b87266,inset 0 1px 0 #fff8}
-.itn-btn.ghost{background:none;box-shadow:none;color:#8b8e95;font-weight:500}
+.itn-btn.plain{background:none;box-shadow:none;color:#8b8e95;font-weight:500}
 .itn-stage{position:relative;height:330px;display:grid;place-items:center}
 .itn-ring{position:absolute;left:50%;top:50%;width:330px;height:330px;transform:translate(-50%,-52%);cursor:ns-resize;overflow:visible}
 .itn-track{stroke:#ffffff12;stroke-width:2}

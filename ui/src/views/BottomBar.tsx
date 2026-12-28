@@ -18,7 +18,8 @@ import { shownPreview } from '../state/previewWave';
 import { S } from '../state/store';
 import { curBeat, tele } from '../state/telemetry';
 import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, typingOn, typingQ, typingZ } from '../state/typingKeys';
-import { openMenu, say, setU, U } from '../state/ui';
+import { openMenu, say, U } from '../state/ui';
+import { followPaused, toggleFollow } from '../state/follow';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
@@ -330,8 +331,9 @@ export function BottomBar() {
             <button class={['bbw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={flag(typingOn() || pianoOpen())} title={typingTip()} aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
               <Icon d="M3.750 5.500h16.500v13H3.750z M8 5.500v7 M12 5.500v7 M16 5.500v7" size={16} sw={1.7} /><span>keys<Show when={typingOn()}><i class="typoct">{noteName(typingZ())}</i></Show></span>
             </button>
-            <button class={['bbw follow', { on: U.follow }]} aria-pressed={flag(U.follow)} title={U.follow ? 'Follow on: the Playlist scrolls with the playhead (F)' : 'Follow off: the Playlist stays where it is (F)'} onClick={() => setU('follow', !U.follow)}>
-              <Icon d="M4.500 12h14 M13 6.500l5.500 5.500-5.500 5.500" size={16} sw={1.7} /><span>follow</span>
+            <button class={['bbw follow', { on: U.follow && !followPaused(), paused: followPaused() }]} aria-label="Follow" aria-pressed={followPaused() ? 'mixed' : flag(U.follow)}
+              title={followPaused() ? 'Follow is waiting: you moved away from the playhead. Click to catch up (F)' : U.follow ? 'Follow on: the view scrolls with the playhead (F)' : 'Follow off: the view stays where it is (F)'} onClick={toggleFollow}>
+              <Icon d="M4.500 12h14 M13 6.500l5.500 5.500-5.500 5.500" size={16} sw={1.7} /><span>{followPaused() ? 'catch up' : 'follow'}</span>
             </button>
           </div>
           <div class="patsong" title={t('a.tb.patSongTip')}>

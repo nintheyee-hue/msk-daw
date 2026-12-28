@@ -214,7 +214,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'tune'} fallback={<TunePanel fx={fx()} />}><div class="facescr"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={face() ? FACE_H[fx().type] ?? VIZ_H[fx().type] ?? 190 : VIZ_H[fx().type] ?? 190} /></div></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
-                      <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /><EqFooter /></div>
+                      <div class="eqgraph"><EqRulers fxId={props.pw.fxId} /><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /><EqFooter fxId={props.pw.fxId} /></div>
                       <EqStrips fx={fx()} />
                     </div>
                   </Show>

@@ -111,6 +111,7 @@ pub(crate) fn same_output(a: &AudioConfig, b: &AudioConfig) -> bool {
         && a.sample_rate == b.sample_rate
         && a.buffer_size == b.buffer_size
         && a.exclusive == b.exclusive
+        && a.low_shared == b.low_shared
 }
 
 fn finish_interrupted_audio(engine: &Engine) {

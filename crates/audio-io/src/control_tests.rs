@@ -334,6 +334,17 @@ fn switching_low_latency_reopens_the_output_and_input() {
     assert!(st.config.exclusive);
     io.start(AudioConfig { exclusive: false, ..st.config });
     assert_eq!(rig.opens.load(SeqCst), 3, "turning it off reopened the output again");
+    // and so is the low delay that shares the output with other apps
+    io.start(AudioConfig { low_shared: true, ..wasapi() });
+    assert_eq!(rig.opens.load(SeqCst), 4, "the shared low delay reopened the output");
+}
+
+#[test]
+fn settings_saved_before_the_shared_low_delay_load_as_they_were() {
+    let old: AudioConfig =
+        serde_json::from_str(r#"{"host":"wasapi","output":null,"input":null,"sampleRate":null,"bufferSize":null,"exclusive":true}"#)
+            .unwrap();
+    assert!(old.exclusive && !old.low_shared);
 }
 
 #[test]

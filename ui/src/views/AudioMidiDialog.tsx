@@ -13,6 +13,7 @@ import { AMIDI, closeAudioMidi, convertAudioMidi, setAudioMidiOpts } from '../st
 import { channels } from '../state/pattern';
 import { S } from '../state/store';
 import { NumField } from '../ui/Knob';
+import { modal } from '../ui/modal';
 import { DialogBoundary } from '../ui/PanelBoundary';
 
 /** Timing choices, in steps (0 = as sung). */
@@ -52,10 +53,9 @@ export function AudioMidiDialog() {
       {c => (
         <DialogBoundary name={t('d.a2m.title')} close={closeAudioMidi}>
           <div class="overlay" onPointerDown={closeAudioMidi}>
-            <div class="dialog a2mdlg" role="dialog" aria-labelledby="a2m-title" onPointerDown={e => e.stopPropagation()} data-a2m-dialog
+            <div class="dialog a2mdlg" role="dialog" aria-labelledby="a2m-title" ref={el => modal(el, { close: closeAudioMidi })} onPointerDown={e => e.stopPropagation()} data-a2m-dialog
               onKeyDown={e => {
-                if (e.key === 'Escape') { e.preventDefault(); closeAudioMidi(); }
-                else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); go(); }
+                if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); go(); }
               }}>
               <div class="stems-hd">
                 <div class="stems-hd-txt">

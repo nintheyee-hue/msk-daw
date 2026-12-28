@@ -18,6 +18,10 @@
   .win > .winhd .wintitle::after, .winhd.mixhd .wintitle::after { display: none !important; }
   .win > .winhd .title.ell { flex: 0 1 auto; }
   .win > .winhd .sub { font: 400 13px var(--bar-word) !important; color: var(--bar-dim) !important; }
+  /* a sound's window has two rows: its name over its light, knobs and insert. The bar is as tall as both. */
+  .win.chanwin > .winhd .sub { letter-spacing: 0; text-transform: none; }
+  .win.chanwin.smpwin > .winhd { height: auto !important; padding-top: 8px !important; row-gap: 8px !important; border-bottom: 0 !important; }
+  .win.chanwin.smpwin > .winhd .winstrip { flex-basis: calc(100% + 31px); margin: 0 -14px 0 -17px; padding: 6px 14px 6px 17px; border-top-color: var(--bar-line); }
   /* the buttons: a line icon, nothing around it */
   .win > .winhd > :is(.dockbtn, .closebtn, .iconbtn), .winhd.mixhd > :is(.dockbtn, .closebtn), .winhd .mvib {
     display: grid !important; place-items: center; flex: none; width: 26px !important; height: 26px !important; min-width: 26px; padding: 0 !important;
@@ -110,6 +114,8 @@
   .bbw:hover { color: var(--bar-dim) !important; }
   .bbw.on { color: var(--inf-accent, #e9b872) !important; }
   .bbw.on > span { color: var(--bar-fg); }
+  .bbw.follow > span { min-width: 50px; text-align: left; }
+  .bbw.follow.paused { color: var(--inf-accent, #e9b872) !important; }
   .bbw .typoct { margin-left: 5px; font: 400 12px var(--bar-num); color: var(--inf-accent, #e9b872); }
   .botbar .patsong { flex: none; display: flex; align-items: center; gap: 14px; margin-left: 14px; padding: 0; border: 0; background: none; box-shadow: none; }
   .botbar .patsong button { height: 30px; font: 400 15.5px var(--bar-word); color: var(--bar-dim2); }
@@ -204,6 +210,7 @@
   .tpword { flex: none; height: 34px; padding: 0; border: 0; background: none; color: var(--bar-dim); cursor: pointer; white-space: nowrap; font: 400 14.5px var(--bar-word) !important; }
   .tpword:hover { color: var(--bar-fg); }
   .tpword.on { color: var(--inf-accent, #e9b872); }
+  .setdlg .bufbig { padding: 12px 16px; }
   .tpcpu { flex: none; min-width: 52px; font: 400 13px var(--bar-num); color: var(--bar-dim2); white-space: nowrap; cursor: pointer; }
   .tpcpu.hot { color: #e5675f; }
   .tpicon { flex: none; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0; border: 0; background: none; color: var(--bar-dim2); cursor: pointer; }

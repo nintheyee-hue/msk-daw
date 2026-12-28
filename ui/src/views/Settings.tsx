@@ -39,9 +39,20 @@ const outName = (s: AudioStatus) => (s.running && s.actualOutput) || s.output ||
 /** An ASIO driver that runs at one size only (UA's Apollo driver: the size set in UA Console). */
 const asioLocked = (s: AudioStatus) => s.host === 'asio' && (s.bufferMin == null || s.bufferMin === s.bufferMax);
 /** Windows audio through its mixer: every buffer runs at the mixer's fixed period (10 ms). */
-const wasapiShared = (s: AudioStatus) => s.host === 'wasapi' && !s.exclusiveActive;
-/** The sizes the driver takes: all of them, or (ASIO, exclusive Windows audio) the ones inside the range it reports. */
-const bufChoices = (s: AudioStatus) => (s.host === 'asio' || s.exclusiveActive) && s.bufferMin != null && s.bufferMax != null
+const wasapiShared = (s: AudioStatus) => s.host === 'wasapi' && !ownPeriod(s);
+/** Windows audio at a low delay (alone on the device, or shared with other apps): the buffer counts. */
+const ownPeriod = (s: AudioStatus) => !!s.exclusiveActive || !!s.lowActive;
+type Delay = 'normal' | 'low' | 'lowest';
+const delayOf = (s: AudioStatus): Delay => s.exclusive ? 'lowest' : s.lowShared ? 'low' : 'normal';
+/** What the chosen delay does right now, in words. */
+function delayText(s: AudioStatus): string {
+  const d = delayOf(s), micShared = !!s.actualInput && !s.inputExclusive && !s.inputLow;
+  if (d === 'normal') return t('d.set.delay.normal.tip');
+  if (d === 'low') return !s.lowActive ? t('d.set.delay.low.refused') : t(micShared ? 'd.set.delay.low.micshared' : s.inputLow ? 'd.set.delay.low.all' : 'd.set.delay.low.on', { ms: s.actualRate ? (s.actualBuffer / s.actualRate * 1000).toFixed(1) : '0' });
+  return !s.exclusiveActive ? t('d.set.excl.refused') : micShared ? t('d.set.excl.micshared') : t('d.set.excl.on');
+}
+/** The sizes the driver takes: all of them, or (ASIO, low-delay Windows audio) the ones inside the range it reports. */
+const bufChoices = (s: AudioStatus) => (s.host === 'asio' || ownPeriod(s)) && s.bufferMin != null && s.bufferMax != null
   ? BUFFERS.filter(b => b >= s.bufferMin! && b <= s.bufferMax!) : BUFFERS;
 
 export function Settings() {
@@ -351,7 +362,7 @@ function LookTab() {
 const applyAudio = async (patch: Partial<AudioConfig>) => {
   const s = audioStatus(); if (!s) return;
   if (patch.host === 'wasapi' && s.host === 'asio' && s.unavailableOutput) return switchToWasapi();
-  const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, exclusive: s.exclusive ?? false, ...patch };
+  const cfg: AudioConfig = { host: s.host, output: s.output, input: s.input, sampleRate: s.sampleRate, bufferSize: s.bufferSize, inputChannel: s.inputChannel ?? null, mirror: s.mirror ?? false, mirrorOutput: s.mirrorOutput ?? null, exclusive: s.exclusive ?? false, lowShared: s.lowShared ?? false, ...patch };
   if (cfg.host !== s.host) { cfg.output = null; cfg.input = null; }
   return applyAudioConfig(cfg);
 };
@@ -482,18 +493,18 @@ function AudioTab() {
                 <For each={RATES}>{r => <option value={String(r)}>{r} Hz</option>}</For>
               </select>
             </Row>
-            {/* Windows audio: the mixer runs at 10 ms whatever the buffer; exclusive mode runs at the devices' own period */}
+            {/* Windows audio: normal; the lowest delay other apps can share; or the devices all to itself */}
             <Show when={s().host === 'wasapi'}>
-              <Row label={t('d.set.excl')} desc={!s().exclusive ? t('d.set.excl.off') : !s().exclusiveActive ? t('d.set.excl.refused')
-                : s().actualInput && !s().inputExclusive ? t('d.set.excl.micshared') : t('d.set.excl.on')}>
-                <OnOff label={t('d.set.excl')} on={() => !!s().exclusive} disabled={busy()} set={v => void applyAudio({ exclusive: v })} />
+              <Row label={t('d.set.delay')} desc={delayText(s())}>
+                <Seg<Delay> label={t('d.set.delay')} value={delayOf(s())} disabled={busy()} set={v => void applyAudio({ lowShared: v === 'low', exclusive: v === 'lowest' })}
+                  options={[{ v: 'normal', label: t('d.set.delay.normal') }, { v: 'low', label: t('d.set.delay.low') }, { v: 'lowest', label: t('d.set.delay.lowest') }]} />
               </Row>
             </Show>
             <Row label={t('d.set.buffer')} desc={wasapiShared(s()) ? t('d.set.buf.shared') : t('d.set.r.buffer.tip')}>
               <Seg label={t('d.set.buffer')} value={s().bufferSize ?? 0} set={v => void applyAudio({ bufferSize: v || null })}
                 disabled={busy() || serverFixed(s().host) || asioLocked(s()) || wasapiShared(s())}
                 title={serverFixed(s().host) ? t('d.set.serverfixed') : asioLocked(s()) ? 'This driver runs at the size set in its own panel (UA Console for an Apollo): ' + s().actualBuffer + ' samples now' : wasapiShared(s()) ? t('d.set.buf.shared') : undefined}
-                options={[{ v: 0, label: s().exclusiveActive && s().bufferMin ? t('d.set.buf.smallest', { n: s().bufferMin! }) : t('d.set.auto') }, ...bufChoices(s()).map(b => ({ v: b, label: String(b) }))]} />
+                options={[{ v: 0, label: ownPeriod(s()) && s().bufferMin ? t('d.set.buf.smallest', { n: s().bufferMin! }) : t('d.set.auto') }, ...bufChoices(s()).map(b => ({ v: b, label: String(b) }))]} />
             </Row>
             {/* FL's "Underruns" sits by the buffer length: a larger buffer is the cure */}
             <Row label={t('d.set.underruns')} desc={t('d.set.underruns.tip')}>

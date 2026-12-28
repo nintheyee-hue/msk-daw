@@ -9,7 +9,7 @@ export const OPEN_UP_TO = 40;
 /** Row heights the list is laid out with (styles.css: `.fitem`, `.grow`). */
 /** A sound's row: its name over its outline (drawing 2's Sound Vault). */
 export const ROW_H = 34;
-export const GHEAD_H = 26;
+export const GHEAD_H = 31;
 /** How far each folder level of the tree is indented, px. */
 export const TREE_INDENT = 14;
 /** Extra rows drawn above and below the viewport so fast scrolling never shows a gap. */

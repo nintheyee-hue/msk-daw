@@ -17,6 +17,11 @@
 //! The same thread also runs a microphone in shared mode with Windows' own sample-rate converter
 //! ([`Mode::Converted`]): cpal opens shared capture only at the device's own rate, so a USB mic
 //! that runs at 48 kHz could not record while the output (and so the engine) ran at 44.1 kHz.
+//!
+//! And it runs the low-delay mode that leaves other apps alone ([`Mode::Low`]): shared streams
+//! opened through `IAudioClient3` at the smallest period the device's driver offers (about 3 ms on
+//! many onboard outputs, the usual 10 ms on most USB ones). A normal shared output keeps the whole
+//! Windows buffer full (about 22 ms); this one keeps one period waiting ([`Queue`]).
 
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc;
@@ -27,8 +32,8 @@ use windows::core::{GUID, HRESULT, PCWSTR};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
-    eCapture, eConsole, eRender, EDataFlow, IAudioCaptureClient, IAudioClient, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator,
-    MMDeviceEnumerator, AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED, AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_SHAREMODE_SHARED,
+    eCapture, eConsole, eRender, EDataFlow, IAudioCaptureClient, IAudioClient, IAudioClient3, IAudioRenderClient, IMMDevice,
+    IMMDeviceEnumerator, MMDeviceEnumerator, AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED, AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_SHAREMODE_SHARED,
     AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE,
     WAVEFORMATEX, WAVEFORMATEXTENSIBLE, WAVEFORMATEXTENSIBLE_0,
 };
@@ -58,6 +63,96 @@ pub(crate) enum Mode {
     /// Shared with other apps through the Windows mixer, which converts the device's rate to the
     /// one asked for (capture only). The period is the mixer's (10 ms).
     Converted,
+    /// Shared with other apps at the smallest period the device offers, with as little sound
+    /// waiting as the computer manages. Runs at the rate Windows runs the device at.
+    Low,
+}
+
+/// A microphone's shared period (seconds) worth taking in [`Mode::Low`]: a longer one is what the
+/// normal path gives, and holding the microphone alone does better.
+const LOW_CAPTURE_MAX_S: f64 = 0.005;
+/// `AUDCLNT_E_ENGINE_PERIODICITY_LOCKED`: another app holds the device's period where it is.
+const PERIOD_LOCKED: u32 = 0x8889_0028;
+
+/// How much sound a low-delay shared output keeps waiting in Windows, in periods: what the buffer
+/// setting asks for (one at least), and one more when the device keeps running dry. Windows does
+/// not report that in shared mode, so it is measured: a device that plays silence for lack of
+/// sound takes fewer frames than the clock says it should (wake-ups that come late, or a driver
+/// that pulls sound in larger pieces than the period it reports).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Queue {
+    period: u32,
+    periods: u32,
+    most: u32,
+    bad: u32,
+    good: u32,
+    /// Where the running second began: the clock (frames) and the frames written by then.
+    from: Option<(f64, u64)>,
+    written: u64,
+}
+
+impl Queue {
+    /// Seconds with sound missing before the queue grows, and clean ones that forget them.
+    const BAD: u32 = 3;
+    const GOOD: u32 = 10;
+
+    /// `want`: frames asked for in the settings; `room`: frames Windows' buffer holds.
+    pub(crate) fn new(want: u32, period: u32, room: u32) -> Self {
+        let period = period.max(1);
+        let most = (room / period).max(1);
+        let periods = ((want + period / 2) / period).clamp(1, most);
+        Queue { period, periods, most, bad: 0, good: 0, from: None, written: 0 }
+    }
+
+    /// Frames to keep waiting.
+    pub(crate) fn target(&self) -> u32 {
+        self.periods * self.period
+    }
+
+    /// `frames` more were handed to Windows.
+    pub(crate) fn wrote(&mut self, frames: u32) {
+        self.written += frames as u64;
+    }
+
+    /// A wake-up, before anything is written: `now` is the clock in frames, `waiting` what Windows
+    /// still holds. Judges the device once a second (`rate` frames).
+    pub(crate) fn wake(&mut self, now: f64, waiting: u32, rate: u32) {
+        let played = self.written.saturating_sub(waiting as u64);
+        let Some((at, had)) = self.from else {
+            self.from = Some((now, played));
+            return;
+        };
+        let clock = now - at;
+        if clock < rate as f64 {
+            return;
+        }
+        self.from = Some((now, played));
+        let missing = clock - (played - had.min(played)) as f64;
+        if missing < self.period as f64 {
+            self.good += 1;
+            if self.good >= Self::GOOD {
+                self.bad = 0;
+            }
+            return;
+        }
+        self.good = 0;
+        // a second full of gaps is not a hiccup: no waiting for two more
+        self.bad += if missing >= 4.0 * self.period as f64 { Self::BAD } else { 1 };
+        // (the longest a second can last: the app was asleep, not short of sound)
+        if self.bad >= Self::BAD && clock < 2.0 * rate as f64 {
+            self.periods = (self.periods + 1).min(self.most);
+            self.bad = 0;
+        }
+    }
+}
+
+/// The shared period to run at: the smallest one that holds `want` frames (0: the smallest there
+/// is). Only whole multiples of the driver's smallest are used: some drivers accept a period in
+/// between and still take sound in pieces of their smallest (an S/PDIF output that offers 128 to
+/// 480 frames took 512 at a time when it was opened at 480, and ran dry).
+pub(crate) fn low_period(want: u32, min: u32, max: u32) -> u32 {
+    let min = min.max(1);
+    min * want.div_ceil(min).clamp(1, (max / min).max(1))
 }
 
 /// How much a converted capture stream may hold before Windows drops frames (100-ns units):
@@ -168,6 +263,8 @@ pub(crate) struct Info {
     pub period: u32,
     /// The device's smallest period, in frames at `rate`.
     pub min_period: u32,
+    /// The most a buffer setting can ask for, in frames.
+    pub max_frames: u32,
     /// The device's own extra delay (`GetStreamLatency`), in frames.
     pub latency: u32,
 }
@@ -200,22 +297,23 @@ impl Drop for Stream {
     }
 }
 
-/// Opens the output `name` (`None`: the default) in exclusive mode at `rate` (`None`: the
-/// device's own) with periods of `want` frames (0: the smallest). `make` builds the processing
+/// Opens the output `name` (`None`: the default) in exclusive mode, or shared at the lowest delay
+/// ([`Mode::Low`]), at `rate` (`None`: the device's own) with periods of `want` frames (0: the smallest). `make` builds the processing
 /// from what the device really runs at; it is called once, before the stream starts.
 pub(crate) fn open_output(
     name: Option<&str>,
     rate: Option<u32>,
     want: u32,
+    mode: Mode,
     err: Arc<Mutex<Option<String>>>,
     make: impl FnOnce(&Info) -> RenderFn,
 ) -> Result<(Stream, Info), String> {
-    open(eRender, name, rate, want, Mode::Exclusive, err, |i| Work::Render(make(i)))
+    open(eRender, name, rate, want, mode, err, |i| Work::Render(make(i)))
 }
 
 /// Opens the input `name` (`None`: the default) at exactly `rate` (the output's: there is one
-/// engine rate): in exclusive mode with periods of `want` frames (0: the smallest), or shared
-/// with Windows converting the rate (`want` is ignored).
+/// engine rate): in exclusive mode or shared at the lowest delay, with periods of `want` frames
+/// (0: the smallest), or shared with Windows converting the rate (`want` is ignored).
 pub(crate) fn open_input(
     name: Option<&str>,
     rate: u32,
@@ -355,6 +453,7 @@ unsafe fn run(
     let opened = match mode {
         Mode::Exclusive => setup(flow, name.as_deref(), rate, want),
         Mode::Converted => setup_converted(name.as_deref(), rate.unwrap_or(48_000)),
+        Mode::Low => setup_low(flow, name.as_deref(), rate, want),
     };
     let (client, event, sample, info) = match opened {
         Ok(o) => o,
@@ -387,6 +486,57 @@ unsafe fn run(
     let mut buf = vec![0f32; most * ch];
     match work {
         Work::Render(mut render) => match client.GetService::<IAudioRenderClient>() {
+            Ok(rc) if mode == Mode::Low => {
+                let period = info.period;
+                let mut queue = Queue::new(want, period, most as u32);
+                // the first of it goes out silent, so the start does not click
+                if rc.GetBuffer(queue.target()).is_ok() && rc.ReleaseBuffer(queue.target(), FLAG_SILENT).is_ok() {
+                    queue.wrote(queue.target());
+                }
+                let frames_a_ns = rate_f(&info) / 1e9;
+                if let Err(e) = client.Start() {
+                    fail(hr(e));
+                } else {
+                    'low: while !stop.load(Relaxed) {
+                        if WaitForSingleObject(event, STALL_MS) != WAIT_OBJECT_0 {
+                            if !stop.load(Relaxed) {
+                                fail("the output stopped responding".into());
+                            }
+                            break;
+                        }
+                        let mut waiting = match client.GetCurrentPadding() {
+                            Ok(p) => p,
+                            Err(e) => {
+                                fail(hr(e));
+                                break;
+                            }
+                        };
+                        queue.wake(qpc_ns(freq) * frames_a_ns, waiting, info.rate);
+                        while waiting + period <= queue.target() {
+                            render(&mut buf[..frames * ch], frames, waiting + info.latency, qpc_ns(freq));
+                            let p = match rc.GetBuffer(period) {
+                                Ok(p) => p,
+                                Err(e) => {
+                                    fail(hr(e));
+                                    break 'low;
+                                }
+                            };
+                            // SAFETY: Windows hands out exactly `frames` frames of `nBlockAlign` bytes.
+                            let dst = std::slice::from_raw_parts_mut(p, frames * ch * bytes);
+                            for (k, x) in buf[..frames * ch].iter().enumerate() {
+                                sample.write(&mut dst[k * bytes..], *x);
+                            }
+                            if let Err(e) = rc.ReleaseBuffer(period, 0) {
+                                fail(hr(e));
+                                break 'low;
+                            }
+                            waiting += period;
+                            queue.wrote(period);
+                        }
+                    }
+                    let _ = client.Stop();
+                }
+            }
             Ok(rc) => {
                 // the first period goes out silent, so the start does not click
                 if let Ok(p) = rc.GetBuffer(frames as u32) {
@@ -510,7 +660,62 @@ unsafe fn setup_converted(name: Option<&str>, rate: u32) -> Result<(IAudioClient
     let _ = client.GetDevicePeriod(Some(&mut def_hns), Some(&mut min_hns));
     let period = ((def_hns.max(1) as f64 * rate as f64 / 1e7).round() as u32).max(1);
     let latency = client.GetStreamLatency().map(|l| (l as f64 * rate as f64 / 1e7).round() as u32).unwrap_or(0);
-    Ok((client, event, Sample::F32, Info { name: dev_label, channels, rate, period, min_period: period, latency }))
+    Ok((client, event, Sample::F32, Info { name: dev_label, channels, rate, period, min_period: period, max_frames: period, latency }))
+}
+
+/// A shared stream at the smallest period the device's driver offers ([`Mode::Low`]). It runs at
+/// the rate Windows runs the device at: another `rate` is refused (the caller's normal path
+/// converts it), and so is a microphone whose shared period is no better than the normal one.
+unsafe fn setup_low(
+    flow: EDataFlow,
+    name: Option<&str>,
+    rate: Option<u32>,
+    want: u32,
+) -> Result<(IAudioClient, HANDLE, Sample, Info), String> {
+    let dev = find_device(flow, name)?;
+    let dev_label = friendly_name(&dev);
+    let client: IAudioClient3 = dev.Activate(CLSCTX_ALL, None).map_err(|_| "this Windows version has no low-delay sharing".to_string())?;
+    let mix = client.GetMixFormat().map_err(hr)?;
+    let opened = (|| {
+        let (mix_rate, channels) = ((*mix).nSamplesPerSec, (*mix).nChannels);
+        if rate.is_some_and(|r| r != mix_rate) {
+            return Err(format!("Windows runs {dev_label} at {mix_rate} Hz"));
+        }
+        let float = (*mix).wFormatTag == EXTENSIBLE
+            && (*mix).wBitsPerSample == 32
+            && std::ptr::read_unaligned(std::ptr::addr_of!((*(mix as *const WAVEFORMATEXTENSIBLE)).SubFormat)) == SUBTYPE_FLOAT;
+        if !float || channels == 0 {
+            return Err(format!("Windows mixes {dev_label} in a format of its own"));
+        }
+        let (mut def, mut step, mut min, mut max) = (0u32, 0u32, 0u32, 0u32);
+        client.GetSharedModeEnginePeriod(mix, &mut def, &mut step, &mut min, &mut max).map_err(hr)?;
+        if flow == eCapture && min as f64 / mix_rate.max(1) as f64 > LOW_CAPTURE_MAX_S {
+            return Err(format!("{dev_label} shares only {:.0} ms periods", min as f64 * 1000.0 / mix_rate.max(1) as f64));
+        }
+        let mut period = low_period(want, min, max);
+        if let Err(e) = client.InitializeSharedAudioStream(AUDCLNT_STREAMFLAGS_EVENTCALLBACK, period, mix, None) {
+            if e.code().0 as u32 != PERIOD_LOCKED {
+                return Err(hr(e));
+            }
+            // another app holds the period: join it there
+            let mut now = std::ptr::null_mut();
+            client.GetCurrentSharedModeEnginePeriod(&mut now, &mut period).map_err(hr)?;
+            CoTaskMemFree(Some(now as *const _));
+            client.InitializeSharedAudioStream(AUDCLNT_STREAMFLAGS_EVENTCALLBACK, period, mix, None).map_err(hr)?;
+        }
+        Ok((mix_rate, channels, period, min))
+    })();
+    CoTaskMemFree(Some(mix as *const _));
+    let (rate, channels, period, min_period) = opened?;
+    let event = CreateEventW(None, false, false, None).map_err(hr)?;
+    if let Err(e) = client.SetEventHandle(event) {
+        let _ = CloseHandle(event);
+        return Err(hr(e));
+    }
+    let latency = client.GetStreamLatency().map(|l| (l as f64 * rate as f64 / 1e7).round() as u32).unwrap_or(0);
+    let max_frames = client.GetBufferSize().map_err(hr)?.max(period);
+    let client: IAudioClient = client.into();
+    Ok((client, event, Sample::F32, Info { name: dev_label, channels, rate, period, min_period, max_frames, latency }))
 }
 
 unsafe fn setup(flow: EDataFlow, name: Option<&str>, rate: Option<u32>, want: u32) -> Result<(IAudioClient, HANDLE, Sample, Info), String> {
@@ -560,7 +765,8 @@ unsafe fn setup(flow: EDataFlow, name: Option<&str>, rate: Option<u32>, want: u3
     let period = client.GetBufferSize().map_err(hr)?;
     let latency = client.GetStreamLatency().map(|l| (l as f64 * rate as f64 / 1e7).round() as u32).unwrap_or(0);
     let min_period = (min_hns as f64 * rate as f64 / 1e7).round() as u32;
-    Ok((client, event, sample, Info { name: dev_label, channels, rate, period, min_period, latency }))
+    let max_frames = MAX_PERIOD.max(min_period);
+    Ok((client, event, sample, Info { name: dev_label, channels, rate, period, min_period, max_frames, latency }))
 }
 
 #[cfg(test)]
@@ -574,6 +780,97 @@ mod tests {
         assert_eq!(period_hns(32, 48_000, 30_000), 30_000, "32 frames is under 3 ms: clamped up");
         assert_eq!(period_hns(256, 48_000, 30_000), 53_334, "256 frames at 48 kHz, rounded up");
         assert_eq!(period_hns(441, 44_100, 30_000), 100_000, "441 frames at 44.1 kHz = 10 ms");
+    }
+
+    #[test]
+    fn a_shared_period_is_the_smallest_the_driver_offers_that_holds_the_buffer() {
+        // an onboard output that offers 128 to 480 frames
+        assert_eq!(low_period(0, 128, 480), 128);
+        assert_eq!(low_period(32, 128, 480), 128);
+        assert_eq!(low_period(130, 128, 480), 256);
+        assert_eq!(low_period(512, 128, 480), 384);
+        // a USB output that offers 10 ms only, and a driver that reports nonsense
+        assert_eq!(low_period(64, 480, 480), 480);
+        assert_eq!(low_period(2048, 480, 480), 480);
+        assert_eq!(low_period(64, 0, 0), 1);
+    }
+
+    #[test]
+    fn the_queue_holds_what_the_buffer_setting_asks_and_no_more() {
+        assert_eq!(Queue::new(32, 480, 1056).target(), 480);
+        assert_eq!(Queue::new(512, 480, 1056).target(), 480);
+        assert_eq!(Queue::new(1024, 480, 1056).target(), 960);
+        assert_eq!(Queue::new(4096, 480, 1056).target(), 960); // never more than Windows' buffer
+        assert_eq!(Queue::new(0, 128, 384).target(), 128);
+        assert_eq!(Queue::new(0, 480, 0).target(), 480);
+    }
+
+    /// Plays `secs` seconds on a device that takes `pull` frames at a time from `q`, where wake-up
+    /// number `k` comes `late(k)` periods late. Returns the frames played as silence for lack of sound.
+    fn play(q: &mut Queue, clock: &mut f64, pull: u32, secs: f64, late: impl Fn(u32) -> u32) -> u32 {
+        let (mut waiting, mut dry) = (q.target(), 0);
+        q.wrote(waiting);
+        let end = *clock + secs * 48_000.0;
+        let mut k = 0;
+        while *clock < end {
+            for _ in 0..=late(k) {
+                *clock += pull as f64;
+                dry += pull.saturating_sub(waiting);
+                waiting = waiting.saturating_sub(pull);
+            }
+            k += 1;
+            q.wake(*clock, waiting, 48_000);
+            while waiting + q.period <= q.target() {
+                waiting += q.period;
+                q.wrote(q.period);
+            }
+        }
+        dry
+    }
+
+    #[test]
+    fn a_device_that_keeps_running_dry_gets_a_longer_queue() {
+        let mut clock = 5e9;
+        // on time: one period waiting is enough, for ever
+        let mut q = Queue::new(0, 128, 512);
+        assert_eq!(play(&mut q, &mut clock, 128, 60.0, |_| 0), 0);
+        assert_eq!(q.target(), 128);
+        // one hiccup every 15 s is not worth more delay
+        play(&mut q, &mut clock, 128, 90.0, |k| if k % 5_625 == 5_000 { 2 } else { 0 });
+        assert_eq!(q.target(), 128);
+        // one a second is: the queue grows until it covers them, and then nothing is missing
+        play(&mut q, &mut clock, 128, 8.0, |k| if k % 300 == 299 { 1 } else { 0 });
+        assert_eq!(q.target(), 256);
+        assert_eq!(play(&mut q, &mut clock, 128, 20.0, |k| if k % 300 == 299 { 1 } else { 0 }), 0);
+        assert_eq!(q.target(), 256);
+        // it never passes what Windows holds
+        play(&mut q, &mut clock, 128, 60.0, |k| if k % 20 == 19 { 9 } else { 0 });
+        assert_eq!(q.target(), 512);
+    }
+
+    #[test]
+    fn a_driver_that_pulls_more_than_its_period_is_covered_after_a_second() {
+        // measured on an S/PDIF output: a period of 480 frames, sound taken 512 at a time
+        let mut clock = 0.0;
+        let mut q = Queue::new(0, 480, 1056);
+        assert!(play(&mut q, &mut clock, 512, 1.5, |_| 0) > 0);
+        assert_eq!(q.target(), 960);
+        assert_eq!(play(&mut q, &mut clock, 512, 20.0, |_| 0), 0);
+    }
+
+    #[test]
+    fn a_clock_a_little_off_and_a_computer_waking_from_sleep_change_nothing() {
+        let mut clock = 0.0;
+        let mut q = Queue::new(0, 128, 512);
+        // 500 ppm fast against the device
+        for _ in 0..40_000 {
+            clock += 128.0 * 1.0005;
+            q.wake(clock, 0, 48_000);
+            q.wrote(128);
+        }
+        clock += 48_000.0 * 3_600.0;
+        q.wake(clock, 0, 48_000);
+        assert_eq!(q.target(), 128);
     }
 
     #[test]
@@ -618,7 +915,8 @@ mod tests {
 
 /// Opens real devices: `cargo test -p wave-audio-io excl_hw -- --ignored --nocapture`, with
 /// `EXCL_IN` / `EXCL_OUT` naming the devices (unset: the Windows defaults; `-`: skip) and
-/// `EXCL_BUF` the frames asked for. Prints the period the device really runs at.
+/// `EXCL_BUF` the frames asked for; `EXCL_LOW` opens them shared at the low delay. The output plays
+/// silence. Prints the period the device really runs at.
 #[cfg(test)]
 mod hardware {
     use super::*;
@@ -644,7 +942,11 @@ mod hardware {
             let (c, f, pk) = (calls.clone(), frames.clone(), peak.clone());
             let err = Arc::new(Mutex::new(None));
             let rate = std::env::var("EXCL_RATE").ok().and_then(|v| v.parse().ok()).unwrap_or(48_000);
-            let mode = if std::env::var("EXCL_CONVERT").is_ok() { Mode::Converted } else { Mode::Exclusive };
+            let mode = match (std::env::var("EXCL_CONVERT").is_ok(), std::env::var("EXCL_LOW").is_ok()) {
+                (true, _) => Mode::Converted,
+                (_, true) => Mode::Low,
+                _ => Mode::Exclusive,
+            };
             match open_input(name.as_deref(), rate, want, mode, err.clone(), move |_| {
                 Box::new(move |buf: &[f32], n: usize, _cap: f64, _lat: u32, _gap: bool| {
                     c.fetch_add(1, SeqCst);
@@ -668,23 +970,36 @@ mod hardware {
         }
         if let Some(name) = pick("EXCL_OUT") {
             let calls = Arc::new(AtomicU64::new(0));
-            let c = calls.clone();
+            // (frames rendered, first and last call, the longest wait until a frame is heard)
+            let seen = Arc::new(Mutex::new((0usize, f64::NAN, 0f64, 0u32)));
+            let (c, s) = (calls.clone(), seen.clone());
             let err = Arc::new(Mutex::new(None));
             let rate = std::env::var("EXCL_RATE").ok().and_then(|v| v.parse().ok());
-            match open_output(name.as_deref(), rate, want, err.clone(), move |_| {
-                Box::new(move |buf: &mut [f32], _n: usize, _lat: u32, _now: f64| {
+            let mode = if std::env::var("EXCL_LOW").is_ok() { Mode::Low } else { Mode::Exclusive };
+            match open_output(name.as_deref(), rate, want, mode, err.clone(), move |_| {
+                Box::new(move |buf: &mut [f32], n: usize, lat: u32, now: f64| {
                     c.fetch_add(1, SeqCst);
                     buf.fill(0.0);
+                    let mut g = s.lock().unwrap();
+                    *g = (g.0 + n, if g.1.is_finite() { g.1 } else { now }, now, g.3.max(lat));
                 })
             }) {
                 Ok((s, info)) => {
-                    std::thread::sleep(Duration::from_secs(1));
+                    std::thread::sleep(Duration::from_secs(4));
                     drop(s);
                     let n = calls.load(SeqCst);
+                    let (frames, first, last, lat) = *seen.lock().unwrap();
+                    let r = info.rate as f64;
                     println!(
-                        "OUT {:?}: {} ch @ {} Hz, period {} frames ({:.2} ms), min {} frames, device latency {} frames; {} callbacks / 1 s = {:.2} ms each, error {:?}",
+                        "OUT heard at most {:.2} ms after it is made; {:.1} ms of sound missing in {:.1} s",
+                        (lat + info.period) as f64 * 1000.0 / r,
+                        ((last - first) / 1e9 - (frames as f64 - info.period as f64) / r) * 1000.0,
+                        (last - first) / 1e9
+                    );
+                    println!(
+                        "OUT {:?}: {} ch @ {} Hz, period {} frames ({:.2} ms), min {} frames, device latency {} frames; {} callbacks / 4 s = {:.2} ms each, error {:?}",
                         info.name, info.channels, info.rate, info.period, info.period as f64 * 1000.0 / info.rate as f64,
-                        info.min_period, info.latency, n, 1000.0 / n.max(1) as f64, err.lock().unwrap()
+                        info.min_period, info.latency, n, 4000.0 / n.max(1) as f64, err.lock().unwrap()
                     );
                 }
                 Err(e) => println!("OUT refused: {e}"),

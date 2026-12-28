@@ -8,6 +8,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
+- **A low delay that keeps your other apps playing.** For a USB microphone or the computer's own sound, choose **Settings → Audio → Delay → Low**. The microphone runs at about 3 ms, and your music, videos and calls still play. The old switch, which mutes other apps, is now **Lowest**.
 - **Layers.** The Mixer, Playlist, Piano roll and Channel Rack are now a stack of see-through sheets. Click one and it slides out flat; press its key or button again (**F5**, **F6**, **F7**, **F9**) to go back to the stack. **Shift+click** a second one to have both on screen. To go back to separate windows, open the **∞** menu → **Studio** and click **Layers (screens in a stack)**.
 - **New bars.** The bottom bar shows your whole song as it sounds: click or drag it to move. The top bar has small live pictures of the Mixer, Playlist, Piano roll and Channel Rack; click one to open it. Every window has a new title bar to match.
 - **Full screen for any screen.** Press **Shift+F11**, click the four corners at the top right, or double-click a window's title bar. **Esc** leaves.
@@ -22,6 +23,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
+- Dragging notes and zooming in the Piano roll stay smooth on slow computers.
+- **Follow** waits when you scroll away from the playhead, and its button turns into **catch up**. Click it or press **F** to go back. Zooming no longer turns it off.
 - **Everything runs smoother**, most of all on slower computers: dragging and painting notes, scrolling, zooming, and playing a big song with the Mixer or Piano roll open. The mouse wheel now glides instead of jumping.
 - Saving no longer stops playback controls from answering while plugins hand over their settings. Songs with many recordings open faster.
 - **Ctrl+Q** in the Piano roll quantizes note ends as well as starts, like FL Studio. **Shift+Q** moves only the starts.
@@ -29,6 +32,11 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- The insert box in a take's window could not be clicked.
+- **Copy A→B** in Infinite Pitch Correct did nothing. It also covered the **A** and **B** buttons.
+- **Esc** now closes Smart Session, Vocal Suite, Session DNA and Convert to MIDI wherever you last clicked.
+- Things that overlapped: the Playlist's corner and energy line when zoomed in, rows in the Library, the EQ's **HQ+**, **Save B** and **A⇄B** buttons, and the fade knobs in the sample window.
+- Instrument windows could open with their keyboard under the bottom bar on a small screen.
 - Recording over an old take picked up the old take along with your voice.
 - Some dropped presets did nothing, and VST2 plugins opened without their settings. Anything that still can't load is now named.
 - FL Studio presets lost many of their effects' settings. The Compressor always opened at its defaults and the Limiter's knee and ratio were swapped. Both are right now, and so are older Limiters and Parametric EQs, Delay, Delay Bank, Reeverb, Flanger and Phaser, plus most of Maximus and Stereo Shaper.

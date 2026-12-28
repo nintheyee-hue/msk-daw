@@ -1233,7 +1233,8 @@ export function openSampleEditor(target: SampleTarget, position?: { x: number; y
   // a sampler channel opens wider: FL's two columns of boxes (MSK)
   const w = Math.min(U.editor?.w ?? (target.kind === 'channel' ? 860 : 620), window.innerWidth - 20);
   const x = U.editor?.x ?? position?.x ?? (window.innerWidth - w) / 2;
-  const y = U.editor?.y ?? position?.y ?? 64;
+  // on a short screen it opens higher, so its keyboard is not under the bottom bar
+  const y = U.editor?.y ?? Math.min(position?.y ?? 64, Math.max(48, window.innerHeight - 665));
   const z = U.zTop + 1;
   setU({ zTop: z, editor: { ...target, x: clamp(x, 0, window.innerWidth - w), y, w, z } });
 }
