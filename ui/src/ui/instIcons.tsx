@@ -125,8 +125,10 @@ export function patternIcon(p: { name: string; notes: readonly { ch: number }[] 
   const ch0 = p.notes[0]?.ch;
   if (ch0 !== undefined && p.notes.every(x => x.ch === ch0)) { const c = chans.get(ch0); if (c) return channelIcon(c, src); }
   const g = guessIcon(p.name); if (g) return g;
-  const n = new Map<string, number>();
-  for (const x of p.notes) { const c = chans.get(x.ch); if (c) { const id = channelIcon(c, src); n.set(id, (n.get(id) ?? 0) + 1); } }
+  // by channel first: a pattern has many notes and few channels
+  const of = new Map<number, number>(), n = new Map<string, number>();
+  for (const x of p.notes) of.set(x.ch, (of.get(x.ch) ?? 0) + 1);
+  for (const [ch, k] of of) { const c = chans.get(ch); if (c) { const id = channelIcon(c, src); n.set(id, (n.get(id) ?? 0) + k); } }
   return mostUsed(n);
 }
 

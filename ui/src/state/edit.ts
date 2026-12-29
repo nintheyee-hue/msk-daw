@@ -10,7 +10,7 @@ import type { Clip, Op, StateDto } from '../api/types';
 import { setGestureProbe } from './peaks';
 import { armArrivedCcBindings, cancelCcLearn, ccBindings } from './ccArm';
 import { clearLocate } from './locate';
-import { applyLocal, replaceMeta, replaceState, S } from './store';
+import { applyLocal, replaceMeta, replaceState, S, sameProject } from './store';
 import { say } from './ui';
 
 let inflight = 0;          // queued/unanswered mutating requests
@@ -108,23 +108,42 @@ function settle() {
   else { install(s); reconciledRev = s.revision; }
 }
 
-let idleDto: StateDto | null = null;
-const idle: (cb: () => void) => void = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback
-  ? cb => (globalThis as unknown as { requestIdleCallback: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback(cb, { timeout: 1500 })
+/** The whole state of an edit is looked through once nothing was edited for this long (ms): notes placed one after the other must not each wait for it. */
+const RECONCILE_REST = 600;
+let idleDto: StateDto | null = null, restTimer: ReturnType<typeof setTimeout> | undefined;
+/** `left`: how long the browser is idle for; absent where it does not say. */
+type IdleJob = (left?: { timeRemaining(): number }) => void;
+const idle: (cb: IdleJob) => void = (globalThis as { requestIdleCallback?: unknown }).requestIdleCallback
+  ? cb => (globalThis as unknown as { requestIdleCallback: (cb: IdleJob, o?: { timeout: number }) => void }).requestIdleCallback(cb, { timeout: 1500 })
   : cb => setTimeout(cb, 200);
 function scheduleReconcile(dto: StateDto) {
   if (dto.revision === reconciledRev) return; // e.g. play/stop: the project did not change
-  const first = !idleDto; idleDto = dto;
-  if (!first) return;
-  idle(() => {
-    const d = idleDto; idleDto = null;
-    // a newer edit or gesture since then: its own state will settle later
-    if (!d || inflight > 0 || gestures > 0 || d.revision !== lastReplyRev) return;
-    // the engine changed something by itself meanwhile (a take landed, a CLI edit) and that is shown already:
-    // this older state would put the screen back to before it
-    if (d.revision < S.revision) return;
-    install(d); reconciledRev = d.revision;
-  });
+  idleDto = dto;
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => reconcile(dto), RECONCILE_REST);
+}
+/** Compares `d` with what is on screen while nothing else goes on, a few ms at a time; it is taken in only where they differ. */
+function reconcile(d: StateDto) {
+  let walk: ReturnType<typeof sameProject> | undefined;
+  const look: IdleJob = left => {
+    // a newer state waits for its own turn
+    if (idleDto !== d) return;
+    // a newer edit or gesture since then: its own state will settle later. And when the engine changed something by
+    // itself meanwhile (a take landed, a CLI edit) that is shown already: this older state would put the screen back.
+    if (inflight > 0 || gestures > 0 || d.revision !== lastReplyRev || d.revision < S.revision) { idleDto = null; return; }
+    if (!walk) { walk = sameProject(d.project); if (left) { idle(look); return; } } // reading it was enough for one go
+    const t0 = performance.now();
+    for (;;) {
+      const r = walk.next();
+      if (r.done) {
+        idleDto = null; reconciledRev = d.revision;
+        if (!r.value || d.replacedAt !== replacedAt) install(d);
+        return;
+      }
+      if (left && left.timeRemaining() < 1 && performance.now() - t0 > 2) { idle(look); return; }
+    }
+  };
+  idle(look);
 }
 
 const noteRev = (r: unknown) => { const v = (r as { revision?: number } | null)?.revision; if (typeof v === 'number') lastReplyRev = Math.max(lastReplyRev, v); };

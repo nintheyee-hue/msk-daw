@@ -357,10 +357,27 @@ export function replaceState(dto: StateDto) {
   localNext = Math.max(localNext, dto.project.nextId);
 }
 
+/**
+ * Whether `next` is the project on screen, looked through a piece at a time: every `yield` is a place to stop
+ * and go on later, as long as nothing was edited in between.
+ */
+export function* sameProject(next: Project): Generator<void, boolean> {
+  const a = M as unknown as Obj, b = next as unknown as Obj;
+  let n = 0;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[k], y = b[k];
+    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
+      for (let i = 0; i < x.length; i++) { if (!same(x[i], y[i])) return false; if (++n % 40 === 0) yield; }
+    } else if (!same(x, y)) return false;
+    yield;
+  }
+  return true;
+}
+
 /** Everything but the project (whose edits are already applied locally). */
 export function replaceMeta(dto: StateDto) {
   batch(() => setMeta(dto));
-  localNext = Math.max(localNext, dto.project.nextId);
+  localNext = Math.max(localNext, dto.nextId ?? dto.project.nextId);
 }
 
 // ---- optimistic local application (mutates in place so identities and signals stay fine-grained) ----

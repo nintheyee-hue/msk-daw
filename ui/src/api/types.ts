@@ -823,7 +823,11 @@ export interface TransportDto {
 }
 
 export interface StateDto {
-  project: Project; revision: number; canUndo: boolean; canRedo: boolean;
+  /** Read it only when it is needed: in a `state` event it is parsed then (`stateOf` in backend.ts). */
+  project: Project;
+  /** `project.nextId`, in a `state` event only. */
+  nextId?: number;
+  revision: number; canUndo: boolean; canRedo: boolean;
   /** What the step Ctrl+Z would take back was called ("Move clips", a script's `--label`). */
   undoLabel?: string | null;
   /** Same for the step Ctrl+Shift+Z would redo. */

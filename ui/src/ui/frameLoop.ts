@@ -90,7 +90,7 @@ export class Layer {
   key = '';
   get(W: number, H: number, key: string, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void) {
     const dpr = window.devicePixelRatio || 1;
-    const fullKey = key + '|' + W + 'x' + H + '@' + dpr + '#' + fonts.epoch + 't' + theme.epoch;
+    const fullKey = this.fullKey(W, H, key, dpr);
     if (this.cv && this.key === fullKey) return this.cv;
     if (!this.cv) this.cv = document.createElement('canvas');
     const cv = this.cv as HTMLCanvasElement;
@@ -104,4 +104,14 @@ export class Layer {
     this.key = fullKey;
     return cv;
   }
+  /** Draws on top of the picture there is for `key`; null when there is none. */
+  add(W: number, H: number, key: string, draw: (g: CanvasRenderingContext2D) => void) {
+    const dpr = window.devicePixelRatio || 1;
+    if (!this.cv || this.key !== this.fullKey(W, H, key, dpr)) return null;
+    const g = (this.cv as HTMLCanvasElement).getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(g);
+    return this.cv;
+  }
+  private fullKey(W: number, H: number, key: string, dpr: number) { return key + '|' + W + 'x' + H + '@' + dpr + '#' + fonts.epoch + 't' + theme.epoch; }
 }

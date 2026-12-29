@@ -2,7 +2,7 @@ import { recentSamples, rememberSample } from '../state/recentSamples';
 import { favs, isFav, toggleFav } from '../state/browserFavs';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { batch, createSignal, createStore, effect, onCleanup, onMount } from '../lib/reactive';
-import { edges } from '../lib/calm';
+import { settled } from '../lib/calm';
 import { be } from '../api/backend';
 import type { Channel, ClipKind, Fx, Id, Kit, LibFile, LibraryProgress, Pattern, SampleKey, SampleOrigin, SampleTempo, Source } from '../api/types';
 import { clamp, fmtBytes, baseName } from '../lib/format';
@@ -232,14 +232,17 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
   });
   // only what the picture shows: the pattern object itself is a new one after every edit
   const id = createMemo(() => props.pat.id), len = createMemo(() => props.pat.len), color = createMemo(() => props.pat.color);
-  const src = createMemo(() => {
-    const W = w(), p = { id: id(), len: len(), color: color() };
-    if (!W) return '';
+  const [src, setSrc] = createSignal('');
+  let round = 0;
+  onCleanup(() => { round++; });
+  effect(() => {
+    const W = w(), p = { id: id(), len: len(), color: color() }, mine = ++round;
+    if (!W) return;
     const r = patternPreview({ id: p.id, len: p.len, notes: props.notes }, props.chans, PREVIEW_H);
     const dpr = window.devicePixelRatio || 1;
     const cv = (scratch ??= document.createElement('canvas'));
     fitCanvas(cv, W, PREVIEW_H);
-    const g = cv.getContext('2d')!;
+    const g = cv.getContext('2d', { willReadFrequently: true })!;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, cv.width, cv.height);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -255,7 +258,13 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
       for (let i = 0; i < r.length; i += 4) g.fillRect(r[i] * k, r[i + 1], Math.max(1.5, r[i + 2] * k - 0.5), r[i + 3]);
     }
     g.globalAlpha = 1;
-    return cv.toDataURL();
+    // encoded in the browser's idle moments: done at once it held up the note placed next
+    cv.toBlob(b => {
+      if (!b || mine !== round) return;
+      const r = new FileReader();
+      r.onload = () => { if (mine === round) setSrc(r.result as string); };
+      r.readAsDataURL(b);
+    });
   });
   return <img ref={el} class="pprev" src={src() || undefined} alt="" draggable="false" />;
 }
@@ -303,8 +312,8 @@ function pressPattern(p: Pattern, e: PointerEvent) {
     (x, y, alt) => { dropPatternsAt(x, y, refs, alt); });
 }
 
-/** A pattern's little picture skips the middle of a drag, until the notes rest this long: each one is an image to encode and lay out. */
-const PREVIEW_MS = 150;
+/** A pattern's little picture and icon follow once its notes rest this long (ms): each one is an image to encode and lay out, so not one per placed note. */
+const PREVIEW_MS = 300;
 
 function PatternsTab() {
   const chanMap = createMemo(() => new Map((S.project.channels ?? []).map(c => [c.id, c])));
@@ -320,7 +329,7 @@ function PatternsTab() {
             // Follow note-array replacement in the plain mirror without subscribing to each
             // note field. During a local note drag only the edited row gets a new array.
             const notes = createMemo(() => { patternDataVersion(); return rawOf(p()).notes; });
-            const shown = edges(notes, PREVIEW_MS);
+            const shown = settled(notes, PREVIEW_MS);
             return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p().id) : U.cur?.kind === 'pat' && U.cur.ref === p().id }]} title={t('d.br.pat.tip')} style={{ '--c': p().color }}
               onContextMenu={e => { e.preventDefault(); patternItemMenu(p(), e.clientX, e.clientY); }}
               onPointerDown={e => pressPattern(p(), e)}>

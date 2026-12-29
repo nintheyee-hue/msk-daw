@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Clip, Project } from '../api/types';
 import { patternLevels, songShape } from './songShape';
 
@@ -51,4 +51,30 @@ it('patternLevels: a hit falls off while a held note goes on; muted and slide no
   expect(l).toHaveLength(8);
   expect(l[0]).toBe(0); expect(l[7]).toBe(0);
   expect(l[2]).toBeGreaterThan(l[3]); expect(l[5]).toBeGreaterThan(0.1);
+});
+
+describe('songShape of a song that is being edited', () => {
+  const pat = (v: number) => ({ id: 5, len: 4, notes: [{ ch: 1, step: 0, len: 4, v }] }) as unknown as Project['patterns'][0];
+  const at = (v: number, o: Partial<Clip> = {}, more: Partial<Project> = {}) => song([clip({ len: 8 }), clip({ id: 3, ref: 2, start: 6, len: 8, ...o }), clip({ id: 2, track: 1, kind: 'pat', ref: 5, start: 4 })], { patterns: [pat(v)], ...more });
+  it('does not read the recordings again for a placed note, and is the same as worked out anew', () => {
+    const keep = { now: null }, sound = vi.fn((ref: number, a: number) => ref * 0.2 + a * 0.01);
+    songShape(at(0.2), 16, 8, sound, keep);
+    sound.mockClear();
+    const s = songShape(at(0.9), 16, 8, sound, keep);
+    expect(sound).not.toHaveBeenCalled();
+    songShape(at(0.9), 16, 8, sound).forEach((v, i) => expect(s[i]).toBeCloseTo(v, 5));
+  });
+  it('reads them again when one of their clips, the tempo, what is heard or the bar itself changed', () => {
+    const sound = vi.fn(() => 0.5);
+    for (const [name, p, len, n] of [
+      ['moved', at(0.2, { start: 5 }), 16, 8], ['louder', at(0.2, { gain: 3 }), 16, 8], ['reversed', at(0.2, { rev: true }), 16, 8], ['muted', at(0.2, { muted: true }), 16, 8],
+      ['tempo', at(0.2, {}, { bpm: 90 }), 16, 8], ['longer', at(0.2), 20, 8], ['wider', at(0.2), 16, 9],
+    ] as const) {
+      const keep = { now: null };
+      songShape(at(0.2), 16, 8, sound, keep); sound.mockClear();
+      const s = songShape(p, len, n, sound, keep);
+      expect(sound, name).toHaveBeenCalled();
+      expect([...s], name).toEqual([...songShape(p, len, n, sound)]);
+    }
+  });
 });

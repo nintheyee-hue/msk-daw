@@ -4,7 +4,7 @@ import type { AskService } from '../lib/askLink';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { BeatRange } from '../lib/patLoop';
-import type { MidiMap, ImpulseNow,
+import type { MidiMap, ImpulseNow, Project,
   ClipSample, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Relinked, RelinkSearch,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, ProjectOutline, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginPcSearch, PluginScan, PluginParam, PluginCrashSuspect,
@@ -76,6 +76,20 @@ export interface PluginStrip {
   insert?: { label: string; auto: boolean };
   /** No gear in the header: an effect plugin (its parameter list is under the slot's right-click). */
   noSettings?: boolean;
+}
+
+/**
+ * The state in a frame of the engine's (app/src/state_event.rs): the length of the head, the head, the project.
+ * The project is read when it is first asked for: after an edit made here it is on screen already, and reading a
+ * whole song again for every placed note is what made the piano roll stutter.
+ */
+export function stateOf(buf: ArrayBuffer): StateDto {
+  const text = new TextDecoder(), end = 4 + new DataView(buf).getUint32(0, true);
+  let bytes: Uint8Array | null = new Uint8Array(buf, end), project: Project | undefined;
+  return Object.defineProperty(JSON.parse(text.decode(new Uint8Array(buf, 4, end - 4))) as StateDto, 'project', {
+    enumerable: true, configurable: true,
+    get: () => { if (bytes) { project = JSON.parse(text.decode(bytes)) as Project; bytes = null; } return project; },
+  });
 }
 
 export interface EventMap {
@@ -815,7 +829,13 @@ export function tauriBackend(): Backend {
     openDocs: () => invoke('open_docs'),
     openInstagram: () => invoke('open_instagram'),
     openSourceCode: () => invoke('open_source_code'),
-    on: async (ev, cb) => listen(ev, e => cb(e.payload as never)),
+    async on(ev, cb) {
+      if (ev !== 'state') return listen(ev, e => cb(e.payload as never));
+      const ch = new Channel<ArrayBuffer | number[]>();
+      ch.onmessage = m => cb(stateOf(m instanceof ArrayBuffer ? m : Uint8Array.from(m).buffer) as never);
+      await invoke('state_subscribe', { channel: ch });
+      return () => { ch.onmessage = () => {}; };
+    },
     async onOsDrop(cb) {
       const { getCurrentWebview } = await import('@tauri-apps/api/webview');
       return getCurrentWebview().onDragDropEvent(e => {

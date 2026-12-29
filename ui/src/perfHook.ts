@@ -7,6 +7,6 @@ import { applyLocal, replaceState, S, setS } from './state/store';
 import { setU, U } from './state/ui';
 import { geom } from './views/Playlist';
 import { tele } from './state/telemetry';
-import { be } from './api/backend';
+import { be, stateOf } from './api/backend';
 
-(window as unknown as { __perf: unknown }).__perf = { S, setS, U, setU, A, E, P, geom, replaceState, applyLocal, tele, be };
+(window as unknown as { __perf: unknown }).__perf = { S, setS, U, setU, A, E, P, geom, replaceState, applyLocal, tele, be, stateOf };

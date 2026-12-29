@@ -22,18 +22,22 @@ export function patternLevels(pt: Pick<Pattern, 'notes' | 'len'>): Float32Array 
   return out;
 }
 
+/**
+ * What the recordings give the shape and what it was worked out from (their clips as numbers), kept for the next
+ * time: placing notes does not read every recording again. The one who keeps it lets go of it when a waveform changes.
+ */
+export interface ShapeKeep { now: { of: number[]; part: Float32Array } | null }
+const sameNumbers = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 /** Slices of `len` beats, `n` of them, each 0..1 against the loudest one. */
-export function songShape(p: Pick<Project, 'clips' | 'tracks' | 'patterns' | 'comps' | 'bpm'>, len: number, n: number, sound: SoundLevel): Float32Array {
-  const out = new Float32Array(Math.max(0, n));
-  if (n <= 0 || len <= 0) return out;
+export function songShape(p: Pick<Project, 'clips' | 'tracks' | 'patterns' | 'comps' | 'bpm'>, len: number, n: number, sound: SoundLevel, keep: ShapeKeep = { now: null }): Float32Array {
+  if (n <= 0 || len <= 0) return new Float32Array(Math.max(0, n));
   const spb = 60 / Math.max(1, p.bpm), per = len / n, pats = new Map(p.patterns.map(x => [x.id, x])), comps = new Map((p.comps ?? []).map(x => [x.id, x]));
   const levels = new Map<Id, Float32Array>();
   const solo = p.tracks.some(t => t.solo);
-  for (const c of p.clips) {
-    const tr = p.tracks[c.track];
-    if (c.muted || c.kind === 'auto' || !tr || tr.muted || (solo && !tr.solo)) continue;
+  const add = (c: Clip, out: Float32Array) => {
     const read = reader(c, pats.get(c.ref), comps.get(c.ref), spb, levels, sound);
-    if (!read) continue;
+    if (!read) return;
     const gain = Math.pow(10, c.gain / 20), k1 = Math.min(n, Math.ceil((c.start + c.len) / per));
     for (let k = Math.max(0, Math.floor(c.start / per)); k < k1; k++) {
       const a = Math.max(c.start, k * per), b = Math.min(c.start + c.len, (k + 1) * per);
@@ -42,7 +46,17 @@ export function songShape(p: Pick<Project, 'clips' | 'tracks' | 'patterns' | 'co
       // the part of the slice the clip fills: a clip that only just reaches in does not fill it
       out[k] += v * v * ((b - a) / per);
     }
+  };
+  const heard = p.clips.filter(c => { const tr = p.tracks[c.track]; return !(c.muted || c.kind === 'auto' || !tr || tr.muted || (solo && !tr.solo)); });
+  const of = [len, n, spb];
+  for (const c of heard) if (c.kind === 'audio') of.push(c.ref, c.start, c.len, c.offset, c.gain, c.stretch ?? 1, tapeRate(c), c.norm ? 1 : 0, c.rev ? 1 : 0);
+  if (!keep.now || !sameNumbers(keep.now.of, of)) {
+    const part = new Float32Array(n);
+    for (const c of heard) if (c.kind === 'audio') add(c, part);
+    keep.now = { of, part };
   }
+  const out = keep.now.part.slice();
+  for (const c of heard) if (c.kind !== 'audio') add(c, out);
   let top = 0;
   for (let k = 0; k < n; k++) { out[k] = Math.sqrt(out[k]); top = Math.max(top, out[k]); }
   if (top > 0) for (let k = 0; k < n; k++) out[k] /= top;

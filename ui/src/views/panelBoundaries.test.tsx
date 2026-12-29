@@ -153,7 +153,10 @@ interface Case {
   /** The cause is not reactive: only Try again builds it again. */
   retry?: boolean;
   readout?: boolean;
+  /** The surface looks at a change once it rests (ms), not at once. */
+  rests?: number;
 }
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** A bomb in `key`; the language flipped and back makes every text be looked up again, so it goes off where it is shown. */
 const bombed = (key: string) => ({ make: () => { bomb.keys.add(key); relabel(); }, undo: () => { bomb.keys.delete(key); } });
 const relabel = () => { setLang('pl'); settle(); setLang('en'); settle(); };
@@ -164,6 +167,7 @@ async function journey(c: Case) {
   const box = (document.querySelector(c.where) as HTMLElement | null);
   const place = box && { left: box.style.left, top: box.style.top, z: box.style.zIndex };
   c.cause.make(); settle(); await ticks();
+  if (c.rests) { await wait(c.rests); settle(); await ticks(); }
   // a bomb only goes off when its surface renders that text again: build it again
   if (!alertIn(c.where)) { const el = document.querySelector(c.where); if (el) tryAgain(el); await ticks(); }
   if (!alertIn(c.where) && c.retry) { c.cause.undo(); await c.open?.(); c.cause.make(); settle(); await ticks(); }
@@ -189,6 +193,9 @@ async function journey(c: Case) {
   if (place && after) expect({ left: after.style.left, top: after.style.top, z: after.style.zIndex }).toEqual(place);
 }
 
+/** A little over the time the Browser's pattern pictures wait for the notes to rest (`PREVIEW_MS`). */
+const PATTERNS_REST = 350;
+
 describe('panels in the main window', () => {
   it('Playlist', async () => journey({
     cause: bombed('a.pl.addTrackTip'), where: '.workrow', text: 'Playlist stopped because of an error', retry: true,
@@ -198,10 +205,10 @@ describe('panels in the main window', () => {
   it('Browser: a tab fails alone, the tabs still switch', async () => {
     await journey({
       cause: { make: () => engineSends(p => { (p.patterns[0] as { notes: unknown }).notes = null; }), undo: engineFixed },
-      where: '.browser', frame: '.browser .btabs', text: 'Browser (Patterns) stopped',
+      where: '.browser', frame: '.browser .btabs', text: 'Browser (Patterns) stopped', rests: PATTERNS_REST,
       ok: () => { expect(document.querySelectorAll('.browser .pitem').length).toBe(store.S.project.patterns.length); },
     });
-    engineSends(p => { (p.patterns[0] as { notes: unknown }).notes = null; }); await ticks();
+    engineSends(p => { (p.patterns[0] as { notes: unknown }).notes = null; }); await ticks(); await wait(PATTERNS_REST); settle(); await ticks();
     expect(alertIn('.browser')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'LIBRARY' }));
     expect(alertIn('.browser')).toBeNull(); // another tab works

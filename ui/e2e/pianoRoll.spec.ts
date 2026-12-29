@@ -183,7 +183,7 @@ test('Piano roll: Alt+wheel begun beside the notes only changes the row height; 
 test('Piano roll: draw, move, transpose and delete a note, with undo', async ({ app }) => {
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');
-  await expect(roll).toBeVisible();
+  await expect(roll).toBeFocused(); // it is open now: a click before that lands in a view that is not fitted yet
   const chName = await roll.getByRole('combobox', { name: /Channel being edited/ }).locator('option:checked').textContent();
   const s0 = await engine(app);
   const pattern = s0.project.patterns[0];
@@ -226,9 +226,16 @@ test('Piano roll: draw, move, transpose and delete a note, with undo', async ({ 
   await app.keyboard.press(`${MOD}+z`);
   await expect.poll(async () => (await notesOf(app, pat, ch)).length).toBe(before.length + 1);
 
+  // the last step of a drag may still be on its way to the engine when the button is let go
+  const landed = () => expect.poll(async () => {
+    const was = JSON.stringify(await notesOf(app, pat, ch));
+    await app.waitForTimeout(60);
+    return JSON.stringify(await notesOf(app, pat, ch)) === was;
+  }).toBe(true);
   // drag right: later, same key
   await drag(app, { x: xAtStep(drawn.step), y: p0.y }, { x: xAtStep(drawn.step + 3), y: p0.y });
   await expect.poll(async () => (await notesOf(app, pat, ch)).some(same(drawn))).toBe(false);
+  await landed();
   const moved = (await notesOf(app, pat, ch)).find(n => !before.some(same(n)))!;
   expect(moved.step).toBeGreaterThan(drawn.step);
   expect(moved.p).toBe(drawn.p);
@@ -237,6 +244,7 @@ test('Piano roll: draw, move, transpose and delete a note, with undo', async ({ 
   const p1 = { x: xAtStep(moved.step), y: p0.y };
   await drag(app, p1, { x: p1.x, y: p1.y - 60 });
   await expect.poll(async () => (await notesOf(app, pat, ch)).some(same(moved))).toBe(false);
+  await landed();
   const up = (await notesOf(app, pat, ch)).find(n => !before.some(same(n)))!;
   expect(up.p!).toBeGreaterThan(moved.p!);
   expect(up.step).toBe(moved.step);

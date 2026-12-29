@@ -42,6 +42,7 @@ mod recovery;
 mod sample_index;
 mod settings;
 mod sketchpad;
+mod state_event;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -307,6 +308,13 @@ async fn telemetry_subscribe(app: St<'_>, window: tauri::Window, channel: Channe
             _ => v.retain(|(_, c)| c.send(InvokeResponseBody::Raw(bytes.clone())).is_ok()),
         }
     })));
+    Ok(())
+}
+
+/// The project's state after every change, for the window that asks (see `state_event`).
+#[tauri::command]
+async fn state_subscribe(window: tauri::Window, channel: Channel<InvokeResponseBody>) -> R<()> {
+    state_event::subscribe(window.label(), channel);
     Ok(())
 }
 
@@ -2164,6 +2172,9 @@ pub fn run(project_arg: Option<&str>) {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // FL's detached windows close with the main window (else the app keeps running behind them)
         .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                state_event::unsubscribe(window.label());
+            }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 for (label, w) in window.app_handle().webview_windows() {
                     if label.starts_with("detached-") {
@@ -2200,6 +2211,7 @@ pub fn run(project_arg: Option<&str>) {
             transport_set,
             automation_override,
             telemetry_subscribe,
+            state_subscribe,
             watch_fx,
             import_audio,
             source_peaks,
@@ -2624,12 +2636,11 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
             a.midi.select(Some(&d.id), Some(&d.name));
         }
     });
-    let h = tapp.handle().clone();
     let a = app.clone();
     engine.on_change(move |dto| {
         // the core lock is released before listeners run: the loader may read the engine
         keys::ensure(&a);
-        let _ = h.emit("state", dto);
+        state_event::send(dto);
     });
     if let Some(w) = tapp.get_webview_window("main") {
         let _ = w.set_title("Infinite Audios");

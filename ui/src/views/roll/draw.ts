@@ -10,6 +10,9 @@ import { muteSweep } from './mute';
 import type { Note } from '../../api/types';
 import { noteShape, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, type RollGesture, type RollPtr, type RollMove, type RollTool } from './types';
 
+/** All that a move or a resize changes about a note. */
+const samePlace = (a: Note | undefined, b: Note | undefined) => a === b || (!!a && !!b && a.step === b.step && a.len === b.len && a.p === b.p && !a.trig === !b.trig);
+
 /** Drags notes `idx` (the last one leads). `clone`: Shift+drag — once the pointer really
  * moves, copies of the notes are made and moved instead (originals stay), one undo step;
  * released without moving, `clone` (the click) runs instead. `drawn`: the copies are the
@@ -19,7 +22,7 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
   let orig = ctx.notes().slice();
   const p0 = e.p, lead = orig[idx[idx.length - 1]] ?? orig[idx[0]];
   let gest = clone ? null : g ?? ctx.gest(mode === 'move' ? t('b.pe.gestMove') : t('b.pe.gestLen'));
-  let lastKey = keyOf(lead, ctx.ch()), moved = false;
+  let lastKey = keyOf(lead, ctx.ch()), moved = false, shown = orig;
   // Axis lock (FL): Shift pressed after the drag started = time only, Ctrl = pitch only. Held
   // at pointer-down they keep their meaning (clone / select) and lock nothing.
   const shift0 = e.shift, ctrl0 = e.ctrl;
@@ -30,7 +33,7 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
     if (!moved && Math.hypot(q.x - p0.x, q.y - p0.y) < 3) return;
     if (!moved && clone) {
       const r = cloneNotes(orig, idx);
-      orig = r.notes; idx = r.idx;
+      orig = shown = r.notes; idx = r.idx;
       gest = ctx.gest(t('b.pe.gestClone'));
       gest.update([ctx.notesOp(orig)]);
       ctx.setSel(new Set(idx), drawn); // after the copies exist: the selection drops indices that do not
@@ -50,6 +53,9 @@ export function moveDrag(ctx: RollCtx, e: RollPtr, idx0: number[], mode: 'move' 
       ? (lockTime ? transpose(orig, idx, dKey, ctx.ch()) : moveNotes(orig, idx, q.step - p0.step, dKey, unitOf(ctx, m), ctx.ch()))
       : mode === 'resizeLeft' ? resizeLeft(orig, idx, q.step - p0.step, unitOf(ctx, m))
       : resizeNotes(orig, idx, q.step - p0.step, unitOf(ctx, m));
+    // between two grid lines nothing moves: nothing to send, and nothing to draw again
+    if (idx.every(i => samePlace(shown[i], notes[i]))) return;
+    shown = notes;
     gest.update([ctx.notesOp(notes)]);
     const ln = notes[idx[idx.length - 1]];
     if (ln) ctx.setLastLen(ln.len, !!ln.trig);
@@ -176,6 +182,7 @@ function lenFollowDrag(ctx: RollCtx, e: RollPtr, g: RollGesture, i: number, star
     const u = unitOf(ctx, m), min = u || FREE_STEP;
     const end = Math.max(snapStep(q.step, u), start + min);
     const len = Math.min(end - start, MAX_STEP - start);
+    if (len === notes[i].len) return;
     notes = notes.slice();
     notes[i] = { ...notes[i], len };
     g.update([ctx.notesOp(notes)]);

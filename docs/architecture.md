@@ -4,7 +4,7 @@
  ┌──────────── ui/ (SolidJS + canvas) ────────────┐        ┌──── synkopa (CLI) ─┐
  │ playlist · mixer · FX windows · library · ...  │        │ context/apply/undo │
  └───────▲───────────────┬────────────────────────┘        └────────▲───────────┘
-   events│ "state"       │ invoke(...)          binary Channel       │ local socket
+   events│ state         │ invoke(...)          binary Channels      │ local socket
    ┌─────┴───────────────▼───────────────────────────────────────────┴───────────┐
  │ app/ (Tauri shell): commands, session server, CLI shim, project files        │
  └───────────────────────────┬──────────────────────────────────────────────────┘
@@ -860,6 +860,7 @@ client: take them from `project.nextId` and increase locally (the engine bumps
 | `transport_silence` | – | – — the second Stop / Ctrl+H (FL's "Stop sound"): cuts voices, the built-in effects' tails and latency lines and the preview through a 3 ms ramp (`Cmd::Silence`); hosted plugins only get note-offs |
 | `transport_set` | `{metro?, countIn?, rec?, monitor?, startBeat?, recAudio?, recNotes?, recQuantize?}` | `TransportDto` |
 | `telemetry_subscribe` | `{channel}` (Tauri `Channel<ArrayBuffer>`) | – |
+| `state_subscribe` | `{channel}` (Tauri `Channel<ArrayBuffer>`) | – (one per window; the frames are described under §State below) |
 | `watch_fx` | `{ids: number[]}` | – (effects whose windows are open; ≤ 8) |
 | `impulse_view` | `fxId` | `{view: {seconds, peaks[480], spectrum[160]} \| null, pending}` — the impulse an Infinite Convolver plays (`dsp/convolver.rs`). `pending`: a newer one is being made on the `wave-impulse` thread (`engine/impulse.rs`), ask again |
 | `fx_catalog` | – | `{types:{[type]:{name, params:[{id,label,min,max,def,unit,log}]}}, presets:{[type]:[{name, params?, bands?, beats?}]}}` |
@@ -989,8 +990,13 @@ file never race); the reader thread answers lists at once and kills the running 
 (up to 2025-11-25) and the stateless 2026-07-28 form, chosen per request by the version in
 its `_meta`.
 
-Events: `state` (a `StateDto`, after every change from any origin: UI, CLI,
-undo, import, recording, file open), `library-progress`, `model-progress`, `stems-progress`, `audio-status`,
+State: `state_subscribe {channel}` (Tauri `Channel<ArrayBuffer>`, one per window) sends the state after every
+change from any origin: UI, CLI, undo, import, recording, file open. A frame is the head's length (`u32`, little
+endian), the head (the `StateDto` without `project`, plus `nextId`) and the project, both as JSON. The UI parses the
+project only when it reads it (`stateOf` in `ui/src/api/backend.ts`): after its own edits that is once they rest,
+to compare. Listen to it with `be().on('state', …)`.
+
+Events: `library-progress`, `model-progress`, `stems-progress`, `audio-status`,
 `export-progress` (`{done, total, name, stage, frac, beat, peak, wave}` while a bounce runs: the
 file in progress, `prepare`/`render`/`write`/`done`, the song position and a live peak waveform).
 

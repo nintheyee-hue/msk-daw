@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Channel, Note } from '../api/types';
 import type { RestOf } from '../lib/rollRest';
-import { RollKeep, type RollGeo } from './patternDraw';
+import { RollKeep, RollRest, type RollGeo } from './patternDraw';
 
 // Scrolling and zooming the piano roll moves the notes that are already drawn and draws only what
 // comes into view. A canvas has no pixels here: the geometry is what is checked.
@@ -65,5 +65,47 @@ describe('the notes of a piano roll that is scrolled or zoomed', () => {
       expect(get(G({ sx: 520 }), o)!.exact).toBe(true);
       expect(draw).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe('the resting notes under the ones being edited', () => {
+  const note = (step: number): Note => ({ ch: 1, step, len: 2, p: 60 });
+  const three = [note(0), note(4), note(8)];
+  let rest: RollRest, all: ReturnType<typeof vi.fn<(g: CanvasRenderingContext2D) => void>>, add: ReturnType<typeof vi.fn<(g: CanvasRenderingContext2D, notes: number[]) => void>>;
+  const at = (o: Partial<RestOf>) => rest.get(of(o), W, H, all, add);
+  beforeEach(() => { rest = new RollRest(); all = vi.fn(); add = vi.fn(); });
+
+  it('are not kept for a view that moves on in the next frame', () => {
+    expect(at({ key: 'a' })).toBeNull();
+    expect(at({ key: 'b' })).toBeNull();
+    expect(all).not.toHaveBeenCalled();
+    expect(at({ key: 'b' })).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(1);
+  });
+
+  it('get only the note that came to rest when another is placed', () => {
+    at({ notes: three }); at({ notes: three });
+    expect(all).toHaveBeenCalledTimes(1);
+    const four = [...three, note(12)];
+    expect(at({ notes: four, sel: new Set([3]) })).not.toBeNull();
+    at({ notes: [...three, note(13)], sel: new Set([3]) }); // dragged on while the button is held
+    expect(at({ notes: [...three, note(13), note(16)], sel: new Set([4]) })).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(add.mock.calls.map(c => c[1]).filter(x => x.length)).toEqual([[3]]);
+  });
+
+  it('are painted anew, at once, when one that rested is taken or gone', () => {
+    at({ notes: three }); at({ notes: three }); all.mockClear();
+    expect(at({ notes: three, sel: new Set([1]) })).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(at({ notes: three.slice(0, 2) })).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(2);
+  });
+
+  it('are painted anew when the window changed size in between', () => {
+    at({ notes: three }); at({ notes: three }); all.mockClear();
+    rest.get(of({ notes: [...three, note(12)] }), W + 10, H, all, add);
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(add).not.toHaveBeenCalled();
   });
 });

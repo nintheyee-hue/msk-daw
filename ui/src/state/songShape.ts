@@ -5,7 +5,7 @@
 import { createMemo } from 'solid-js';
 import { settled } from '../lib/calm';
 import { createSignal, onCleanup, watch } from '../lib/reactive';
-import { songShape } from '../lib/songShape';
+import { type ShapeKeep, songShape } from '../lib/songShape';
 import type { Id } from '../api/types';
 import { loadPeaks, loudness, RETRY_ATTEMPTS, retryDelay } from './peaks';
 import { projVersion, rawOf, S } from './store';
@@ -16,6 +16,8 @@ const PER_S = 4;
 const ASK = 2;
 /** While they come in, the shape is worked out again at most this often (ms). */
 const FILL_MS = 1000;
+/** The song was left alone this long (ms). */
+const REST_MS = 600;
 const low = new Map<string, Float32Array>();
 interface Need { key: string; ref: Id; norm: boolean }
 
@@ -32,6 +34,8 @@ const boil = (pk: Float32Array) => {
 export function useSongShape(len: () => number, n: () => number): () => Shape {
   // the ids start over in every project
   let need: Need[] = [], round = 0, timer: ReturnType<typeof setTimeout> | undefined, due = 0;
+  const keep: ShapeKeep = { now: null };
+  let files = '';
   const going = new Set<string>(), failed = new Map<string, { n: number; at: number }>();
   const [filled, setFilled] = createSignal(0);
   /** Work it out again in `ms`, or sooner when that is already asked for. */
@@ -42,7 +46,7 @@ export function useSongShape(len: () => number, n: () => number): () => Shape {
     timer = setTimeout(() => { timer = undefined; setFilled(x => x + 1); }, ms);
   };
   onCleanup(() => { round++; need = []; clearTimeout(timer); });
-  watch(() => S.path, () => { round++; low.clear(); failed.clear(); going.clear(); need = []; }, { defer: true });
+  watch(() => S.path, () => { round++; low.clear(); keep.now = null; failed.clear(); going.clear(); need = []; }, { defer: true });
   const load = () => {
     while (going.size < ASK && need.length) {
       const q = need.shift()!, mine = round;
@@ -58,10 +62,21 @@ export function useSongShape(len: () => number, n: () => number): () => Shape {
     }
   };
   const now = createMemo(() => ({ v: projVersion(), w: filled(), len: len(), n: n(), path: S.path }), { equals: (a, b) => a.v === b.v && a.w === b.w && a.len === b.len && a.n === b.n && a.path === b.path });
-  const calm = settled(now, 300);
+  const calm = settled(now, REST_MS);
   const shape = createMemo<Shape>(() => {
     const at = calm(), p = rawOf(S.project), srcs = new Map(p.sources.map(s => [s.id, s])), miss = new Map<string, Need>();
+    // another file behind a recording: its waveform is another one
+    const f = p.sources.map(s => `${s.id}|${s.dur}|${s.path}`).join('\n');
+    if (f !== files) { files = f; keep.now = null; }
+    // asked for once per slice of every clip: found once per recording
+    const found = [new Map<Id, Float32Array | null>(), new Map<Id, Float32Array | null>()];
     const lowOf = (ref: Id, norm: boolean) => {
+      const of = found[norm ? 1 : 0], q = of.get(ref);
+      if (q !== undefined) return q;
+      const r = look(ref, norm); of.set(ref, r);
+      return r;
+    };
+    const look = (ref: Id, norm: boolean) => {
       const s = srcs.get(ref); if (!s) return null;
       const key = `${ref}|${norm ? 1 : 0}|${s.dur}|${s.path}`, had = low.get(key);
       if (!had) miss.set(key, { key, ref, norm });
@@ -75,7 +90,8 @@ export function useSongShape(len: () => number, n: () => number): () => Shape {
       let sum = 0;
       for (let i = i0; i < i1; i++) sum += q[i] * q[i];
       return i1 > i0 ? Math.sqrt(sum / (i1 - i0)) : 0;
-    });
+    }, keep);
+    if (miss.size) keep.now = null; // some are still to come in
     return { v, path: at.path, whole: !miss.size, need: [...miss.values()] };
   });
   watch(shape, s => {

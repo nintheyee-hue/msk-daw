@@ -24,7 +24,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
-- Dragging notes, scrolling and zooming in the Piano roll stay smooth on slow computers.
+- Placing and dragging notes, scrolling and zooming in the Piano roll stay smooth on slow computers, also in a big song.
 - **Playing a big song stays smooth on slow computers**, also in the first seconds after you open it, while its waveforms load, and with the Mixer open while an automation moves a fader.
 - **Follow** waits when you scroll away from the playhead, and its button turns into **catch up**. Click it or press **F** to go back. Zooming no longer turns it off.
 - **Everything runs smoother**, most of all on slower computers: dragging and painting notes, scrolling, zooming, and playing a big song with the Mixer or Piano roll open. The mouse wheel now glides instead of jumping.

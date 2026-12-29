@@ -11,6 +11,28 @@ const sameChans = (a: Map<Id, Channel>, b: Map<Id, Channel>) => {
   for (const [id, c] of a) if (b.get(id) !== c) return false;
   return true;
 };
+/** A note of the edited channel that is picked: it is drawn over the picture, not in it. */
+const picked = (o: RestOf, i: number) => o.sel.has(i) && o.notes[i].ch === o.ch.id;
+/** Notes drawn onto a picture that is kept, at most. */
+const GREW_MAX = 8;
+/**
+ * The notes to add to the picture of `a` to have the one of `b` (their places in `b.notes`), or null when it
+ * takes more than that. A note placed after another is this: the one before it is let go and comes to rest. They
+ * must come after all that is in the picture, which is drawn in that order.
+ */
+export function restGrew(a: RestOf, b: RestOf): number[] | null {
+  if (a.key !== b.key || a.pt !== b.pt || a.loop || b.loop || a.ch !== b.ch || !sameChans(a.chans, b.chans)) return null;
+  const add: number[] = [];
+  let i = 0;
+  for (let j = 0; j < b.notes.length; j++) {
+    if (picked(b, j)) continue;
+    while (i < a.notes.length && picked(a, i)) i++;
+    if (i < a.notes.length) { if (!sameNote(a.notes[i++], b.notes[j])) return null; continue; }
+    if (b.notes[j].ch !== b.ch.id || add.push(j) > GREW_MAX) return null;
+  }
+  while (i < a.notes.length && picked(a, i)) i++;
+  return i < a.notes.length ? null : add;
+}
 /**
  * Whether everything but the selected notes looks the same in both: a drag moves the selection and
  * nothing else, a hover not even that. Cheap next to drawing them: one comparison per note.

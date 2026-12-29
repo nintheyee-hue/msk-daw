@@ -65,4 +65,34 @@ describe('the full state of an edit, taken when idle', () => {
     expect(store.S.project.bpm).toBe(99);
     expect(clip(a).start).toBe(12);
   });
+
+  it('is read only then, once for edits that follow each other, and changes nothing where it is the same', async () => {
+    const a = store.S.project.clips[0].id;
+    let read = 0;
+    engineSays = dto => Object.defineProperty({ ...dto, nextId: dto.project.nextId }, 'project', { get: () => { read++; return dto.project; } });
+    for (const at of [12, 13, 14]) { edit.commit([{ op: 'putClips', clips: [{ ...clip(a), start: at }] }], 'test: move'); await edit.settled(); }
+    await vi.waitFor(() => expect(whenIdle.length).toBe(1));
+    expect(read).toBe(0);
+    const shown = store.projVersion();
+    whenIdle.forEach(f => f());
+    expect(read).toBe(1);
+    expect(store.projVersion(), 'nothing is drawn again').toBe(shown);
+    expect(clip(a).start).toBe(14);
+  });
+
+  it('is looked through a little at a time, and left when an edit comes in between', async () => {
+    const a = store.S.project.clips[0].id, busy = { timeRemaining: () => 0 };
+    engineSays = dto => ({ ...dto, project: { ...dto.project, bpm: 99 } });
+    await editOfOurs(a, 12);
+    const next = () => (whenIdle.shift() as unknown as (left: typeof busy) => void)(busy);
+    next();
+    expect(whenIdle.length, 'the rest of it another time').toBe(1);
+    edit.commit([{ op: 'putClips', clips: [{ ...clip(a), start: 20 }] }], 'test: move');
+    next();
+    expect(store.S.project.bpm, 'given up').not.toBe(99);
+    await vi.waitFor(() => expect(whenIdle.length).toBe(1));
+    while (whenIdle.length) next();
+    expect(store.S.project.bpm).toBe(99);
+    expect(clip(a).start).toBe(20);
+  });
 });

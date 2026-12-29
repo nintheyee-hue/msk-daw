@@ -11,7 +11,7 @@ import { isBlack, noteName } from '../lib/pitch';
 import { fonts, Layer } from '../ui/frameLoop';
 import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
-import { type RestOf, sameRest } from '../lib/rollRest';
+import { type RestOf, restGrew, sameRest } from '../lib/rollRest';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
 const MUTED_ALPHA = 0.3;
@@ -573,16 +573,24 @@ function goldBar(g: CanvasRenderingContext2D, dpr: number, x: number, y: number,
 /**
  * The grid with every note that is not selected, kept as one picture while only the selection moves
  * (a drag, a resize) or nothing does (the pointer passing over the keys, a marquee, the stamp's
- * ghost). Painted on the second frame that can use it, so scrolling and zooming, where every frame
- * is a new view, never pay for a picture that is thrown away.
+ * ghost). A view that moves is painted on the second frame that can use it, so scrolling and zooming,
+ * where every frame is a new view, never pay for a picture that is thrown away. An edit in a view that
+ * rests is painted at once, and a note that is placed is only added to the picture there is.
  */
 export class RollRest {
   private readonly layer = new Layer();
   private of: RestOf | null = null;
   private n = 0;
   /** The picture for `of`, or null while this frame should be drawn directly. */
-  get(of: RestOf, W: number, H: number, draw: (g: CanvasRenderingContext2D) => void): CanvasImageSource | null {
-    if (!this.of || !sameRest(this.of, of)) { this.of = of; this.n++; return null; }
+  get(of: RestOf, W: number, H: number, draw: (g: CanvasRenderingContext2D) => void, add: (g: CanvasRenderingContext2D, notes: number[]) => void): CanvasImageSource | null {
+    const was = this.of;
+    if (!was || !sameRest(was, of)) {
+      this.of = of;
+      const more = was && restGrew(was, of), pic = more && this.layer.add(W, H, String(this.n), g => add(g, more));
+      if (pic) return pic;
+      this.n++;
+      if (!was || was.key !== of.key) return null;
+    }
     return this.layer.get(W, H, String(this.n), draw);
   }
 }
@@ -758,6 +766,10 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     // the selection on top: it is what moves
     if (all) for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
   };
+  const some = (g: CanvasRenderingContext2D, which: Iterable<number>) => {
+    g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (const i of which) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
+  };
   const of = (key: unknown[]): RestOf => ({ key: key.join('|'), loop: loopStepsOf(o.pt, o.ch.id), pt: o.pt.id, notes: o.pt.notes, sel: o.sel, ch: o.ch, chans: o.chans });
   // the notes themselves know where they are: a moved view is the same picture, moved
   const flat = o.moving ? o.keep?.get(of([gold, G.kw, W, H, theme.epoch, fonts.epoch, !!o.noGhosts, o.pt.len, dpr]), G, W, H, dpr, gg => inGrid(gg, () => notes(gg, true))) : null;
@@ -769,10 +781,11 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     from = G.kw; to = W; top = near = 0; bottom = H; names = true;
   } else {
     const t0 = performance.now();
-    const picture = o.rest?.get(of([view, o.range?.from, o.range?.to, !!o.noGhosts, o.pt.len, dpr]), W, H, gg => { grid(gg); inGrid(gg, () => notes(gg, false)); });
+    const picture = o.rest?.get(of([view, o.range?.from, o.range?.to, !!o.noGhosts, o.pt.len, dpr]), W, H, gg => { grid(gg); inGrid(gg, () => notes(gg, false)); },
+      (gg, more) => inGrid(gg, () => some(gg, more)));
     if (picture) {
       g.clearRect(0, 0, W, H); g.drawImage(picture, 0, 0, W, H);
-      inGrid(g, () => { g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left'; for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i); });
+      inGrid(g, () => some(g, o.sel));
     } else { grid(g); inGrid(g, () => notes(g, true)); if (o.keep) o.keep.cost = performance.now() - t0; }
   }
   g.save();
