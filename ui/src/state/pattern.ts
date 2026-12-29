@@ -3,7 +3,7 @@ import { rememberSample } from './recentSamples';
 // windows, pattern and channel edits, auditions and the pattern loop preview.
 // Every edit is an op (putPattern / putChannel / removeChannel) and one undo step.
 import { pageZoom } from '../lib/pageZoom';
-import { createRoot } from 'solid-js';
+import { createRoot, untrack } from 'solid-js';
 import { forwardToMain } from '../lib/detached';
 import { createSignal, watch } from '../lib/reactive';
 import { inFilter, liveFilter, type RackFilter } from '../lib/rackGroups';
@@ -14,7 +14,7 @@ import { nextChannelColor } from '../lib/color';
 import { prefs } from './prefs';
 import { be } from '../api/backend';
 import { keysInstrument } from '../lib/keysCatalog';
-import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Fx, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project } from '../api/types';
+import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Clip, type Channel, type Fx, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { barOf, barsText, burnChannelLoop, cloneNotes, loopStepsOf, notesText, setChannelLoop, stepsOf } from '../lib/pattern';
@@ -27,7 +27,7 @@ import { factoryFile, libPath } from '../lib/factory';
 import { freeTrack } from '../lib/recTarget';
 import type { Part } from '../lib/producer';
 import { planMoveNotes } from '../lib/moveNotes';
-import { allocId, findFx, plain, plainNotes, rawOf, S } from './store';
+import { allocId, arrVersion, findFx, plain, plainNotes, rawOf, S } from './store';
 import { curBeat, tele } from './telemetry';
 import { loopSpan, type BeatRange } from '../lib/patLoop';
 import { docked, say, setU, tucked, U } from './ui';
@@ -989,6 +989,17 @@ export async function stopPreview() {
   try { await enqueue(() => be().patternPlay(null)); markPlayCmd(); setU('patPlaying', false); } catch (e) { console.warn(e); }
 }
 
+/** The song's clips of each pattern, in song order: looked up on every frame by all that follows a pattern, in songs of thousands of clips. */
+let patClips = new Map<Id, Clip[]>(), patClipsAt = -1, patClipsOf: Clip[] | null = null;
+function clipsOfPat(id: Id): Clip[] {
+  const clips = rawOf(S.project).clips, at = untrack(arrVersion);
+  if (at !== patClipsAt || clips !== patClipsOf) {
+    patClipsAt = at; patClipsOf = clips; patClips = new Map();
+    for (const c of clips) if (c.kind === 'pat') { const l = patClips.get(c.ref); if (l) l.push(c); else patClips.set(c.ref, [c]); }
+  }
+  return patClips.get(id) ?? [];
+}
+
 /**
  * Where the playhead is inside pattern `pt` (beats), or −1: the loop preview of this pattern,
  * else the song playhead over a clip that plays it.
@@ -997,8 +1008,8 @@ export function patPlayhead(pt: Pattern): number {
   if (U.patPlaying && previewId === pt.id && tele.frame.patBeat >= 0) return tele.frame.patBeat;
   if (!U.playing) return -1;
   const b = curBeat();
-  for (const c of S.project.clips) {
-    if (c.kind !== 'pat' || c.ref !== pt.id || c.muted || b < c.start || b >= c.start + c.len) continue;
+  for (const c of clipsOfPat(pt.id)) {
+    if (c.muted || b < c.start || b >= c.start + c.len) continue;
     return mod(b - c.start + c.offset, pt.len);
   }
   return -1;

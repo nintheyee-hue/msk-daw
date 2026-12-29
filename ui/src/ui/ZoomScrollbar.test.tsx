@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from '../lib/reactive';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ZRange } from '../lib/zoomBar';
+import { SLIDE_REST } from '../lib/slide';
 import { settle } from '../test/settle';
 import { ZoomScrollbar } from './ZoomScrollbar';
 
@@ -76,6 +77,22 @@ describe('ZoomScrollbar', () => {
     fireEvent.pointerDown(b.thumb, { button: 1, clientX: 50 });
     fireEvent.pointerMove(window, { clientX: 150 });
     expect(b.onChange).not.toHaveBeenCalled();
+  });
+
+  it('under a zoom the handle is stretched and gets its real size once it rests', () => {
+    vi.useFakeTimers();
+    const animate = vi.fn((_: { transform: string }[]) => ({ cancel: vi.fn() }));
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    try {
+      const b = bar();
+      b.onChange({ pos: 0, len: 27 });
+      expect(b.thumb.style.width).toBe('100px');
+      expect(animate.mock.lastCall![0][1].transform).toBe('translateX(0px) scaleX(1.08)');
+      vi.advanceTimersByTime(SLIDE_REST);
+      expect([b.thumb.style.width, b.thumb.style.transform]).toEqual(['108px', 'translateX(0px)']);
+      b.onChange({ pos: 0, len: 50 }); // too far to stretch: its edge would show it
+      expect(b.thumb.style.width).toBe('200px');
+    } finally { delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate; vi.useRealTimers(); }
   });
 
   it('stops observing its size once unmounted', () => {

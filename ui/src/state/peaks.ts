@@ -10,6 +10,10 @@ interface Failed { fails: number; retryAt: number }
 const cache = new Map<string, Float32Array | 'loading' | Failed>();
 const [peaksVersion, setVersion] = createSignal(0);
 export { peaksVersion };
+/** Who repaints only what a waveform is in: told the recording whose waveform came or changed (null: any of them may have). */
+const heard = new Set<(ref: Id | null) => void>();
+export function onPeaks(f: (ref: Id | null) => void): () => void { heard.add(f); return () => { heard.delete(f); }; }
+const changed = (ref: Id | null) => { for (const f of heard) f(ref); setVersion(x => x + 1); };
 
 /**
  * A failed waveform (the engine was busy, a file was briefly locked, a render errored) is not
@@ -32,6 +36,10 @@ let used = 0;
  *  request — an entry evicted while loading is drawn again and the newer request supersedes
  *  the older one, whose late rejection must not turn a good answer into a failure. */
 const inflight = new Map<string, number>();
+/** The answers under way, for whoever else wants one (`loadPeaks`). */
+const coming = new Map<string, Promise<Float32Array | null>>();
+/** Keys a view asked for and could not draw yet: the views are told when they arrive. */
+const wanted = new Set<string>();
 /** Keys evicted recently: a fresh draw does not re-request them right away, or a view whose
  *  visible set is over the budget would reload its waveforms in a loop. */
 const evictedAt = new Map<string, number>();
@@ -52,39 +60,64 @@ function keep(key: string, v: Float32Array | 'loading' | Failed) {
   if (evictedAt.size > 1024) for (const [k, at] of evictedAt) if (Date.now() - at >= reloadCooldown.ms) evictedAt.delete(k);
 }
 
-export function getPeaks(id: Id, norm = false, rev = false): Float32Array | null {
-  const key = id + (norm ? 'n' : '') + (rev ? 'r' : '');
+const peaksKey = (id: Id, norm: boolean, rev: boolean) => id + (norm ? 'n' : '') + (rev ? 'r' : '');
+/** May `key` be asked for now: it is not on its way, given up on, waiting out a failure, or just pushed out. */
+function askable(key: string): boolean {
   const v = cache.get(key);
-  if (v instanceof Float32Array) { keep(key, v); return v; }
-  if (v === 'loading') return null;
-  if (v && (v.fails >= RETRY_ATTEMPTS || Date.now() < v.retryAt)) return null;
+  if (v === 'loading' || (v && !(v instanceof Float32Array) && (v.fails >= RETRY_ATTEMPTS || Date.now() < v.retryAt))) return false;
   const at = evictedAt.get(key);
   if (at != null) {
-    if (Date.now() - at < reloadCooldown.ms) return null;
+    if (Date.now() - at < reloadCooldown.ms) return false;
     evictedAt.delete(key);
   }
-  const fails = v ? v.fails : 0;
+  return true;
+}
+function request(key: string, id: Id, norm: boolean, rev: boolean): Promise<Float32Array | null> {
+  const v = cache.get(key), fails = v && v !== 'loading' && !(v instanceof Float32Array) ? v.fails : 0;
   const seq = (inflight.get(key) ?? 0) + 1;
   inflight.set(key, seq);
   keep(key, 'loading');
-  const ep = epoch;
-  be().sourcePeaks(id, norm, rev)
+  const ep = epoch, mine = () => ep === epoch && inflight.get(key) === seq;
+  const done = be().sourcePeaks(id, norm, rev)
     .then(p => {
-      if (ep !== epoch || inflight.get(key) !== seq) return;
-      inflight.delete(key);
+      if (!mine()) return null;
+      inflight.delete(key); coming.delete(key);
       keep(key, p);
-      setVersion(x => x + 1);
+      if (wanted.delete(key)) changed(id);
+      return p;
     })
     .catch(e => {
-      if (ep !== epoch || inflight.get(key) !== seq) return;
-      inflight.delete(key);
+      if (!mine()) return null;
+      inflight.delete(key); coming.delete(key);
       console.warn('[wave] source_peaks', id, e);
       const failed: Failed = { fails: fails + 1, retryAt: Date.now() + retryDelay(fails + 1) };
       keep(key, failed);
       // canvases only ask while they redraw: wake them when the pause is over
-      if (failed.fails < RETRY_ATTEMPTS) setTimeout(() => { if (ep === epoch && cache.get(key) === failed) setVersion(x => x + 1); }, retryDelay(failed.fails));
+      if (failed.fails < RETRY_ATTEMPTS) setTimeout(() => { if (ep === epoch && cache.get(key) === failed && wanted.has(key)) changed(id); }, retryDelay(failed.fails));
+      return null;
     });
+  coming.set(key, done);
+  return done;
+}
+
+export function getPeaks(id: Id, norm = false, rev = false): Float32Array | null {
+  const key = peaksKey(id, norm, rev), v = cache.get(key);
+  if (v instanceof Float32Array) { keep(key, v); return v; }
+  wanted.add(key);
+  if (askable(key)) void request(key, id, norm, rev);
   return null;
+}
+
+/**
+ * A recording's waveform for something that works from it without drawing it (the song's shape along
+ * the bottom): null when it cannot be had now. The views are not told of its arrival unless one of
+ * them asked for the same: a song with hundreds of recordings repainted the Playlist with each one.
+ */
+export function loadPeaks(id: Id, norm = false): Promise<Float32Array | null> {
+  const key = peaksKey(id, norm, false), v = cache.get(key);
+  if (v instanceof Float32Array) return Promise.resolve(v);
+  if (v === 'loading') return coming.get(key) ?? Promise.resolve(null);
+  return askable(key) ? request(key, id, norm, false) : Promise.resolve(null);
 }
 
 /**
@@ -98,11 +131,13 @@ export function clearPeaks() {
   used = 0;
   cache.clear();
   inflight.clear();
+  coming.clear();
+  wanted.clear();
   evictedAt.clear();
   clearTiles();
   for (const e of clipCache.values()) clearTimeout(e.timer);
   clipCache.clear();
-  setVersion(x => x + 1);
+  changed(null);
 }
 
 /** Forget cached peaks of a source (e.g. after trim, the id changes anyway). */
@@ -122,7 +157,7 @@ export function dropPeaks(id: Id) {
 export function dropSourcePeaks(id: Id) {
   dropPeaks(id);
   for (const [cid, e] of clipCache) if (e.ref === id) { clearTimeout(e.timer); if (e.pk) used -= e.pk.byteLength; clipCache.delete(cid); }
-  setVersion(x => x + 1);
+  changed(id);
 }
 
 /** Min/max of peaks over pair indices [i0, i1). */
@@ -192,6 +227,9 @@ function keepTile(key: string, v: Float32Array | 'loading' | Failed) {
 /** Per tile key, the sequence number of its request in flight (see `getTile`). */
 const tileAsked = new Map<string, number>();
 let tileSeq = 0;
+/** A tile was wanted while every request was taken: whoever wanted it draws again when one is free. */
+let tileSkipped = false;
+const tileCame = (id: Id) => { const all = tileSkipped; tileSkipped = false; changed(all ? null : id); };
 
 /** Tile `i` of a source at `level`, or null while it loads (asked for here, at most
  *  `MAX_TILE_REQUESTS` at once; a failure is asked again after a pause, a few times). */
@@ -199,7 +237,8 @@ export function getTile(id: Id, norm: boolean, rev: boolean, level: number, i: n
   const key = tileKey(id, norm, rev, level, i);
   const v = tiles.get(key);
   if (v instanceof Float32Array) { keepTile(key, v); return v; }
-  if (v === 'loading' || tileRequests >= MAX_TILE_REQUESTS) return null;
+  if (v === 'loading') return null;
+  if (tileRequests >= MAX_TILE_REQUESTS) { tileSkipped = true; return null; }
   if (v && (v.fails >= RETRY_ATTEMPTS || Date.now() < v.retryAt)) return null;
   const fails = v ? v.fails : 0, ep = epoch, seq = ++tileSeq;
   keepTile(key, 'loading');
@@ -209,19 +248,19 @@ export function getTile(id: Id, norm: boolean, rev: boolean, level: number, i: n
   // the source's tiles would otherwise store the old file's detail over the new request
   const current = () => ep === epoch && tiles.get(key) === 'loading' && tileAsked.get(key) === seq;
   be().sourceWaveTile(id, norm, rev, level, i)
-    .then(t => { if (current()) { tileAsked.delete(key); keepTile(key, t); setVersion(x => x + 1); } })
+    .then(t => { if (current()) { tileAsked.delete(key); keepTile(key, t); tileCame(id); } })
     .catch(e => {
       if (!current()) return;
       tileAsked.delete(key);
       console.warn('[wave] source_wave_tile', id, e);
       keepTile(key, { fails: fails + 1, retryAt: Date.now() + retryDelay(fails + 1) }); // the overview stays
-      setVersion(x => x + 1); // a slot is free: tiles skipped while all were busy are asked now
+      tileCame(id); // a slot is free: tiles skipped while all were busy are asked now
     })
     .finally(() => { if (ep === epoch) tileRequests--; });
   return null;
 }
 
-function clearTiles() { tiles.clear(); tileAsked.clear(); tileBytes = 0; tileRequests = 0; }
+function clearTiles() { tiles.clear(); tileAsked.clear(); tileBytes = 0; tileRequests = 0; tileSkipped = false; }
 function dropTiles(id: Id) {
   const p = id + '|';
   for (const [k, v] of tiles) if (k.startsWith(p)) { if (v instanceof Float32Array) tileBytes -= v.byteLength; tiles.delete(k); tileAsked.delete(k); }
@@ -323,13 +362,13 @@ export function getClipPeaks(c: Clip): Float32Array | null {
       if (gestureOpen() || ent.busy) { ent.timer = window.setTimeout(fire, 120); return; }
       const k = ent.want; ent.busy = true;
       be().clipPeaks(id)
-        .then(p => { if (clipCache.get(id) === ent && ent.want === k) { ent.key = k; ent.fails = 0; setRendered(ent, p); setVersion(x => x + 1); } })
+        .then(p => { if (clipCache.get(id) === ent && ent.want === k) { ent.key = k; ent.fails = 0; setRendered(ent, p); changed(ent.ref); } })
         .catch(err => {
           console.warn('[wave] clip_peaks', id, err);
           // a failed render is not the current one: try it again later, a bounded number of times
           if (clipCache.get(id) !== ent || ent.want !== k) return;
           ent.fails++;
-          if (ent.fails >= RETRY_ATTEMPTS) { ent.failed = k; ent.key = ''; ent.pk = null; setVersion(x => x + 1); }
+          if (ent.fails >= RETRY_ATTEMPTS) { ent.failed = k; ent.key = ''; ent.pk = null; changed(ent.ref); }
         })
         .finally(() => {
           ent.busy = false;

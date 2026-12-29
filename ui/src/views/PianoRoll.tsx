@@ -15,7 +15,7 @@ import { humToMidi } from '../state/humToMidi';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import { batch, createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
-import type { Id, Note } from '../api/types';
+import type { Channel, Id, Note } from '../api/types';
 import { prefs, setPref } from '../state/prefs';
 import { t, type TranslationKey } from '../lib/i18n';
 import { zoomAround, type ZRange } from '../lib/zoomBar';
@@ -23,7 +23,7 @@ import { ZoomScrollbar } from '../ui/ZoomScrollbar';
 import { FitViewButton } from '../ui/FitViewButton';
 import { drawRuler, rulerCursor, rulerDown, RULER_H, type RulerHost } from '../ui/timeRuler';
 import { clipOfPattern, patBeatAt, songBeatIn } from '../lib/patLoop';
-import { rgba, T, themeVersion } from '../ui/theme';
+import { isCanvasLook, rgba, T, theme, themeVersion } from '../ui/theme';
 import { curBeat, patRecState, patRecSteps } from '../state/telemetry';
 import { clamp, panText } from '../lib/format';
 import { autoRollSnap, barOf, duplicateRight, rotateRollNotes, barLenMap, keyOf, noteAt, noteWidth, notesText, ROLL_SNAPS, ROLL_SNAPS_TRIPLET, rollSnapName, SCALES, scaleMask, stepsOf, transpose, velOf } from '../lib/pattern';
@@ -59,7 +59,7 @@ import { typingHeld } from '../state/typingKeys';
 import { noteClip, setNoteClip } from '../state/noteClipboard';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
 import { Icon, ICONS } from '../ui/icons';
-import { drawRecNotes, drawRollLane, drawRoll, RollRest, RollZoom, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
+import { drawRecNotes, drawRollLane, drawRoll, RollKeep, RollRest, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
 import { EDGE_IN, noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useDataVersion, useSize } from './patternShared';
 import { keyName, songKey } from '../state/songKey';
@@ -248,7 +248,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     track(ev => setU('rollLaneH', clamp(Math.round(h0 - (ev.clientY - y0)), LANE_MIN, max)), null, 'row-resize');
   };
   const data = useDataVersion(patternDataVersion);
-  const layer = new Layer(), rest = new RollRest(), stretch = new RollZoom();
+  const layer = new Layer(), keys = new Layer(), rest = new RollRest(), keep = new RollKeep(), laneKeep = new RollKeep();
   const [sel, setSelRaw] = createSignal<Set<number>>(new Set(), { equals: (before, after) => {
     if (before.size !== after.size) return false;
     const next = after.values();
@@ -428,9 +428,9 @@ function Roll(props: { z: number; docked?: boolean }) {
   });
   // Drawing runs at most once per frame: a touchpad sends several wheel / pointer events per
   // frame and each one redrew the whole roll synchronously.
-  /** How long after its last step a zoom counts as over (ms): the notch after it is part of the same zoom. */
-  const ZOOM_REST_MS = 140;
-  let zoomSeen = 0, zoomedAt = -Infinity, sharpen: ReturnType<typeof setTimeout> | undefined;
+  /** How long after its last step a scroll or a zoom counts as over (ms): the notch after it is part of the same one. */
+  const VIEW_REST_MS = 140;
+  let viewSeen: ReturnType<typeof view> | null = null, movedAt = -Infinity, sharpen: ReturnType<typeof setTimeout> | undefined;
   const [sharpV, setSharpV] = createSignal(0);
   onCleanup(() => clearTimeout(sharpen));
   const drawMain = () => {
@@ -438,11 +438,11 @@ function Roll(props: { z: number; docked?: boolean }) {
     fitCanvas(cv, w, h);
     const g = cv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const lit = typingHeld(), now = performance.now(), z = view().zoom;
-    if (z !== zoomSeen) { if (zoomSeen) zoomedAt = now; zoomSeen = z; }
+    const lit = typingHeld(), now = performance.now(), v = view();
+    if (v !== viewSeen) { if (viewSeen) movedAt = now; viewSeen = v; }
     clearTimeout(sharpen);
-    const stretched = drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), cutLine: cutLine(), noGhosts: !prefs().rollGhosts, range: timeSel(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4), rest, zoom: stretch, zooming: now - zoomedAt < ZOOM_REST_MS });
-    if (stretched) sharpen = setTimeout(() => setSharpV(x => x + 1), ZOOM_REST_MS);
+    const stretched = drawRoll(g, w, h, geo(), layer, { pt: rawOf(pt()), ch: rawOf(ch()), chans: chansMap(), sel: sel(), ...shownKey(), grid: snapNow(), hoverKey: hoverKey(), lit, marquee: marq(), zoomBox: zbox(), cutLine: cutLine(), noGhosts: !prefs().rollGhosts, range: timeSel(), stampGhost: stampGhost(), spb: Math.round(barOf(pt()) * 4), keys, rest, keep, moving: now - movedAt < VIEW_REST_MS });
+    if (stretched) sharpen = setTimeout(() => setSharpV(x => x + 1), VIEW_REST_MS);
     // a pattern recording of this pattern: its notes as they are played, over the roll
     const st = patRecState, rec = st.active && st.pattern === pt().id;
     // how many it shows (the journeys read it: canvas pixels are not asserted)
@@ -450,13 +450,21 @@ function Roll(props: { z: number; docked?: boolean }) {
     if (rec) drawRecNotes(g, w, h, geo(), ch().id, chansMap(), st.notes, st.held);
   };
   const [recV, setRecV] = createSignal(0);
+  let laneSeen: ReturnType<typeof view> | null = null, laneMoved = -Infinity, sharpenLane: ReturnType<typeof setTimeout> | undefined;
+  const NO_CHANS = new Map<Id, Channel>();
+  onCleanup(() => clearTimeout(sharpenLane));
   const drawVel = () => {
     const { w, h } = laneSize(); if (!w || !h) return;
     fitCanvas(laneCv, w, h);
     const g = laneCv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const G = geo();
-    drawRollLane(g, w, h, { x0: KW, pps: G.pps, sx: G.sx, steps: G.steps, notes: chanNotes().filter(x => !x.n.slide), sel: sel(), muted: ch().mute, mode: lane() }); // a slide note has no level or pan of its own
+    const G = geo(), now = performance.now(), v = view(), all = notesRaw(), mode = lane();
+    if (v !== laneSeen) { if (laneSeen) laneMoved = now; laneSeen = v; }
+    clearTimeout(sharpenLane);
+    laneKeep.cost = keep.cost; // a zoom stretches the lane where it stretches the notes
+    const moved = drawRollLane(g, w, h, { x0: KW, pps: G.pps, sx: G.sx, steps: G.steps, notes: chanNotes().filter(x => !x.n.slide), sel: sel(), muted: ch().mute, mode, // a slide note has no level or pan of its own
+      keep: laneKeep, moving: now - laneMoved < VIEW_REST_MS, of: { key: [mode, ch().mute, w, h, dpr, isCanvasLook(), theme.epoch].join('|'), loop: 0, pt: pt().id, notes: all, sel: sel(), ch: rawOf(ch()), chans: NO_CHANS } });
+    if (moved) sharpenLane = setTimeout(() => setSharpV(x => x + 1), VIEW_REST_MS);
   };
   let rafMain = 0, rafVel = 0;
   effect(() => {
@@ -467,7 +475,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   // the ghost belongs to the stamp tool: gone the moment another tool is picked
   effect(() => { if (rollTool() !== 'stamp') setStampGhost(null); });
   effect(() => {
-    data(); sel(); lane(); laneSize(); view(); size(); ch(); pt().len; themeVersion();
+    data(); sel(); lane(); laneSize(); view(); size(); ch(); pt().len; themeVersion(); sharpV();
     if (U.mixView || resting('roll')) return;
     if (!rafVel) rafVel = requestAnimationFrame(() => { rafVel = 0; untrack(drawVel); });
   });
@@ -814,6 +822,9 @@ function Roll(props: { z: number; docked?: boolean }) {
     goal = { ...goal, ...more };
     if (now) { glide.stop(); glideStep(1); goal = {}; gliding = null; } else glide.run(glideStep);
   };
+  /** Alt+wheel that began beside a note: until it pauses for this long (ms) it stays the key height, whichever note the zoom brings under the pointer. */
+  const ALT_ZOOM_MS = 500;
+  let altZoomAt = -Infinity;
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
     const d = e.deltaY || e.deltaX, now = !isNotch(e) || !motionOK();
@@ -821,7 +832,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     const v = view(), at = v === gliding ? { ...v, ...goal } : v;
     if (e.altKey) {
       // over a note: velocity (Ctrl+Alt = fine); elsewhere Alt+wheel stays the key height
-      const p = pos(e), i = p.x >= KW ? hitNote(p.step, p.key) : -1;
+      const p = pos(e), i = p.x >= KW && e.timeStamp - altZoomAt > ALT_ZOOM_MS ? hitNote(p.step, p.key) : -1;
       if (i >= 0) return e.shiftKey ? nudgeWheel(e, i) : velWheel(e, i);
     }
     if (e.ctrlKey || e.metaKey) {
@@ -829,6 +840,7 @@ function Roll(props: { z: number; docked?: boolean }) {
       const p = pos(e);
       glideTo({ zoom: clamp(at.zoom * Math.pow(1.0015, -d), zMin(), Z_MAX), step: p.step, px: p.x - KW }, now);
     } else if (e.altKey) {
+      altZoomAt = e.timeStamp;
       glideTo({ rowH: clamp(Math.max(at.rowH, rowMin()) * Math.pow(1.0015, -d), rowMin(), ROW_MAX) }, now);
     } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       userScrolled();

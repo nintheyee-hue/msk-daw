@@ -19,7 +19,7 @@ import * as A from '../state/actions';
 import { insertBoxClick, insertBoxDown, wheelInsert, type InsertChoice } from '../ui/InsertPicker';
 import { AudibilityLight } from '../ui/AudibilityLight';
 import { commit, Gesture, wheelEdit } from '../state/edit';
-import { peaksVersion } from '../state/peaks';
+import { onPeaks } from '../state/peaks';
 import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementChange, plain, rawOf, S, srcLenBeats, srcOf } from '../state/store';
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
@@ -424,7 +424,7 @@ export function Playlist() {
   // what the grid canvas depends on (not mixer state), split so a zoom does not re-walk every clip.
   // The view's size is not here either: `planTile` asks for a full paint only when the tile's size changes.
   // Scrolling is not here: the canvases scroll with the content and redraw only strips (`draw`)
-  effect(() => { U.snap; U.tool; S.transport.rec; S.project.bpm; peaksVersion(); dirtyGrid = true; });
+  effect(() => { U.snap; U.tool; S.transport.rec; S.project.bpm; dirtyGrid = true; });
   const compTempo = createMemo(() => S.project.comps?.length && S.project.tempoPoints?.length
     ? tempoClock(S.project.tempoPoints, S.project.bpm) : undefined);
   watch(compTempo, () => { dirtyGrid = true; }, { defer: true });
@@ -449,6 +449,13 @@ export function Playlist() {
     const r = clipBox(c, P);
     if (r) damage.push(r); else dirtyGrid = true;
   };
+  // a waveform came in: only the clips that show it are repainted (right after opening a song they come one by one)
+  onCleanup(onPeaks(ref => {
+    if (dirtyGrid) return;
+    const P = rawOf(S.project), of = ref === null ? [] : P.clips.filter(c => c.kind === 'audio' && c.ref === ref);
+    if (ref === null || of.length > 64 || P.comps?.some(c => c.takes.some(k => k.ref === ref))) dirtyGrid = true;
+    else for (const c of of) damageClip(c, P);
+  }));
   // selection: only the clips whose state changed are repainted
   let drawnSel = new Set<Id>();
   effect(() => {

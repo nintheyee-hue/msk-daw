@@ -6,12 +6,15 @@
 // minimap of the whole content under the thumb, painted by the owner.
 import { createMemo, untrack } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
+import { createSlide } from '../lib/slide';
 import { centreAt, clampPos, dragEdge, dragThumb, spanOf, thumbOf, zoomAround, type ZLimits, type ZRange } from '../lib/zoomBar';
 import { track } from './drag';
 import { fitCanvas } from './frameLoop';
 import { themeVersion } from './theme';
 
 const MIN_THUMB = 26;
+/** How far the handle is stretched under a zoom before it gets its real size: its edge and grips stay as they look. */
+const MAX_STRETCH = 1.2;
 
 export function ZoomScrollbar(props: {
   orient: 'h' | 'v';
@@ -83,9 +86,23 @@ export function ZoomScrollbar(props: {
       props.onChange(zoomAround(r, lim, anchor, Math.pow(1.0015, d)));
     } else props.onChange(clampPos(r, lim.total, r.pos + (d / 100) * r.len * 0.25));
   };
-  // moved with a transform on a layer of its own: with `left` / `top` every frame of a scroll laid the
-  // page out again and rebuilt all its layers (a quarter of the frame on a slow computer)
-  const pos = () => { const th = thumb(); return vert ? { transform: `translateY(${th.x}px)`, height: th.w + 'px' } : { transform: `translateX(${th.x}px)`, width: th.w + 'px' }; };
+  // The handle slides as an animation (lib/slide.ts). While a zoom resizes it, it is stretched and gets
+  // its real size when that rests, or when the stretch would show: a size laid the page out again and
+  // rebuilt all its layers on every frame (a third of the frame on a slow computer).
+  let th: HTMLDivElement | undefined, sized = 0;
+  const slide = createSlide(() => th);
+  onCleanup(() => slide.stop());
+  const move = (x: number) => (vert ? `translateY(${x}px)` : `translateX(${x}px)`);
+  const size = (w: number) => { if (w !== sized) { sized = w; th!.style[vert ? 'height' : 'width'] = w + 'px'; } };
+  const place = () => {
+    const { x, w } = thumb();
+    if (!th) return;
+    if (!sized || w / sized > MAX_STRETCH || sized / w > MAX_STRETCH || !w) size(w);
+    if (w === sized) slide.to(move(x));
+    else slide.to(`${move(x)} ${vert ? 'scaleY' : 'scaleX'}(${w / sized})`, () => { size(w); return move(x); });
+  };
+  effect(place);
+  onMount(() => untrack(place));
   const r = () => props.range(), tot = () => props.limits().total;
   return (
     <div ref={el} class={'zbar ' + (vert ? 'v' : 'h') + (props.class ? ' ' + props.class : '')} title={props.title}
@@ -93,7 +110,7 @@ export function ZoomScrollbar(props: {
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tot() - r().len > 0 ? (r().pos / (tot() - r().len)) * 100 : 0)}
       onPointerDown={down} onWheel={wheel}>
       {props.paint && <canvas ref={cv} class="zmini" />}
-      <div class="zthumb" data-z="thumb" style={pos()}>
+      <div ref={th} class="zthumb" data-z="thumb">
         <div class="zgrip lo" data-z="lo" />
         <div class="zgrip hi" data-z="hi" />
       </div>

@@ -24,7 +24,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
-- Dragging notes and zooming in the Piano roll stay smooth on slow computers.
+- Dragging notes, scrolling and zooming in the Piano roll stay smooth on slow computers.
+- **Playing a big song stays smooth on slow computers**, also in the first seconds after you open it, while its waveforms load, and with the Mixer open while an automation moves a fader.
 - **Follow** waits when you scroll away from the playhead, and its button turns into **catch up**. Click it or press **F** to go back. Zooming no longer turns it off.
 - **Everything runs smoother**, most of all on slower computers: dragging and painting notes, scrolling, zooming, and playing a big song with the Mixer or Piano roll open. The mouse wheel now glides instead of jumping.
 - Saving no longer stops playback controls from answering while plugins hand over their settings. Songs with many recordings open faster.
@@ -33,6 +34,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **Alt+wheel** in the Piano roll, begun beside the notes to make the rows taller, could change the velocity of a note that came under the pointer.
+- In a scrolled Piano roll, velocity handles were drawn over the **VEL**, **PAN** and **FINE** buttons.
 - The insert box in a take's window could not be clicked.
 - A sound you deleted came back silent after **Ctrl+Z**.
 - **Ctrl+Z** right after a change could say "Nothing to undo".

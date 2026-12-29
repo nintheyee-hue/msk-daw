@@ -5,9 +5,10 @@ import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { Channel, Id, Note, Pattern } from '../api/types';
 import { t } from '../lib/i18n';
 import { mix } from '../lib/color';
+import { clamp } from '../lib/format';
 import { BEAT_GAP, gridW, inScale, keyOf, loopStepsOf, noteWidth, stepAt, stepSpans, stepX, panOf, velOf } from '../lib/pattern';
 import { isBlack, noteName } from '../lib/pitch';
-import { Layer } from '../ui/frameLoop';
+import { fonts, Layer } from '../ui/frameLoop';
 import { isCanvasLook, rgba, T, theme } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
 import { type RestOf, sameRest } from '../lib/rollRest';
@@ -277,7 +278,9 @@ export const laneColor = (mode: RollLaneMode) => (mode === 'pan' ? T.pan : mode 
  */
 export function drawRollLane(g: CanvasRenderingContext2D, W: number, H: number, o: {
   x0: number; pps: number; sx: number; steps: number; notes: { n: Note; i: number }[]; sel: Set<number>; muted: boolean; mode: RollLaneMode;
-}) {
+  /** While the view scrolls the handles are moved along with it; `of`: what they are drawn from. */
+  keep?: RollKeep; moving?: boolean; of?: RestOf;
+}): boolean {
   g.clearRect(0, 0, W, H);
   // pan and fine pitch grow both ways from a centre line
   const top = 7, bh = H - top - 5, pan = o.mode !== 'vel';
@@ -296,17 +299,31 @@ export function drawRollLane(g: CanvasRenderingContext2D, W: number, H: number, 
     g.fillText(fine ? '+12 st' : 'R', o.x0 + 4, top + 7); g.fillText(fine ? '−12 st' : 'L', o.x0 + 4, top + bh - 6);
   }
   const col = laneColor(o.mode), some = o.sel.size > 0;
-  const one = ({ n, i }: { n: Note; i: number }) => {
+  /** The flag's, the stem's and the head's colour, for each way a note can look (worked out once a drawing). */
+  const inks: string[][] = [];
+  // the first note's head reaches a little out of the grid; a note that starts before the view has its head out of sight
+  const left = o.x0 - 4;
+  let from = left, to = W;
+  const one = (g: CanvasRenderingContext2D, { n, i }: { n: Note; i: number }) => {
     const x = Math.round(o.x0 + n.step * o.pps - o.sx), fw = Math.max(5, n.len * o.pps - 2);
-    if (x > W || x + fw < o.x0 - 4) return;
+    if (x > to + 4 || x + fw < from - 4) return;
     const sel = o.sel.has(i), y = pan ? base - (bh / 2) * (o.mode === 'fine' ? fineOf(n) / FINE_MAX : panOf(n)) : top + bh * (1 - velOf(n));
-    const a = (o.muted || n.muted ? 0.45 : 1) * (some && !sel ? 0.5 : 1), c = sel ? T.fgHi : col;
-    g.fillStyle = rgba(c, 0.3 * a); g.fillRect(x, y - 1, fw, 2); // the flag: the note's length
-    g.fillStyle = rgba(c, 0.85 * a); g.fillRect(x, Math.min(y, base), 2, Math.abs(y - base)); // the stem
-    g.fillStyle = rgba(c, a); g.beginPath(); g.arc(x + 1, y, 3.2, 0, Math.PI * 2); g.fill(); // the head
+    const quiet = o.muted || n.muted, a = (quiet ? 0.45 : 1) * (some && !sel ? 0.5 : 1), c = sel ? T.fgHi : col;
+    const ink = inks[(quiet ? 1 : 0) + (sel ? 2 : 0)] ??= [rgba(c, 0.3 * a), rgba(c, 0.85 * a), rgba(c, a)];
+    g.fillStyle = ink[0]; g.fillRect(x, y - 1, fw, 2); // the flag: the note's length
+    g.fillStyle = ink[1]; g.fillRect(x, Math.min(y, base), 2, Math.abs(y - base)); // the stem
+    g.fillStyle = ink[2]; g.beginPath(); g.arc(x + 1, y, 3.2, 0, Math.PI * 2); g.fill(); // the head
   };
-  for (const x of o.notes) if (!o.sel.has(x.i)) one(x);
-  for (const x of o.notes) if (o.sel.has(x.i)) one(x);
+  const all = (g: CanvasRenderingContext2D) => {
+    for (const x of o.notes) if (!o.sel.has(x.i)) one(g, x);
+    if (some) for (const x of o.notes) if (o.sel.has(x.i)) one(g, x);
+  };
+  const dpr = window.devicePixelRatio || 1, had = o.moving && o.of ? o.keep?.get(o.of, { pps: o.pps, sx: o.sx - 4, sy: 0, rowH: 1, kw: left, steps: o.steps }, W, H, dpr, all) : null;
+  const part = (x0: number, x1: number, draw: () => void) => { g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip(); draw(); g.restore(); };
+  if (!had) { part(left, W, () => all(g)); return false; }
+  part(left, W, () => g.drawImage(had.pic, left * dpr, 0, (W - left) * dpr, H * dpr, had.x, 0, had.w, H));
+  for (const b of had.bare) { from = b[0]; to = b[2]; part(from, to, () => all(g)); }
+  return !had.exact;
 }
 
 /**
@@ -414,7 +431,12 @@ function rollBgGold(g: CanvasRenderingContext2D, W: number, H: number, G: RollGe
   for (let k = Math.ceil(k0 / 12) * 12; k <= k1; k += 12) g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
   const endX = rollX(G, G.steps);
   if (endX < W) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(Math.max(G.kw, endX), 0, W - Math.max(G.kw, endX), H); }
-  // keyboard: cream and near-black keys with rounded ends; the root's keys warm gold
+}
+
+/** The keyboard beside it: cream and near-black keys with rounded ends; the root's keys warm gold. */
+function rollKeysGold(g: CanvasRenderingContext2D, H: number, G: RollGeo, root: number, mask: number) {
+  const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
+  const keyed = root >= 0;
   g.fillStyle = GOLD_BG; g.fillRect(0, 0, G.kw, H);
   for (let k = k0; k <= k1; k++) {
     const y = rollY(G, k), b = isBlack(k), kw = b ? G.kw * 0.62 : G.kw - 2;
@@ -479,7 +501,13 @@ function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, r
   // past the pattern end: drawing there makes the pattern longer
   const endX = rollX(G, G.steps);
   if (endX < W) { g.fillStyle = T.shade; g.fillRect(Math.max(G.kw, endX), 0, W - Math.max(G.kw, endX), H); }
-  // keyboard
+}
+
+/** The keyboard beside the grid. A picture of its own: a view that moves in time leaves it as it is. */
+function rollKeys(g: CanvasRenderingContext2D, H: number, G: RollGeo, root: number, mask: number) {
+  if (isCanvasLook()) { rollKeysGold(g, H, G, root, mask); return; }
+  const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
+  const keyed = root >= 0;
   g.fillStyle = T.vizPanel; g.fillRect(0, 0, G.kw, H);
   for (let k = k0; k <= k1; k++) {
     const y = rollY(G, k), b = isBlack(k), kw = b ? G.kw * 0.62 : G.kw - 1;
@@ -560,31 +588,44 @@ export class RollRest {
 }
 
 /** A full drawing of the notes that takes longer than this (ms) does not fit in a frame next to the rest of the app. */
-const HEAVY_MS = 3;
+const HEAVY_MS = 2;
+/** More of the grid than this is new to a kept picture: a new one is made. */
+const MAX_BARE = 0.4;
+/** Where a kept picture of the notes goes (canvas px), and the parts of the grid it leaves bare (x0, y0, x1, y1). */
+export interface Kept { pic: CanvasImageSource; x: number; y: number; w: number; h: number; bare: [number, number, number, number][]; /** It is the view itself, as sharp as drawn. */ exact: boolean; /** Under a zoom: its shapes are not true until it rests. */ stretched: boolean }
 /**
- * Zooming a roll that is slow to draw (many notes, a small computer): the notes as they were drawn
- * last are stretched to the new zoom, only the edges it uncovers are drawn, and all of it is drawn
- * sharp again once the zoom rests. Where a full drawing fits in a frame nothing is ever stretched.
+ * Scrolling and zooming the roll: the notes as they were drawn last are moved along, and only the edges
+ * that come into view are drawn. A zoom stretches them, so it does this only where a full drawing takes
+ * long (many notes, a small computer). All of it is drawn sharp again once the view rests.
  */
-export class RollZoom {
+export class RollKeep {
   /** How long the last full drawing took (ms). */
   cost = 0;
   private readonly layer = new Layer();
   private of: RestOf | null = null;
-  private pps = 1; private sx = 0; private n = 0;
-  /** The picture and where the grid's part of it goes (canvas px), or null: draw the notes themselves. */
-  get(of: RestOf, G: RollGeo, W: number, H: number, draw: (g: CanvasRenderingContext2D) => void): { pic: CanvasImageSource; x: number; w: number } | null {
-    if (this.cost < HEAVY_MS) { this.of = null; return null; }
-    const had = this.of, r = G.pps / this.pps, x = G.kw + this.sx * r - G.sx, w = (W - G.kw) * r;
-    const bare = Math.max(0, x - G.kw) + Math.max(0, W - x - w);
-    if (had && sameRest(had, of) && had.notes === of.notes && r > 0.6 && r < 1.6 && bare < (W - G.kw) * 0.4)
-      return { pic: this.layer.get(W, H, String(this.n), draw), x, w };
-    this.of = of; this.pps = G.pps; this.sx = G.sx; this.n++;
-    return { pic: this.layer.get(W, H, String(this.n), draw), x: G.kw, w: W - G.kw };
+  private notes: Note[] | null = null;
+  private g: RollGeo | null = null; private n = 0;
+  /** Null: draw the notes themselves. */
+  get(of: RestOf, G: RollGeo, W: number, H: number, dpr: number, draw: (g: CanvasRenderingContext2D) => void): Kept | null {
+    const was = this.g, zoomed = !!was && (was.pps !== G.pps || was.rowH !== G.rowH), edited = this.notes !== of.notes;
+    this.notes = of.notes;
+    // notes under a drag that scrolls the view: every frame is another picture
+    if (edited || (zoomed && this.cost < HEAVY_MS)) { this.of = null; this.g = G; return null; }
+    if (was && this.of && sameRest(this.of, of)) {
+      const rx = G.pps / was.pps, ry = G.rowH / was.rowH, snap = (v: number, r: number) => (r === 1 ? Math.round(v * dpr) / dpr : v);
+      const x = snap(G.kw + was.sx * rx - G.sx, rx), y = snap(was.sy * ry - G.sy, ry), w = (W - G.kw) * rx, h = H * ry;
+      const x0 = clamp(x, G.kw, W), x1 = clamp(x + w, G.kw, W), y0 = clamp(y, 0, H), y1 = clamp(y + h, 0, H);
+      if (rx > 0.6 && rx < 1.6 && ry > 0.6 && ry < 1.6 && (x1 - x0) * (y1 - y0) > (W - G.kw) * H * (1 - MAX_BARE)) {
+        const bare = ([[G.kw, 0, x0, H], [x1, 0, W, H], [x0, 0, x1, y0], [x0, y1, x1, H]] as Kept['bare']).filter(b => b[2] - b[0] > 0.01 && b[3] - b[1] > 0.01);
+        return { pic: this.layer.get(W, H, String(this.n), draw), x, y, w, h, bare, exact: !bare.length && rx === 1 && ry === 1 && x === G.kw && y === 0, stretched: rx !== 1 || ry !== 1 };
+      }
+    }
+    this.of = of; this.g = G; this.n++;
+    return { pic: this.layer.get(W, H, String(this.n), draw), x: G.kw, y: 0, w: W - G.kw, h: H, bare: [], exact: true, stretched: false };
   }
 }
 
-/** Draws the grid and its notes; true when they were stretched for a zoom that is under way, to be drawn again once it rests. */
+/** Draws the grid and its notes; true when they were moved along with a view that is under way, to be drawn again once it rests. */
 export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, layer: Layer, o: {
   pt: Pattern; ch: Channel; chans: Map<Id, Channel>; sel: Set<number>; root: number; mask: number;
   /** Snap grid in steps: its lines are drawn (triplet grids get triplet lines). */
@@ -601,19 +642,22 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   noGhosts?: boolean;
   /** The time selection (steps): the loop range, faint over the grid. */
   range?: { from: number; to: number } | null;
+  /** Keeps the keyboard. */
+  keys: Layer;
   /** Keeps what a drag leaves alone from frame to frame. */
   rest?: RollRest;
-  /** The view is being zoomed right now: a slow drawing is stretched instead. */
-  zoom?: RollZoom; zooming?: boolean;
+  /** The view is moving right now: the notes are moved along with it. */
+  keep?: RollKeep; moving?: boolean;
 }): boolean {
   const gold = isCanvasLook(), view = ['roll', gold ? 'gold' : 'std', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|');
   const dpr = window.devicePixelRatio || 1;
-  /** The part of the grid being drawn (canvas px): all of it, or an edge that a zoom uncovers. */
-  let from = G.kw, to = W;
+  /** The part of the grid being drawn (canvas px): all of it, or an edge that comes into view (its notes' glow reaches in from beside it). */
+  let from = G.kw, to = W, top = 0, bottom = H, near = 0, names = true;
+  const outside = (x: number, y: number, w: number) => x > to + near || x + w < from - near || y > bottom + near || y + G.rowH < top - near;
   const note = (g: CanvasRenderingContext2D, n: Note, i: number) => {
     if (n.ch !== o.ch.id) return;
     const k = keyOf(n, o.ch), x = rollX(G, n.step), y = rollY(G, k), w = noteWidth(n, G.pps);
-    if (x > to || x + w < from || y > H || y + G.rowH < 0) return;
+    if (outside(x, y, w)) return;
     const sel = o.sel.has(i), v = velOf(n);
     if (n.muted) {
       // FL's muted note: still there, greyed out — a dark body with its channel's outline, so it
@@ -622,7 +666,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
       g.strokeStyle = sel ? T.fgHi : rgba(o.ch.color, 0.7); g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
-      if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+      if (names && w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
       return;
     }
     if (n.slide) {
@@ -635,7 +679,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       const th = G.rowH - 5, tw = Math.min(w - 3, Math.max(5, th * 1.3));
       g.fillStyle = sel ? T.fgHi : mix(o.ch.color, 70, '#ffffff');
       g.beginPath(); g.moveTo(x + 2, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5 - th); g.closePath(); g.fill();
-      if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(noteName(k), x + 5 + tw, y + G.rowH / 2 + 0.5); }
+      if (names && w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(noteName(k), x + 5 + tw, y + G.rowH / 2 + 0.5); }
       return;
     }
     if (gold) {
@@ -648,7 +692,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.globalAlpha = 1;
       if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, r); g.stroke(); }
       if (n.trig || w > 10) { g.fillStyle = 'rgba(42,29,12,0.35)'; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
-      if (w > 26 && G.rowH >= 11) { g.fillStyle = '#2a1d0c'; g.fillText(noteName(k), x + 5, y + G.rowH / 2 + 0.5); }
+      if (names && w > 26 && G.rowH >= 11) { g.fillStyle = '#2a1d0c'; g.fillText(noteName(k), x + 5, y + G.rowH / 2 + 0.5); }
       return;
     }
     g.fillStyle = sel ? mix(o.ch.color, 55, theme.light ? '#000000' : '#ffffff') : mix(o.ch.color, Math.round(45 + 55 * v), T.viz);
@@ -657,11 +701,11 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
     // resize grip
     if (n.trig || w > 10) { g.fillStyle = rgba(T.onFill, 0.35); g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
-    if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(T.onFill, 0.85); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+    if (names && w > 26 && G.rowH >= 11) { g.fillStyle = rgba(T.onFill, 0.85); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
   };
   const inGrid = (g: CanvasRenderingContext2D, draw: () => void) => {
     g.save();
-    g.beginPath(); g.rect(from, 0, to - from, H); g.clip();
+    g.beginPath(); g.rect(from, top, to - from, bottom - top); g.clip();
     draw();
     g.restore();
   };
@@ -669,6 +713,8 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.clearRect(0, 0, W, H);
     const bg = layer.get(W, H, view, (gg, w, h) => rollBg(gg, w, h, G, o.root, o.mask, o.grid, o.spb));
     g.drawImage(bg, 0, 0, W, H);
+    const keys = o.keys.get(G.kw, H, ['keys', gold ? 'gold' : 'std', G.sy, G.rowH, G.kw, o.root, o.mask].join('|'), gg => rollKeys(gg, H, G, o.root, o.mask));
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(keys, 0, 0); g.restore();
     if (o.range) {
       const r = o.range;
       inGrid(g, () => {
@@ -685,7 +731,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       if (n.ch === o.ch.id) continue;
       const c = o.chans.get(n.ch); if (!c) continue;
       const x = rollX(G, n.step), y = rollY(G, keyOf(n, c)), w = noteWidth(n, G.pps);
-      if (x > to || x + w < from || y > H || y + G.rowH < 0) continue;
+      if (outside(x, y, w)) continue;
       g.fillStyle = rgba(c.color, gold ? 0.12 : 0.16); g.fillRect(x, y + 1, w, G.rowH - 2);
     }
     // this channel's loop (FL 20.1's channel looping): its cell repeats, faint like the
@@ -713,19 +759,21 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     if (all) for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
   };
   const of = (key: unknown[]): RestOf => ({ key: key.join('|'), loop: loopStepsOf(o.pt, o.ch.id), pt: o.pt.id, notes: o.pt.notes, sel: o.sel, ch: o.ch, chans: o.chans });
-  const flat = o.zooming ? o.zoom?.get(of([gold, G.sy, G.rowH, G.kw, !!o.noGhosts, o.pt.len, dpr]), G, W, H, gg => inGrid(gg, () => notes(gg, true))) : null;
+  // the notes themselves know where they are: a moved view is the same picture, moved
+  const flat = o.moving ? o.keep?.get(of([gold, G.kw, W, H, theme.epoch, fonts.epoch, !!o.noGhosts, o.pt.len, dpr]), G, W, H, dpr, gg => inGrid(gg, () => notes(gg, true))) : null;
   if (flat) {
     grid(g);
-    inGrid(g, () => g.drawImage(flat.pic, G.kw * dpr, 0, (W - G.kw) * dpr, H * dpr, flat.x, 0, flat.w, H));
-    for (const [x0, x1] of [[G.kw, flat.x], [flat.x + flat.w, W]]) if (x1 - x0 > 0.5) { from = x0; to = x1; inGrid(g, () => notes(g, true)); }
-    from = G.kw; to = W;
+    inGrid(g, () => g.drawImage(flat.pic, G.kw * dpr, 0, (W - G.kw) * dpr, H * dpr, flat.x, flat.y, flat.w, flat.h));
+    near = GLOW_SEL; names = !flat.stretched; // an edge under a zoom is there for a moment: its notes get their names when it rests
+    for (const b of flat.bare) { [from, top, to, bottom] = b; inGrid(g, () => notes(g, true)); }
+    from = G.kw; to = W; top = near = 0; bottom = H; names = true;
   } else {
     const t0 = performance.now();
     const picture = o.rest?.get(of([view, o.range?.from, o.range?.to, !!o.noGhosts, o.pt.len, dpr]), W, H, gg => { grid(gg); inGrid(gg, () => notes(gg, false)); });
     if (picture) {
       g.clearRect(0, 0, W, H); g.drawImage(picture, 0, 0, W, H);
       inGrid(g, () => { g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left'; for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i); });
-    } else { grid(g); inGrid(g, () => notes(g, true)); if (o.zoom) o.zoom.cost = performance.now() - t0; }
+    } else { grid(g); inGrid(g, () => notes(g, true)); if (o.keep) o.keep.cost = performance.now() - t0; }
   }
   g.save();
   g.beginPath(); g.rect(G.kw, 0, W - G.kw, H); g.clip();
@@ -763,7 +811,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     if (y > H || y + G.rowH < 0) continue;
     g.fillStyle = gold ? rgba(GOLD, 0.85) : rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
   }
-  return !!flat;
+  return !!flat && !flat.exact;
 }
 
 /** A note of a pattern recording that runs (telemetry `RecNoteF`): steps, MIDI key, velocity 0..1. */

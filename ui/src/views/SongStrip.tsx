@@ -17,7 +17,7 @@ import { useSongShape } from '../state/songShape';
 import { keepThumb } from '../state/songThumbs';
 import * as A from '../state/actions';
 import * as MK from '../state/markers';
-import { LivePic } from '../ui/LivePic';
+import { LivePic, textPic } from '../ui/LivePic';
 import { track } from '../ui/drag';
 import { accentHex, themeVersion } from '../ui/theme';
 
@@ -83,6 +83,7 @@ export function SongStrip() {
     return fmtTime(exportSeconds(0, at, m.bpm, 0, pat != null ? undefined : m.pts));
   };
   let time = '', beat = NaN;
+  const label = textPic("400 15px 'Fira Sans', 'DM Sans', sans-serif", WHITE, 160, 24);
   const at = () => drag() ?? position().at;
 
   const beatAt = (clientX: number, fine: boolean) => {
@@ -169,10 +170,9 @@ export function SongStrip() {
         pulse={() => { time = clock(at(), position().pat); if (Math.floor(at()) !== beat) { beat = Math.floor(at()); setSpoken(time); } return Math.round(at() / len() * width() * 2) + time; }}
         over={(g, w, h) => {
           const x = Math.round(clamp(at() / len(), 0, 1) * (w - 2)), left = x > w - TIME_W;
-          g.font = "400 15px 'Fira Sans', 'DM Sans', sans-serif"; g.textBaseline = 'middle';
-          const tw = Math.ceil(g.measureText(time).width), tx = left ? x - tw - 8 : x + 9;
+          const tw = label.width(time), tx = left ? x - tw - 8 : x + 9;
           g.fillStyle = BG; g.fillRect(left ? tx - 7 : x + 1.5, 0, tw + 15, h);
-          g.fillStyle = WHITE; g.fillRect(x, 0, 1.5, h); g.fillText(time, tx, h / 2 + 1);
+          g.fillStyle = WHITE; g.fillRect(x, 0, 1.5, h); label.put(g, tx, h / 2 + 1);
         }} />
     </div>
   );

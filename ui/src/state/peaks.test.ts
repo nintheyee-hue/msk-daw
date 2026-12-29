@@ -99,6 +99,68 @@ describe('waveform peaks after a failed request', () => {
 
 // ---- the byte budget (drawn-waveform working set), superseded requests, reload loops ----
 // These run with real timers: the tests above own the fake-clock retry semantics.
+describe('who hears about a waveform', () => {
+  /** What the views were told, and how often they were asked to redraw. */
+  const listen = () => { const told: (number | null)[] = [], off = P.onPeaks(r => told.push(r)), v0 = P.peaksVersion(); return { told, off, bumps: () => P.peaksVersion() - v0 }; };
+
+  it('one loaded for the song bar does not make the views redraw, and is there when they need it', async () => {
+    const ask = vi.spyOn(mock, 'sourcePeaks').mockResolvedValue(PK), l = listen();
+    expect(await P.loadPeaks(3)).toBe(PK);
+    expect([l.bumps(), l.told]).toEqual([0, []]);
+    expect(P.getPeaks(3)).toBe(PK);
+    expect(await P.loadPeaks(3)).toBe(PK);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('a view that asks for the same one while it loads is told, from the one request', async () => {
+    let come!: (p: Float32Array<ArrayBuffer>) => void;
+    const ask = vi.spyOn(mock, 'sourcePeaks').mockImplementation(() => new Promise(r => { come = r; })), l = listen();
+    const got = P.loadPeaks(3);
+    expect(P.getPeaks(3)).toBeNull();
+    const also = P.loadPeaks(3);
+    come(PK);
+    expect([await got, await also]).toEqual([PK, PK]);
+    expect([l.bumps(), l.told, ask.mock.calls.length]).toEqual([1, [3], 1]);
+  });
+
+  it('a view hears which recording its waveform is of, and no more once it stopped listening', async () => {
+    vi.spyOn(mock, 'sourcePeaks').mockResolvedValue(PK);
+    const l = listen();
+    P.getPeaks(7); await flush();
+    expect(l.told).toEqual([7]);
+    P.dropSourcePeaks(7); P.clearPeaks();
+    expect(l.told).toEqual([7, 7, null]);
+    l.off(); P.getPeaks(8); await flush();
+    expect(l.told).toHaveLength(3);
+  });
+
+  it('one that fails for the song bar gives nothing, and a view that wants it later still gets it', async () => {
+    vi.spyOn(mock, 'sourcePeaks').mockRejectedValueOnce(new Error('busy')).mockResolvedValue(PK);
+    const l = listen();
+    expect(await P.loadPeaks(3)).toBeNull();
+    expect(await P.loadPeaks(3)).toBeNull(); // waits out the pause
+    expect(P.getPeaks(3)).toBeNull();
+    vi.advanceTimersByTime(P.retryDelay(1)); 
+    expect(l.told).toEqual([3]); // the pause is over: the view draws, and asks again
+    P.getPeaks(3); await flush();
+    expect(P.getPeaks(3)).toBe(PK);
+  });
+
+  it('when more detail was wanted than may be asked for at once, everyone draws again as a request comes free', async () => {
+    const come: ((p: typeof PK) => void)[] = [];
+    vi.spyOn(mock, 'sourceWaveTile').mockImplementation(() => new Promise(r => { come.push(r); }));
+    const l = listen();
+    for (let i = 0; i < P.MAX_TILE_REQUESTS; i++) P.getTile(1, false, false, 2, i);
+    come[0](PK); await flush();
+    expect(l.told).toEqual([1]);
+    P.getTile(1, false, false, 2, 50); P.getTile(2, false, false, 2, 0); // the second finds no room
+    come[1](PK); await flush();
+    expect(l.told).toEqual([1, null]);
+    come[2](PK); await flush();
+    expect(l.told).toEqual([1, null, 1]);
+  });
+});
+
 describe('peaks cache bound', () => {
   beforeEach(async () => {
     vi.useRealTimers();

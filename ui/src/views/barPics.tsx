@@ -87,7 +87,7 @@ export function RollPic(props: { pat: Pattern; ch: Id }) {
   return (
     <div ref={box} class="winpic roll" title="The whole pattern (click: play from there)" onPointerDown={down} onDblClick={e => e.stopPropagation()}>
       <LivePic of={() => [projVersion(), themeVersion(), props.pat.id, props.pat.len, props.ch]} off={() => resting('roll') || U.mixView}
-        pulse={() => Math.round(head() / len() * box.clientWidth * 2)}
+        pulse={w => Math.round(head() / len() * w * 2)}
         still={(g, w, h) => {
           const p = rawOf(S.project).patterns.find(x => x.id === props.pat.id); if (!p) return;
           const chans = new Map((rawOf(S.project).channels ?? []).map(c => [c.id, c])), bar = barOf(p), px = w / len();

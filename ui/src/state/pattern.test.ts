@@ -36,6 +36,32 @@ beforeEach(async () => {
   ui.setU({ rackWin: null, rollWin: null, mixView: false });
 });
 
+describe('where a pattern plays in the song', () => {
+  it('follows the clip under the playhead through every edit of the clips', async () => {
+    const { tele } = await import('./telemetry'), { newClip } = await import('../lib/clipOps');
+    const pt = store.S.project.patterns[0], at = (b: number) => { tele.frame.beat = b; tele.frame.playing = true; return P.patPlayhead(store.S.project.patterns[0]); };
+    store.applyLocal([{ op: 'removeClips', ids: store.S.project.clips.map(c => c.id) }]);
+    ui.setU({ playing: true, patPlaying: false });
+    expect(at(9)).toBe(-1);
+    const clip = newClip(store.allocId(), 0, 8, 4, 'pat', pt.id);
+    store.applyLocal([{ op: 'putClips', clips: [clip] }]);
+    expect(at(9)).toBeCloseTo(1, 6);
+    expect(at(7)).toBe(-1);
+    store.applyLocal([{ op: 'putClips', clips: [{ ...clip, start: 4 }] }]);
+    expect(at(7)).toBeCloseTo(3 % pt.len, 6);
+    store.applyLocal([{ op: 'putClips', clips: [{ ...clip, start: 4, muted: true }] }]);
+    expect(at(7)).toBe(-1);
+    store.applyLocal([{ op: 'putClips', clips: [{ ...clip, ref: store.S.project.patterns[1].id }] }]);
+    expect(at(9)).toBe(-1);
+    expect(P.patPlayhead(store.S.project.patterns[1])).toBeCloseTo(1, 6);
+    await sync();
+    ui.setU({ playing: true });
+    expect(at(9)).toBe(P.patPlayhead(store.S.project.patterns[0]));
+    ui.setU({ playing: false });
+    expect(at(9)).toBe(-1);
+  });
+});
+
 describe('switching patterns shows them', () => {
   it('opens the closed Channel Rack on the pattern switched to', () => {
     expect(store.S.project.patterns.length).toBeGreaterThan(1);

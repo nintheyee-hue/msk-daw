@@ -134,6 +134,52 @@ test('Piano roll: selecting the same notes again leaves the grid and velocity la
   expect(paints).toBe(0);
 });
 
+test('Piano roll: Alt+wheel begun beside the notes only changes the row height; over a note it changes its velocity', async ({ app }) => {
+  await app.keyboard.press('F7');
+  const roll = app.locator('.rollwin'), rows = roll.locator('.zbar.v');
+  await expect(roll).toBeVisible();
+  // a long note on every second key: whichever way the rows grow, one comes under the pointer
+  const { pat, ch } = await app.evaluate(async () => {
+    const [at, edit] = ['/src/state/pattern.ts', '/src/state/edit.ts'];
+    const { curPat, putNotes, selChan } = await import(/* @vite-ignore */ at), { commit } = await import(/* @vite-ignore */ edit);
+    const pt = curPat(), c = selChan();
+    await commit([putNotes(pt, Array.from({ length: 64 }, (_, i) => ({ ch: c.id, step: 0, len: pt.len * 4, p: i * 2, v: 0.6 })))], 'Notes');
+    return { pat: pt.id as number, ch: c.id as number };
+  });
+  await pollEngine(app, s => s.project.patterns.find(p => p.id === pat)!.notes.filter(n => n.ch === ch).length).toBe(64);
+  /** The rows on screen: how many, and the first, read off the scrollbar. */
+  const seen = async () => {
+    const b = (await rows.boundingBox())!, h = (await rows.locator('.zthumb').boundingBox())!, len = h.height / b.height * 128;
+    return { len, top: (h.y - b.y) / Math.max(1, b.height - h.height) * (128 - len) };
+  };
+  const still = async () => { let was = await seen(); await expect.poll(async () => { const a = was; was = await seen(); return a.len === was.len && a.top === was.top; }).toBe(true); return was; };
+  const grid = (await roll.locator('.parea > canvas').boundingBox())!, left = (await roll.locator('.rollruler .corner').boundingBox())!.width;
+  /** The middle of a row near the top of the view: of a key with a note, or of one without. */
+  const point = async (note: boolean) => {
+    const v = await still();
+    let row = Math.ceil(v.top) + 2;
+    if (((127 - row) % 2 === 0) !== note) row++;
+    return { x: grid.x + left + 40, y: grid.y + (row + 0.5 - v.top) / v.len * grid.height };
+  };
+  const before = await notesOf(app, pat, ch), a = await point(false), rows0 = (await seen()).len;
+  await app.mouse.move(a.x, a.y);
+  await app.keyboard.down('Alt');
+  for (let i = 0; i < 8; i++) { await app.mouse.wheel(0, -100); await app.waitForTimeout(40); }
+  await app.keyboard.up('Alt');
+  expect((await still()).len).toBeLessThan(rows0 * 0.75);
+  expect(await notesOf(app, pat, ch)).toEqual(before);
+
+  // begun over a note it is that note's velocity
+  await app.waitForTimeout(600);
+  const b = await point(true), rows1 = (await seen()).len;
+  await app.mouse.move(b.x, b.y);
+  await app.keyboard.down('Alt');
+  await app.mouse.wheel(0, -100);
+  await app.keyboard.up('Alt');
+  await pollEngine(app, s => s.project.patterns.find(p => p.id === pat)!.notes.filter(n => n.ch === ch && n.v !== 0.6).length).toBe(1);
+  expect((await still()).len).toBeCloseTo(rows1, 1);
+});
+
 test('Piano roll: draw, move, transpose and delete a note, with undo', async ({ app }) => {
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');

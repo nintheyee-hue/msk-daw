@@ -3,6 +3,8 @@ import { AudibilityLight } from '../ui/AudibilityLight';
 import { motionOK } from '../ui/reorderMotion';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
+import { calm } from '../lib/calm';
+import { createSlide } from '../lib/slide';
 import { PLUGIN_FORMAT_LABEL, unsafeReason, VOL_UNITY, type Fx, type Id, type Insert, type InsertInput, type Op, type RecPickup } from '../api/types';
 import { audioStatus, refreshAudioStatus } from '../state/audioWatch';
 import { clamp, panText, volText, widthText as widText } from '../lib/format';
@@ -427,6 +429,20 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
   const route = () => m().id === 0 ? 'OUT' : sources() || '—';
   const panT = () => ({ kind: 'insertPan' as const, id: m().id }), volT = () => ({ kind: 'insertVol' as const, id: m().id });
   const shownPan = () => autoDisplay(panT()) ?? m().pan, shownVol = () => autoDisplay(volT()) ?? m().vol;
+  // the fader's cap slides (lib/slide.ts): an automation moves it 30 times a second. Its tip says the volume to who points at it
+  let capway: HTMLDivElement | undefined, capAt = 0;
+  const slide = createSlide(() => capway), [over, setOver] = createSignal(false);
+  /** The volume in dB. Under an automation it changes ten times a second: more cannot be read, and each one lays the strip out again. */
+  const volRead = calm(() => volText(shownVol()), 100);
+  const placeCap = () => {
+    const y = (1 - shownVol()) * 100;
+    // resting it is placed by its `top`, on whole pixels of the screen, and moved by nothing: with no transform
+    // at all, every stop and start would change how the page is built
+    slide.to(`translateY(${y - capAt}%)`, () => { capAt = y; (capway!.firstElementChild as HTMLElement).style.top = y + '%'; return 'translateY(0%)'; });
+  };
+  effect(placeCap);
+  onMount(() => untrack(placeCap));
+  onCleanup(() => slide.stop());
   const pan = () => { const t = (shownPan() + 1) / 2; return { dash: Math.abs(t - 0.5) * L30 + 'px ' + C30 + 'px', off: -Math.min(t, 0.5) * L30 + 'px', angle: -135 + t * 270 }; };
   const put = (patch: Partial<Insert>) => A.insertOp(m().id, patch)!;
   // stereo width: 0 = mono, 100 % = as is, 200 % = extra wide (arc grows from the 100 % centre)
@@ -635,18 +651,18 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
           <div class="meter"><canvas class="rms" ref={rl} /><div class="m0" /></div>
           <div class="meter"><canvas class="rms" ref={rr} /><div class="m0" /></div>
         </div>
-        <div class={['fader', { auto: isAutomated(volT()), 'loc-pulse': locateMatches(volT()) }]} onPointerDown={faderDown} onWheel={wheel('vol')} onContextMenu={e => e.preventDefault()} title={tr('c.mix.faderTip') + ' · ' + volText(shownVol())}>
+        <div class={['fader', { auto: isAutomated(volT()), 'loc-pulse': locateMatches(volT()) }]} onPointerDown={faderDown} onWheel={wheel('vol')} onContextMenu={e => e.preventDefault()} title={tr('c.mix.faderTip') + ' · ' + volText(over() ? shownVol() : m().vol)} onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)}>
           <div class="fslot" />
           {/* the fader's travel: a tick per mark (0 dB the long one); the numbers are the meters' */}
           <For each={FADER_MARKS}>{([db, t]) => (
             <div class={['tick', { u: db === 0 }]} style={{ top: `calc(${1 - t} * (100% - 14px) + 7px)` }} />
           )}</For>
-          <div class="cap" style={{ top: `calc(${1 - shownVol()} * (100% - 14px))` }}><div /></div>
+          <div ref={capway} class="capway"><div class="cap"><div /></div></div>
         </div>
         {/* FL console: the track's name written upright beside its fader (the number is on top) */}
         <span class="vname" title={tName(label().full)} onDblClick={rename}>{tName(label().name) || 'Insert ' + label().num}</span>
       </div>
-      <Show when={lay().foot}><span class={['db', { unity: Math.abs(shownVol() - VOL_UNITY) < 1e-4 }]}>{volText(shownVol())}</span></Show>
+      <Show when={lay().foot}><span class={['db', { unity: Math.abs(shownVol() - VOL_UNITY) < 1e-4 }]}>{volRead()}</span></Show>
       <Show when={lay().props}><StripProps m={m()} /></Show>
       <Show when={lay().io}>
         <div class="siorow" onPointerDown={stop}>
