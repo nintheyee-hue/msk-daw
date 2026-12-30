@@ -16,9 +16,11 @@ import { type RestOf, restGrew, sameRest } from '../lib/rollRest';
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
 const MUTED_ALPHA = 0.3;
 
-const MONO8 = '600 8px "Geist Mono Variable", "Geist Mono", monospace';
-const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
-const SANS10 = '500 10px "Geist Variable", Geist, system-ui, sans-serif';
+/** A name on a key or in a note: as big as its row allows. */
+const keyFont = (rowH: number) => `500 ${Math.round(Math.min(16, Math.max(10, rowH * 0.62)) * 2) / 2}px "Infinite Text", "Fira Sans", sans-serif`;
+const MONO8 = '600 10px "Infinite Text", "Fira Sans", sans-serif';
+const MONO9 = '500 11px "Infinite Text", "Fira Sans", sans-serif';
+const SANS10 = '500 12.5px "Infinite Text", "Fira Sans", sans-serif';
 
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -26,7 +28,7 @@ function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 }
 
 /** Piano roll "Gold light" (Infinite Canvas look): the gold and the warm black. */
-const GOLD = '#e9b872', GOLD_HI = '#f6d9a2', GOLD_LO = '#c8954c', GOLD_BG = '#0b0a09';
+const GOLD = '#e9b872';
 
 /**
  * Step-grid geometry: cell width, scroll offsets (px), row height, rows, `end` = the pattern's
@@ -286,9 +288,9 @@ export function drawRollLane(g: CanvasRenderingContext2D, W: number, H: number, 
   const top = 7, bh = H - top - 5, pan = o.mode !== 'vel';
   const endX = Math.min(W, o.x0 + o.steps * o.pps - o.sx);
   const gold = isCanvasLook();
-  g.fillStyle = gold ? GOLD_BG : T.vizPanel; g.fillRect(0, 0, W, H);
-  g.fillStyle = gold ? '#080807' : T.viz; g.fillRect(o.x0, 0, endX - o.x0, H);
-  g.fillStyle = gold ? 'rgba(255,255,255,0.035)' : T.vizGrid2;
+  g.fillStyle = gold ? ROW_B : T.vizPanel; g.fillRect(0, 0, W, H);
+  g.fillStyle = gold ? ROW_W : T.viz; g.fillRect(o.x0, 0, endX - o.x0, H);
+  g.fillStyle = gold ? 'rgba(0,0,0,0.32)' : T.vizGrid2;
   for (const f of [0.25, 0.5, 0.75]) if (!(pan && f === 0.5)) g.fillRect(o.x0, Math.round(top + bh * (1 - f)) + 0.5, endX - o.x0, 1);
   g.fillStyle = T.vizAxis; g.fillRect(o.x0, top, endX - o.x0, 1);
   const base = pan ? Math.round(top + bh / 2) + 0.5 : top + bh;
@@ -393,30 +395,28 @@ export function rollPalette() {
   };
 }
 
-/**
- * Piano roll "Gold light" (the Infinite Canvas look): warm black, the rows of the song's key lit
- * softly gold (the root a little more), hairline beats and bars, a cream-and-black keyboard.
- */
+/** The piano roll's greys (Infinite Canvas look): FL's two shades of dark row under dark lines. */
+const ROW_W = '#1e1f21', ROW_B = '#191a1c';
+
+/** Piano roll grid (the Infinite Canvas look): dark grey rows, a black key's a shade darker, dark lines with the bars strongest, the song's key lit softly gold. */
 function rollBgGold(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, root: number, mask: number, grid: number, spb = 16) {
   const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
   const keyed = root >= 0;
-  g.fillStyle = GOLD_BG; g.fillRect(0, 0, W, H);
+  g.fillStyle = ROW_W; g.fillRect(0, 0, W, H);
   for (let k = k0; k <= k1; k++) {
     const y = rollY(G, k);
-    if (isBlack(k)) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+    if (isBlack(k)) { g.fillStyle = ROW_B; g.fillRect(G.kw, y, W - G.kw, G.rowH); }
     if (!keyed) continue;
     const isRoot = (((k - root) % 12) + 12) % 12 === 0;
-    if (isRoot) { g.fillStyle = rgba(GOLD, 0.09); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
-    else if (inScale(k, root, mask)) { g.fillStyle = rgba(GOLD, 0.045); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+    if (isRoot) { g.fillStyle = rgba(GOLD, 0.1); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
+    else if (inScale(k, root, mask)) { g.fillStyle = rgba(GOLD, 0.05); g.fillRect(G.kw, y, W - G.kw, G.rowH); }
   }
   const s0 = Math.max(0, Math.floor(G.sx / G.pps)), s1 = Math.ceil((G.sx + W - G.kw) / G.pps);
-  for (let k = k0; k <= k1; k++) {
-    if (k % 12 === 0) continue;
-    g.fillStyle = 'rgba(255,255,255,0.022)'; g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
-  }
+  g.fillStyle = 'rgba(0,0,0,0.32)';
+  for (let k = k0; k <= k1; k++) if (k % 12) g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
   const u = grid > 0 && grid < 4 ? grid : 1;
   if (u * G.pps >= 7) {
-    g.fillStyle = 'rgba(255,255,255,0.022)';
+    g.fillStyle = 'rgba(0,0,0,0.3)';
     for (let i = Math.floor(s0 / u); i * u <= s1; i++) {
       const s = i * u;
       if (Math.abs(s / 4 - Math.round(s / 4)) < 1e-6) continue;
@@ -424,34 +424,52 @@ function rollBgGold(g: CanvasRenderingContext2D, W: number, H: number, G: RollGe
     }
   }
   for (let s = Math.ceil(s0 / 4) * 4; s <= s1; s += 4) {
-    g.fillStyle = s % spb === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.05)';
-    g.fillRect(Math.round(rollX(G, s)), 0, 1, H);
+    const x = Math.round(rollX(G, s)), bar = s % spb === 0;
+    g.fillStyle = bar ? '#08090a' : 'rgba(0,0,0,0.62)'; g.fillRect(x, 0, 1, H);
+    if (bar) { g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(x + 1, 0, 1, H); }
   }
-  g.fillStyle = 'rgba(255,255,255,0.08)';
+  g.fillStyle = 'rgba(255,255,255,0.1)';
   for (let k = Math.ceil(k0 / 12) * 12; k <= k1; k += 12) g.fillRect(G.kw, Math.round(rollY(G, k) + G.rowH) - 1, W - G.kw, 1);
   const endX = rollX(G, G.steps);
-  if (endX < W) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(Math.max(G.kw, endX), 0, W - Math.max(G.kw, endX), H); }
+  if (endX < W) { g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(Math.max(G.kw, endX), 0, W - Math.max(G.kw, endX), H); }
 }
 
-/** The keyboard beside it: cream and near-black keys with rounded ends; the root's keys warm gold. */
+/** How far a black key reaches over the white ones (FL: about two thirds). */
+const BLACK_W = 0.64;
+/** Where a key is drawn: a black one is its row, a white one reaches half way under its black neighbours, as on a piano. */
+function keyBox(G: RollGeo, k: number) {
+  const y = rollY(G, k);
+  if (isBlack(k)) return { y, h: G.rowH, w: Math.round(G.kw * BLACK_W) };
+  const up = isBlack(k + 1) ? G.rowH / 2 : 0, down = isBlack(k - 1) ? G.rowH / 2 : 0;
+  return { y: y - up, h: G.rowH + up + down, w: G.kw - 1 };
+}
+
+/** The keyboard beside it: long white keys with short black ones over them; the root's keys warm gold, C's by name. */
 function rollKeysGold(g: CanvasRenderingContext2D, H: number, G: RollGeo, root: number, mask: number) {
-  const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH)), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH));
-  const keyed = root >= 0;
-  g.fillStyle = GOLD_BG; g.fillRect(0, 0, G.kw, H);
+  const k0 = Math.max(0, Math.floor(127 - (G.sy + H) / G.rowH) - 1), k1 = Math.min(127, Math.ceil(127 - G.sy / G.rowH) + 1);
+  const keyed = root >= 0, rootKey = (k: number) => keyed && (((k - root) % 12) + 12) % 12 === 0;
+  const white = g.createLinearGradient(0, 0, G.kw, 0); white.addColorStop(0, '#c9c8c5'); white.addColorStop(0.7, '#efeeeb'); white.addColorStop(1, '#dddcd8');
+  g.fillStyle = white; g.fillRect(0, 0, G.kw - 1, H);
   for (let k = k0; k <= k1; k++) {
-    const y = rollY(G, k), b = isBlack(k), kw = b ? G.kw * 0.62 : G.kw - 2;
-    const inKey = keyed && inScale(k, root, mask), isRoot = keyed && (((k - root) % 12) + 12) % 12 === 0;
-    g.fillStyle = isRoot ? (b ? '#7a5a2e' : '#ecd3a6') : b ? '#17181b' : '#d9d6cf';
-    g.beginPath(); rr(g, 0, y + 0.5, kw, G.rowH - 1, Math.min(2, G.rowH / 4)); g.fill();
-    if (k % 12 === 0 && G.rowH >= 9) {
-      g.fillStyle = '#55524d'; g.font = MONO9; g.textBaseline = 'middle'; g.textAlign = 'right';
-      g.fillText(noteName(k), G.kw - 5, y + G.rowH / 2 + 0.5);
-    } else if (G.rowH >= 11 && inKey) {
-      g.fillStyle = b ? 'rgba(233,184,114,0.8)' : 'rgba(85,82,77,0.8)'; g.font = MONO8; g.textBaseline = 'middle'; g.textAlign = 'right';
-      g.fillText(noteName(k).replace(/-?\d+$/, ''), (b ? G.kw * 0.62 : G.kw) - 5, y + G.rowH / 2 + 0.5);
-    }
+    if (isBlack(k)) continue;
+    const b = keyBox(G, k);
+    if (rootKey(k)) { g.fillStyle = '#ecd3a6'; g.fillRect(0, b.y, b.w, b.h); }
+    g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(0, Math.round(b.y + b.h) - 1, b.w, 1);
   }
-  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(G.kw - 1, 0, 1, H);
+  for (let k = k0; k <= k1; k++) {
+    if (!isBlack(k)) continue;
+    const y = Math.round(rollY(G, k)), h = Math.round(rollY(G, k) + G.rowH) - y, w = Math.round(G.kw * BLACK_W);
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, y + 1, w + 2, h);
+    g.fillStyle = rootKey(k) ? '#7a5a2e' : '#26272a'; g.fillRect(0, y, w, h - 1);
+    g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(0, y, w, 1);
+  }
+  g.textBaseline = 'middle'; g.textAlign = 'right'; g.font = keyFont(G.rowH);
+  if (G.rowH >= 9) for (let k = k0; k <= k1; k++) {
+    const b = isBlack(k), y = rollY(G, k) + G.rowH / 2 + 0.5;
+    if (k % 12 === 0) { g.fillStyle = '#33322f'; g.fillText(noteName(k), G.kw - 7, y); }
+    else if (G.rowH >= 13 && keyed && inScale(k, root, mask)) { g.fillStyle = b ? 'rgba(233,184,114,0.9)' : 'rgba(51,50,47,0.75)'; g.fillText(noteName(k).replace(/-?\d+$/, ''), (b ? G.kw * BLACK_W : G.kw) - 7, y); }
+  }
+  g.fillStyle = '#08090a'; g.fillRect(G.kw - 1, 0, 1, H);
 }
 
 function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, root: number, mask: number, grid: number, spb = 16) {
@@ -529,47 +547,6 @@ function rollKeys(g: CanvasRenderingContext2D, H: number, G: RollGeo, root: numb
   g.fillStyle = T.line2; g.fillRect(G.kw - 1, 0, 1, H);
 }
 
-/** How far a gold note's glow reaches, in device px (a canvas blur does not scale with the page). */
-const GLOW = 8, GLOW_SEL = 12;
-const goldStamps = new Map<string, HTMLCanvasElement | ImageBitmap>();
-/**
- * A gold note with its glow, painted once per size and then stamped. Blurring every note again on
- * every frame is what made a drag in an ordinary beat run at 10 frames a second on a slow computer.
- * `w`, `h` and `r` (the bar and its corners) in device px.
- */
-function goldStamp(w: number, h: number, r: number, sel: boolean): HTMLCanvasElement | ImageBitmap {
-  const key = w + '|' + h + '|' + r + '|' + sel;
-  const had = goldStamps.get(key); if (had) return had;
-  // zooming goes through many sizes: start over rather than keep them all
-  if (goldStamps.size > 400) goldStamps.clear();
-  const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2;
-  // a finished picture is cheaper to stamp than a canvas, which the browser copies first on every use
-  const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w + pad * 2, h + pad * 2) : null, cv = off ?? document.createElement('canvas');
-  cv.width = w + pad * 2; cv.height = h + pad * 2;
-  const g = cv.getContext('2d') as CanvasRenderingContext2D;
-  const grd = g.createLinearGradient(0, pad, 0, pad + h);
-  grd.addColorStop(0, sel ? '#fff4dc' : GOLD_HI); grd.addColorStop(1, sel ? GOLD_HI : GOLD_LO);
-  g.shadowColor = rgba(GOLD, sel ? 0.9 : 0.5); g.shadowBlur = blur; g.fillStyle = grd;
-  g.beginPath(); rr(g, pad, pad, w, h, r); g.fill();
-  const pic = off?.transferToImageBitmap ? off.transferToImageBitmap() : (cv as HTMLCanvasElement);
-  goldStamps.set(key, pic);
-  return pic;
-}
-/** Draws a gold note's bar at (x, y) css px, on a canvas set to device px. A long one is a stamp's two ends with its middle stretched between them. */
-function goldBar(g: CanvasRenderingContext2D, dpr: number, x: number, y: number, w: number, h: number, r: number, sel: boolean) {
-  const X = Math.round(x * dpr), Y = Math.round(y * dpr), W = Math.max(1, Math.round((x + w) * dpr) - X), H = Math.max(1, Math.round((y + h) * dpr) - Y);
-  const blur = sel ? GLOW_SEL : GLOW, pad = blur * 2, R = Math.min(Math.round(r * dpr), W / 2, H / 2);
-  // an end holds the corner and the stretch in which the glow above and below fades towards it
-  const end = Math.ceil(r * dpr) + pad, full = end * 2 + 2;
-  if (W <= full) g.drawImage(goldStamp(W, H, R, sel), X - pad, Y - pad);
-  else {
-    const cv = goldStamp(full, H, R, sel), a = pad + end, hh = H + pad * 2;
-    g.drawImage(cv, 0, 0, a, hh, X - pad, Y - pad, a, hh);
-    g.drawImage(cv, a, 0, 2, hh, X - pad + a, Y - pad, W - end * 2, hh);
-    g.drawImage(cv, a + 2, 0, a, hh, X + W - end, Y - pad, a, hh);
-  }
-}
-
 /**
  * The grid with every note that is not selected, kept as one picture while only the selection moves
  * (a drag, a resize) or nothing does (the pointer passing over the keys, a marquee, the stamp's
@@ -634,6 +611,18 @@ export class RollKeep {
 }
 
 /** Draws the grid and its notes; true when they were moved along with a view that is under way, to be drawn again once it rests. */
+/** A note's gold by its velocity (0..1), in 32 shades: a string per note and frame is not free. */
+const velGold = (v: number) => VEL_GOLD[Math.round(clamp(v, 0, 1) * 31)] ??= mix(GOLD, 42 + 58 * Math.round(clamp(v, 0, 1) * 31) / 31, ROW_W);
+const VEL_GOLD: string[] = [];
+
+/** A key that sounds or is under the pointer, gold in its own shape: a white one passes behind its black neighbours. */
+function litKey(g: CanvasRenderingContext2D, G: RollGeo, k: number) {
+  const b = keyBox(G, k), bw = Math.round(G.kw * BLACK_W), y = rollY(G, k);
+  g.fillStyle = rgba(GOLD, 0.8);
+  if (isBlack(k)) { g.fillRect(0, y, bw, G.rowH - 1); return; }
+  g.fillRect(0, y, bw, G.rowH - 1); g.fillRect(bw, b.y, b.w - bw, b.h - 1);
+}
+
 export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, layer: Layer, o: {
   pt: Pattern; ch: Channel; chans: Map<Id, Channel>; sel: Set<number>; root: number; mask: number;
   /** Snap grid in steps: its lines are drawn (triplet grids get triplet lines). */
@@ -659,7 +648,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
 }): boolean {
   const gold = isCanvasLook(), view = ['roll', gold ? 'gold' : 'std', G.pps, G.sx, G.sy, G.rowH, G.kw, G.steps, o.root, o.mask, o.grid, o.spb].join('|');
   const dpr = window.devicePixelRatio || 1;
-  /** The part of the grid being drawn (canvas px): all of it, or an edge that comes into view (its notes' glow reaches in from beside it). */
+  /** The part of the grid being drawn (canvas px): all of it, or an edge that comes into view . */
   let from = G.kw, to = W, top = 0, bottom = H, near = 0, names = true;
   const outside = (x: number, y: number, w: number) => x > to + near || x + w < from - near || y > bottom + near || y + G.rowH < top - near;
   const note = (g: CanvasRenderingContext2D, n: Note, i: number) => {
@@ -691,15 +680,14 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       return;
     }
     if (gold) {
-      // Gold light: a glowing gold bar, louder = brighter; a selected note is lit near-white
-      const r = Math.min(4, (G.rowH - 1) / 2), a = 0.45 + 0.55 * v;
-      g.globalAlpha = sel ? 1 : a;
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      goldBar(g, dpr, x, y + 0.5, w, G.rowH - 1, r, sel);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.globalAlpha = 1;
-      if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, r); g.stroke(); }
-      if (n.trig || w > 10) { g.fillStyle = 'rgba(42,29,12,0.35)'; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
+      // FL's note: a flat bar the height of its row, louder = brighter; a selected one is near white
+      const r = Math.min(2.5, w / 2), h = G.rowH - 1;
+      g.fillStyle = sel ? '#fff4dc' : velGold(v);
+      g.beginPath(); rr(g, x, y, w, h, r); g.fill();
+      if (w > 10) {
+        g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x + 1.5, y, w - 3, 1);
+        g.fillStyle = 'rgba(42,29,12,0.4)'; g.fillRect(x + w - 4, y + 3, 1, h - 6);
+      }
       if (names && w > 26 && G.rowH >= 11) { g.fillStyle = '#2a1d0c'; g.fillText(noteName(k), x + 5, y + G.rowH / 2 + 0.5); }
       return;
     }
@@ -761,13 +749,13 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
         }
       }
     }
-    g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = gold ? keyFont(Math.min(22, G.rowH)) : SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
     o.pt.notes.forEach((n, i) => { if (!o.sel.has(i)) note(g, n, i); });
     // the selection on top: it is what moves
     if (all) for (const i of o.sel) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
   };
   const some = (g: CanvasRenderingContext2D, which: Iterable<number>) => {
-    g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = gold ? keyFont(Math.min(22, G.rowH)) : SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
     for (const i of which) if (o.pt.notes[i]) note(g, o.pt.notes[i], i);
   };
   const of = (key: unknown[]): RestOf => ({ key: key.join('|'), loop: loopStepsOf(o.pt, o.ch.id), pt: o.pt.id, notes: o.pt.notes, sel: o.sel, ch: o.ch, chans: o.chans });
@@ -776,7 +764,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   if (flat) {
     grid(g);
     inGrid(g, () => g.drawImage(flat.pic, G.kw * dpr, 0, (W - G.kw) * dpr, H * dpr, flat.x, flat.y, flat.w, flat.h));
-    near = GLOW_SEL; names = !flat.stretched; // an edge under a zoom is there for a moment: its notes get their names when it rests
+    near = 2; names = !flat.stretched; // an edge under a zoom is there for a moment: its notes get their names when it rests
     for (const b of flat.bare) { [from, top, to, bottom] = b; inGrid(g, () => notes(g, true)); }
     from = G.kw; to = W; top = near = 0; bottom = H; names = true;
   } else {
@@ -821,8 +809,9 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   // keys sounding: clicked on the keyboard, or played from the typing keyboard
   for (const k of o.hoverKey != null ? [o.hoverKey, ...(o.lit ?? [])] : o.lit ?? []) {
     const y = rollY(G, k);
-    if (y > H || y + G.rowH < 0) continue;
-    g.fillStyle = gold ? rgba(GOLD, 0.85) : rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
+    if (y > H + G.rowH || y + G.rowH * 2 < 0) continue;
+    if (gold) { litKey(g, G, k); continue; }
+    g.fillStyle = rgba(T.blue, 0.45); g.fillRect(0, y + 0.5, G.kw - 1, G.rowH - 1);
   }
   return !!flat && !flat.exact;
 }

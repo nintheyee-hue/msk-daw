@@ -28,6 +28,7 @@ fn fixture() -> Value {
                 v["articulations"] = json!(articulations(i.id));
                 v["bytes"] = json!(kit_bytes(i.kit));
                 v["releaseNoise"] = json!(release_noise(i.id));
+                v["ownVoice"] = json!(wave_engine::keys_voice::of(i.id).is_some());
                 v
             })
             .collect::<Vec<_>>(),

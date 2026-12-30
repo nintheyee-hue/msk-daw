@@ -591,7 +591,7 @@ function drawFilter(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx) {
   const model = Math.round(c.v('flt_model')), type = Math.round(c.v('flt_type')), fc = c.v('flt_cutoff'), res = c.v('flt_res') / 100, hpf = c.v('flt_hpf');
   const top = 18, bot = -36, ydb = (db: number) => (top - Math.max(bot, Math.min(top, db))) / (top - bot) * h;
   const fx = (f: number) => Math.log(f / 20) / Math.log(1000) * w;
-  g.font = '10px monospace'; g.fillStyle = T.vizLabel;
+  g.font = '12.5px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = T.vizLabel;
   for (const f of [100, 1000, 10000]) g.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), fx(f) + 3, h - 4);
   g.beginPath();
   for (let i = 0; i <= w; i++) {
@@ -621,7 +621,7 @@ function drawAdsr(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, k: 
   g.lineTo(xr, bot); g.lineTo(x0, bot); g.closePath(); g.fillStyle = rgba(C_ENV, 0.12); g.fill();
   g.fillStyle = C_ENV;
   for (const [px, py] of [[xa, y(1)], [xd, y(s)], [xs, y(s)], [xr, y(0)]]) { g.beginPath(); g.arc(px, py, 3.5, 0, Math.PI * 2); g.fill(); }
-  g.font = '10px monospace'; g.fillStyle = T.vizLabel;
+  g.font = '12.5px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = T.vizLabel;
   g.fillText('A', (x0 + xa) / 2 - 3, h - 2); g.fillText('D', (xa + xd) / 2 - 3, h - 2); g.fillText('S', (xd + xs) / 2 - 3, h - 2); g.fillText('R', (xs + xr) / 2 - 3, h - 2);
 }
 

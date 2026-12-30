@@ -796,8 +796,12 @@ pub const SAMPLE_ROOT: u8 = 60;
 pub const MAX_SLICES: usize = 128;
 
 /// Standard-library files of a new project's channels, and the channel names.
-pub const STARTER_KIT: [(&str, &str); 4] =
-    [("kick-808-short.flac", "Kick"), ("clap-808.flac", "Clap"), ("hat-808-closed.flac", "Hat"), ("snare-808.flac", "Snare")];
+pub const STARTER_KIT: [(&str, &str); 4] = [
+    ("msk-kicks-cruelty-kik-clean.flac", "Kick"),
+    ("msk-claps-best-clap.flac", "Clap"),
+    ("msk-hats-da-regular.flac", "Hat"),
+    ("msk-snares-metroooo.flac", "Snare"),
+];
 
 /// What a channel plays.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1289,6 +1293,10 @@ pub struct KeysState {
     /// Level of the key-release noises, %, `crate::keys::NOISE`.
     #[serde(default = "keys_noise")]
     pub noise: f32,
+    /// It plays with the instrument's own voice (`crate::keys_voice`) instead of the plain
+    /// recording. Absent in songs made before there was one: they sound as they did.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub own: bool,
 }
 
 fn keys_instrument() -> String {
@@ -1316,6 +1324,7 @@ impl Default for KeysState {
             width: keys_width(),
             tune: crate::keys::TUNE.2,
             noise: keys_noise(),
+            own: false,
         }
     }
 }
@@ -2856,11 +2865,16 @@ impl Project {
         let mut moved: Vec<(String, String)> = vec![];
         for ch in &mut self.channels {
             if let ChannelSrc::Synth { synth } = &mut ch.src {
-                if let Some(new) = synth.preset.as_deref().and_then(renamed) {
-                    synth.preset = Some(new);
+                if let Some(old) = &synth.preset {
+                    synth.preset = Some(crate::poly::presets::current_name(old).to_string());
                 }
                 if let Some(new) = renamed(&ch.name) {
                     moved.push((std::mem::replace(&mut ch.name, new.clone()), new));
+                }
+            }
+            if let ChannelSrc::Hybrid { hybrid } = &mut ch.src {
+                if let Some(old) = &hybrid.synth.preset {
+                    hybrid.synth.preset = Some(crate::poly::hybrid::current_name(old).to_string());
                 }
             }
         }

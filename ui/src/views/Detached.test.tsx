@@ -38,6 +38,21 @@ describe('detached channel rack', () => {
     expect(dialog!.getAttribute('aria-label') ?? dialog!.textContent).toContain(ch.name);
   });
 
+  it('a Mixer in its own window opens its menus and the effect picker there', async () => {
+    const { DetachedApp } = await import('./Detached');
+    const { openMenu, setU } = await import('../state/ui');
+    render(() => <DetachedApp kind="mixer" />);
+    settle();
+    openMenu(10, 10, [{ t: 'item', label: 'Only here', act: () => {} }]);
+    settle();
+    expect(document.body.textContent).toContain('Only here');
+    setU('menu', null); settle();
+    expect(document.querySelector('.fxpick')).toBeNull();
+    setU('fxPicker', { insId: store.S.project.inserts[1].id, x: 20, y: 20 }); settle();
+    expect(document.querySelector('.fxpick')).not.toBeNull();
+    setU('fxPicker', null); settle();
+  });
+
   it('maps a screen point to this page and back, at any display scale; outside the page is null', () => {
     const g = { x: 1920, y: 40, k: 1.5 }; // a window on a second 150 % monitor
     const s = toScreen(g, 100, 50);

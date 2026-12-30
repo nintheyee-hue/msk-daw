@@ -2,6 +2,7 @@ import { rememberSample } from './recentSamples';
 // Pattern commands: the current pattern (FL's pattern selector), the Channel Rack and Piano roll
 // windows, pattern and channel edits, auditions and the pattern loop preview.
 // Every edit is an op (putPattern / putChannel / removeChannel) and one undo step.
+import { openOwn, toggleOwn } from './windowSync';
 import { pageZoom } from '../lib/pageZoom';
 import { createRoot, untrack } from 'solid-js';
 import { forwardToMain } from '../lib/detached';
@@ -33,6 +34,7 @@ import { loopSpan, type BeatRange } from '../lib/patLoop';
 import { docked, say, setU, tucked, U } from './ui';
 import { warnIfNoAudio } from './audioWatch';
 import { markPlayCmd } from './telemetry';
+import { lowestTop } from '../ui/drag';
 import { leaveMixView } from './mixView';
 import { planRoute, rangeSelect, routeNewChannels, toggleSelect } from '../lib/mixer';
 
@@ -182,6 +184,7 @@ export const rackWidthFor = (steps: number, x: number) => rackFitWidth(steps, { 
 export const rackPlaceFor = (steps: number, x: number) => fitOnScreen(x, rackWidthFor(steps, 10), window.innerWidth);
 /** F6: open the Channel Rack (or bring it to the front). */
 export function openRack() {
+  if (openOwn('rack')) return;
   leaveMixView(); // the pattern windows live in the arrange layout
   if (!S.project.patterns.length) { say(t('b.st.noPatterns')); return; }
   if (docked('rack')) focusSoon('rackWin');
@@ -193,7 +196,7 @@ export function openRack() {
   // where it was when it was last closed (kept on screen), else centred under the toolbar
   const g = U.rackFloat;
   const x = g ? clamp(g.x, 0, Math.max(0, window.innerWidth - 120)) : Math.max(20, Math.round((window.innerWidth - w) / 2));
-  const y = g ? clamp(g.y, 0, Math.max(0, window.innerHeight - 80)) : 64;
+  const y = g ? clamp(g.y, 0, lowestTop()) : 64;
   const h = clamp(Math.max(need, g?.h ?? 0), 220, Math.max(220, window.innerHeight - y - 20));
   // as wide as when it was closed if that is wider (patterns browsed before), like FL
   const fit = rackPlaceFor(stepsOf(pt), x), pl = g && g.w > fit.w ? fitOnScreen(x, g.w, window.innerWidth) : fit;
@@ -208,13 +211,14 @@ function dockKey(k: WinKey, open: () => void, close: () => void) {
   if (a === 'hide') close(); else if (a === 'show') open(); else focusSoon(k);
 }
 export function toggleRack() {
+  if (toggleOwn('rack')) return;
   if (leaveMixView()) return openRack(); // F6 in the Mix view: back to arrange, rack shown
-  if (U.layers) return U.rackWin ? closeRack() : openRack(); // Layers: out of the stack, back in it
+  if (U.layers && docked('rack')) return U.rackWin ? closeRack() : openRack(); // Layers: out of the stack, back in it
   if (docked('rack')) return dockKey('rackWin', openRack, closeRack);
   if (onTop('rackWin')) closeRack(); else openRack();
 }
 /** View menu: show / hide the Channel Rack (the check mark is whether it is open). */
-export function toggleRackShown() { if (leaveMixView()) return openRack(); if (docked('rack')) { if (U.rackWin) closeRack(); else openRack(); } else toggleRack(); }
+export function toggleRackShown() { if (toggleOwn('rack')) return; if (leaveMixView()) return openRack(); if (docked('rack')) { if (U.rackWin) closeRack(); else openRack(); } else toggleRack(); }
 /** A pattern panel that was docked floats again: kept on screen, in front, with the keyboard. */
 export function patWinFloated(which: 'rack' | 'roll') {
   const k: WinKey = which === 'rack' ? 'rackWin' : 'rollWin';
@@ -230,16 +234,19 @@ export function openRoll(ch?: Id) {
   if (!S.project.patterns.length) { say(t('b.st.noPatterns')); return; }
   if (ch != null) selectChannel(ch);
   if (!selChan()) { say(t('b.st.noChannels')); return; }
+  if (openOwn('roll')) return;
   // the roll takes the keyboard (tools, arrows, Ctrl+C/V) as soon as it is shown
   focusSoon('rollWin');
   if (U.rollWin) { rollFront(); return; }
   const z = U.zTop + 1, g = U.rollFloat, W = window.innerWidth, H = window.innerHeight;
   // full screen by default, like FL's piano roll (a melody needs the room; the Channel Rack stays
   // one F6 away). A window the user made smaller reopens where they left it.
+  // lifted out of the stack: exactly where and as big as it was left
+  if (g && U.layers && !docked('roll')) { setU({ zTop: z, rollMax: false, rollWin: { x: clamp(g.x, 0, Math.max(0, W - 120)), y: clamp(g.y, 0, lowestTop()), w: g.w, h: g.h, z } }); return; }
   if (g && !U.rollMax) {
     // Infinite: never reopens small: at least 75% of the window wide and 70% tall
     const w = clamp(Math.max(g.w, Math.round(W * 0.75)), 640, Math.max(640, W - 20)), h = clamp(Math.max(g.h, Math.round(H * 0.7)), 360, Math.max(360, H - 20));
-    setU({ zTop: z, rollWin: { x: clamp(g.x, 0, Math.max(0, W - 120)), y: clamp(g.y, 0, Math.max(0, H - 80)), w, h, z } });
+    setU({ zTop: z, rollWin: { x: clamp(g.x, 0, Math.max(0, W - 120)), y: clamp(g.y, 0, lowestTop()), w, h, z } });
     return;
   }
   setU({ zTop: z, rollMax: true, rollWin: { ...fullArea(), z } });
@@ -274,13 +281,14 @@ export function rollMoved() { if (U.rollMax) setU('rollMax', false); }
 /** Close the Piano roll; it reopens where it was (`rollFloat`: kept across restarts). */
 export function closeRoll() { const w = U.rollWin; if (w) setU('rollFloat', { x: w.x, y: w.y, w: w.w, h: w.h }); setU('rollWin', null); }
 export function toggleRoll() {
+  if (toggleOwn('roll')) return;
   if (leaveMixView()) return openRoll();
-  if (U.layers) return U.rollWin ? closeRoll() : openRoll();
+  if (U.layers && docked('roll')) return U.rollWin ? closeRoll() : openRoll();
   if (docked('roll')) return dockKey('rollWin', () => openRoll(), closeRoll);
   if (onTop('rollWin')) closeRoll(); else openRoll();
 }
 /** View menu: show / hide the Piano roll (the check mark is whether it is open). */
-export function toggleRollShown() { if (leaveMixView()) return openRoll(); if (docked('roll')) { if (U.rollWin) closeRoll(); else openRoll(); } else toggleRoll(); }
+export function toggleRollShown() { if (toggleOwn('roll')) return; if (leaveMixView()) return openRoll(); if (docked('roll')) { if (U.rollWin) closeRoll(); else openRoll(); } else toggleRoll(); }
 /** Escape: close the top floating pattern window when it is above every effect window (never a docked panel). True when one closed. */
 /**
  * Open a pattern (make it current, show the Channel Rack). `dbl`: the Playlist's double-click (the
@@ -560,7 +568,7 @@ export function addHybrid(name: string | null) {
 }
 /** A new channel's colour: one the rack uses least, so its steps and notes stand apart. */
 const freshColor = () => nextChannelColor(channels().map(c => c.color));
-const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
+const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def, own: true }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
 /** A new Music Box channel: the modeled tine instrument. */
 const musicBoxChannel = (id: Id): Channel => ({
   id, name: 'Infinite Tine', color: '#cf8e52', kind: 'musicbox',
@@ -781,6 +789,14 @@ export function setKeysInstrument(id: Id, instrument: string) {
   delete keys.articulation;
   commit([chanOp(c, { name: named ? inst.name : c.name, keys } as Partial<Channel>)], t('b.kp.instCh'));
   say(t('b.kp.instSay', { name: named ? inst.name : c.name, inst: inst.name }));
+}
+/** The instrument's own voice, or the plain recording. */
+export function setKeysOwn(id: Id, own: boolean) {
+  const c = chanById(id);
+  if (c?.kind !== 'keys' || !!c.keys.own === own) return;
+  const { own: _was, ...plain } = c.keys;
+  const keys = own ? { ...plain, own } : plain;
+  commit([chanOp(c, { keys } as Partial<Channel>)], t('b.kp.ownCh'));
 }
 /** Pick the articulation a Keys channel plays (the keyswitch key; `undefined` = the instrument's default). */
 export function setKeysArticulation(id: Id, key: number | undefined) {
@@ -1032,7 +1048,7 @@ function keepOnScreen() {
   if (U.rollWin && U.rollMax) { const a = fullArea(); setU('rollWin', v => v && { ...v, ...a }); }
   for (const k of ['rackWin', 'rollWin'] as const) {
     const w = U[k]; if (!w) continue;
-    const x = clamp(w.x, 0, Math.max(0, window.innerWidth - 120)), y = clamp(w.y, 0, Math.max(0, window.innerHeight - 80));
+    const x = clamp(w.x, 0, Math.max(0, window.innerWidth - 120)), y = clamp(w.y, 0, lowestTop());
     if (x !== w.x || y !== w.y) setU(k, v => v && { ...v, x, y });
   }
   // effect windows, the sample editor and the floating mixer too: leaving full screen used to strand

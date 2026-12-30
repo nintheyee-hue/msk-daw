@@ -35,7 +35,7 @@ import { dblCheck, dragCursor, edgeScroller, escCancels, panDrag, track } from '
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
 import { barsText } from '../lib/pattern';
 import { addFrameTask, fitCanvas, fonts, shiftCanvas } from '../ui/frameLoop';
-import { CLIP_MENU_W, SECTION_COLORS, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, type View } from './playlistDraw';
+import { CLIP_MENU_W, SECTION_COLORS, autoClipDeleteLeft, autoClipDeleteRight, drawFades, drawFollowFlash, drawGrid, drawOverlaps, gainHalf, type View } from './playlistDraw';
 import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
 import { drawRuler, drawSigChips, rulerCursor, rulerDown as rulerPress, sigHit, RULER_H, type RulerHost } from '../ui/timeRuler';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
@@ -151,14 +151,16 @@ function sameDrawnChannel(a: Channel | undefined, b: Channel): boolean {
 /** `cb`: a comp region boundary (`bnd` = its index in `boundaries(comp.regions)`). */
 /** `head`: on the clip's name bar (the top CLIP_HEAD px). */
 /** `warp`: a warp pin under the pointer (its index in `Clip.warp`); drag re-times around it. */
-/** The clip gain bump: shown on audio clips at least this wide (px); its range in dB. */
-const GAIN_MIN_W = 60, GAIN_MIN_DB = -24, GAIN_MAX_DB = 24;
+/** A clip's volume knob: its range in dB, and how far below the clip a press still takes it (px). */
+const GAIN_MIN_DB = -24, GAIN_MAX_DB = 24, GAIN_BELOW = 9;
 interface Hit { c: Clip; edge: 'l' | 'r' | 'fi' | 'fo' | 'cb' | 'gain' | 'menu' | 'delete' | null; bnd?: number; head?: boolean; warp?: number }
 /** Height (px) of a clip's name bar. */
 const CLIP_HEAD = 15;
 /** Trim zone of a clip's edge (px): this far inside the clip, and this far outside it. Together
  *  14 px, about what REAPER / Ableton give an edge; 6 px inside alone was hard to hit. */
 const EDGE_IN = 8, EDGE_OUT = 6;
+/** The tools that work a clip's volume knob (the others cut, mute, erase or slide wherever they press). */
+const KNOB_TOOLS: ReadonlySet<string> = new Set(['draw', 'paint', 'select']);
 const CLIP_BODY_EDGE_IN = 12;
 /** A take lane under a track. `cb` = comp beat under the pointer. */
 interface LaneHit extends TakeRow { ti: number; k: number; take: Take; cb: number }
@@ -973,6 +975,26 @@ export function Playlist() {
     return best;
   }
 
+  /** `x` is over the volume knob of clip `c` (as wide as it is drawn, and a little more where there is room). */
+  function onKnob(c: Clip, x: number, cx: number, cwid: number): boolean {
+    if ((c.kind !== 'audio' && c.kind !== 'comp') || !editable() || (S.project.tracks[c.track]?.h ?? 0) <= 32) return false;
+    const gh = gainHalf(cwid);
+    return gh > 0 && Math.abs(x - (cx + cwid / 2)) <= Math.min(gh + 4, cwid / 2 - 5);
+  }
+  /** Empty space just under a clip's volume knob: the knob sits on the clip's edge, so a press a few
+   *  pixels low means the knob, not a new clip on the track below. */
+  function knobAbove(x: number, y: number): Clip | null {
+    if (!editable()) return null;
+    const ti = trackAtY(y - GAIN_BELOW); if (ti < 0) return null;
+    const P = rawOf(S.project), bottom = tops()[ti] + P.tracks[ti].h - 1, bw = U.bw;
+    if (y < bottom - 1 || y > bottom + GAIN_BELOW) return null;
+    for (let i = P.clips.length - 1; i >= 0; i--) {
+      const c = P.clips[i];
+      if (c.track === ti && onKnob(c, x, c.start * bw, Math.max(3, c.len * bw - 1))) return c;
+    }
+    return null;
+  }
+
   /** What a press inside clip `c` lands on: a fade or comp handle, a trim edge, its menu icon, or its body. */
   function clipHit(c: Clip, x: number, y: number, cx: number, cwid: number, cy: number, spb: number): Hit {
     const bw = U.bw;
@@ -984,10 +1006,10 @@ export function Playlist() {
         if (x >= fi - 1 && x <= fi + 8) edge = 'fi';
         else if (x >= fo - 8 && x <= fo + 1) edge = 'fo';
       }
-      // the gain bump, in the middle of the clip's bottom edge (drag it up / down)
-      if (!edge && (c.kind === 'audio' || c.kind === 'comp') && editable() && cwid >= GAIN_MIN_W && Math.abs(x - (cx + cwid / 2)) <= 11) {
+      // the volume knob, in the middle of the clip's bottom edge (drag it up / down)
+      if (!edge && onKnob(c, x, cx, cwid)) {
         const ch = (S.project.tracks[c.track]?.h ?? 0) - 2;
-        if (ch > 30 && y >= cy + ch - 11 && y <= cy + ch + 1) edge = 'gain';
+        if (y >= cy + ch - 12) edge = 'gain';
       }
       if (!edge && c.kind === 'comp' && editable() && y - cy >= 15) {
         const cp = compById(c.ref);
@@ -1034,7 +1056,8 @@ export function Playlist() {
   const hover = (e: PointerEvent) => {
     if (e.buttons) return;
     const p = pt(e), L = laneHit(p.x, p.y), h0 = L ? null : hit(p.x, p.y);
-    const near = L || h0 ? null : nearEdge(p.x, p.y), h: Hit | null = h0 ?? near;
+    const knob = L || h0 || !KNOB_TOOLS.has(U.tool) ? null : knobAbove(p.x, p.y);
+    const near = L || h0 ? null : knob ? { c: knob, edge: 'gain' as const } : nearEdge(p.x, p.y), h: Hit | null = h0 ?? near;
     const deleteHover = h?.edge === 'delete', title = deleteHover ? tl('a.pl.deleteClip') : '';
     if (gridCv.title !== title) gridCv.title = title;
     if (L) { CA.compHover.clipId = L.clip.id; CA.compHover.cb = L.cb; }
@@ -1095,7 +1118,7 @@ export function Playlist() {
       // Short lanes still reserve the envelope for editing points.
       if (e.button === 2) { e.preventDefault(); closeMenu(); return; }
     }
-    const near = h || modK || laneHit(p.x, p.y) ? null : nearEdge(p.x, p.y);
+    const near = h || modK || laneHit(p.x, p.y) || knobAbove(p.x, p.y) ? null : nearEdge(p.x, p.y);
     if (near && (e.button === 0 || e.button === 2)) {
       // an automation point drawn on the clip's edge reaches past it: the point, not a trim
       if (near.c.kind === 'auto' && envAt(near.c, p.x, p.y) && envDown(e, near.c, p.x, p.y)) return;
@@ -1114,6 +1137,8 @@ export function Playlist() {
       return;
     }
     if (U.compSel && e.button === 0) setU('compSel', null);
+    const knob = h || modK || e.button !== 0 || !KNOB_TOOLS.has(U.tool) ? null : knobAbove(p.x, p.y);
+    if (knob) { e.preventDefault(); closeMenu(); return gainDrag(e, knob); }
     if (e.button === 2 && h?.edge === 'menu') { e.preventDefault(); closeMenu(); return openClipMenu(e.clientX, e.clientY, h.c, p); }
     if (e.button === 2) return rightDown(e, h);
     if (e.button !== 0) return;
@@ -1385,14 +1410,16 @@ export function Playlist() {
     }, () => g.end(), 'ew-resize');
   }
 
-  /** The clip's gain bump: drag up for louder, down for quieter (Shift: fine); a click without a drag
-   *  on a clip that has gain puts it back to 0 dB. A selected clip moves every selected audio clip by the same amount. */
+  /** The clip's volume knob: drag up for louder, down for quieter (Shift: fine); a double click puts it
+   *  back to 0 dB. A selected clip moves every selected audio clip by the same amount. */
   function gainDrag(e: PointerEvent, clip: Clip) {
     const g = new Gesture('Clip gain');
     const o = plain(clip), sy = e.clientY;
     const all = [o, ...(U.sel.includes(o.id) ? S.project.clips.filter(c => c.id !== o.id && U.sel.includes(c.id) && (c.kind === 'audio' || c.kind === 'comp')).map(plain) : [])];
     let moved = false;
-    const show = (db: number) => say('Clip gain ' + (db > 0 ? '+' : '') + db.toFixed(1) + ' dB');
+    const show = (db: number) => say((all.length > 1 ? all.length + ' clips: ' : 'Clip volume ') + (db > 0 ? '+' : '') + db.toFixed(1) + ' dB');
+    const reset = dblCheck('gain' + o.id);
+    if (all.length === 1 && !U.sel.includes(o.id)) setU('sel', [o.id]);
     track(ev => {
       if (!moved && Math.abs(ev.clientY - sy) < 3) return;
       moved = true;
@@ -1401,7 +1428,8 @@ export function Playlist() {
       g.update([{ op: 'putClips', clips: out }]);
       show(out[0].gain);
     }, () => {
-      if (!moved && o.gain !== 0) { g.update([{ op: 'putClips', clips: all.map(c => ({ ...c, gain: 0 })) }]); show(0); }
+      if (!moved && reset && all.some(c => c.gain !== 0)) { g.update([{ op: 'putClips', clips: all.map(c => ({ ...c, gain: 0 })) }]); show(0); }
+      else if (!moved) say('Clip volume ' + (o.gain > 0 ? '+' : '') + o.gain.toFixed(1) + ' dB: drag up or down, double-click for 0');
       g.end();
     }, 'ns-resize');
   }
@@ -2649,6 +2677,6 @@ let stickyCtx: CanvasRenderingContext2D | null = null;
 function stickyWidth(name: string): number {
   stickyCtx ??= document.createElement('canvas').getContext('2d');
   if (!stickyCtx) return name.length * 12;
-  stickyCtx.font = '300 24px "Infinite Text", "Fira Sans", system-ui, sans-serif';
+  stickyCtx.font = '300 24px "Infinite Text", "Fira Sans", sans-serif';
   return stickyCtx.measureText(name).width;
 }

@@ -166,7 +166,9 @@ fn words(s: &str) -> Vec<String> {
 fn kind_word(w: &str) -> Option<SampleKind> {
     match w {
         "loop" | "loops" | "groove" | "grooves" => Some(SampleKind::Loop),
-        "oneshot" | "oneshots" | "shot" | "shots" | "hit" | "hits" | "stab" | "stabs" => Some(SampleKind::OneShot),
+        "oneshot" | "oneshots" | "shot" | "shots" | "hit" | "hits" | "stab" | "stabs" | "riser" | "risers" | "impact" | "impacts" => {
+            Some(SampleKind::OneShot)
+        }
         _ => None,
     }
 }

@@ -182,6 +182,8 @@ export interface KeysState {
   tune?: number;
   /** Level of the key-release noises, % — `KEYS_NOISE`. */
   noise?: number;
+  /** It plays with the instrument's own voice (engine `keys_voice`); absent = the plain recording, as in older songs. */
+  own?: boolean;
 }
 /** `def`: where the knob sits when the instrument's own release applies (and automation's neutral value). */
 export const KEYS_RELEASE = { min: 40, max: 3000, def: 350 } as const;
@@ -207,8 +209,9 @@ export interface KeysInstrument {
   credit: string; license: string; range: [number, number]; articulations: { key: number; name: string }[];
   /** Without a chosen articulation: notes shorter than `seconds` play `short`, longer ones `long` (strings). */
   auto: { short: number; long: number; seconds: number } | null;
-  /** Stereo recordings (Width changes their image); `releaseNoise`: it plays key-release noises (the Noise knob). */
-  stereo: boolean; releaseNoise: boolean;
+  /** Stereo recordings (Width changes their image); `releaseNoise`: it plays key-release noises (the Noise knob);
+   *  `ownVoice`: it has a voice of its own besides the plain recording. */
+  stereo: boolean; releaseNoise: boolean; ownVoice: boolean;
   bytes: number; installed: boolean; state: KeysPhase; error: string | null;
 }
 export interface KeysStatus { instruments: KeysInstrument[] }

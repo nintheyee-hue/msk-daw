@@ -1,5 +1,4 @@
 // Commands shared by the toolbar, keyboard, menus and views.
-import { newProjectIdentity, projectSavedTo } from './keySuggest';
 import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
@@ -13,6 +12,7 @@ import { createMemo } from 'solid-js';
 import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../lib/presets';
 import { applyFlConvolver, applyFlSettings, flStripEq } from '../lib/flSettings';
 import { isVstSlot, matchPlugin, settingsFor } from '../lib/presetMatch';
+import { isLifted, keepLifted } from './lift';
 import { DETACHED, forwardToMain, postWin } from '../lib/detached';
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
@@ -370,11 +370,10 @@ export async function midiExport(pattern?: Id, channel?: Id) {
 }
 export async function projectSave(saveAs = false, version = false): Promise<boolean> {
   flushNotebook();
-  const from = S.path ?? null;
   try {
     const r = await enqueue(() => be().projectSave(saveAs, version));
     if (r.cancelled) return false; // the save dialog was dismissed: nothing was written
-    if (r.path) { rememberProjView(r.path); projectSavedTo(from, r.path); }
+    if (r.path) rememberProjView(r.path);
     say(t('d.act.saved', { path: r.path })); void refreshRecent(); await resync(); return true;
   } catch (e) { say(t('d.act.savefail', { err: String(e) })); return false; }
 }
@@ -469,7 +468,6 @@ function rememberProjView(path: string) {
 function afterProjectLoad() {
   clearPeaks();
   forgetAuditioned();
-  newProjectIdentity();
   // an armed learn belonged to the previous project. Its bindings got their pickup anchors
   // when the state landed (the engine's `replacedAt` moved, so `install` armed every one —
   // they are inert on the audio thread until then)
@@ -1150,8 +1148,9 @@ export const PLUG_W: Record<Fx['type'], number | null> = { eq: 1240, comp: null,
 export function playlistFront() { tuckBelow(U.zTop); }
 /** The floating windows up to stack place `z` step behind the workspace; one opened or raised later shows on its own. */
 export function tuckBelow(z: number) {
-  if (!shownFloating().some(f => f.z <= z)) return;
+  if (!shownFloating().some(f => f.z <= z && !isLifted(f.kind))) return;
   setU({ plugsHidden: true, tuckZ: U.plugsHidden ? Math.max(U.tuckZ, z) : z });
+  keepLifted(); // a Mixer or Channel Rack floating over the Playlist stays there while you work in it
 }
 /**
  * A plain click in the workspace (a docked Channel Rack / Piano roll, the Playlist) sends the

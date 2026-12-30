@@ -24,7 +24,7 @@ import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
 import { ChipBoundary } from '../ui/PanelBoundary';
-import { KeyBadge } from './KeyBadge';
+import { ScreenSwitch } from './ScreenSwitch';
 import { patternMenu } from './patternShared';
 import { pianoOpen, togglePiano } from './PianoPop';
 import { ChipGrid, MetroCards, SwitchRow, TypingCards } from './popupCards';
@@ -302,43 +302,43 @@ export function BottomBar() {
                 }} />
             </Show>
             {/* the word is the tap button: tap it in time */}
-            <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} aria-label="Tap tempo" onClick={e => doTap(e)}>{tapping() ? 'tap' : 'bpm'}</button>
+            <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} aria-label="Tap tempo" onClick={e => doTap(e)}>{tapping() ? 'Tap' : 'BPM'}</button>
           </div>
         </ChipBoundary>
-        <ChipBoundary name={t('d.ui.pn.transport')}><KeyBadge class="bbkey" lazy /></ChipBoundary>
         <ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary>
+        <ChipBoundary name={t('d.ui.pn.panels')}><ScreenSwitch /></ChipBoundary>
         <div class="bbstatus">
           <ChipBoundary name={t('d.ui.pn.transport')}>
-            <Show when={T().rec}><span class="recdest" title={recDest().tip}>recording to {recDest().label}</span></Show>
+            <Show when={T().rec}><span class="recdest" title={recDest().tip}>Recording to {recDest().label}</span></Show>
             <div class="inrow" title={t('a.tb.inLevel')} style={{ display: T().rec || T().monitor ? 'flex' : 'none' }}>
-              <span>in</span><div class="inmeter"><div ref={inEl} /></div>
+              <span>In</span><div class="inmeter"><div ref={inEl} /></div>
             </div>
-            <Show when={U.alt}><span class="offgrid">off grid</span></Show>
+            <Show when={U.alt}><span class="offgrid">Off grid</span></Show>
             <Show when={shownPreview()} fallback={<span class={['readout', { on: said() }]} data-readout title={U.readout}>{U.readout}</span>}><PreviewLine /></Show>
           </ChipBoundary>
         </div>
         <ChipBoundary name={t('d.ui.pn.transport')}>
           <div class="bbwords">
             <button class={['bbw', { on: !!S.project.loop }]} aria-pressed={flag(!!S.project.loop)} title={S.project.loop ? 'Loop on: click to turn it off' : 'Loop the section the start marker is in, or 4 bars from it'} onClick={toggleInfLoop}>
-              <Icon d="M6 7.500h10.500a3 3 0 0 1 3 3V12 M18 16.500H7.500a3 3 0 0 1-3-3V12 M9 4.500l-3 3 3 3 M15 13.500l3 3-3 3" size={16} sw={1.7} /><span>loop</span>
+              <Icon d="M6 7.500h10.500a3 3 0 0 1 3 3V12 M18 16.500H7.500a3 3 0 0 1-3-3V12 M9 4.500l-3 3 3 3 M15 13.500l3 3-3 3" size={16} sw={1.7} /><span>Loop</span>
             </button>
             <button class={['bbw metrobtn', { on: T().metro }]} aria-pressed={flag(T().metro)} title={t('a.tb.metroTip')} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
-              <Icon d="M8 19.500l2.300-15h3.400l2.300 15z M12 15l6-9" size={16} sw={1.7} /><span>click</span>
+              <Icon d="M8 19.500l2.300-15h3.400l2.300 15z M12 15l6-9" size={16} sw={1.7} /><span>Click</span>
             </button>
             <button class={['bbw count', { on: T().countIn }]} aria-pressed={flag(T().countIn)} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>
               <Icon d="M12 6.750a6.750 6.750 0 1 0 0 13.500a6.750 6.750 0 1 0 0-13.500z M12 13.500V9.750 M9.750 3.750h4.500" size={16} sw={1.7} /><span>1 bar in</span>
             </button>
             <button class={['bbw typkb pianobtn', { on: typingOn() || pianoOpen() }]} aria-pressed={flag(typingOn() || pianoOpen())} title={typingTip()} aria-label={t('a.tb.pianoLabel')} onClick={togglePiano} onContextMenu={typingMenu}>
-              <Icon d="M3.750 5.500h16.500v13H3.750z M8 5.500v7 M12 5.500v7 M16 5.500v7" size={16} sw={1.7} /><span>keys<Show when={typingOn()}><i class="typoct">{noteName(typingZ())}</i></Show></span>
+              <Icon d="M3.750 5.500h16.500v13H3.750z M8 5.500v7 M12 5.500v7 M16 5.500v7" size={16} sw={1.7} /><span>Keys<Show when={typingOn()}><i class="typoct">{noteName(typingZ())}</i></Show></span>
             </button>
             <button class={['bbw follow', { on: U.follow && !followPaused(), paused: followPaused() }]} aria-label="Follow" aria-pressed={followPaused() ? 'mixed' : flag(U.follow)}
               title={followPaused() ? 'Follow is waiting: you moved away from the playhead. Click to catch up (F)' : U.follow ? 'Follow on: the view scrolls with the playhead (F)' : 'Follow off: the view stays where it is (F)'} onClick={toggleFollow}>
-              <Icon d="M4.500 12h14 M13 6.500l5.500 5.500-5.500 5.500" size={16} sw={1.7} /><span>{followPaused() ? 'catch up' : 'follow'}</span>
+              <Icon d="M4.500 12h14 M13 6.500l5.500 5.500-5.500 5.500" size={16} sw={1.7} /><span>{followPaused() ? 'Catch up' : 'Follow'}</span>
             </button>
           </div>
           <div class="patsong" title={t('a.tb.patSongTip')}>
-            <button class={['pat', { on: patMode() }]} aria-pressed={flag(patMode())} onClick={() => A.switchMode(true)}>pattern</button>
-            <button class={['song', { on: !patMode() }]} aria-pressed={flag(!patMode())} onClick={() => A.switchMode(false)}>song</button>
+            <button class={['pat', { on: patMode() }]} aria-pressed={flag(patMode())} onClick={() => A.switchMode(true)}>Pattern</button>
+            <button class={['song', { on: !patMode() }]} aria-pressed={flag(!patMode())} onClick={() => A.switchMode(false)}>Song</button>
           </div>
         </ChipBoundary>
       </div>
@@ -364,7 +364,7 @@ function PatSelector() {
       {/* the name shows the pattern in the Channel Rack; the arrow (or a right-click) lists the patterns */}
       <button class="patselbtn" title={t('b.ps.title')} onWheel={wheel} onClick={() => openRack()}
         onContextMenu={e => { e.preventDefault(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4, true); }}>
-        <Show when={curPat()} fallback={<span class="ell">no pattern</span>}>
+        <Show when={curPat()} fallback={<span class="ell">No pattern</span>}>
           {p => <span class="ell" style={{ color: p().color }}>{p().name}</span>}
         </Show>
       </button>

@@ -353,7 +353,7 @@ test('Piano roll: the note properties box — knobs act at once, typed text surv
 });
 
 // Px per 16th step of a one-bar pattern in the test viewport: the roll opens fitted, capped at 48.
-const PPS = 48, KEYS_W = 48;
+const PPS = 48, KEYS_W = 88;
 
 test('Piano roll lane: a press takes one note, Fine detunes it, the splitter resizes the lane', async ({ app }) => {
   await app.keyboard.press('F7');

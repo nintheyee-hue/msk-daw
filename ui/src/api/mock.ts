@@ -207,10 +207,10 @@ export class MockBackend implements Backend {
   private srcMeta = new Map<Id, MockSource>();
   private takeN = 0;
   private kits = [
-    { id: FACTORY_KIT, name: 'Library', description: 'Drums, percussion and tonal one-shots that ship with Synkopa', bytes: FACTORY_FILES.reduce((n, f) => n + f.bytes, 0), count: FACTORY_LISTED_FILES.length, installed: true },
-    { id: 'wave-drums', name: 'Synkopa Drums', description: 'Stopy, werble, hi-haty i pętle perkusyjne', bytes: 86e6, count: 240, installed: false },
-    { id: 'wave-keys', name: 'Synkopa Instruments & Pads', description: 'Akordy, pady i tekstury', bytes: 142e6, count: 96, installed: true },
-    { id: 'wave-fx', name: 'Synkopa FX', description: 'Uplightery, impakty, szumy', bytes: 38e6, count: 64, installed: false },
+    { id: FACTORY_KIT, name: 'Library', description: 'Drums, percussion and tonal one-shots that come with the program', bytes: FACTORY_FILES.reduce((n, f) => n + f.bytes, 0), count: FACTORY_LISTED_FILES.length, installed: true },
+    { id: 'wave-drums', name: 'Infinite Drums', description: 'Kicks, snares, hats and drum loops', bytes: 86e6, count: 240, installed: false },
+    { id: 'wave-keys', name: 'Infinite Keys & Pads', description: 'Chords, pads and textures', bytes: 142e6, count: 96, installed: true },
+    { id: 'wave-fx', name: 'Infinite FX', description: 'Risers, impacts and noise', bytes: 38e6, count: 64, installed: false },
     // the kits of the downloadable Synkopa Instruments instruments (the grand piano ships with the app)
     ...[...new Map(KEYS_CATALOG.filter(i => !i.bundled).map(i => [i.kit, i])).values()]
       .map(i => ({ id: i.kit, name: i.name, description: i.description, bytes: i.bytes, count: 1, installed: false })),
@@ -299,10 +299,10 @@ export class MockBackend implements Backend {
       const p = MOCK_LV2[f.plugin.cid];
       if (!p) out[f.id] = `${f.plugin.name} (LV2): the LV2 plugin ${f.plugin.cid} is not installed`;
       else if (p.unsupported) out[f.id] = `${f.plugin.name} (LV2): ${p.name} cannot be used: ${p.unsupported}`;
-      else if (p.crashes && !this.trusted.has(f.plugin.cid)) out[f.id] = `${f.plugin.name}: ${UNSAFE_PLUGIN}it crashed in Synkopa's safety check (the test process was killed by signal 11), so it was not loaded: loaded here it would close WAVE. Update the plugin, or load it anyway at your own risk.`;
+      else if (p.crashes && !this.trusted.has(f.plugin.cid)) out[f.id] = `${f.plugin.name}: ${UNSAFE_PLUGIN}it crashed in Infinite Audios' safety check (the test process was killed by signal 11), so it was not loaded: loaded here it would close WAVE. Update the plugin, or load it anyway at your own risk.`;
     }
     // the engine refuses a held plugin before anything else is tried, so its reason wins
-    const heldMsg = (name: string) => `${name}: ${UNSAFE_PLUGIN}not loaded: Synkopa closed while it was opening this project, so it was opened without plugins. Load anyway to try this one.`;
+    const heldMsg = (name: string) => `${name}: ${UNSAFE_PLUGIN}not loaded: Infinite Audios closed while it was opening this project, so it was opened without plugins. Load anyway to try this one.`;
     for (const c of this.p.channels ?? []) if (c.kind === 'plugin' && this.held.has(this.heldKey(c.id, c.plugin, true))) out[c.id] = heldMsg(c.plugin.name);
     for (const f of this.p.inserts.flatMap(m => m.fx)) if (f.type === 'plugin' && f.plugin && this.held.has(this.heldKey(f.id, f.plugin, false))) out[f.id] = heldMsg(f.plugin.name);
     return out;
@@ -1222,7 +1222,7 @@ export class MockBackend implements Backend {
   async noteModelStatus(): Promise<F0ModelStatus> {
     return {
       id: 'game', name: 'GAME singing note model', bytes: 45_676_364, installed: this.noteBackend === 'game', backend: this.noteBackend,
-      licenseNote: 'GAME by Team OpenVPI: the code is MIT, the model weights are licensed CC BY-NC-SA 4.0 (non-commercial). Downloading is your decision; without the model Synkopa finds notes with its built-in note tracker.',
+      licenseNote: 'GAME by Team OpenVPI: the code is MIT, the model weights are licensed CC BY-NC-SA 4.0 (non-commercial). Downloading is your decision; without the model Infinite Audios finds notes with its built-in note tracker.',
       licenseUrl: 'https://github.com/openvpi/GAME/releases/tag/v1.0.0',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\game-small', error: null,
     };
@@ -1365,7 +1365,7 @@ export class MockBackend implements Backend {
     let ch = pl.channel;
     if (ch == null) {
       ch = next++;
-      ops.push({ op: 'putChannel', channel: { id: ch, name: KEYS_CATALOG.find(i => i.id === KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand', color: pl.color, kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 } });
+      ops.push({ op: 'putChannel', channel: { id: ch, name: KEYS_CATALOG.find(i => i.id === KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Infinite Grand', color: pl.color, kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def, own: true }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 } });
     }
     const start = pl.start;
     // whole bars of the signature where the pattern lands; the pattern keeps that grid
@@ -1786,7 +1786,7 @@ export class MockBackend implements Backend {
       return { patternId: pat.id, channelIds: [into.ch], notes: parts[0].raw.length, revision: this.revision };
     }
     // engine.rs `apply_with_library`: the drum samples become sources, then all of it is one undo step
-    const DRUM: Record<number, [string, string]> = { 36: ['kick-808.flac', 'Bass Drum'], 38: ['snare-studio.flac', 'Snare'], 42: ['hat-808-closed.flac', 'Closed Hi-hat'] };
+    const DRUM: Record<number, [string, string]> = { 36: ['own-kick-round.flac', 'Bass Drum'], 38: ['own-snare-wood.flac', 'Snare'], 42: ['own-hat-steel.flac', 'Closed Hi-hat'] };
     const keys = [...new Set(parts.filter(p => p.drums).flatMap(p => p.raw.map(n => n[0])))].sort((x, y) => x - y);
     const ops: Op[] = [];
     let next = this.p.nextId;
@@ -1821,7 +1821,7 @@ export class MockBackend implements Backend {
       const b = p.becomes;
       const ch: Channel = b.kind === 'synth'
         ? { ...newSynthChannel(this.cat.synth!, id, b.preset), ...base, root: /Bas|808/.test(b.preset) ? 36 : 60 }
-        : { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
+        : { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def, own: true }, root: 60 };
       ops.push({ op: 'putChannel', channel: ch });
       channelIds.push(id); made.push(ch);
       for (const n of p.raw) notes.push(note(id, n, true));

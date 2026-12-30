@@ -244,7 +244,8 @@ export interface Backend {
   /** Freeze: the channel rendered to audio on a new track, its plugin asleep (one undo step). */
   freezeChannel(chan: Id): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
   /** FL's Detached: open a panel (the Mixer) in its own OS window (focuses it if it is open). */
-  openDetached(kind: string, arg?: string): Promise<void>;
+  /** `place`: where on the screens (physical pixels); a place no monitor shows is ignored. */
+  openDetached(kind: string, arg?: string, place?: { x: number; y: number; w: number; h: number }): Promise<void>;
   /** What is inside a preset file: FL Studio's (.fst, .flp) or a plugin's own (.vstpreset, .fxp, .fxb). */
   flPresetRead(path: string): Promise<FlPreset>;
   /** The impulse an Infinite Convolver plays, for its window. */
@@ -676,7 +677,7 @@ export function tauriBackend(): Backend {
     clipSample: clipId => invoke('clip_sample', { clipId }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     freezeChannel: chan => invoke('freeze_channel', { chan }),
-    openDetached: (kind, arg) => invoke('open_detached', { kind, arg: arg ?? null }),
+    openDetached: (kind, arg, place) => invoke('open_detached', { kind, arg: arg ?? null, place: place ?? null }),
     flPresetRead: path => invoke('fl_preset_read', { path }),
     impulseView: fxId => invoke('impulse_view', { fxId }),
     stemsModelStatus: () => invoke('stems_model_status'),

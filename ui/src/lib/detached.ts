@@ -2,6 +2,8 @@
  * FL's *Detached* windows: a panel in its own OS window runs this same UI with `?detached=<kind>`
  * in its address (or a window label `detached-<kind>`). `null` in the main window.
  */
+import type { ChoiceMsg } from './sharedChoice';
+
 export type DetachedKind = 'mixer' | 'roll' | 'rack' | 'playlist' | 'vault' | 'chan' | 'editor';
 const KINDS: readonly DetachedKind[] = ['mixer', 'roll', 'rack', 'playlist', 'vault', 'chan', 'editor'];
 
@@ -39,11 +41,23 @@ export const DETACHED_TITLE: Record<DetachedKind, string> = {
   playlist: 'Infinite Audios — Playlist', vault: 'Infinite Audios — Sound Vault', chan: 'Infinite Audios — Channel', editor: 'Infinite Audios — Sample editor',
 };
 
+/** Where a window of its own goes, in physical screen pixels (its frame's top left, its page's size). */
+export interface ScreenPlace { x: number; y: number; w: number; h: number }
+
 /** Messages between the main window and its detached windows (same origin: one BroadcastChannel). */
 export type WinMsg =
-  | { t: 'sel'; pat: number | string | null; selCh: number | string | null }
+  | ChoiceMsg
   | { t: 'back'; kind: DetachedKind }
-  | { t: 'hello' }
+  /** A detached window opened (it asks for the others' choices), or closed. */
+  | { t: 'hello'; kind: DetachedKind }
+  | { t: 'gone'; kind: DetachedKind }
+  /** The main window asks a detached one to close (F9 again), or to say that it is there. */
+  | { t: 'close'; kind: DetachedKind }
+  | { t: 'who' }
+  /** A key pressed in a detached window that belongs to the whole app (the typing keyboard, F6, record). */
+  | { t: 'key'; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
+  /** The effects whose windows are open in a detached window: the engine analyses them for their pictures. */
+  | { t: 'watch'; kind: DetachedKind; ids: number[] }
   /** A detached window asks the main one to open what it cannot show itself (Piano roll, sample / pitch editor). */
   | { t: 'open'; what: 'roll'; ch?: number | string | null }
   | { t: 'open'; what: 'editor'; target: unknown }

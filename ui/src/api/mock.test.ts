@@ -34,7 +34,7 @@ describe('standard library in the mock', () => {
     expect(p.sources.find(s => s.id === a.sourceIds[0])).toMatchObject({ name: 'Triangle', path: 'lib:Standard/triangle.flac' });
     expect(p.clips.filter(c => c.kind === 'audio' && c.ref === a.sourceIds[0])).toHaveLength(1);
     // the starter kit's own file is found too
-    const kick = await be.importAudio({ paths: [libPath('kick-808-short.flac')] });
+    const kick = await be.importAudio({ paths: [libPath('msk-kicks-cruelty-kik-clean.flac')] });
     expect((await be.getState()).project.sources).toHaveLength(before + 1);
     expect(p.channels!.some(c => c.kind === 'sample' && c.source === kick.sourceIds[0])).toBe(true);
     // an ordinary file is a new source every time, as in the engine

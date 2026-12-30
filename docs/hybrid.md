@@ -5,12 +5,12 @@ with the built-in synth's oscillators in one voice. The recording is one more so
 voice, so it goes through the same filter, envelopes, mod matrix, macros and effects as the
 oscillators: a kalimba through a dotted delay, a piano under a tape wobble, a flute with a
 low-pass and a vibrato that comes in on held notes. Add it from the Channel Rack's **+** menu
-(**Hybrid**, presets by what the sound is for) or with `synkopa channels --hybrid "Glass Bell"`.
+(**Hybrid**, presets by what the sound is for) or with `synkopa channels --hybrid "Prism Bell"`.
 
 Project format:
 
 ```json
-{"kind": "hybrid", "hybrid": {"instrument": "glockenspiel", "preset": "Glass Bell", "params": {"smp_level": 100, "flt_cutoff": 3600}}}
+{"kind": "hybrid", "hybrid": {"instrument": "glockenspiel", "preset": "Prism Bell", "params": {"smp_level": 100, "flt_cutoff": 3600}}}
 ```
 
 `instrument` is a Synkopa Instruments catalog id (default `grand-piano`); `preset` is the factory
@@ -71,11 +71,11 @@ Synkopa Instruments' voices make.
 
 | category | presets |
 | --- | --- |
-| Bells | Glass Bell (glockenspiel), Dark Chime (tubular bells), Vibe Haze (vibraphone) |
-| Keys | Felt Dream (upright piano), Tape Piano (grand piano), FM Glow (FM electric piano) |
-| Plucks | Kalimba Sky (kalimba), Marimba Sub (marimba), Harp Glass (harp) |
-| Flutes | Lo-Fi Flute, Breath Pad (flute) |
-| Pads | String Machine (string section), Piano Pad (grand piano) |
+| Bells | Prism Bell (glockenspiel), Shadow Chime (tubular bells), Haze Vibes (vibraphone) |
+| Keys | Felt Piano (upright piano), Tape Keys (grand piano), Glow Keys (FM electric piano) |
+| Plucks | Sky Kalimba (kalimba), Deep Marimba (marimba), Glass Harp (harp) |
+| Flutes | Dusty Flute, Whisper Pad (flute) |
+| Pads | Strings 80 (string section), Piano Cloud (grand piano) |
 
 In every preset Macro 1 opens the filter and Macro 2 brings in more of oscillator 1. Only the
 grand piano ships in the app: a preset on another instrument shows **Download** in the window's
@@ -96,11 +96,11 @@ levels and the oscillator fade answer.
 ## CLI
 
 ```sh
-synkopa channels --hybrid "Glass Bell"                  # "" = the grand piano's recordings alone
+synkopa channels --hybrid "Prism Bell"                  # "" = the grand piano's recordings alone
 synkopa channels --hybrid "" --instrument kalimba       # another instrument under the plain patch
-synkopa channels --ch "Glass Bell" --preset "Dark Chime"
-synkopa channels --ch "Glass Bell" --instrument vibraphone
-synkopa channels --ch "Glass Bell" --param smp_oscfade --value 60
+synkopa channels --ch "Prism Bell" --preset "Shadow Chime"
+synkopa channels --ch "Prism Bell" --instrument vibraphone
+synkopa channels --ch "Prism Bell" --param smp_oscfade --value 60
 synkopa catalog                                          # "hybrid": the layer's parameters, base values and presets
 ```
 

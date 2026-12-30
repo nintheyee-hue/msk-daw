@@ -10,17 +10,17 @@ describe('synth catalog', () => {
     const n = synthParams(cat).length;
     expect(cat.presets.length).toBeGreaterThanOrEqual(30);
     for (const p of cat.presets) expect(Object.keys(p.params).length).toBe(n);
-    expect(cat.presets.some(p => p.name === '808 Deep')).toBe(true);
+    expect(cat.presets.some(p => p.name === 'Abyss 808')).toBe(true);
     expect(mockCatalog().synth.presets.length).toBe(cat.presets.length);
   });
 });
 
 describe('synth channels', () => {
   it('a new channel plays its preset, basses at a low root', () => {
-    const c = newSynthChannel(cat, 7, '808 Deep');
+    const c = newSynthChannel(cat, 7, 'Abyss 808');
     expect(c.kind).toBe('synth');
     if (c.kind !== 'synth') return;
-    expect(c.synth.preset).toBe('808 Deep');
+    expect(c.synth.preset).toBe('Abyss 808');
     expect(c.root).toBe(36);
     const blank = newSynthChannel(cat, 8, null);
     if (blank.kind !== 'synth') throw new Error('kind');
@@ -36,14 +36,14 @@ describe('synth channels', () => {
     expect(d.synth.params.amp_r).toBe(c.synth.params.amp_r);
     expect(clampSynth(synthParam(cat, 'o1_wave')!, 2.6)).toBe(3);
     expect(synthValue(cat, { preset: null, params: {} }, 'amp_s')).toBe(synthParam(cat, 'amp_s')!.def);
-    const e = withSynthPreset(cat, d, 'Supersaw Hymn');
+    const e = withSynthPreset(cat, d, 'Anthem Saw');
     if (e.kind !== 'synth') throw new Error('kind');
-    expect(e.synth).toEqual(presetState(cat, 'Supersaw Hymn'));
+    expect(e.synth).toEqual(presetState(cat, 'Anthem Saw'));
   });
 
   it('putChannel validates synth parameters like the engine', () => {
     const p = emptyProject();
-    const c = newSynthChannel(cat, p.nextId, 'Pluck Future');
+    const c = newSynthChannel(cat, p.nextId, 'Neon Pluck');
     expect(applyPatternOp(p, { op: 'putChannel', channel: c }, true)).toBe(true);
     expect(p.channels!.some(x => x.id === c.id)).toBe(true);
     const bad = structuredClone(c);
@@ -78,13 +78,13 @@ describe('preset browser search', () => {
   it('finds by name, category and filter model, best match first', async () => {
     const { searchPresets, presetModel } = await import('../views/SynthBrowser');
     const names = (q: string) => searchPresets(cat, cat.presets, q).map(p => p.name);
-    expect(names('ladder')).toEqual(expect.arrayContaining(['Ladder Bass', 'Ladder Lead', 'Melodic Bass']));
-    expect(names('ladder')[0]).toMatch(/^Ladder/); // a name match ranks above a model match
-    expect(names('pad analog')).toContain('Analog Pad');
-    expect(names('pad analog')).not.toContain('Pad Warm'); // every word must match
+    expect(names('ladder')).toEqual(expect.arrayContaining(['Thick Bass', 'Warm Lead', 'Rise Pluck']));
+    expect(names('pluck').indexOf('Rise Pluck')).toBeLessThan(names('pluck').indexOf('Nylon Pick')); // a name match ranks above a category match
+    expect(names('pad analog')).toContain('Vintage Pad');
+    expect(names('pad analog')).not.toContain('Angel Choir'); // every word must match
     expect(names('bass mono').every(n => cat.presets.find(p => p.name === n)!.params.v_mode !== 0)).toBe(true);
     expect(names('zzz')).toEqual([]);
-    expect(presetModel(cat, cat.presets.find(p => p.name === 'Analog Pad')!)).toBe('Cascade');
-    expect(presetModel(cat, cat.presets.find(p => p.name === 'Pad Warm')!)).toBeNull();
+    expect(presetModel(cat, cat.presets.find(p => p.name === 'Vintage Pad')!)).toBe('Ladder');
+    expect(presetModel(cat, cat.presets.find(p => p.name === 'Angel Choir')!)).toBeNull();
   });
 });

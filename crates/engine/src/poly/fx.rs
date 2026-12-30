@@ -64,13 +64,39 @@ struct Chorus {
     from: u8,
     /// Crossfade from `from` to `mode`, 0 → 1.
     xf: f32,
+    mix: Wet,
 }
 
 const ENS_PH: [f32; 3] = [0.0, 1.0 / 3.0, 2.0 / 3.0];
 
+/// A wet level that moves in a line over each chunk: the patch glides chunk by chunk, and a level
+/// that jumped with it would be a small step in a loud wet signal.
+#[derive(Default)]
+struct Wet(Option<f32>);
+
+impl Wet {
+    /// From the last chunk's level to `to` over `n` samples: the first sample's level and the step.
+    fn ramp(&mut self, to: f32, n: usize) -> (f32, f32) {
+        let from = self.0.replace(to).unwrap_or(to);
+        let step = (to - from) / n.max(1) as f32;
+        (if step == 0.0 { to } else { from + step }, step)
+    }
+}
+
 impl Chorus {
     fn new(len: usize) -> Self {
-        Self { l: Line::new(len), r: Line::new(len), ph1: 0.0, ph2: 0.25, ph_s: 0.0, ph_f: 0.0, mode: 0, from: 0, xf: 1.0 }
+        Self {
+            l: Line::new(len),
+            r: Line::new(len),
+            ph1: 0.0,
+            ph2: 0.25,
+            ph_s: 0.0,
+            ph_f: 0.0,
+            mode: 0,
+            from: 0,
+            xf: 1.0,
+            mix: Wet::default(),
+        }
     }
 
     /// The wet left/right of chorus type `mode` at the current phases.
@@ -115,6 +141,7 @@ impl Chorus {
         }
         let xf_step = 1.0 / (0.03 * sr);
         let (s1, s2, ss, sf) = (0.43 / sr, 0.27 / sr, 0.6 / sr, 6.1 / sr);
+        let (mut mix, step) = self.mix.ramp(mix, l.len());
         for i in 0..l.len() {
             self.l.push(l[i]);
             self.r.push(r[i]);
@@ -127,6 +154,7 @@ impl Chorus {
             }
             l[i] = l[i] * (1.0 - 0.35 * mix) + wl * mix;
             r[i] = r[i] * (1.0 - 0.35 * mix) + wr * mix;
+            mix += step;
             self.ph1 = (self.ph1 + s1).fract();
             self.ph2 = (self.ph2 + s2).fract();
             self.ph_s = (self.ph_s + ss).fract();
@@ -143,6 +171,7 @@ struct PingPong {
     d: f32,
     lp: f32,
     hp: f32,
+    mix: Wet,
 }
 
 impl PingPong {
@@ -152,6 +181,7 @@ impl PingPong {
         let kd = 1.0 - (-1.0 / (0.06 * sr)).exp();
         let alp = 1.0 - (-TAU * 5500.0 / sr).exp();
         let ahp = 1.0 - (-TAU * 140.0 / sr).exp();
+        let (mut mix, step) = self.mix.ramp(mix, l.len());
         for i in 0..l.len() {
             self.d += (target - self.d) * kd;
             let yl = self.l.read(self.d);
@@ -163,6 +193,7 @@ impl PingPong {
             self.r.push(flush(yl));
             l[i] += yl * mix;
             r[i] += yr * mix;
+            mix += step;
         }
     }
 }
@@ -192,7 +223,7 @@ impl Fx {
             sat,
             sat_set,
             chorus: Chorus::new((sr * 0.03) as usize + 8),
-            delay: PingPong { l: Line::new(delay_len), r: Line::new(delay_len), d: 0.0, lp: 0.0, hp: 0.0 },
+            delay: PingPong { l: Line::new(delay_len), r: Line::new(delay_len), d: 0.0, lp: 0.0, hp: 0.0, mix: Wet::default() },
             reverb,
             rv_vals: [f32::NAN; crate::processor::MAX_PARAMS],
         }
@@ -225,6 +256,8 @@ impl Fx {
         self.delay.r.clear();
         self.delay.lp = 0.0;
         self.delay.hp = 0.0;
+        self.delay.mix = Wet::default();
+        self.chorus.mix = Wet::default();
         self.reverb.reset();
     }
 

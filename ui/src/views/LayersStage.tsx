@@ -1,7 +1,7 @@
 // Layers (state/layers.ts): the work area as a stack of see-through sheets. The Mixer, the Playlist,
 // the Piano roll and the Channel Rack are the real panels, each laid out once at the size it has when
 // open and tilted into the stack with a transform; opening one only moves it, so its scroll, zoom and
-// look never change. The others go up to their pictures in the top bar (views/ScreenPics.tsx) and rest there. A sheet in the stack is a picture you click: its panel is `inert` until it is flat
+// look never change. The others go down to their buttons in the bottom bar (views/ScreenSwitch.tsx) and rest there. A sheet in the stack is a picture you click: its panel is `inert` until it is flat
 // (what a tilted panel would do with a pointer is off by its transform). The Sound Vault keeps its place
 // on the left, so a sound can be dragged from it onto the open sheet, or held over one in the stack.
 import { createMemo, For, Show, untrack } from 'solid-js';
@@ -10,6 +10,7 @@ import { captureOn, createSignal, effect, onCleanup, onMount, watch } from '../l
 import { t } from '../lib/i18n';
 import { onSheet, placeSheets, SHEET_SPLIT, SHEETS, splitHeights, type SheetId, type SheetPlace } from '../lib/layers';
 import { dragOverSheets, openBeside, openSheet, openSheetMenu, setShare, SHEET_KEY, sheetName, toggleSheetFull } from '../state/layers';
+import { lifted } from '../state/lift';
 import { tuckOnClick } from '../state/actions';
 import { resting, setResting } from '../state/sheetRest';
 import { arrVersion, rawOf, S } from '../state/store';
@@ -37,11 +38,11 @@ export function LayersStage() {
     setCalm(read()); ro.observe(area);
     onCleanup(() => { ro.disconnect(); clearTimeout(timer); });
   });
-  /** The middles of the pictures in the top bar, px from the area's left: where a screen that closes goes. */
+  /** The middles of the buttons in the bottom bar, px from the area's left: where a screen that closes goes. */
   let ups: Partial<Record<SheetId, number>> = {};
   const pictures = () => {
     const x0 = area?.getBoundingClientRect().left ?? 0, z = pageZoom(), at: Partial<Record<SheetId, number>> = {};
-    for (const id of SHEETS) { const r = document.querySelector(`.scrpic[data-sheet="${id}"]`)?.getBoundingClientRect(); if (r?.width) at[id] = (r.left + r.width / 2 - x0) / z; }
+    for (const id of SHEETS) { const r = document.querySelector(`.scrbtn[data-sheet="${id}"]`)?.getBoundingClientRect(); if (r?.width) at[id] = (r.left + r.width / 2 - x0) / z; }
     // hidden in full screen: where they were
     return (ups = { ...ups, ...at });
   };
@@ -85,8 +86,7 @@ export function LayersStage() {
 
   const ready = createMemo(() => !moving().length && built().length === SHEETS.length);
 
-  // closed beside an open one it is out of sight, and its panel rests: its picture in the top bar stands in
-  // for it (state/sheetRest.ts). In the whole stack, and while they slide, the sheets are the panels themselves.
+  // closed beside an open one it is out of sight, and its panel rests (state/sheetRest.ts). In the whole stack, and while they slide, the sheets are the panels themselves.
   // Each panel is laid out once before it rests, so it is ready when it is opened.
   const [warm, setWarm] = createSignal(false);
   watch(() => built().length === SHEETS.length, all => {
@@ -94,7 +94,7 @@ export function LayersStage() {
     const timer = window.setTimeout(() => setWarm(true), 500);
     onCleanup(() => clearTimeout(timer));
   });
-  const away = (id: SheetId) => U.layers && warm() && U.sheets.length > 0 && !isOpen(id) && !moving().includes(id);
+  const away = (id: SheetId) => U.layers && !lifted(id) && warm() && U.sheets.length > 0 && !isOpen(id) && !moving().includes(id);
   effect(() => setResting(SHEETS.filter(away)));
   onCleanup(() => setResting([]));
 
@@ -122,7 +122,7 @@ export function LayersStage() {
           <SheetLines place={place()} w={live().w} h={live().h} ready={ready()} />
           <For each={SHEETS}>{(id, i) => (
             <div data-sheet={id} class={['sheet', { open: isOpen(id), moving: moving().includes(id), over: U.sheetOver === id }]}
-              style={{ left: place()[id].x + 'px', top: place()[id].y + 'px', width: place()[id].w + 'px', height: place()[id].h + 'px', transform: place()[id].m ? `matrix(${place()[id].m!.join()})` : 'none', 'z-index': z(id, i()) }}
+              style={{ display: lifted(id) ? 'none' : undefined, left: place()[id].x + 'px', top: place()[id].y + 'px', width: place()[id].w + 'px', height: place()[id].h + 'px', transform: place()[id].m ? `matrix(${place()[id].m!.join()})` : 'none', 'z-index': z(id, i()) }}
               role={isOpen(id) ? 'region' : 'button'} tabindex={isOpen(id) || U.sheets.length ? undefined : 0} aria-hidden={U.sheets.length && !isOpen(id) ? 'true' : undefined} aria-label={sheetName(id)} title={isOpen(id) ? undefined : tip(id)}
               // the panel's own clicks bubble through here (its × closes the sheet): only a press on the sheet itself opens it
               onClick={e => { if (e.target === e.currentTarget && !isOpen(id)) pick(e, id); }}
@@ -130,12 +130,12 @@ export function LayersStage() {
               onKeyDown={e => { if (e.target === e.currentTarget && !isOpen(id) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pick(e, id); } }}
               onContextMenu={e => { if (e.target === e.currentTarget && !isOpen(id)) { e.preventDefault(); e.stopPropagation(); openSheetMenu(e.clientX, e.clientY, id); } }}>
               <div class={['sheetbody', { rest: resting(id) }]} inert={!isOpen(id)}>
-                <Show when={built().includes(id)}><SheetBody id={id} /></Show>
+                <Show when={built().includes(id) && !lifted(id)}><SheetBody id={id} /></Show>
               </div>
             </div>
           )}</For>
           <Show when={!U.sheets.length}>
-            <For each={SHEETS}>{id => (
+            <For each={SHEETS.filter(id => !lifted(id))}>{id => (
               <button type="button" class={['sheetname', { over: U.sheetOver === id }]} tabindex={-1}
                 style={{ left: '18px', width: Math.max(60, place()[id].label.x - 18) + 'px', top: place()[id].label.y - 13 + 'px' }} title={tip(id)}
                 onClick={e => pick(e, id)} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); openSheetMenu(e.clientX, e.clientY, id); }}>
@@ -145,7 +145,7 @@ export function LayersStage() {
           </Show>
           {/* the Playlist has no title bar to leave full screen from: its corner over the track names is free */}
           <Show when={U.sheetFull && isOpen('playlist')}>
-            <button type="button" class="plfull" style={{ top: place().playlist.y + 'px' }} title="Leave full screen (Esc)" onClick={toggleSheetFull}><Icon d={WIN_ICON.back} size={15} sw={1.6} /><span>esc to leave</span></button>
+            <button type="button" class="plfull" style={{ top: place().playlist.y + 'px' }} title="Leave full screen (Esc)" onClick={toggleSheetFull}><Icon d={WIN_ICON.back} size={15} sw={1.6} /><span>Esc to leave</span></button>
           </Show>
           <Show when={U.sheets.length > 1}>
             <div class="docksplit sheetsplit" role="separator" aria-orientation="horizontal" tabindex={0} aria-label={t('b.dk.resizeStrip')} title={t('b.dk.resizeStrip')}

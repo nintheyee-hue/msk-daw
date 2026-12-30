@@ -21,11 +21,12 @@ describe('localization', () => {
   it('passes unknown names through', () => {
     expect(tName('User preset')).toBe('User preset');
   });
-  it('shows factory synth presets in the interface language (English in the engine)', () => {
-    expect(tName('Arp Digital')).toBe('Arp Digital');
+  it('shows the names of the engine in the interface language, and a preset by its own name in every language', () => {
+    expect(tName('Clean')).toBe('Clean');
     expect(tName('Klawisze')).toBe('Keys'); // categories stay Polish in the engine
     setLang('pl');
-    expect(tName('Arp Digital')).toBe('Arp Cyfrowy');
+    expect(tName('Clean')).toBe('Czysty');
+    expect(tName('Pixel Arp')).toBe('Pixel Arp');
     expect(tName('Klawisze')).toBe('Klawisze');
   });
   it('loads the saved language and updates the document', () => {

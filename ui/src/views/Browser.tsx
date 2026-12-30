@@ -398,7 +398,7 @@ function AudioTab() {
                   {/* the icon its clips show in the Playlist (guessed from the name), else a sample's */}
                   <span class="picon" style={{ color: s.color }}><InstIcon id={sampleIcon(s) ?? 'sample'} size={12} /></span>
                   <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{s.name}</span>
-                  <span class="mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{s.dur.toFixed(2)}s</span>
+                  <span class="mono" style={{ 'font-size': '12.5px', color: 'var(--fg4)' }}>{s.dur.toFixed(2)}s</span>
                 </div>
                 <Thumb src={s} />
               </div>
@@ -1373,7 +1373,7 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
         {/* MSK: the browser's own header, then the tabs as one pill row with an icon each */}
-        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>INFINITE</b><span>SOUND VAULT</span></div>
+        <div class="bbrand"><span class="bskull" aria-hidden="true" innerHTML={mskSkull('br-')} /><b>INFINITE</b><span>Sound Vault</span></div>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>
             <Icon d={TAB_ICON[k]} size={12} /><span>{t(`d.br.tab.${k}`)}</span></button>}</For>

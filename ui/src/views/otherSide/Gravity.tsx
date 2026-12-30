@@ -125,7 +125,7 @@ export function Gravity() {
       const col = chan(L.ch)?.color ?? '#777';
       x.strokeStyle = col; x.lineWidth = 6;
       x.beginPath(); x.moveTo(L.x1, L.y1); x.lineTo(L.x2, L.y2); x.stroke();
-      x.fillStyle = col; x.globalAlpha = .75; x.font = '13px "DM Sans", sans-serif';
+      x.fillStyle = col; x.globalAlpha = .75; x.font = '15px "Infinite Text", "Fira Sans", sans-serif';
       const lx = L.x1 < L.x2 ? L.x1 : L.x2, ly = L.x1 < L.x2 ? L.y1 : L.y2;
       x.fillText(chan(L.ch)?.name ?? 'missing sound', lx, ly - 10); x.globalAlpha = 1;
     }

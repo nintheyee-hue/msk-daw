@@ -39,11 +39,11 @@ describe('hybrid catalog', () => {
 
 describe('hybrid channels', () => {
   it('a new channel plays its preset on the preset\'s instrument; a plain one the grand piano alone', () => {
-    const c = newHybridChannel(cat, 7, 'Glass Bell');
+    const c = newHybridChannel(cat, 7, 'Prism Bell');
     expect(c.kind).toBe('hybrid');
     if (c.kind !== 'hybrid') return;
     expect(c.hybrid.instrument).toBe('glockenspiel');
-    expect(c.hybrid.preset).toBe('Glass Bell');
+    expect(c.hybrid.preset).toBe('Prism Bell');
     expect(synthOf(c)).toBe(c.hybrid);
     const plain = newHybridChannel(cat, 8, null);
     if (plain.kind !== 'hybrid') return;
@@ -54,15 +54,15 @@ describe('hybrid channels', () => {
   });
 
   it('a knob edits the patch and keeps the instrument; a preset brings its own', () => {
-    const c = newHybridChannel(cat, 7, 'Glass Bell');
+    const c = newHybridChannel(cat, 7, 'Prism Bell');
     const e = withSynthParam(cat, c, 'smp_oscfade', 5000);
     if (e.kind !== 'hybrid') throw new Error('kind');
     expect(e.hybrid.params.smp_oscfade).toBe(2000);
     expect(e.hybrid.preset).toBeNull();
     expect(e.hybrid.instrument).toBe('glockenspiel');
-    const p = withSynthPreset(cat, e, 'Lo-Fi Flute');
+    const p = withSynthPreset(cat, e, 'Dusty Flute');
     if (p.kind !== 'hybrid') throw new Error('kind');
-    expect(p.hybrid).toMatchObject({ instrument: 'flute', preset: 'Lo-Fi Flute' });
+    expect(p.hybrid).toMatchObject({ instrument: 'flute', preset: 'Dusty Flute' });
     // the layer's knobs are not a synth channel's
     const s = newSynthChannel(synth, 9, null);
     expect(withSynthParam(synth, s, 'smp_level', 50)).toBe(s);
@@ -70,7 +70,7 @@ describe('hybrid channels', () => {
 
   it('the ops accept a Hybrid and check its parameters and instrument like the engine', () => {
     const p = emptyProject();
-    const c = newHybridChannel(cat, 4242, 'Kalimba Sky');
+    const c = newHybridChannel(cat, 4242, 'Sky Kalimba');
     const put = (ch: Channel) => applyPatternOp(p, { op: 'putChannel', channel: ch }, true);
     put(c);
     expect((p.channels ?? []).some(x => x.id === 4242 && x.kind === 'hybrid')).toBe(true);
@@ -85,7 +85,7 @@ describe('hybrid channels', () => {
   });
 
   it('automation reads and writes a Hybrid\'s parameters, the layer\'s too', () => {
-    const p = { ...emptyProject(), channels: [newHybridChannel(cat, 4242, 'Glass Bell')] };
+    const p = { ...emptyProject(), channels: [newHybridChannel(cat, 4242, 'Prism Bell')] };
     const t = { kind: 'synth' as const, chanId: 4242, param: 'smp_level' };
     expect(readTarget(p, t)).toBe(100);
     const ops = writeTargetOps(p, t, 40);

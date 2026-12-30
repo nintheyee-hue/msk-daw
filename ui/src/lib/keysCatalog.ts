@@ -8,7 +8,7 @@ export interface KeysCatalogEntry {
   id: string; name: string; category: KeysCategory; description: string; kit: string; bundled: boolean;
   credit: string; license: string; range: [number, number]; articulations: { key: number; name: string }[];
   auto: { short: number; long: number; seconds: number } | null;
-  stereo: boolean; releaseNoise: boolean;
+  stereo: boolean; releaseNoise: boolean; ownVoice: boolean;
   /** A fretted instrument's open strings (MIDI keys), empty for the rest: the engine plays each note on one. */
   strings: number[];
   /** Download size of the instrument's library kit. */

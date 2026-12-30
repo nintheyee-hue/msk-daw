@@ -135,11 +135,16 @@ fn swing_moves_only_odd_sixteenths() {
     // and in the render: one kick per pattern, at step s, with 100 % swing
     let spb = 60.0 / 128.0;
     let step_frames = spb / 4.0 * SR as f64;
-    for s in [0u32, 1, 2, 3, 6, 7] {
-        let p0 = Project::routed();
-        let k = chan(&p0, "Kick");
+    let at = |s: u32| {
+        let k = chan(&Project::routed(), "Kick");
         let out = render(one_pattern(vec![Note::new(k, s as f32, 1.0, None)], 4.0, 1.0), 4.0);
-        let at = onset(&out, 1e-4).unwrap() as f64;
+        onset(&out, 1e-4).unwrap() as f64
+    };
+    // the recording rises from silence within its first millisecond: the steps are timed from there
+    let rise = at(0);
+    assert!(rise < SR as f64 / 1000.0, "the kick is heard {rise} samples after its step");
+    for s in [0u32, 1, 2, 3, 6, 7] {
+        let at = at(s) - rise;
         let want = (s as f64 + if s % 2 == 1 { 0.5 } else { 0.0 }) * step_frames;
         assert!((at - want).abs() <= 2.0, "step {s}: onset at {at}, expected {want}");
     }
@@ -782,14 +787,15 @@ fn channel_loops_repeat_the_cell_in_the_render() {
 fn channel_loop_repeats_rotate_through_the_swing() {
     // one hit per 3-step cell at 100 % swing: swing belongs to the absolute step, so the
     // same cell step lands straight (0,6,12) and swung (3,9,15) on later repeats
+    // (the hat: over before the next step, so one peak is one hit)
     let p0 = Project::routed();
-    let k = chan(&p0, "Kick");
-    let mut pt = one_pattern(vec![Note::trigger(k, 0.0, None)], 4.0, 1.0);
-    pt.patterns[0].channel_loops.insert(k, 3);
+    let h = chan(&p0, "Hat");
+    let mut pt = one_pattern(vec![Note::trigger(h, 0.0, None)], 4.0, 1.0);
+    pt.patterns[0].channel_loops.insert(h, 3);
     let out = render(pt, 4.0);
     let spb = 60.0 / 128.0;
     let step_frames = spb / 4.0 * SR as f64;
-    let hits = peaks(&out, 1e-5, (step_frames * 0.75) as usize);
+    let hits = peaks(&out, 1e-4, (step_frames * 0.75) as usize);
     let want: Vec<f64> = (0..6u32).map(|r| (r * 3) as f64 + if r * 3 % 2 == 1 { 0.5 } else { 0.0 }).map(|s| s * step_frames).collect();
     assert_eq!(hits.len(), want.len(), "steps at {:?}", hits.iter().map(|h| *h as f64 / step_frames).collect::<Vec<_>>());
     for (g, exp) in hits.iter().map(|h| *h as f64).zip(&want) {

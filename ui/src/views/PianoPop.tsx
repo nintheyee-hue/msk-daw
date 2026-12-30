@@ -11,6 +11,7 @@ import { U } from '../state/ui';
 import { keyFor, setTypingOn, shiftOctave, typingBase, typingHeld, typingOn } from '../state/typingKeys';
 import { heldLabel, midiHeld } from '../state/midi';
 import { PianoKeys } from '../ui/PianoKeys';
+import { lowestTop } from '../ui/drag';
 
 const [pianoOpen, setPianoOpen] = createSignal(false);
 export { pianoOpen };
@@ -61,7 +62,7 @@ export function PianoPop() {
     const p = pos();
     if (!p || e.button !== 0 || (e.target as Element).closest('button')) return;
     const sx = e.clientX - p.x, sy = e.clientY - p.y;
-    const move = (m: PointerEvent) => setPos({ x: Math.max(0, Math.min(window.innerWidth - 120, m.clientX - sx)), y: Math.max(0, Math.min(window.innerHeight - 40, m.clientY - sy)) });
+    const move = (m: PointerEvent) => setPos({ x: Math.max(0, Math.min(window.innerWidth - 120, m.clientX - sx)), y: Math.max(0, Math.min(lowestTop(), m.clientY - sy)) });
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };

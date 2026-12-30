@@ -8,7 +8,7 @@ import { MAX_STEP } from '../../lib/rollEdit';
 import { resizeLeft } from '../../lib/rollCmds';
 import { muteSweep } from './mute';
 import type { Note } from '../../api/types';
-import { noteShape, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, type RollGesture, type RollPtr, type RollMove, type RollTool } from './types';
+import { noteShape, touchNote, velProp, unitOf, grewSay, type Mods, type Pt, type RollCtx, type RollGesture, type RollPtr, type RollMove, type RollTool } from './types';
 
 /** All that a move or a resize changes about a note. */
 const samePlace = (a: Note | undefined, b: Note | undefined) => a === b || (!!a && !!b && a.step === b.step && a.len === b.len && a.p === b.p && !a.trig === !b.trig);
@@ -129,8 +129,7 @@ const noteToolDown = (ctx: RollCtx, e: RollPtr, i: number, paint: boolean, lenDr
   if (i < 0 && !lenDraw) i = ctx.edgeAfter(e.p.key, e.p.x);
   if (i >= 0) {
     const n = ctx.notes()[i];
-    ctx.setLastLen(n.len, !!n.trig);
-    ctx.setLastVel(n.v ?? 1);
+    touchNote(ctx, n);
     const idx = dragIdx(ctx, i, false);
     if (!ctx.sel().has(i)) ctx.setSel(new Set([i]), true);
     if (ctx.edgeHit(i, e.p.x)) return moveDrag(ctx, e, idx, 'resize');

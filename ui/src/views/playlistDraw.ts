@@ -69,10 +69,10 @@ function lookupsOf(p: Project, ver: number | undefined): Lookups {
   return lookups;
 }
 
-const FONT = '500 10px "Geist Variable", Geist, system-ui, sans-serif';
-const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
-// Infinite Canvas: clip names in the look's words font (Korean Calligraphy over DM Sans), cream on the tint
-const CV_FONT = '400 12px "Infinite Text", "DM Sans", system-ui, sans-serif';
+const FONT = '500 12.5px "Infinite Text", "Fira Sans", sans-serif';
+const MONO9 = '500 11px "Infinite Text", "Fira Sans", sans-serif';
+// Infinite Canvas: clip names in the look’s font, cream on the tint
+const CV_FONT = '400 14px "Infinite Text", "Fira Sans", sans-serif';
 const CREAM = '#e9e7e3';
 /** The loud layer's height against the peaks around it. */
 const BODY_K = 0.62;
@@ -399,7 +399,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
     const nameFont = cv ? CV_FONT : FONT;
     g.fillStyle = cv ? (sel ? '#f6f4f0' : CREAM) : sel ? T.clipTextSel : T.clipText; g.font = nameFont;
     let tx = cx + (cv ? 9 : 5);
-    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; g.font = nameFont; }
+    if (c.muted) { g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif'; g.fillText('M', tx, cy + 11); tx += 10; g.font = nameFont; }
     const label = audT ? cp.name + ' · ▶ ' + audT.name : cp.name;
     g.fillText(label, tx, cy + 11);
     const w = g.measureText(label).width;
@@ -497,22 +497,26 @@ export function drawFades(g: CanvasRenderingContext2D, v: View, p: Project) {
       g.fillStyle = rgba(T.ink, on || fo ? 0.85 : 0.28);
       const ow = on || fo ? 9 : 6;
       g.beginPath(); g.roundRect(cx + cw - fo - ow + 1, by, ow, ow, [0, 0, 0, 3]); g.fill();
-      // the gain bump (FL): a little hill rising from the bottom edge, in the middle of the clip; drag it
-      // up for louder. Lit (and the dB beside it) when the clip has gain, so a changed clip shows at a glance
-      if (cw >= 60) {
-        const mx = cx + cw / 2, yb = cy + ch, set = Math.abs(c.gain) > 0.05;
-        g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.9 : 0.7); // Infinite: easy to spot on every clip
-        g.beginPath(); g.moveTo(mx - 11, yb); g.bezierCurveTo(mx - 5, yb, mx - 5, yb - 8, mx, yb - 8); g.bezierCurveTo(mx + 5, yb - 8, mx + 5, yb, mx + 11, yb); g.closePath(); g.fill();
-        if (set && !on) { // a selected clip already shows its gain in its corner
-          g.fillStyle = rgba(T.ink, 0.9); g.font = MONO9; g.textAlign = 'left'; g.textBaseline = 'middle';
-          g.fillText((c.gain > 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', mx + 13, yb - 5);
-        }
+    }
+    // the volume knob (FL): a little hill rising from the bottom edge, in the middle of the clip; drag it
+    // up for louder. Lit (and the dB beside it) when the clip has gain, so a changed clip shows at a glance
+    const gh = v.editable ? gainHalf(cw) : 0;
+    if (gh) {
+      const on = v.sel.has(c.id), mx = cx + cw / 2, yb = cy + ch, set = Math.abs(c.gain) > 0.05, k = gh * 0.45;
+      g.fillStyle = set ? T.blue : rgba(T.ink, on ? 0.9 : 0.7); // Infinite: easy to spot on every clip
+      g.beginPath(); g.moveTo(mx - gh, yb); g.bezierCurveTo(mx - k, yb, mx - k, yb - 8, mx, yb - 8); g.bezierCurveTo(mx + k, yb - 8, mx + k, yb, mx + gh, yb); g.closePath(); g.fill();
+      if (set && !on && cw >= 60) { // a selected clip already shows its gain in its corner
+        g.fillStyle = rgba(T.ink, 0.9); g.font = MONO9; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText((c.gain > 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', mx + 13, yb - 5);
       }
     }
     g.restore();
   }
   g.restore();
 }
+
+/** Half the width of an audio clip's volume knob (the hill on its bottom edge), for a clip `w` px wide; 0: too narrow to have one. */
+export const gainHalf = (w: number) => (w < 26 ? 0 : Math.min(11, Math.max(6, w * 0.2)));
 
 /**
  * Overlapping clips, on the overlay: an amber hatch along the header where clips of a track
@@ -599,7 +603,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     }
     g.fillStyle = cv ? (sel ? '#f6f4f0' : CREAM) : sel ? T.clipTextSel : T.clipText;
     let tx = cx + (cv ? 9 : 5);
-    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
+    if (c.muted) { g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif'; g.fillText('M', tx, cy + 11); tx += 10; }
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
     g.font = cv ? CV_FONT : FONT; g.fillText(src.name, tx, cy + 11);
     let ax = tx + g.measureText(src.name).width + 5;
@@ -637,7 +641,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.fillStyle = rgba(text, hot ? 0.2 : 0.12);
     g.fillRect(cx + deleteLeft, cy, deleteRight - deleteLeft, 15);
     g.fillStyle = hot ? text : rgba(text, 0.75);
-    g.font = '500 12px "Geist Variable", Geist, system-ui, sans-serif';
+    g.font = '500 14px "Infinite Text", "Fira Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('×', mx, my);
     g.restore();
@@ -797,11 +801,11 @@ function drawRec(g: CanvasRenderingContext2D, v: View, r: { track: number; clipS
   g.save();
   g.beginPath(); g.roundRect(x, y, w, h, rad); g.clip();
   // Infinite Canvas: the red strip and a red label instead of a solid red header band, like every clip
-  if (cv) { g.fillStyle = rgba(T.red, 0.1); g.fillRect(x, y, w, h); cvFrame(g, T.red, x, y, w, h); g.fillStyle = T.red; g.font = '600 10px "DM Sans", system-ui, sans-serif'; }
+  if (cv) { g.fillStyle = rgba(T.red, 0.1); g.fillRect(x, y, w, h); cvFrame(g, T.red, x, y, w, h); g.fillStyle = T.red; g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif'; }
   else {
     g.fillStyle = rgba(T.red, 0.14); g.fillRect(x, y, w, h);
     g.fillStyle = T.red; g.fillRect(x, y, w, 15);
-    g.fillStyle = T.onFill; g.font = '600 10px "Geist Variable", sans-serif';
+    g.fillStyle = T.onFill; g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif';
   }
   g.fillText('● REC ' + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + (cv ? 9 : 5), y + 11);
   if (r.nPeaks) {

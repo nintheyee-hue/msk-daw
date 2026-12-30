@@ -442,6 +442,7 @@ impl Engine {
             &keys,
             &HashSet::new(),
             &smp_ready,
+            sr,
         );
         let wrap = matches!(tail, RenderTail::Wrap);
         let decay = matches!(tail, RenderTail::Decay { .. });

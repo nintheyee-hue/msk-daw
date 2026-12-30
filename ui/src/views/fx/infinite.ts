@@ -163,16 +163,16 @@ export class InfMaxViz implements Viz {
     g.strokeStyle = '#eceef2'; g.lineWidth = Math.max(3, R * 0.035); g.lineCap = 'round';
     g.beginPath(); g.moveTo(cx + fr * 0.55 * Math.cos(pa), cy + fr * 0.55 * Math.sin(pa)); g.lineTo(cx + fr * 0.82 * Math.cos(pa), cy + fr * 0.82 * Math.sin(pa)); g.stroke();
     g.lineCap = 'butt';
-    g.textAlign = 'center'; g.fillStyle = '#eceef2'; g.font = '700 ' + Math.round(R * 0.26) + 'px "Geist Mono Variable", monospace';
+    g.textAlign = 'center'; g.fillStyle = '#eceef2'; g.font = '700 ' + Math.round(R * 0.26) + 'px "Infinite Text", "Fira Sans", sans-serif';
     g.fillText(Math.round(amt * 100) + '%', cx, cy + R * 0.08);
-    g.font = '700 ' + Math.max(9, Math.round(R * 0.075)) + 'px Inter, sans-serif'; g.fillStyle = '#7c8492';
+    g.font = '700 ' + Math.max(9, Math.round(R * 0.075)) + 'px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = '#7c8492';
     g.fillText('A M O U N T', cx, cy + R * 0.3);
     // A B C D
     for (let m = 0; m < 4; m++) {
       const x0 = 20 + m * (G.bw + G.gap), on = m === mode, hv = this.hover?.k === 'mode' && this.hover.m === m;
       g.fillStyle = on ? '#1c1833' : hv ? '#151922' : '#11141a'; roundRect(g, x0, G.by, G.bw, G.bh, 8); g.fill();
       g.strokeStyle = on ? VIOLET : '#262b35'; g.lineWidth = on ? 1.5 : 1; g.stroke();
-      g.fillStyle = on ? '#eceef2' : '#6b7280'; g.font = '800 18px Inter, sans-serif'; g.fillText('ABCD'[m], x0 + G.bw / 2, G.by + G.bh / 2 + 6);
+      g.fillStyle = on ? '#eceef2' : '#6b7280'; g.font = '800 18px "Infinite Text", "Fira Sans", sans-serif'; g.fillText('ABCD'[m], x0 + G.bw / 2, G.by + G.bh / 2 + 6);
     }
     // Level match, a small switch under the modes
     const sx = W - 20 - 26, sy = G.my - 10;
@@ -269,7 +269,7 @@ export class InfClipViz implements Viz {
     g.fillStyle = '#0d0f14'; g.fillRect(c.kx - 29, c.hy, 58, 46); g.strokeRect(c.kx - 28.5, c.hy + 0.5, 57, 45);
     g.fillStyle = hard ? TEAL : 'transparent'; if (hard) g.fillRect(c.kx - 28, c.hy + 1, 56, 22);
     g.fillStyle = !hard ? TEAL : 'transparent'; if (!hard) g.fillRect(c.kx - 28, c.hy + 23, 56, 22);
-    g.font = '800 10px Inter, sans-serif'; g.textAlign = 'center';
+    g.font = '800 12.5px "Infinite Text", "Fira Sans", sans-serif'; g.textAlign = 'center';
     g.fillStyle = hard ? '#071512' : '#8b93a1'; g.fillText('HARD', c.kx, c.hy + 15);
     g.fillStyle = !hard ? '#071512' : '#8b93a1'; g.fillText('SOFT', c.kx, c.hy + 38);
     // output meters

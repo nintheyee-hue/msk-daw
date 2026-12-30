@@ -1,12 +1,11 @@
-import { SelectPopup } from './ui/SelectPopup';
 import { insertTapId, watchedInserts } from './state/insertWatch';
 import { t as tl } from './lib/i18n';
 import { closeNotebook, NB } from './state/notebook';
-import { ConfirmDialog, isAsking } from './ui/Confirm';
+import { isAsking } from './ui/Confirm';
 import { closeGuard } from './lib/closeGuard';
 import { modalOpen, modalOwnsKey } from './ui/modal';
 import { For, Show } from 'solid-js';
-import { effect, onCleanup, onMount, watch } from './lib/reactive';
+import { createSignal, effect, onCleanup, onMount, watch } from './lib/reactive';
 import { be } from './api/backend';
 import { baseName } from './lib/format';
 import { typingIn } from './lib/keys';
@@ -25,7 +24,6 @@ import { closeOtherSide, OtherSide, otherSideOpen } from './views/otherSide/Othe
 import { consoleOnce, floatPane } from './state/docking';
 import { isCanvasLook } from './ui/theme';
 import { DETACHED } from './lib/detached';
-import { ContextMenu } from './ui/Menu';
 import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
 import { FxWindow } from './views/FxWindow';
 import { MixerWindow, MixView } from './views/Mixer';
@@ -41,10 +39,7 @@ import { dragOverSheets, sheetOpen, togglePlaylistSheet, toggleSheetFull } from 
 import { SampleEditor } from './views/SampleEditor';
 import { ChannelWindow } from './views/ChannelWindow';
 import { PitchEditor } from './views/PitchEditor';
-import { Export } from './views/Export';
-import { Settings, VstPicker } from './views/Settings';
 import { AudioToast } from './views/AudioToast';
-import { Notice } from './views/Notice';
 import { Updates } from './views/Updates';
 import { About } from './views/About';
 import { midiStatus, startMidi } from './state/midi';
@@ -52,29 +47,20 @@ import { cancelCcLearn, ccLearning, startCcLearn } from './state/ccLearn';
 import { pluginKeyEvent, releaseAll, setTypingOn, syncTypingToPlugins, typingDown, typingOn, typingUp } from './state/typingKeys';
 import { chanWin, closeChannelWindow, toggleChannelWindow } from './views/ChannelWindow';
 import { channels } from './state/pattern';
-import { MusicDialog } from './views/MusicDialog';
-import { StemsDialog } from './views/StemsDialog';
-import { AudioMidiDialog } from './views/AudioMidiDialog';
-import { MidiMapsDialog } from './views/MidiMapsDialog';
 import { closeStems, STEMS } from './state/stems';
 import { MissingAudio } from './views/MissingAudio';
-import { LfoDialog } from './views/LfoDialog';
-import { MidiImport } from './views/MidiImport';
-import { FxPickerHost, openFxPicker } from './views/FxPicker';
-import { FxChainsHost } from './views/FxChains';
+import { openFxPicker } from './views/FxPicker';
 import { ChannelRack, rackKeys } from './views/ChannelRack';
 import { PianoRoll } from './views/PianoRoll';
 import { renameCurrent } from './views/patternShared';
-import { NotebookHost } from './views/Notebook';
 import { toggleNotebook } from './state/notebook';
 import { notify } from './state/notice';
 import { clonePattern, closeRack, closeRoll, nextEmptyPattern, patMode, pickPatternNum, rackFloating, rollFloating, stepPattern, toggleRack, toggleRoll } from './state/pattern';
 import { anyTucked, mixFloating, topFloating, win, type Floating } from './state/winOrder';
-import { Help, Toolbar, TOOLS } from './views/Toolbar';
+import { Toolbar, TOOLS } from './views/Toolbar';
 import { Palette, setPaletteOpen } from './views/Palette';
-import { PianoPop } from './views/PianoPop';
-import { SpacePickerHost } from './views/SpacePicker';
-import { SkullWheelHost } from './views/SkullWheel';
+import { Popups } from './views/Popups';
+import { focusMain, onWindowKey, onWindowWatch } from './state/windowSync';
 import { LoginGate } from './views/LoginGate';
 import { ActivateGate } from './views/ActivateGate';
 import { authState } from './state/auth';
@@ -339,20 +325,6 @@ const onKeyUp = (e: KeyboardEvent) => {
 };
 const onBlur = () => { if (U.alt) setU('alt', false); releaseAll(); };
 
-/** MIDI learn's armed banner (FL's link-to-controller prompt): what parameter the next
- * controller move binds, and that Esc cancels. The learn flow itself lives in ccLearn.ts. */
-function CcLearnBanner() {
-  return (
-    <Show when={ccLearning()}>{arm => (
-      <div class="ccharn" role="status">
-        <span class="dot" aria-hidden="true" />
-        {tl('a.au.ccArmed', { label: arm().label })}
-        <button class="smallbtn" onClick={() => cancelCcLearn()}>{tl('a.ex.cancel')}</button>
-      </div>
-    )}</Show>
-  );
-}
-
 export function App() {
   // Clips selected by something other than a press in the Playlist (Automate from a mixer fader, a
   // dropped file, a finished take) are what the user now looks at: the clip keys go back to them
@@ -422,6 +394,15 @@ export function App() {
     syncTypingToPlugins();
     const offKey = be().on('plugin-key', k => { const e = pluginKeyEvent(k); if (k.down) onKey(e); else onKeyUp(e); });
     onCleanup(() => void offKey.then(off => off()));
+    // and the keys pressed in a detached window that are the whole app's
+    onWindowKey(k => {
+      const e = pluginKeyEvent(k);
+      if (!k.down) return onKeyUp(e);
+      onKey(e);
+      // what opened, opened here
+      if (modalOpen()) void focusMain();
+    });
+    onCleanup(() => onWindowKey(null));
     // the window's X / Alt+F4 asks the save prompts first; only the guard's OK destroys it
     const offClose = be().win?.onCloseRequested(closeGuard({
       guard: () => A.closeWindowGuarded(),
@@ -449,14 +430,17 @@ export function App() {
     });
   });
 
-  // effects whose windows are open → analysis in the engine (≤ 8)
+  // effects whose windows are open (in a detached window too) → analysis in the engine (≤ 8)
   let lastWatch = '';
+  const [far, setFar] = createSignal<Record<string, number[]>>({});
+  onWindowWatch((kind, ids) => setFar(f => ({ ...f, [kind]: ids })));
+  onCleanup(() => onWindowWatch(null));
   effect(() => {
     // the 8 front-most windows (engine limit), in a stable order so focusing does not re-send
     const fxIds = U.plugs.filter(p => !tucked(p.z)).sort((a, b) => b.z - a.z).map(p => p.fxId).filter(id => { const f = findFx(id)?.f; return f && f.type !== 'plugin'; });
     // the strip EQs on screen (mixer, Channel rack) get their insert's spectrum: two slots at most
     const insIds = [...new Set(watchedInserts())].slice(0, 2).map(insertTapId);
-    const ids = [...insIds, ...fxIds].slice(0, 8).sort((a, b) => a - b);
+    const ids = [...new Set([...insIds, ...fxIds, ...Object.values(far()).flat()])].slice(0, 8).sort((a, b) => a - b);
     const key = ids.join(',');
     if (key !== lastWatch) { lastWatch = key; be().watchFx(ids).catch(e => console.warn(e)); }
   });
@@ -519,35 +503,14 @@ export function App() {
         </Show>
       </div>
       <DockGuides />
-      <NotebookHost />
-      <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px rgba(0,0,0,.45)` }}>{g().name}</div>}</Show>
-      <ContextMenu />
-      <CcLearnBanner />
-      <SelectPopup />
-      <Help />
+      <Popups />
       <Palette />
-      <SpacePickerHost />
-      <SkullWheelHost />
       <LoginGate />
       <ActivateGate />
-      <PianoPop />
-      <ConfirmDialog />
-      <Export />
-      <Settings />
       <Updates />
       <About />
-      <VstPicker />
-      <FxPickerHost />
-      <FxChainsHost />
-      <MusicDialog />
-      <StemsDialog />
-      <AudioMidiDialog />
-      <MidiMapsDialog />
-      <MidiImport />
       <AudioToast />
-      <Notice />
       <MissingAudio />
-      <LfoDialog />
     </div>
     <Show when={U.openingProject}>
       <div class="overlay" style={{ 'z-index': 400 }}>

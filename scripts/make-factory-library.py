@@ -1059,7 +1059,9 @@ def main():
     picks_out = [r[0] for r in rows]
     for k in kit:
         rows.append((k["file"], k["name"], k["group"], k["root"], str(k["pitched"]).lower(), k["dur"], k["ch"]))
-    for f in set(os.listdir(OUT)) - {r[0] for r in rows}:
+    # own-*.flac are made by crates/engine/examples/own_kit.rs: run scripts/own-kit-table.mjs after this
+    # script, it puts their rows back in the table
+    for f in {f for f in os.listdir(OUT) if not f.startswith("own-")} - {r[0] for r in rows}:
         os.remove(os.path.join(OUT, f))
     if a.pin:
         fetch.write_pins()

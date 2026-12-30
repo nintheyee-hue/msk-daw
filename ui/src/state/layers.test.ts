@@ -72,7 +72,8 @@ describe('Layers', () => {
     P.openRack();
     const labels = D.dockMenu('rack').flatMap(m => ('label' in m ? [m.label] : []));
     expect(labels).toEqual(expect.arrayContaining(['Only this screen', 'Together with Mixer', 'Back to the stack', 'Detach (own window)', 'Auto height']));
-    expect(labels.join()).not.toMatch(/Dock |Float/);
+    expect(labels).toContain('Floating');
+    expect(labels.join()).not.toMatch(/Dock /);
     const pair = D.dockMenu('rack').find(m => 'label' in m && m.label === 'Together with Mixer') as { act: () => void };
     pair.act(); expect(out()).toBe('rack+mix');
   });
@@ -93,6 +94,30 @@ describe('Layers', () => {
     L.toggleSheetFull(); expect(ui.U.sheetFull).toBe(false); expect(out()).toBe('roll');
     L.toggleSheetFull(); P.closeRoll(); expect(out()).toBe('stack'); expect(ui.U.sheetFull).toBe(false);
     L.openSheet('rack'); L.toggleSheetFull(); L.toggleLayers(); expect(ui.U.sheetFull).toBe(false);
+  });
+  it('a lifted screen floats over the Playlist, keeps its key, and goes back with the others', async () => {
+    const F = await import('./lift');
+    M.toggleMixer(); expect(out()).toBe('mix');
+    F.liftPane('mix', { x: 200, y: 120, w: 900, h: 420 });
+    expect(ui.docked('mix')).toBe(false);
+    expect(out()).toBe('playlist'); // the Playlist has the whole window under it
+    expect(ui.U.mixMin).toBe(false); expect(ui.U.mixWin).toMatchObject({ x: 200, y: 120, w: 900, h: 420 });
+    M.toggleMixer(); expect(ui.U.mixMin).toBe(true); expect(out()).toBe('playlist');
+    M.toggleMixer(); expect(ui.U.mixMin).toBe(false); expect(ui.docked('mix')).toBe(false);
+    // working in the Playlist tucks other windows behind it, not this one
+    ui.setU('tuckZ', ui.U.zTop); F.keepLifted(); expect(ui.U.mixWin.z).toBeGreaterThan(ui.U.tuckZ);
+    F.settlePane('mix'); expect(ui.docked('mix')).toBe(true); expect(ui.U.lift).toEqual([]);
+  });
+  it('floating screens are where they were at the next start, on the page even if it is smaller now', async () => {
+    const F = await import('./lift');
+    F.liftPane('rack', { x: 1500, y: 700, w: 800, h: 300 });
+    await new Promise(r => setTimeout(r, 400));
+    expect(JSON.parse(saved.get('wave.layers')!).lift).toMatchObject([{ id: 'rack', x: 1500, y: 700, shown: true }]);
+    vi.stubGlobal('window', { ...window, innerWidth: 1000, innerHeight: 600 });
+    await boot();
+    expect(ui.U.lift).toEqual(['rack']);
+    expect(ui.U.rackWin!.x).toBeLessThanOrEqual(880); expect(ui.U.rackWin!.y).toBeLessThanOrEqual(520);
+    vi.stubGlobal('window', { ...window, innerWidth: 1600, innerHeight: 900 });
   });
   it('the open screens are there again at the next start', async () => {
     L.openSheet('playlist'); L.openBeside('mix'); L.setShare(0.4);

@@ -35,6 +35,11 @@ recordings released to the public domain under
 * all other files: the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios LLC.
 
+Not third-party: files named `msk-*` are the sounds of Infinite Audios (by MSK), and files named
+`own-*` are made from formulas by `crates/engine/examples/own_kit.rs`, without any recording. The
+Library lists only these two; the third-party files above stay inside the program so that songs
+saved with them keep playing.
+
 The files are edited (silence trimmed, tails faded, peaks normalised, pitched ones tuned,
 `bass-808-drive.flac` saturated, re-encoded as FLAC) by
 `scripts/make-factory-library.py`; the exact source of each is pinned in `assets-manifest.json`.

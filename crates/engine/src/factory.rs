@@ -165,6 +165,10 @@ mod tests {
         assert!(listed.contains("msk-808-808-kobe.flac"));
         assert!(!listed.contains("kick-808-short.flac"));
         assert!(!files::UNLISTED.is_empty());
+        // everything a new song, a Smart session or a MIDI file plays is one of ours
+        for f in crate::model::STARTER_KIT.iter().map(|k| k.0).chain((0..128).map(|k| crate::midi_file::drum_for(k).0)) {
+            assert!(listed.contains(f), "{f}");
+        }
         for &name in files::UNLISTED {
             assert!(!listed.contains(name));
             assert!(embedded(&lib_path(name)).is_some());
@@ -276,7 +280,7 @@ mod tests {
         assert_eq!(on_disk, table);
         for f in files() {
             let ext = Path::new(f.file).extension().and_then(|e| e.to_str());
-            assert_eq!(ext, Some(if is_loop(f) { "ogg" } else { "flac" }), "{}", f.file);
+            assert_eq!(ext, Some(if is_loop(f) && !f.file.starts_with("own-") { "ogg" } else { "flac" }), "{}", f.file);
         }
     }
 
@@ -306,7 +310,8 @@ mod tests {
         let loops: Vec<_> = files().iter().filter(|f| is_loop(f)).collect();
         assert!(loops.len() >= 10);
         for f in loops {
-            let stem = f.file.strip_prefix("loop-").and_then(|s| s.strip_suffix(".ogg")).unwrap_or_else(|| panic!("{}", f.file));
+            let name = f.file.strip_prefix("own-").unwrap_or(f.file);
+            let stem = name.strip_prefix("loop-").and_then(|s| s.split('.').next()).unwrap_or_else(|| panic!("{}", f.file));
             let bpm: f64 = stem.split('-').find_map(|p| p.parse().ok()).unwrap_or_else(|| panic!("{}: no tempo in the name", f.file));
             assert!(f.name.contains(&format!(" {bpm} ")) || f.name.ends_with(&format!(" {bpm}")), "{}: name {}", f.file, f.name);
             let bars = f.dur * bpm / 240.0;
@@ -327,7 +332,8 @@ mod tests {
         for c in &credited {
             assert!(file(c).is_some(), "{c} is credited but not in the library");
         }
-        for f in files().iter().filter(|f| is_loop(f)) {
+        // the program's own loops (examples/own_kit.rs) are made from formulas: there is nobody to credit
+        for f in files().iter().filter(|f| is_loop(f) && !f.file.starts_with("own-")) {
             assert!(credited.contains(&f.file), "{} is not credited", f.file);
         }
     }

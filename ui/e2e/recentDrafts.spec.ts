@@ -12,7 +12,7 @@ test('leave an unnamed beat and reopen it from the recent songs in the menu', as
   await pollEngine(app, s => s.dirty).toBe(false);
   await app.keyboard.press('Escape'); // the new song's opening screen
   await openMenu(app, 'Project');
-  await app.getByRole('button', { name: 'all recent songs', exact: true }).click();
+  await app.getByRole('button', { name: 'All recent songs', exact: true }).click();
   await expect(app.getByText('Recent drafts', { exact: true })).toBeVisible();
   await app.getByRole('menuitem', { name: /139 BPM/ }).click();
   await pollEngine(app, s => [s.path, s.dirty, s.project.bpm]).toEqual([null, true, 139]);

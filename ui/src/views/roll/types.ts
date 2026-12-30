@@ -13,7 +13,7 @@ import { barOf } from '../../lib/pattern';
 export type Tool = 'draw' | 'paint' | 'drum' | 'erase' | 'mute' | 'slice' | 'select' | 'zoom' | 'play' | 'stamp';
 
 /** Keyboard-lane width (px): the keys left of the grid. */
-export const KW = 48;
+export const KW = 88;
 
 /** Pointer position over the grid: canvas px, plus the note position it names (steps, key). */
 export interface Pt { x: number; y: number; step: number; key: number }
@@ -85,6 +85,9 @@ export interface RollCtx {
   slideMode(): boolean;
   lastVel(): number;
   setLastVel(v: number): void;
+  /** Pan and fine tune of the last touched note, taken over like its velocity (FL). */
+  lastLevels(): Pick<Note, 'pan' | 'fine'>;
+  setLastLevels(l: Pick<Note, 'pan' | 'fine'>): void;
   // edits: a finished change (one undo step), an op for a gesture's update, a new gesture
   commitNotes(notes: Note[], label: string): void;
   notesOp(notes: readonly Note[]): Op;
@@ -146,20 +149,23 @@ export interface RollTool {
   down(c: RollCtx, e: RollPtr, i: number): void;
 }
 
-/** New notes take the last touched velocity (FL); 1 = full, stored as absent. */
-export const velProp = (c: RollCtx) => (c.lastVel() < 0.995 ? { v: c.lastVel() } : {});
+/** New notes take the last touched note's velocity, pan and fine tune (FL); 1 = full, stored as absent. */
+export const velProp = (c: RollCtx) => ({ ...(c.lastVel() < 0.995 ? { v: c.lastVel() } : {}), ...c.lastLevels() });
+
+/** A note was clicked: the notes drawn next are copies of it (FL), its length, kind and levels. */
+export const touchNote = (c: RollCtx, n: Note) => {
+  c.setLastLen(n.len, !!n.trig); c.setLastVel(n.v ?? 1);
+  c.setLastLevels({ ...(n.pan ? { pan: n.pan } : {}), ...(n.fine ? { fine: n.fine } : {}) });
+};
 
 /**
- * The length and kind of a new drawn note: the last touched one's (FL). After a Channel Rack
- * step, a step trigger (no note-off) occupying one grid cell at most, so a triplet drawn among
- * the hats stays a step and the rack keeps showing the row as steps.
+ * The length and kind of a new drawn note: the last touched one's (FL). Click a hi-hat step and every
+ * click after it places the same hit, which rings out and shows as a step in the Channel Rack. Until a
+ * step is touched a drawn note is held: its sound stops at its end (an 808 does not ring into the next one).
  */
-// FL: a note drawn in the Piano roll always has a length, and the sound stops at its end (an 808
-// doesn't ring on into the next note). Only the Channel Rack's steps are triggers that ring out:
-// after touching one, a drawn note takes that cell's length, as a held note.
 export const noteShape = (c: RollCtx): { len: number; trig: boolean; slide?: true } =>
   c.slideMode() ? { len: c.lastLen(), trig: false, slide: true }
-    : { len: c.lastTrig() ? Math.max(c.lastLen(), c.snap() || 1) : c.lastLen(), trig: false };
+    : { len: c.lastLen(), trig: c.lastTrig() };
 
 /** The snap unit the pointer's Alt picks: Alt = free, else the grid snap. */
 export const unitOf = (c: RollCtx, m: { alt: boolean }) => (m.alt ? 0 : c.snap());

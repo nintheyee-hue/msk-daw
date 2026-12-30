@@ -20,11 +20,11 @@ export const RULER_H = 26;
 const BEAT_LABEL_MIN_PX = 48;
 const SIXTEENTH_TICK_MIN_PX = 16;
 // Infinite (board 9A): JetBrains Mono; every fourth bar number big and bright, the rest small
-const BAR_FONT_MONO = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
-const BAR_FONT_BIG_MONO = '600 13px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BAR_FONT_MONO = '400 12.5px "Infinite Text", "Fira Sans", sans-serif';
+const BAR_FONT_BIG_MONO = '600 15px "Infinite Text", "Fira Sans", sans-serif';
 let BAR_FONT = BAR_FONT_MONO, BAR_FONT_BIG = BAR_FONT_BIG_MONO;
-const BEAT_FONT = '400 10px "JetBrains Mono", "Geist Mono Variable", monospace';
-const SIG_FONT = '600 10px "JetBrains Mono", "Geist Mono Variable", monospace';
+const BEAT_FONT = '400 12.5px "Infinite Text", "Fira Sans", sans-serif';
+const SIG_FONT = '600 12.5px "Infinite Text", "Fira Sans", sans-serif';
 const RULER_CLASSIC = { bg: '#121212', big: '#d8d2ca', small: '#8a8178', bigLine: 'rgba(216,210,202,.33)', line: '#2c2c2c', tick: '#3a3a3a' };
 // Infinite Canvas look: quiet numbers in the light face on the warm black, the loop in gold
 const RULER_CANVAS = { bg: '#0c0d10', big: '#a9aab0', small: '#5d6066', bigLine: 'rgba(255,255,255,.08)', line: '#1b1d21', tick: '#22242a' };
@@ -38,8 +38,8 @@ let RULER = RULER_CLASSIC;
 export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, bw: number, loop: BeatRange | null | undefined, start: number | null, H = RULER_H, sigs?: readonly SigPoint[]) {
   const cv = isCanvasLook();
   RULER = cv ? RULER_CANVAS : RULER_CLASSIC;
-  BAR_FONT = cv ? '400 11px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_MONO;
-  BAR_FONT_BIG = cv ? '400 13px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_BIG_MONO;
+  BAR_FONT = cv ? '400 13px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_MONO;
+  BAR_FONT_BIG = cv ? '400 15px "Fira Sans", "DM Sans", sans-serif' : BAR_FONT_BIG_MONO;
   const loopCol = cv ? T.blue : T.green;
   g.fillStyle = RULER.bg; g.fillRect(0, 0, W, H);
   if (!(bw > 0)) return;

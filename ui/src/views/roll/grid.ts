@@ -20,7 +20,7 @@ import { selectTool, marqueeDrag } from './select';
 import { stampAt, stampEraseDrag, stampTool } from './stamp';
 import { zoomBoxDown, zoomTool } from './zoombox';
 import { keyboardDrag } from './keys';
-import { KW, type RollCtx, type RollMove, type RollPtr, type RollTool, type Tool } from './types';
+import { KW, type RollCtx, type RollMove, type RollPtr, type RollTool, touchNote, type Tool } from './types';
 
 /** The tools by id — the roll header's strip picks from the same registry the dispatch runs. */
 export const TOOL_BY_ID: Record<Tool, RollTool> = {
@@ -124,7 +124,7 @@ export function rollDown(ctx: RollCtx, e: RollPtr): void {
     const idx = picked
       ? [...ctx.sel()].filter(k => k !== i && ctx.notes()[k]?.ch === ctx.ch().id).concat(i)
       : [i];
-    ctx.setLastLen(ctx.notes()[i].len, !!ctx.notes()[i].trig); ctx.setLastVel(ctx.notes()[i].v ?? 1);
+    touchNote(ctx, ctx.notes()[i]);
     // a note the pencil grabbed (not a selection) stays the drawing tool's pick: no stretch handle
     const drawn = !picked && (tool.id === 'draw' || tool.id === 'paint');
     return moveDrag(ctx, e, idx, 'move', undefined, toggle, drawn);

@@ -231,7 +231,7 @@ function SliceWave(props: { channel: () => SampleChannel; source: () => Source |
       g.fill();
     }
     // markers with their numbers (and the key) on a strip at the top
-    g.font = '600 10px "Geist Mono Variable", "Geist Mono", monospace';
+    g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif';
     sl.forEach((s, i) => {
       const x = Math.round(s * w) + 0.5, on = hv?.marker === i;
       g.strokeStyle = on ? T.fgHi : rgba(T.fgHi, i ? 0.75 : 0.35); g.lineWidth = on ? 2 : 1;

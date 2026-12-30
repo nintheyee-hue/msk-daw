@@ -19,14 +19,16 @@ import { say, setU } from './state/ui';
 import { watchAudio } from './state/audioWatch';
 import { App } from './App';
 import { DetachedApp } from './views/Detached';
-import { DETACHED, DETACHED_ARG, DETACHED_TITLE, closeThisWindow, type DetachedKind } from './lib/detached';
-import { win as chanWinOpen } from './state/winOrder';
+import { DETACHED, DETACHED_ARG, DETACHED_TITLE, closeThisWindow, postWin, type DetachedKind } from './lib/detached';
+import { topFloating, win as chanWinOpen } from './state/winOrder';
+import { cancelCcLearn, ccLearning, startCcLearn } from './state/ccLearn';
+import { openFxPicker } from './views/FxPicker';
 import { toggleChannelWindow } from './views/ChannelWindow';
 import { TOOLS } from './views/Toolbar';
 import { t as tl } from './lib/i18n';
 import { startWindowSync } from './state/windowSync';
 import { startLayers } from './state/layers';
-import { closeRack, closeRoll, openRoll } from './state/pattern';
+import { closeRack, closeRoll, openRoll, routeSelectedChannels } from './state/pattern';
 import { watch, createDetachedRoot } from './lib/reactive';
 import { typingIn } from './lib/keys';
 import { modalOwnsKey, modalOpen } from './ui/modal';
@@ -137,10 +139,15 @@ async function bootDetached(kind: DetachedKind) {
     const voc = S.project.inserts[1] ?? S.project.inserts[0];
     if (voc) setU({ mixSel: voc.id, fxSel: voc.fx[0]?.id ?? null, mixView: true });
   }
-  startWindowSync(); // the main window answers with its current pattern and channel
+  startWindowSync(); // the main window answers with its current pattern, channel and insert
+  await restoreRecFilter();
+  startCcLearn();
+  void loadStdLib();
+  void be.globalMidiMaps().then(m => setS('globalMaps', m)).catch(() => {});
+  void watchAudio(() => be.audioGetConfig(), cb => be.on('audio-status', cb), say).catch(e => console.error('[wave] audio status', e));
   document.title = DETACHED_TITLE[kind];
   window.addEventListener('keydown', detachedKey);
-  window.addEventListener('keyup', e => { if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName === 'BUTTON' && !modalOpen()) e.preventDefault(); });
+  window.addEventListener('keyup', e => { passKey(e, false); if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName === 'BUTTON' && !modalOpen()) e.preventDefault(); });
   const root = document.getElementById('root')!;
   root.replaceChildren();
   render(() => <AppBoundary><DetachedApp kind={kind} /></AppBoundary>, root);
@@ -181,7 +188,19 @@ function detachedKey(e: KeyboardEvent) {
     if (!e.repeat) void A.togglePlay();
     return;
   }
-  if (e.key === 'Escape' && U.menu) { closeMenu(); return; }
+  if (e.key === 'Alt') { e.preventDefault(); if (!U.alt) setU('alt', true); }
+  if (e.key === 'Escape') {
+    if (U.menu) { closeMenu(); return; }
+    if (ccLearning()) { cancelCcLearn(); return; }
+    // the window in front closes, as in the main window
+    const top = topFloating();
+    if (top?.kind === 'plug') { e.preventDefault(); A.closePlug(top.id!); return; }
+    if (top?.kind === 'editor' && DETACHED !== 'editor' && DETACHED !== 'chan') { e.preventDefault(); A.closeEditor(); return; }
+  }
+  if (DETACHED === 'mixer') {
+    if (e.key === 'F9' && !m && !e.altKey) { e.preventDefault(); if (e.shiftKey) { if (U.fxPicker) setU('fxPicker', null); else openFxPicker(U.mixSel); } else void closeThisWindow(); return; }
+    if (m && !e.altKey && e.code === 'KeyL') { e.preventDefault(); routeSelectedChannels(U.mixSel, e.shiftKey); return; }
+  }
   if (m && !e.altKey && k === 'z') { e.preventDefault(); void (e.shiftKey ? A.redo() : A.undo()); return; }
   if (m && !e.altKey && k === 'y') { e.preventDefault(); void A.redo(); return; }
   if (m && !e.altKey && k === 's') { e.preventDefault(); void A.projectSave(e.shiftKey); return; }
@@ -207,13 +226,29 @@ function detachedKey(e: KeyboardEvent) {
   }
   if (e.key === 'F7' && DETACHED === 'roll') { e.preventDefault(); closeRoll(); return; }
   if (e.key === 'F6' && DETACHED === 'rack') { e.preventDefault(); closeRack(); return; }
+  passKey(e, true);
+}
+
+/**
+ * A key this window has no use for goes to the main one, which has the rest: the typing keyboard, the
+ * other screens (F5 to F9), record, the settings. Not what edits the Playlist's selection there: Delete
+ * pressed over a Mixer on one monitor must not remove clips on the other.
+ */
+function passKey(e: KeyboardEvent, down: boolean) {
+  if (!down && e.key === 'Alt') setU('alt', false);
+  if (e.repeat || typingIn(e.target as HTMLElement) || modalOpen()) return;
+  const m = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (e.key === 'Escape' || e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Enter' || e.key === 'Tab' || e.code === 'Space' || e.key.startsWith('Arrow') || e.key === 'Alt' || e.key === 'Shift' || e.key === 'Control') return;
+  if ((m && !e.altKey && 'abdcxv'.includes(k)) || (e.altKey && !m && e.code === 'KeyM')) return;
+  if (down) e.preventDefault();
+  postWin({ t: 'key', code: e.code, key: e.key, down, shift: e.shiftKey, ctrl: m, alt: e.altKey });
 }
 
 (DETACHED ? bootDetached(DETACHED) : boot()).catch(e => {
   console.error(e);
   splash?.fail();
   const pre = document.createElement('pre');
-  pre.style.cssText = 'color:#e8607a;padding:20px;font:12px monospace';
+  pre.style.cssText = 'color:#e8607a;padding:20px;font:12px "Infinite Text", "Fira Sans", sans-serif';
   pre.textContent = t('startup.failed', { error: String(e?.stack ?? e) });
   document.getElementById('root')!.replaceChildren(pre);
 });

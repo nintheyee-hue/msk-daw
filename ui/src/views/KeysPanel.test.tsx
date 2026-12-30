@@ -66,6 +66,19 @@ describe('Synkopa Instruments window', () => {
     expect(document.querySelector('.klib')).not.toBeNull();
   });
 
+  it('a new instrument plays in our own voice; Plain gives the bare recording; the grand has no switch', async () => {
+    P.setKeysInstrument(keysChan().id, 'marimba'); settle();
+    await open();
+    expect(keysChan().keys.own).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Plain' })); settle();
+    expect(keysChan().keys.own).toBeUndefined();
+    expect(screen.getByRole('radio', { name: 'Plain' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Infinite' })); settle();
+    expect(keysChan().keys.own).toBe(true);
+    P.setKeysInstrument(keysChan().id, 'grand-piano'); settle();
+    expect(screen.queryByRole('radio', { name: 'Plain' })).toBeNull();
+  });
+
   it('the category filters narrow the cards', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: /Instruments/ }));

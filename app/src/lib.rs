@@ -320,8 +320,11 @@ async fn state_subscribe(window: tauri::Window, channel: Channel<InvokeResponseB
 
 /// FL's *Detached*: a panel (the Mixer) in its own OS window, which can go on another monitor.
 /// It runs the same UI with `?detached=<kind>` and follows the project through the engine's events.
+///
+/// `place`: where on the screens (a panel dragged onto another monitor, or where its window was left).
+/// A place no monitor shows any more is ignored, so a window never opens out of reach.
 #[tauri::command]
-async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>) -> R<()> {
+async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>, place: Option<ScreenPlace>) -> R<()> {
     let (title, w, h) = match kind.as_str() {
         "mixer" => ("Infinite Audios — Mixer", 1200.0, 560.0),
         "roll" => ("Infinite Audios — Piano roll", 1300.0, 760.0),
@@ -338,8 +341,15 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
         Some(a) => format!("detached-{kind}-{a}"),
         None => format!("detached-{kind}"),
     };
+    let place = place.filter(|p| {
+        app.available_monitors()
+            .is_ok_and(|all| all.iter().any(|m| p.on_screen((m.position().x, m.position().y), (m.size().width, m.size().height))))
+    });
     if let Some(win) = app.get_webview_window(&label) {
         let _ = win.unminimize();
+        if let Some(p) = &place {
+            p.apply(&win);
+        }
         let _ = win.show();
         let _ = win.set_focus();
         return Ok(());
@@ -348,8 +358,10 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
         Some(a) => format!("index.html?detached={kind}&arg={a}"),
         None => format!("index.html?detached={kind}"),
     };
-    tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
+    // placed before it shows, so it does not jump from the main monitor to its own
+    let win = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
         .title(title)
+        .visible(place.is_none())
         .inner_size(w, h)
         .min_inner_size(300.0, 240.0)
         // the same WebView2 switches as the main window (tauri.conf.json): GPU drawing, no
@@ -357,7 +369,35 @@ async fn open_detached(app: tauri::AppHandle, kind: String, arg: Option<String>)
         .additional_browser_args(BROWSER_ARGS)
         .build()
         .map_err(|e| e.to_string())?;
+    if let Some(p) = &place {
+        p.apply(&win);
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
     Ok(())
+}
+
+/// A window's place in physical screen pixels: its frame's top left corner and its page's size.
+#[derive(serde::Deserialize)]
+struct ScreenPlace {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+}
+
+impl ScreenPlace {
+    /// The middle of the title bar is on the monitor at `pos`, `size`: it can be seen and grabbed.
+    fn on_screen(&self, pos: (i32, i32), size: (u32, u32)) -> bool {
+        let (x, y) = (i64::from(self.x) + i64::from(self.w) / 2, i64::from(self.y) + 12);
+        let (left, top) = (i64::from(pos.0), i64::from(pos.1));
+        x >= left && x < left + i64::from(size.0) && y >= top && y < top + i64::from(size.1)
+    }
+    /// The place first, then the size: moving onto a monitor with another scale resizes the window.
+    fn apply(&self, win: &tauri::WebviewWindow) {
+        let _ = win.set_position(tauri::PhysicalPosition::new(self.x, self.y));
+        let _ = win.set_size(tauri::PhysicalSize::new(self.w.max(300), self.h.max(240)));
+    }
 }
 
 /// WebView2 switches for every window (must equal tauri.conf.json's `additionalBrowserArgs`):
@@ -2689,9 +2729,21 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::open_reply;
+    use super::{open_reply, ScreenPlace};
     use std::sync::Arc;
     use wave_engine::{Engine, NoPlugins, Project};
+
+    /// A window left on a monitor that is unplugged now must not open where nobody can reach it.
+    #[test]
+    fn a_window_place_counts_only_on_a_monitor() {
+        let at = |x, y| ScreenPlace { x, y, w: 1000, h: 600 };
+        let (main, left) = (((0, 0), (1920, 1080)), ((-1920, 200), (1920, 1080)));
+        assert!(at(100, 100).on_screen(main.0, main.1));
+        assert!(at(-1500, 300).on_screen(left.0, left.1));
+        assert!(!at(-1500, 300).on_screen(main.0, main.1));
+        assert!(!at(100, -40).on_screen(main.0, main.1));
+        assert!(!at(1500, 100).on_screen(main.0, main.1));
+    }
 
     /// The UI replaces its whole state with `state` after an open: it must be a full StateDto
     /// (a reply with only `warnings` crashed the UI on every open).

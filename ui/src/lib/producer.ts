@@ -101,21 +101,21 @@ const ROMAN_MAJOR = ['', 'm', 'm', '', '', 'm', 'dim'];
 
 /** The sounds each style starts from (factory library files and synth presets). */
 const KITS: Record<Genre, { kick: string; snare: string; hat: string; open: string; bass: { sample?: string; synth?: string }; chords: string; melody: string }> = {
-  trap: { kick: 'kick-trap-knock.flac', snare: 'clap-trap-crisp.flac', hat: 'hat-trap-tick.flac', open: 'hat-trap-open-short.flac', bass: { sample: 'bass-808-zay.flac' }, chords: 'Pad Warm', melody: 'Pluck Glass' },
-  drill: { kick: 'kick-trap-tight.flac', snare: 'snare-trap-sharp.flac', hat: 'hat-trap-crisp.flac', open: 'hat-trap-open-bright.flac', bass: { sample: 'bass-808-drill.flac' }, chords: 'Strings', melody: 'Flute' },
-  boombap: { kick: 'kick-studio.flac', snare: 'snare-studio.flac', hat: 'hat-studio-closed.flac', open: 'hat-studio-open.flac', bass: { synth: 'Warm Bass' }, chords: 'EP FM', melody: 'Vibraphone' },
-  rnb: { kick: 'kick-808.flac', snare: 'clap-hand-soft.flac', hat: 'hat-808-closed.flac', open: 'hat-808-open-short.flac', bass: { sample: 'bass-808-sine.flac' }, chords: 'EP FM', melody: 'Glass Keys' },
-  lofi: { kick: 'kick-studio-soft.flac', snare: 'snare-studio-2.flac', hat: 'hat-studio-soft.flac', open: 'hat-studio-loose.flac', bass: { synth: 'Warm Bass' }, chords: 'Lo-fi Keys', melody: 'Vibraphone' },
-  house: { kick: 'kick-808-punch.flac', snare: 'clap-808.flac', hat: 'hat-808-closed.flac', open: 'hat-808-open.flac', bass: { synth: 'Click Bass' }, chords: 'House Stab', melody: 'Pluck Future' },
-  afro: { kick: 'kick-808-tight.flac', snare: 'rimshot-808.flac', hat: 'maracas-808.flac', open: 'conga-808-high.flac', bass: { synth: 'Sub Clean' }, chords: 'Keys Soft', melody: 'Kalimba' },
-  pop: { kick: 'kick-808-bright.flac', snare: 'clap-hand.flac', hat: 'hat-808-closed.flac', open: 'hat-808-open.flac', bass: { synth: 'Melodic Bass' }, chords: 'Keys Soft', melody: 'Lead Creamy' },
+  trap: { kick: 'msk-kicks-cruelty-kik-clean.flac', snare: 'msk-claps-best-clap.flac', hat: 'msk-hats-da-regular.flac', open: 'msk-open-hats-this-one-is-crazy.flac', bass: { sample: 'msk-808-808-kobe.flac' }, chords: 'Blanket Pad', melody: 'Crystal Pluck' },
+  drill: { kick: 'msk-kicks-sxprano-kik-clean.flac', snare: 'msk-snares-heated.flac', hat: 'msk-hats-crisp-hat.flac', open: 'msk-open-hats-double.flac', bass: { sample: 'msk-808-808-osiris.flac' }, chords: 'Silk Strings', melody: 'Air Flute' },
+  boombap: { kick: 'own-kick-dusty.flac', snare: 'msk-snares-boombap.flac', hat: 'own-hat-dusty.flac', open: 'msk-open-hats-acoustic.flac', bass: { synth: 'Velvet Bass' }, chords: 'Electric Keys', melody: 'Vibes' },
+  rnb: { kick: 'msk-kicks-classic-soft-kik.flac', snare: 'msk-claps-basic-clap.flac', hat: 'msk-hats-da-og.flac', open: 'own-open-short.flac', bass: { sample: 'msk-808-overtime.flac' }, chords: 'Electric Keys', melody: 'Ice Keys' },
+  lofi: { kick: 'own-kick-soft.flac', snare: 'own-snare-dusty.flac', hat: 'msk-hats-very-very-old.flac', open: 'own-open-dusty.flac', bass: { synth: 'Velvet Bass' }, chords: 'Dusty Keys', melody: 'Vibes' },
+  house: { kick: 'own-kick-floor.flac', snare: 'own-clap-crowd.flac', hat: 'own-hat-steel.flac', open: 'msk-open-hats-909oh.flac', bass: { synth: 'Knock Bass' }, chords: 'Club Stab', melody: 'Neon Pluck' },
+  afro: { kick: 'own-kick-tight.flac', snare: 'own-rim-tick.flac', hat: 'own-maraca.flac', open: 'own-conga-high.flac', bass: { synth: 'Pure Sub' }, chords: 'Pillow Keys', melody: 'Thumb Kalimba' },
+  pop: { kick: 'own-kick-round.flac', snare: 'msk-claps-donda.flac', hat: 'own-hat-air.flac', open: 'msk-open-hats-edge.flac', bass: { synth: 'Sing Bass' }, chords: 'Pillow Keys', melody: 'Cream Lead' },
 };
 const MOOD_SOUND: Record<Exclude<Mood, null>, { chords?: string; melody?: string; bass?: string }> = {
-  dark: { chords: 'Pad Dark', melody: 'FM Bell', bass: 'bass-808-sorrow.flac' },
-  sad: { chords: 'Pad Glass', melody: 'Pluck Nylon' },
-  happy: { chords: 'Keys Soft', melody: 'Pluck Future' },
-  chill: { chords: 'Silk Pad', melody: 'Glass Keys' },
-  hard: { bass: 'bass-808-rage.flac', melody: 'Bite Lead' },
+  dark: { chords: 'Midnight Pad', melody: 'Chime Bell', bass: 'msk-808-808-override.flac' },
+  sad: { chords: 'Frost Pad', melody: 'Nylon Pick' },
+  happy: { chords: 'Pillow Keys', melody: 'Neon Pluck' },
+  chill: { chords: 'Satin Pad', melody: 'Ice Keys' },
+  hard: { bass: 'msk-808-mafia2.flac', melody: 'Teeth Lead' },
 };
 
 /** Kick and snare steps of one bar (16 steps), by style; `r` varies the kick. */
@@ -167,7 +167,7 @@ export function buildIdea(idea: Idea, seed: number): Part[] {
       if (g === 'house') for (const s of [2, 6, 10, 14]) notes.push({ part: 'open', step: o + s, len: 2, v: 0.8 });
       else if (bar % 2 === 1 && r() < 0.7) notes.push({ part: 'open', step: o + pick(r, [14, 11, 7]), len: 2, v: 0.75 });
     }
-    const kickName = idea.mood === 'hard' && g === 'trap' ? 'kick-trap-hard.flac' : kit.kick;
+    const kickName = idea.mood === 'hard' && g === 'trap' ? 'own-kick-heavy.flac' : kit.kick;
     parts.push({
       id: 'drums', name: 'Drums', detail: [idea.bouncy ? 'bouncy' : '', idea.rolls ? 'hat rolls' : '', 'kick · snare · hats'].filter(Boolean).join(', '),
       sounds: [{ part: 'kick', name: 'Kick', sample: kickName }, { part: 'snare', name: 'Snare', sample: kit.snare }, { part: 'hat', name: 'Hat', sample: kit.hat }, { part: 'open', name: 'Open Hat', sample: kit.open }],

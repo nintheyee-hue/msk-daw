@@ -9,7 +9,7 @@ import { SECTION_COLORS } from './playlistDraw';
 export const MARKER_H = 18;
 /** The strip's height in the current look: the Infinite Canvas look writes each section's name large. */
 export const markerH = () => (isCanvasLook() ? 54 : MARKER_H);
-export const MARKER_FONT = '500 11px "Geist Variable", "Geist", system-ui, sans-serif';
+export const MARKER_FONT = '500 13px "Infinite Text", "Fira Sans", sans-serif';
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in the strip's font (a shared offscreen context: hit tests need it before a paint). */
@@ -65,14 +65,14 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
       const raw = names[k] ?? b.text, name = raw && raw.length > 1 && raw === raw.toUpperCase() && /[A-Z]/.test(raw) ? raw[0] + raw.slice(1).toLowerCase() : raw;
       if (name) {
         g.save(); g.beginPath(); g.rect(x, 0, Math.max(0, next - x - 6), H); g.clip();
-        g.font = '300 24px "Infinite Text", "Fira Sans", system-ui, sans-serif';
+        g.font = '300 24px "Infinite Text", "Fira Sans", sans-serif';
         g.fillStyle = on ? T.fgHi : col; g.fillText(name, tx + 12, 22);
         // how long the section is, quiet, under its name (drawing 2: "Hook" over "8 bars")
         const nx = boxes[k + 1]?.x;
         if (bw > 0 && nx != null) {
           const bars = Math.round((nx - b.x) / bw / 4);
           if (bars > 0) {
-            g.font = '400 10.5px "DM Sans", system-ui, sans-serif'; g.fillStyle = rgba('#ffffff', 0.34);
+            g.font = '400 13px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = rgba('#ffffff', 0.34);
             // zoomed into the section (it fills most of the view, drawing 3): which bars it spans
             const first = Math.round(b.x / bw / 4) + 1, inside = nx - b.x > W * 0.6;
             g.fillText(inside ? 'bars ' + first + ' – ' + (first + bars - 1) : bars + (bars === 1 ? ' bar' : ' bars'), tx + 13, 44);

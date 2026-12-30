@@ -1555,6 +1555,7 @@ fn channel_json(p: &wave_engine::Project, c: &wave_engine::Channel) -> Value {
                 "width": keys.width,
                 "tune": keys.tune,
                 "noise": keys.noise,
+                "own": keys.own,
             }),
         ),
         ChannelSrc::MusicBox { music_box } => (
@@ -1761,7 +1762,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
     if arg(a, "keys").and_then(Value::as_bool).unwrap_or(false) {
         // a Synkopa Instruments channel: the grand piano, or the instrument `--instrument` names
         let id = p.next_id + ops.len() as u64;
-        let mut keys = wave_engine::KeysState::default();
+        let mut keys = wave_engine::KeysState { own: true, ..Default::default() };
         let mut name = wave_engine::keys::instrument(&keys.instrument).map_or("Grand Piano", |i| i.name);
         if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
             let info = keys_instrument(i)?;

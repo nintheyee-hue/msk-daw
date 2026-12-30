@@ -9,12 +9,13 @@ import {
   consoleDock, defaultDock, defaultHomes, defaultSizes, dockGuides, edgeTarget, EDGES, guideAt, homeOf, placePane, removePane,
   type DockTarget, type Edge, type Guide, type PaneId, type PaneRect, type Rect,
 } from '../lib/dock';
-import { track } from '../ui/drag';
+import { lowestTop, track } from '../ui/drag';
 import type { MenuItem } from './ui';
 import { docked, openMenu, say, setU, U } from './ui';
 import { hideMixer, leaveMixView, mixFloated, mixFront, showMixer } from './mixView';
-import { layerMenu, pairButton } from './layers';
-import { DETACHED, type DetachedKind } from '../lib/detached';
+import { layerMenu, openSheetMenu, pairButton } from './layers';
+import { liftPane, liftSize } from './lift';
+import { DETACHED, pageGeom, toScreen, type DetachedKind, type PageGeom, type ScreenPlace } from '../lib/detached';
 import { detachWindow, putBackHere } from './windowSync';
 import { closeRack, closeRoll, curPat, openRack, openRoll, patWinFloated, RACK_LEFT, RACK_MIN_W, RACK_FRAME_X, rollMoved, stepW } from './pattern';
 import { rackDockFitWidth } from '../lib/rack';
@@ -89,8 +90,8 @@ export function consoleOnce() {
 /** The dock / float choices for a panel (its title bar's right-click menu and the View menu). */
 const KIND: Record<PaneId, DetachedKind> = { mix: 'mixer', roll: 'roll', rack: 'rack' };
 /** FL's Detached: the panel in its own OS window (another monitor); the main window hides its copy. */
-export function detachPane(id: PaneId) {
-  detachWindow(KIND[id], undefined, id === 'mix' ? hideMixer : id === 'roll' ? closeRoll : closeRack);
+export function detachPane(id: PaneId, place?: ScreenPlace) {
+  detachWindow(KIND[id], undefined, id === 'mix' ? hideMixer : id === 'roll' ? closeRoll : closeRack, place);
 }
 /** In a detached window: back into the main window, and this window closes. */
 export function putBackPane(id: PaneId) { putBackHere(KIND[id]); }
@@ -161,6 +162,9 @@ function readGuides(id: PaneId): Guide[] {
   return dockGuides(stage, center, panes, { row, col, drag: id, want });
 }
 
+/** The pointer has clearly left the app's window (over another monitor, or the desktop beside it). */
+const offWindow = (e: PointerEvent) => e.clientX < -12 || e.clientY < -12 || e.clientX > window.innerWidth + 12 || e.clientY > window.innerHeight + 12;
+
 /** A panel's floating place, read and moved through the same paths as its frame. */
 function floatGeo(id: PaneId) {
   if (id === 'mix') return { get: () => U.mixWin, set: (x: number, y: number) => setU('mixWin', w => ({ ...w, x, y })) };
@@ -172,19 +176,26 @@ function floatGeo(id: PaneId) {
  * A press on a dockable panel's title bar (floating or docked). A drag moves the window — a docked
  * panel floats off under the pointer first — and, over a dock slot, shows that slot's guide; let go
  * on it docks the panel there, anywhere else it stays a window where it was dropped (a plain move
- * of a window covers no edges with guides). Without a drag nothing happens.
+ * of a window covers no edges with guides). Let go outside the app (another monitor) it becomes a
+ * window of its own there. In Layers the drag lifts the screen out of the stack (state/lift.ts).
+ * Without a drag nothing happens.
  */
 export function paneHeadDown(e: PointerEvent, id: PaneId) {
   if (e.button !== 0 || (e.target as HTMLElement).closest('button,select,input,.miniknob,.numf,.seg')) return;
   e.preventDefault();
-  if (U.layers) return; // a sheet of the stack stays in it
+  let geom: PageGeom | null = null, outside = false;
+  void pageGeom().then(g => { geom = g; });
   const sx = e.clientX, sy = e.clientY, head = (e.currentTarget as HTMLElement).getBoundingClientRect();
   let off: { dx: number; dy: number } | null = null;
-  const g = floatGeo(id);
+  const g = floatGeo(id), low = lowestTop();
   track(ev => {
     if (!off) {
       if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-      if (docked(id)) {
+      if (U.layers && docked(id)) {
+        const s = liftSize(id);
+        off = { dx: Math.round(clamp(((sx - head.left) / Math.max(1, head.width)) * s.w, 60, s.w - 60)), dy: clamp(sy - head.top, 4, 34) };
+        liftPane(id, { x: sx - off.dx, y: sy - off.dy, ...s });
+      } else if (docked(id)) {
         // off the dock under the pointer, at its floating size, held where the title bar was grabbed
         // (a full-screen Piano roll comes off at a window's size: full screen it could not be dropped anywhere)
         const wasMax = id === 'roll' && U.rollMax;
@@ -194,7 +205,7 @@ export function paneHeadDown(e: PointerEvent, id: PaneId) {
         if (wasMax) setU('rollWin', v => v && { ...v, w: Math.round(window.innerWidth * 0.62), h: Math.round(window.innerHeight * 0.58) });
         const w = g.get()!.w;
         off = { dx: Math.round(clamp(((sx - head.left) / Math.max(1, head.width)) * w, 40, Math.max(40, w - 40))), dy: clamp(sy - head.top, 4, 24) };
-      } else if (id === 'mix' && isCanvasLook() && !U.mixFree) {
+      } else if (id === 'mix' && isCanvasLook() && !U.mixFree && !U.layers) {
         // Infinite Canvas: the drawer pinned to the bottom comes free under the pointer, a window
         // narrower than the screen held where it was grabbed (closing it pins it back)
         const r = document.querySelector('.mixwin:not(.docked)')?.getBoundingClientRect();
@@ -208,15 +219,22 @@ export function paneHeadDown(e: PointerEvent, id: PaneId) {
         off = { dx: sx - o.x, dy: sy - o.y };
       }
       if (id === 'mix') mixFront();
-      setGuides({ list: readGuides(id), hot: null });
+      if (!U.layers) setGuides({ list: readGuides(id), hot: null });
     }
     const o = g.get(); if (!o) return;
-    g.set(clamp(ev.clientX - off.dx, 80 - o.w, window.innerWidth - 80), clamp(ev.clientY - off.dy, 0, window.innerHeight - 40));
+    g.set(clamp(ev.clientX - off.dx, 80 - o.w, window.innerWidth - 80), clamp(ev.clientY - off.dy, 0, low));
+    const out = offWindow(ev);
+    if (out !== outside) { outside = out; say(out ? 'Let go: the ' + paneName(id) + ' opens in its own window here' : paneName(id)); }
     const gs = guides();
     if (gs) { const hot = guideAt(gs.list, ev.clientX, ev.clientY); if (hot !== gs.hot) setGuides({ ...gs, hot }); }
   }, ev => {
     const gs = guides();
     setGuides(null);
+    const o = g.get();
+    if (off && o && geom && ev.type === 'pointerup' && offWindow(ev)) {
+      const p = toScreen(geom, ev.clientX - off.dx, ev.clientY - off.dy);
+      return detachPane(id, { x: Math.round(p.sx), y: Math.round(p.sy), w: Math.round(o.w * geom.k), h: Math.round(o.h * geom.k) });
+    }
     if (!off || !gs) return;
     const hot = guideAt(gs.list, ev.clientX, ev.clientY);
     if (hot) dockPane(id, hot.target);
@@ -240,6 +258,8 @@ export function setPaneMenuExtra(id: PaneId, items: () => MenuItem[]) { menuExtr
 export function openDockMenu(e: MouseEvent, id: PaneId) {
   if ((e.target as HTMLElement).closest('button,select,input')) return;
   e.preventDefault(); e.stopPropagation();
+  // Layers: the ways to place a screen, drawn, with the panel's own choices under them
+  if (U.layers && !DETACHED) return openSheetMenu(e.clientX, e.clientY, id, [...(menuExtras[id]?.() ?? []), ...rackItems(id)]);
   // Infinite (board 5): the Piano roll's menu is the wide card with its tools and edit commands
   if (id === 'roll') { openMenu(e.clientX, e.clientY, [{ t: 'title', label: paneName(id) }, ...(menuExtras[id]?.() ?? []), ...dockMenu(id)], 560, 'inf-rollmenu'); return; }
   openMenu(e.clientX, e.clientY, [{ t: 'title', label: paneName(id) }, ...(menuExtras[id]?.() ?? []), ...dockMenu(id)], 170);

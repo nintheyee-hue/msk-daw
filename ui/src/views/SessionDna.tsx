@@ -27,7 +27,7 @@ export function DnaLine() {
       <button type="button" class="dna-line" title="Session DNA: what this song is. Click to edit" onClick={open}>
         <For each={bits()}>{(b, i) => <><Show when={i() > 0}><i>·</i></Show><span>{b}</span></>}</For>
         <Show when={d().notes}><i>·</i><em>✎ {d().notes!.split('\n')[0]}</em></Show>
-        <Show when={!d().genre && !d().mic && !d().notes}><i>·</i><em>+ genre, mic, notes</em></Show>
+        <Show when={!d().genre && !d().mic && !d().notes}><i>·</i><em>+ Genre, mic, notes</em></Show>
       </button>
       <Show when={edit()}>{p => <DnaEditor x={p().x} y={p().y} close={() => setEdit(null)} />}</Show>
     </>

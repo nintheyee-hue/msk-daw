@@ -61,12 +61,12 @@ A new project already has four drum channels (Kick, Clap, Hat, Snare) and an emp
 synkopa bpm 140
 synkopa key A minor                        # scale-aware tools use it
 synkopa channels                           # ids and names: use the ones you see
-synkopa channels --synth "808 Deep"        # a bass; synth presets are in `catalog`
+synkopa channels --synth "Abyss 808"        # a bass; synth presets are in `catalog`
 synkopa channels --add kick-808            # more drums: a library sample by name or its start
 synkopa pattern --id 1 --ch Kick --steps "x... ..x. ..x. ...."
 synkopa pattern --id 1 --ch Clap --steps ".... x... .... x..."
 synkopa pattern --id 1 --ch Hat  --steps "x.x. x.x5 x.x. x7x9"
-synkopa pattern --id 1 --ch "808 Deep" --notes '[{"step":0,"len":6,"p":33},{"step":10,"len":4,"p":36}]'
+synkopa pattern --id 1 --ch "Abyss 808" --notes '[{"step":0,"len":6,"p":33},{"step":10,"len":4,"p":36}]'
 synkopa render --pattern 1 --out /abs/beat.wav
 ```
 

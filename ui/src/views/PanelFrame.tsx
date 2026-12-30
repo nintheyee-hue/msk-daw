@@ -35,7 +35,7 @@ export function WinControls(props: {
       <Show when={props.max}>{m => {
         const tip = () => m().tip ?? t(m().on ? 'b.dk.restore' : 'b.dk.max');
         return (<>
-          <Show when={m().on && U.sheetFull}><span class="escnote">esc to leave</span></Show>
+          <Show when={m().on && U.sheetFull}><span class="escnote">Esc to leave</span></Show>
           <button class="iconbtn dockbtn maxbtn" title={tip()} aria-label={tip()} aria-pressed={m().on ? 'true' : 'false'} onClick={() => m().toggle()}>
             <Icon d={m().on ? WIN_ICON.back : WIN_ICON.full} size={15} sw={1.6} />
           </button>

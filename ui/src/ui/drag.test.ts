@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The pointer-drag helpers every control and canvas view uses, on a real (jsdom) window and root.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dblCheck, dragCursor, fineMul, knobDblPress, lockDrag, panDrag, resetDblCheck, resetKnobClick, setPointerLock, setPointerWarp, track, trackFrame } from './drag';
+import { dblCheck, dragCursor, fineMul, knobDblPress, lockDrag, lowestTop, moveWindow, panDrag, resetDblCheck, resetKnobClick, setPointerLock, setPointerWarp, track, trackFrame } from './drag';
 
 const root = document.documentElement;
 const fire = (type: string, init: PointerEventInit = {}) => window.dispatchEvent(new PointerEvent(type, { bubbles: true, ...init }));
@@ -227,5 +227,26 @@ describe('a locked drag (the pointer hidden and held where it pressed)', () => {
     fire('pointermove', { movementX: 0, movementY: 9 });
     fire('pointerup');
     expect(knobDblPress('vol1')).toBe(false);
+  });
+});
+
+describe('windows stay above the bottom bar', () => {
+  const bar = (top: number, height: number) => {
+    const el = document.createElement('div'); el.className = 'botbar';
+    el.getBoundingClientRect = () => ({ top, height, left: 0, right: 0, bottom: top + height, width: 100, x: 0, y: top, toJSON: () => '' });
+    document.body.append(el); return () => el.remove();
+  };
+  it('a title bar let go at the very bottom ends above the bar, where it can be grabbed again', () => {
+    const gone = bar(window.innerHeight - 68, 68), at: [number, number][] = [], head = document.createElement('div');
+    const press = new PointerEvent('pointerdown', { button: 0, clientX: 300, clientY: 100 });
+    Object.defineProperty(press, 'target', { value: head });
+    moveWindow(press, () => ({ x: 200, y: 90, w: 500 }), (x, y) => at.push([x, y]));
+    fire('pointermove', { clientX: 300, clientY: window.innerHeight + 200 }); fire('pointerup');
+    expect(at.pop()).toEqual([200, window.innerHeight - 68 - 40]);
+    gone();
+  });
+  it('without the bar (full screen, a window of its own) the whole height is there', () => {
+    expect(lowestTop()).toBe(window.innerHeight - 40);
+    const gone = bar(0, 0); expect(lowestTop()).toBe(window.innerHeight - 40); gone();
   });
 });

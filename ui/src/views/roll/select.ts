@@ -5,7 +5,7 @@ import { t } from '../../lib/i18n';
 import { keyOf, noteWidth, notesText } from '../../lib/pattern';
 import { rollX, rollY } from '../patternDraw';
 import { moveDrag } from './draw';
-import type { RollCtx, RollMove, RollPtr, RollTool } from './types';
+import { touchNote, type RollCtx, type RollMove, type RollPtr, type RollTool } from './types';
 
 export function marqueeDrag(ctx: RollCtx, e: RollPtr, add: boolean) {
   const p0 = e.p, base = add ? new Set(ctx.sel()) : new Set<number>();
@@ -43,7 +43,7 @@ export const selectTool: RollTool = {
     const idx = ctx.sel().has(i) ? [...ctx.sel()] : [i];
     // a deliberate pick, even of a note already selected (it may be the pencil's own): the stretch handle shows
     ctx.setSel(ctx.sel().has(i) ? new Set(ctx.sel()) : new Set([i]));
-    ctx.setLastLen(ctx.notes()[i].len, !!ctx.notes()[i].trig); ctx.setLastVel(ctx.notes()[i].v ?? 1);
+    touchNote(ctx, ctx.notes()[i]);
     return moveDrag(ctx, e, idx.filter(k => k !== i).concat(i), ctx.leftHit(i, e.p.x) ? 'resizeLeft' : 'move');
   },
 };

@@ -234,8 +234,8 @@ describe('panels in the main window', () => {
     ok: () => { expect(document.querySelector('.tpleft .inf-mark')).toBeTruthy(); },
   }));
 
-  it('Top bar: the right side; the screens in the middle stay', async () => journey({
-    cause: bombed('a.tb.browserTip'), where: '.tpright', frame: '.scrpics .scrpic', text: 'Panel buttons: error', retry: true,
+  it('Top bar: the right side; the screens in the bottom bar stay', async () => journey({
+    cause: bombed('a.tb.browserTip'), where: '.tpright', frame: '.scrsw .scrbtn', text: 'Panel buttons: error', retry: true,
     ok: () => { expect(document.querySelector('.tpright .tpicon')).not.toBeNull(); },
   }));
 });

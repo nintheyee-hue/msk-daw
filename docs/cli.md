@@ -256,8 +256,8 @@ synkopa channels --add snare-studio                  # a sampler of a standard-l
 synkopa channels --ch "Studio Snare" --param cut --value 1   # one sampler setting: start, end, reverse, norm, semi, fine, env, delay, attack, hold, decay, sustain, release, attackTension, decayTension, releaseTension, fadeInMs, fadeOutMs, cut
 synkopa channels --ch "Studio Snare" --param fadeOutMs --value 80   # fadeInMs and fadeOutMs in source milliseconds
 synkopa channels --sample 1001                       # a sampler channel playing source 1001
-synkopa channels --synth "808 Deep"                # a synth channel with a factory preset ("" = blank patch)
-synkopa channels --ch 1005 --preset "Pad Warm"     # load a synth preset (ids/names in `synkopa catalog` → effects.synth)
+synkopa channels --synth "Abyss 808"                # a synth channel with a factory preset ("" = blank patch)
+synkopa channels --ch 1005 --preset "Blanket Pad"     # load a synth preset (ids/names in `synkopa catalog` → effects.synth)
 synkopa channels --ch 1005 --param flt_cutoff --value 900   # one synth knob
 synkopa channels --keys                              # Synkopa Instruments: the sampled grand piano (see docs/keys.md)
 synkopa channels --keys --instrument strings         # another Keys instrument (ids: `synkopa catalog`, "keys")
@@ -265,8 +265,8 @@ synkopa channels --ch "String Section" --articulation pizzicato   # a Keys chann
 synkopa channels --ch "Grand Piano" --param release --value 600    # its knobs: release, attack (ms), dynamics, width, noise (%), tone (−100..100), tune (cents)
 synkopa channels --musicbox                          # the Music Box: the modeled tine instrument (see docs/musicbox.md)
 synkopa channels --ch "Music Box" --param ring --value 140     # its knobs: ring, brightness, body, mechanical, spread (%); release (ms)
-synkopa channels --hybrid "Glass Bell"               # a Hybrid: an instrument's recordings layered with the synth (see docs/hybrid.md; "" = the grand piano alone)
-synkopa channels --ch "Glass Bell" --instrument vibraphone    # other recordings under the same patch; --preset and --param work as on a synth (plus smp_level, smp_coarse, smp_fine, smp_start, smp_oscfade)
+synkopa channels --hybrid "Prism Bell"               # a Hybrid: an instrument's recordings layered with the synth (see docs/hybrid.md; "" = the grand piano alone)
+synkopa channels --ch "Prism Bell" --instrument vibraphone    # other recordings under the same patch; --preset and --param work as on a synth (plus smp_level, smp_coarse, smp_fine, smp_start, smp_oscfade)
 synkopa channels --plugin serum                      # a scanned VST3 instrument (name, start of one, or class id; `synkopa plugins --rescan` first)
 synkopa plugin-params --fx 1007                      # its parameters: a plugin channel's id works wherever an effect id does
 synkopa channels --ch Kick --group Drums             # the Channel Rack filter group ("" = none, unsorted)

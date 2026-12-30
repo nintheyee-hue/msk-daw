@@ -221,6 +221,7 @@ impl Engine {
                 keys,
                 &*auto_overrides,
                 &stretched,
+                sr,
             );
             sources.prune_last_renders(&project.clips);
             mark_swaps(&mut tl, &c.project, &mut c.sent_clip_audio);
@@ -639,6 +640,7 @@ fn build_patterns(
     audio: &HashMap<Id, Arc<Audio>>,
     keys: &HashMap<String, Arc<crate::keys::KeysBank>>,
     stretched: &SmpStretches,
+    sr: f32,
 ) -> (Vec<ChanRt>, Vec<PatRt>) {
     let ins_idx = |id: Id| p.inserts.iter().position(|m| m.id == id);
     let track_ins = |track: u32| p.tracks.get(track as usize).and_then(|t| ins_idx(t.insert));
@@ -708,16 +710,18 @@ fn build_patterns(
                 ),
                 _ => (SmpRt::default(), None),
             };
+            let bank = match &c.src {
+                ChannelSrc::Hybrid { hybrid } => keys.get(&hybrid.instrument).cloned(),
+                _ => ks.and_then(|k| keys.get(&k.instrument).cloned()),
+            };
+            let keys_own = ks.filter(|k| k.own).and(bank.as_ref()).and_then(|b| b.voice).map(|v| crate::keys_voice::Tone::new(v, sr));
             ChanRt {
                 id: c.id,
                 kind,
                 sample,
                 smp,
                 slices,
-                keys: match &c.src {
-                    ChannelSrc::Hybrid { hybrid } => keys.get(&hybrid.instrument).cloned(),
-                    _ => ks.and_then(|k| keys.get(&k.instrument).cloned()),
-                },
+                keys: bank,
                 keys_sw: ks.and_then(|k| k.articulation),
                 keys_auto: ks
                     .filter(|k| k.articulation.is_none())
@@ -726,6 +730,7 @@ fn build_patterns(
                 keys_release,
                 keys_dynamics,
                 keys_knobs,
+                keys_own,
                 keys_strings: ks.and_then(|k| crate::keys::instrument(&k.instrument)).map_or(&[], |i| i.strings),
                 mb_ring: mb.ring,
                 mb_brightness: mb.brightness,
@@ -1066,12 +1071,13 @@ pub(crate) fn build_timeline(
     keys: &HashMap<String, Arc<crate::keys::KeysBank>>,
     overrides: &HashSet<Id>,
     stretched: &SmpStretches,
+    sr: f32,
 ) -> Timeline {
     // comps are resolved once each, shared by every clip that plays them; their xfade
     // seconds convert to comp beats through the map (anchored at the comp's own beat 0)
     let comps: HashMap<Id, Arc<crate::comp::CompRt>> =
         p.comps.iter().map(|cp| (cp.id, Arc::new(crate::comp::build(cp, &p.tempo_map(), audition.get(&cp.id).copied(), takes)))).collect();
-    let (chans, pats) = build_patterns(p, takes, keys, stretched);
+    let (chans, pats) = build_patterns(p, takes, keys, stretched, sr);
     // automation envelopes whose target still exists and that no manual tweak overrode
     // (clips referencing a skipped one drop out below: their `auto_idx` entry is missing)
     let mut autos = vec![];
@@ -1331,13 +1337,33 @@ mod override_timeline_tests {
             swap_stereo: false,
         });
         let none: HashSet<Id> = Default::default();
-        let tl =
-            build_timeline(&p, &p.cc_maps, None, &mut |_| None, &HashMap::new(), &HashMap::new(), &HashMap::new(), &none, &HashMap::new());
+        let tl = build_timeline(
+            &p,
+            &p.cc_maps,
+            None,
+            &mut |_| None,
+            &HashMap::new(),
+            &HashMap::new(),
+            &HashMap::new(),
+            &none,
+            &HashMap::new(),
+            48000.0,
+        );
         assert_eq!(tl.autos.len(), 1, "without an override the envelope drives");
         assert_eq!(tl.drives.len(), 1);
         let one: HashSet<Id> = [aid].into();
-        let tl =
-            build_timeline(&p, &p.cc_maps, None, &mut |_| None, &HashMap::new(), &HashMap::new(), &HashMap::new(), &one, &HashMap::new());
+        let tl = build_timeline(
+            &p,
+            &p.cc_maps,
+            None,
+            &mut |_| None,
+            &HashMap::new(),
+            &HashMap::new(),
+            &HashMap::new(),
+            &one,
+            &HashMap::new(),
+            48000.0,
+        );
         assert!(tl.autos.is_empty() && tl.drives.is_empty() && tl.clips.is_empty(), "the override drops envelope, clip and drive");
     }
 }
@@ -1366,6 +1392,7 @@ mod swap_tests {
             &HashMap::new(),
             &none,
             &HashMap::new(),
+            48000.0,
         )
     }
 

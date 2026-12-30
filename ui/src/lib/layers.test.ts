@@ -29,11 +29,11 @@ describe('placeSheets', () => {
     }
     for (let i = 1; i < SHEETS.length; i++) expect(p[SHEETS[i]].m![5]).toBeGreaterThan(p[SHEETS[i - 1]].m![5]);
   });
-  it.each(sizes)('beside an open sheet the closed ones have gone up out of a %i × %i area, each to its picture', (w, h) => {
+  it.each(sizes)('beside an open sheet the closed ones have gone down out of a %i × %i area, each to its button', (w, h) => {
     const up = { mix: 300, playlist: 400, rack: 600 }, p = placeSheets(w, h, ['roll'], 0.6, up);
     for (const id of ['mix', 'playlist', 'rack'] as const) {
       const c = [[0, 0], [p[id].w, 0], [p[id].w, p[id].h], [0, p[id].h]].map(([x, y]) => onSheet(p[id], x, y));
-      for (const q of c) expect(q.y).toBeLessThan(0);
+      for (const q of c) expect(q.y).toBeGreaterThan(h);
       expect((c[0].x + c[2].x) / 2).toBeCloseTo(up[id], 6);
     }
   });
@@ -63,11 +63,18 @@ it('splitHeights keeps both sheets usable', () => {
 
 describe('parseLayers', () => {
   it('starts on, with the whole stack, when nothing (or nonsense) is saved', () => {
-    for (const raw of [null, '', 'x{', '7', 'null']) expect(parseLayers(raw)).toEqual({ on: true, open: [], share: 0.6, before: null });
+    for (const raw of [null, '', 'x{', '7', 'null']) expect(parseLayers(raw)).toEqual({ on: true, open: [], share: 0.6, before: null, lift: [] });
   });
   it('takes back what was saved and drops what it does not know', () => {
     const open = ['mix', 'mix', 'eq', 'rack', 'roll'] as SheetId[];
     expect(parseLayers(JSON.stringify({ on: false, open, share: 9, before: { playlist: true, mix: true } })))
-      .toEqual({ on: false, open: ['mix', 'rack'], share: 0.6, before: { playlist: true, rack: false, roll: false, mix: true } });
+      .toEqual({ on: false, open: ['mix', 'rack'], share: 0.6, before: { playlist: true, rack: false, roll: false, mix: true }, lift: [] });
+  });
+  it('keeps the floating screens, once each and only with a real place; a floating screen is not an open sheet', () => {
+    const mix = { id: 'mix', x: 40, y: 60, w: 900, h: 400, shown: true };
+    const lift = [mix, { ...mix, x: 1 }, { ...mix, id: 'playlist' }, { id: 'rack', x: 1, y: null, w: 3, h: 4 }, { ...mix, id: 'roll', shown: 'yes' }, null];
+    const d = parseLayers(JSON.stringify({ open: ['mix', 'playlist'], lift }));
+    expect(d.lift).toEqual([mix, { ...mix, id: 'roll', shown: false }]);
+    expect(d.open).toEqual(['playlist']);
   });
 });

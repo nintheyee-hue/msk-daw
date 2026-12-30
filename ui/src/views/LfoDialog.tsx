@@ -99,7 +99,7 @@ export function LfoDialog() {
       ctx.lineWidth = b % 4 === 0 ? 2 : 1;
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
       if (b % 4 === 0 && b * 4 < l) {
-        ctx.fillStyle = fg4; ctx.font = '600 10px system-ui';
+        ctx.fillStyle = fg4; ctx.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif';
         ctx.fillText(String(b / 4 + 1), gx + 4, 14);
       }
     }

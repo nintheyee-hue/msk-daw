@@ -153,13 +153,13 @@ export function Constellation() {
     }
     x.globalAlpha = 1;
     // names: the picked star, the one under the mouse, the look-alikes, and search hits when few
-    x.font = '12px "DM Sans", sans-serif';
+    x.font = '14px "Infinite Text", "Fira Sans", sans-serif';
     const label = (i: number, strong: boolean) => {
       const s = list[i]; if (!s) return;
       const p = toScreen(s);
       x.fillStyle = strong ? '#e9e7e3' : '#8b8e95';
       x.fillText(s.name, p.X + 8, p.Y - 6);
-      if (strong) { x.fillStyle = '#6f6a62'; x.font = '10px "DM Sans", sans-serif'; x.fillText(s.group, p.X + 8, p.Y + 8); x.font = '12px "DM Sans", sans-serif'; }
+      if (strong) { x.fillStyle = '#6f6a62'; x.font = '12.5px "Infinite Text", "Fira Sans", sans-serif'; x.fillText(s.group, p.X + 8, p.Y + 8); x.font = '14px "Infinite Text", "Fira Sans", sans-serif'; }
     };
     for (const i of nb) label(i, false);
     if (q() && matches() <= 30) for (const s of list) if (shown(s) && match(s) && s.i !== sl && s.i !== hv) label(s.i, false);

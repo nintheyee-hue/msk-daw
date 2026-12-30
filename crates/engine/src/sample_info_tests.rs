@@ -202,24 +202,28 @@ fn hits_and_short_sounds_are_one_shots() {
 /// audio alone (the files analysed under a name that says nothing) and with their names.
 #[test]
 fn standard_library_is_classified_like_its_labels() {
-    let (mut loops, mut loop_ok, mut shots, mut shot_ok, mut keyed, mut key_ok, mut perc_keyed) = (0, 0, 0, 0, 0, 0, 0);
+    let (mut heard, mut loop_ok, mut shots, mut shot_ok, mut keyed, mut key_ok, mut perc_keyed) = (0, 0, 0, 0, 0, 0, 0);
     let mut misses = vec![];
-    for f in crate::factory::listed_files() {
+    // the retired files too: they hold most of the labelled loops
+    for f in crate::factory::files() {
         let a = Audio::load_path(&crate::factory::lib_path(f.file), Path::new(".")).unwrap();
         let named = analyze(&a, Path::new(f.file));
         let blind = analyze(&a, Path::new("sample.wav"));
         if f.group.ends_with("Loops") {
-            loops += 1;
-            let stem = f.file.trim_end_matches(".ogg");
+            let stem = f.file.rsplit_once('.').unwrap().0;
             let truth: f64 = stem.split('-').find_map(|p| p.parse().ok()).unwrap();
             // with its name: always right
             assert_eq!(named.kind, SampleKind::Loop, "{}", f.file);
             assert_eq!(named.tempo.unwrap().bpm, truth, "{}", f.file);
-            // by ear: the tempo or its half / double
-            if blind.kind == SampleKind::Loop && near_octave(blind.tempo.unwrap().bpm, truth, 0.005) {
-                loop_ok += 1;
-            } else {
-                misses.push(format!("{} heard {:?}", f.file, blind.tempo.map(|t| t.bpm)));
+            // by ear: the tempo or its half / double. A held pad has no beat to hear: its name only.
+            let beatless = stem.split('-').any(|p| p == "pad");
+            if !beatless {
+                heard += 1;
+                if blind.kind == SampleKind::Loop && near_octave(blind.tempo.unwrap().bpm, truth, 0.005) {
+                    loop_ok += 1;
+                } else {
+                    misses.push(format!("{} heard {:?}", f.file, blind.tempo.map(|t| t.bpm)));
+                }
             }
             if let Some((root, minor)) = name_tags(stem, "").key {
                 keyed += 1;
@@ -243,10 +247,10 @@ fn standard_library_is_classified_like_its_labels() {
         }
     }
     eprintln!(
-        "loops by ear {loop_ok}/{loops}, one-shots {shot_ok}/{shots}, keys by ear {key_ok}/{keyed}, drum loops with a key {perc_keyed}\n{}",
+        "loops by ear {loop_ok}/{heard}, one-shots {shot_ok}/{shots}, keys by ear {key_ok}/{keyed}, drum loops with a key {perc_keyed}\n{}",
         misses.join("\n")
     );
-    assert!(loop_ok * 100 >= loops * 85, "loops by ear {loop_ok}/{loops}");
+    assert!(loop_ok * 100 >= heard * 88, "loops by ear {loop_ok}/{heard}");
     assert!(shot_ok * 100 >= shots * 98, "one-shots {shot_ok}/{shots}");
     assert!(key_ok * 10 >= keyed * 6, "keys {key_ok}/{keyed}");
     assert!(perc_keyed <= 1, "drum loops given a key: {perc_keyed}");

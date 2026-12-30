@@ -55,7 +55,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     pat.len = Math.max(pat.minLen ?? 4, content);
   };
   let sel = new Set<number>();
-  let lastLen = 2, lastTrig = false, lastVel = 1, slideMode = false;
+  let lastLen = 2, lastTrig = false, lastVel = 1, slideMode = false, levels: Pick<Note, 'pan' | 'fine'> = {};
   let drag: RecDrag | null = null;
   let dblArmed = false, left = false;
   let modCb: ((m: Mods) => void) | null = null;
@@ -82,7 +82,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     tool: () => tool,
     sel: () => sel,
     setSel: s => { sel = s; rec.sels.push([...s]); },
-    lastLen: () => lastLen, lastTrig: () => lastTrig, setLastLen: (l, tr = false) => { lastLen = l; lastTrig = tr; },
+    lastLen: () => lastLen, lastTrig: () => lastTrig, setLastLen: (l, tr = false) => { lastLen = l; lastTrig = tr; }, lastLevels: () => levels, setLastLevels: l => { levels = l; },
     lastVel: () => lastVel, setLastVel: v => { lastVel = v; },
     slideMode: () => slideMode,
     commitNotes: (nts, label) => { setNotes(nts); rec.commits.push({ notes: nts, label }); },
@@ -142,12 +142,21 @@ const mv = (c: ReturnType<typeof makeCtx>, p: Pt, mods: Partial<Mods> = {}): Rol
   ({ alt: !!mods.alt, shift: !!mods.shift, ctrl: !!mods.ctrl, p });
 
 describe('draw tool', () => {
-  it('after touching a Channel Rack step, new notes are held notes of its length (FL: the sound stops at the note end)', () => {
+  it('a click on a Channel Rack step copies it: the notes placed next are the same hit (FL)', () => {
     const c = makeCtx([{ ch: CH.id, step: 0, len: 1, p: 60, trig: true }]);
     down(c, 0, at(0.2, 60));
     c.drag()?.up(mv(c, at(0.2, 60)));
     down(c, 0, at(6.4, 62));
-    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 6, len: 1, p: 62, trig: false });
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 6, len: 1, p: 62, trig: true });
+  });
+  it('the copy takes the clicked note\'s velocity, pan and fine tune, and a plain note clears them again', () => {
+    const c = makeCtx([{ ch: CH.id, step: 0, len: 1, p: 60, trig: true, v: 0.5, pan: -0.4, fine: 12 }, { ch: CH.id, step: 20, len: 2, p: 60, trig: false }]);
+    const click = (step: number, key: number) => { down(c, 0, at(step, key)); c.drag()?.up(mv(c, at(step, key))); };
+    click(0.2, 60); down(c, 0, at(6.4, 60));
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 6, len: 1, p: 60, trig: true, v: 0.5, pan: -0.4, fine: 12 });
+    c.drag()?.up(mv(c, at(6.4, 60)));
+    click(20.5, 60); down(c, 0, at(10.4, 60));
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 10, len: 2, p: 60, trig: false });
   });
   it('in slide mode (S) new notes are slide notes, held for the last length even after a step', () => {
     const c = makeCtx([{ ch: CH.id, step: 0, len: 1, p: 60, trig: true }]);
@@ -159,8 +168,8 @@ describe('draw tool', () => {
     c.setSlide(false);
     c.drag()?.up(mv(c, at(6.4, 67)));
     down(c, 0, at(10.4, 60));
-    // slide off: a held note of the last length again
-    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 10, len: 1, p: 60, trig: false });
+    // slide off: the clicked step again
+    expect(notesOf(c.rec.gestures.at(-1)!).at(-1)).toEqual({ ch: CH.id, step: 10, len: 1, p: 60, trig: true });
   });
   it('creates a snapped note on empty grid, selects it, auditions it, and drags it', () => {
     const c = makeCtx([]);

@@ -138,7 +138,7 @@ export class DeessViz implements Viz {
     g.fillStyle = T.fg4; g.fillText(tr('c.viz.sibilance'), ix - 4, ly - 2);
     g.fillStyle = T.viz; g.fillRect(ix + 46, ly - 8, 40, 6);
     g.fillStyle = s > 0.5 ? accent : rgba(accent, 0.6); g.fillRect(ix + 46, ly - 8, 40 * s, 6);
-    g.font = '600 11px "Geist Mono Variable", monospace'; g.fillStyle = this.grN.v < -0.5 ? T.red : T.fg3; g.textAlign = 'right';
+    g.font = '600 13px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = this.grN.v < -0.5 ? T.red : T.fg3; g.textAlign = 'right';
     g.fillText((this.grN.v < -0.05 ? '−' + Math.abs(this.grN.v).toFixed(1) : '0.0') + ' dB', G.hx + G.hw - 6, ly + 1);
     g.textAlign = 'left';
 
@@ -165,6 +165,6 @@ export class DeessViz implements Viz {
     g.fillStyle = accent; g.beginPath(); g.roundRect(fxp - 30, 4, 60, 16, 3); g.fill();
     g.fillStyle = T.onBand; g.textAlign = 'center'; g.font = MONO10; g.fillText(hzText(freq), fxp, 15.5); g.textAlign = 'left';
     g.restore();
-    if (p.listen) { g.font = '600 10px "Geist Variable", sans-serif'; g.fillStyle = T.amber; g.textAlign = 'right'; g.fillText(tr('c.viz.listenS'), G.sx + G.sw - 8, 34); g.textAlign = 'left'; }
+    if (p.listen) { g.font = '600 12.5px "Infinite Text", "Fira Sans", sans-serif'; g.fillStyle = T.amber; g.textAlign = 'right'; g.fillText(tr('c.viz.listenS'), G.sx + G.sw - 8, 34); g.textAlign = 'left'; }
   }
 }

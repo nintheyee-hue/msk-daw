@@ -25,6 +25,7 @@ pub mod analog;
 pub mod fx;
 pub mod hybrid;
 pub mod lab;
+mod own;
 pub mod params;
 pub mod presets;
 pub mod tables;

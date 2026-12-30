@@ -28,7 +28,7 @@ import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool
 import { toggleFollow } from '../state/follow';
 import { anyTucked } from '../state/winOrder';
 import { toggleMixer, toggleMixView } from '../state/mixView';
-import { sheetName, toggleLayers, toggleSheetFull } from '../state/layers';
+import { sheetName, toggleLayers, toggleSheetFull, screenOwn } from '../state/layers';
 import { consoleLayout, detachPane, dockMenu, resetLayout } from '../state/docking';
 import { detachWindow } from '../state/windowSync';
 import { accentHex } from '../ui/theme';
@@ -59,7 +59,6 @@ import { authUser, signOut } from '../state/auth';
 import { Portal } from '@solidjs/web';
 import { AppMenu, type AppMenus } from './AppMenu';
 import { BottomBar } from './BottomBar';
-import { detachScreen, ScreenPics } from './ScreenPics';
 import { pageZoom } from '../lib/pageZoom';
 import { ChipBoundary, DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -102,7 +101,7 @@ export function Toolbar() {
     void win.startDragging();
   };
   const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
-  // The mark and the song on the left, the screens in the middle, the sound and everything else on the right.
+  // The mark and the song on the left, the sound and everything else on the right (the screens are in the bottom bar).
   // Each part sits behind its own error boundary: a failed part says so in its place; the others,
   // the window buttons (outside every part) and the drag areas keep working.
   return (
@@ -123,7 +122,6 @@ export function Toolbar() {
           </Show>
         </ChipBoundary>
       </div>
-      <div class="tpscreens" data-drag><ChipBoundary name={t('d.ui.pn.panels')}><ScreenPics /></ChipBoundary></div>
       {/* everything that plays is the bar along the bottom of the window */}
       <Portal mount={document.body}><BottomBar /></Portal>
       <div class="tpright" data-drag>
@@ -145,8 +143,8 @@ export function Toolbar() {
           </button>
         </Show>
           <MainVolume />
-          <button type="button" class="tpword tpsmart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>smart session</button>
-          <button type="button" class={['tpword', { on: otherSideOpen() }]} aria-pressed={otherSideOpen() ? 'true' : 'false'} title="The other side: whole new ways to work on this song (Esc goes back)" onClick={toggleOtherSide}>∞ other side</button>
+          <button type="button" class="tpword tpsmart" title="Smart Session: set the song up for vocals, a beat or a podcast in one click" onClick={openSmartSession}>Smart session</button>
+          <button type="button" class={['tpword', { on: otherSideOpen() }]} aria-pressed={otherSideOpen() ? 'true' : 'false'} title="The other side: whole new ways to work on this song (Esc goes back)" onClick={toggleOtherSide}>∞ Other side</button>
           <InfCpu />
           <Show when={wins()}>
             <button class={['tpicon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
@@ -296,7 +294,7 @@ function MenuBar() {
         ...(U.layers ? [] : [{ t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout }] as MenuItem[]),
       ] },
       { t: 'sub', label: 'Detach (own window)', glyph: G.windows, items: [
-        { t: 'item', label: t('a.mn.playlist'), act: () => detachScreen('playlist') },
+        { t: 'item', label: t('a.mn.playlist'), act: () => screenOwn('playlist') },
         { t: 'item', label: 'Sound Vault', act: detachVault },
         { t: 'item', label: t('a.mn.rack'), act: () => detachPane('rack') },
         { t: 'item', label: t('a.mn.roll'), act: () => detachPane('roll') },
@@ -653,7 +651,7 @@ function InfCpu() {
   const [pct, setPct] = createSignal(0);
   let at = 0;
   onMount(() => onCleanup(addFrameTask(now => { if (now - at < 250) return; at = now; setPct(Math.round(Math.max(0, tele.frame.cpu || 0) * 100)); })));
-  return <span class={['tpcpu', { hot: pct() >= 85 }]} title="How much of each audio buffer the engine uses (near 100 % it crackles: raise the buffer in Settings → Sound card)" onClick={openAudioSettings}>cpu {pct()}%</span>;
+  return <span class={['tpcpu', { hot: pct() >= 85 }]} title="How much of each audio buffer the engine uses (near 100 % it crackles: raise the buffer in Settings → Sound card)" onClick={openAudioSettings}>CPU {pct()}%</span>;
 }
 
 /** How often the CPU percentage is reprinted: a figure that changes 60 times a second is unreadable. */

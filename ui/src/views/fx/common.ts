@@ -4,11 +4,11 @@ import { clamp } from '../../lib/format';
 import { fx2x } from '../../lib/eq';
 import { rgba, T } from '../../ui/theme';
 
-export const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
-export const MONO10 = '10px "Geist Mono Variable", "Geist Mono", monospace';
-export const MONO11 = '500 11px "Geist Mono Variable", "Geist Mono", monospace';
-export const SANS10 = '600 10px "Geist Variable", Geist, sans-serif';
-export const SANS11 = '500 11px "Geist Variable", Geist, sans-serif';
+export const MONO9 = '500 11px "Infinite Text", "Fira Sans", sans-serif';
+export const MONO10 = '12.5px "Infinite Text", "Fira Sans", sans-serif';
+export const MONO11 = '500 13px "Infinite Text", "Fira Sans", sans-serif';
+export const SANS10 = '600 12.5px "Infinite Text", "Fira Sans", sans-serif';
+export const SANS11 = '500 13px "Infinite Text", "Fira Sans", sans-serif';
 /** 24 distinguishable band colours (cycle of hues, two lightness rows). */
 export const BAND_COLORS = ['#e05263', '#e0a44a', '#f0c25a', '#5fbf8a', '#47b8a8', '#5aa9e6', '#9a8cf0', '#d9678f',
   '#ef7d57', '#a5d65f', '#4fc3d9', '#7c8cf8', '#c77ddb', '#f29bb0', '#c9a86a', '#6fd0a8',

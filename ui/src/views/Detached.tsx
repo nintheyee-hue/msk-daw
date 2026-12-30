@@ -1,9 +1,6 @@
 import { For, Show } from 'solid-js';
 import { U } from '../state/ui';
 import { findFx } from '../state/store';
-import { ContextMenu } from '../ui/Menu';
-import { ConfirmDialog } from '../ui/Confirm';
-import { SelectPopup } from '../ui/SelectPopup';
 import { WindowBoundary } from '../ui/PanelBoundary';
 import { FxWindow } from './FxWindow';
 import { MixView } from './Mixer';
@@ -13,8 +10,12 @@ import { curPat, selChan } from '../state/pattern';
 import { Playlist } from './Playlist';
 import { Browser } from './Browser';
 import { ChannelWindow } from './ChannelWindow';
+import { Popups } from './Popups';
+import { osDragEnd, osDragOver, osDrop } from './Browser';
+import { be } from '../api/backend';
+import { effect, onCleanup, onMount } from '../lib/reactive';
+import { insertTapId, watchedInserts } from '../state/insertWatch';
 import { SampleEditor } from './SampleEditor';
-import { SpacePickerHost } from './SpacePicker';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { closeThisWindow, postWin, type DetachedKind } from '../lib/detached';
 import * as A from '../state/actions';
@@ -26,6 +27,24 @@ import { t as tl } from '../lib/i18n';
  * engine events as the main window, so an edit in either shows in both.
  */
 export function DetachedApp(props: { kind: DetachedKind }) {
+  // files dropped on this window from Explorer land where they are dropped, as in the main window
+  onMount(() => {
+    let off: (() => void) | null = null, gone = false;
+    void be().onOsDrop(ev => {
+      if (ev.type === 'over') osDragOver(ev.x, ev.y, ev.paths);
+      else if (ev.type === 'drop' && ev.paths.length) osDrop(ev.paths, ev.x, ev.y, U.alt);
+      else osDragEnd();
+    }).then(u => { if (gone) u(); else off = u; });
+    onCleanup(() => { gone = true; off?.(); });
+  });
+  // the spectrum behind the EQs shown here: the main window asks the engine for both windows' effects
+  let last = '';
+  effect(() => {
+    const fx = U.plugs.map(p => p.fxId).filter(id => { const f = findFx(id)?.f; return f && f.type !== 'plugin'; });
+    const ids = [...new Set([...[...new Set(watchedInserts())].slice(0, 2).map(insertTapId), ...fx])];
+    const key = ids.join(',');
+    if (key !== last) { last = key; postWin({ t: 'watch', kind: props.kind, ids }); }
+  });
   return (
     <div class="detached-root" data-detached={props.kind}>
       <Show when={props.kind === 'mixer'}>
@@ -53,6 +72,7 @@ export function DetachedApp(props: { kind: DetachedKind }) {
         <ChannelWindow />
         <SampleEditor />
       </Show>
+      <Show when={props.kind !== 'chan' && props.kind !== 'editor'}><SampleEditor /></Show>
       <For each={U.plugs}>{pw => (
         <Show when={findFx(pw.fxId)}>
           <WindowBoundary name={tl('d.ui.pn.fx')} class="fxwin" geom={() => pw} z={100 + pw.z} front={() => A.plugFront(pw.fxId)} close={() => A.closePlug(pw.fxId)}
@@ -61,13 +81,7 @@ export function DetachedApp(props: { kind: DetachedKind }) {
           </WindowBoundary>
         </Show>
       )}</For>
-      <ContextMenu />
-      <SelectPopup />
-      <ConfirmDialog />
-      {/* right-click a channel → Replace, in a detached Channel Rack too */}
-      <SpacePickerHost />
-      {/* the label beside a drag: from this window's own Sound Vault, or one coming in from another window */}
-      <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px rgba(0,0,0,.45)` }}>{g().name}</div>}</Show>
+      <Popups />
     </div>
   );
 }

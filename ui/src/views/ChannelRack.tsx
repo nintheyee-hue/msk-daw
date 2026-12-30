@@ -28,7 +28,7 @@ import {
 import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
 import { ensurePluginScan } from '../state/pluginScan';
-import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { openMenu, openRename, say, setU, U, type MenuItem, docked } from '../state/ui';
 import { resting } from '../state/sheetRest';
 import { sheetMax } from '../state/layers';
 import { DETACHED } from '../lib/detached';
@@ -303,7 +303,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   const fitHeight = () => {
     fitRaf = 0;
     const frame = gridWrap?.closest<HTMLElement>('.patwin');
-    if (!frame || !gridWrap.isConnected || !prefs().rackAutoH || hold() || U.mixView || U.layers) return;
+    if (!frame || !gridWrap.isConnected || !prefs().rackAutoH || hold() || U.mixView || (U.layers && docked('rack'))) return;
     const want = frame.offsetHeight - gridWrap.clientHeight + contentH();
     if (!props.docked) {
       const w = U.rackWin; if (!w) return;
@@ -528,7 +528,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   return (
     <PanelFrame name={t('a.mn.rack')} {...patGeom('rackWin')} z={props.z} class="rackwin" minW={RACK_MIN_W} minH={200} compactH={230}
       snapW={w => rackSnapWidth(w, { left: RACK_LEFT, cw: stepW(), pad: RACK_FRAME_X, min: RACK_MIN_W, max: window.innerWidth - (U.rackWin?.x ?? 0) - 10 })} fixedH={() => prefs().rackAutoH} docked={props.docked} dockId="rack" front={rackFront} onKey={onKey} onHeadWheel={headWheel}
-      controls={<WinControls dock={paneDock('rack')} max={U.layers && !DETACHED ? sheetMax() : undefined} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
+      controls={<WinControls dock={paneDock('rack')} max={U.layers && !DETACHED && props.docked ? sheetMax() : undefined} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
         <span class="wintitle">Channel rack</span>
         <PatTabs cur={pt().id} />

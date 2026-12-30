@@ -131,6 +131,9 @@ pub struct Voice {
     /// glided to them (high-shelf gain, side level, noise gain), so a turned or automated knob
     /// moves smoothly instead of stepping at block edges.
     tlp: (f32, f32),
+    /// Keys: the memory of the instrument's own voice, and where in the recording the note began.
+    own_z: [[f32; 2]; 6],
+    own_from: f64,
     /// Keys, a fretted instrument: the string the note sounds on ([`NO_STRING`] = none), and
     /// whether a new note on that string stops it (it then fades over [`CHOKE_SECONDS`]).
     string: u8,
@@ -239,6 +242,8 @@ impl Voice {
             rel: false,
             note_vel: 0.0,
             tlp: (0.0, 0.0),
+            own_z: [[0.0; 2]; 6],
+            own_from: 0.0,
             string: NO_STRING,
             choked: false,
             k_tone: 1.0,
@@ -564,6 +569,8 @@ impl VoicePool {
         v.rel = rel;
         v.note_vel = vel;
         v.tlp = (0.0, 0.0);
+        v.own_z = [[0.0; 2]; 6];
+        v.own_from = z.offset;
         v.k_tone = ch.keys_knobs.tone;
         v.k_width = ch.keys_knobs.width;
         v.k_noise = ch.keys_knobs.noise;
@@ -924,7 +931,7 @@ impl VoicePool {
                         c.gain0 * on,
                         c.pan0,
                         c.sample.as_deref().map(|a| (a, c.smp, c.slices.as_deref())),
-                        c.keys.as_deref().map(|b| (b, c.keys_release, c.keys_knobs)),
+                        c.keys.as_deref().map(|b| (b, c.keys_release, c.keys_knobs, c.keys_own)),
                         mb,
                     )
                 }
@@ -972,7 +979,7 @@ impl VoicePool {
             };
             let stereo = !out_r.is_empty();
             if v.kind == VoiceKind::Keys {
-                let Some((bank, release_override, knobs)) = piano else {
+                let Some((bank, release_override, knobs, own)) = piano else {
                     v.alive = false;
                     continue;
                 };
@@ -1059,6 +1066,21 @@ impl VoicePool {
                         }
                     }
                     let (mut x, mut y) = p.sample(v.pos);
+                    if let Some(own) = &own {
+                        // the second take plays behind the first, its sides swapped: two players, not a chorus
+                        if own.double > 0.0 && !looping {
+                            let at = own.behind(v.pos, v.own_from, p.sr as f64);
+                            if at >= v.own_from && at < z.end {
+                                let (a, b) = p.sample(at);
+                                (x, y) = if p.channels == 2 {
+                                    (x + own.double * b, y + own.double * a)
+                                } else {
+                                    (x + own.double * a, y + 0.3 * own.double * a)
+                                };
+                            }
+                        }
+                        (x, y) = own.run(x, y, &mut v.own_z);
+                    }
                     v.k_width += (knobs.width - v.k_width) * glide;
                     v.k_noise += (noise_goal - v.k_noise) * glide;
                     if p.channels == 2 {

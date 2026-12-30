@@ -15,7 +15,7 @@ export const libPath = (file: string) => `${LIB_SCHEME}${FACTORY_KIT}/${file}`;
 let byPath: Map<string, FactoryFile> | undefined;
 export const factoryFile = (path: string) => (byPath ??= new Map(FACTORY_FILES.map(f => [libPath(f.file), f]))).get(path);
 /** File name → channel name of a new project's Channel Rack (model.rs `STARTER_KIT`). */
-export const STARTER_KIT: readonly [string, string][] = [['kick-808-short.flac', 'Kick'], ['clap-808.flac', 'Clap'], ['hat-808-closed.flac', 'Hat'], ['snare-808.flac', 'Snare']];
+export const STARTER_KIT: readonly [string, string][] = [['msk-kicks-cruelty-kik-clean.flac', 'Kick'], ['msk-claps-best-clap.flac', 'Clap'], ['msk-hats-da-regular.flac', 'Hat'], ['msk-snares-metroooo.flac', 'Snare']];
 
 export const emptyProject = (): Project => structuredClone(data.empty) as unknown as Project;
 export const demoProject = (): Project => structuredClone(data.demo) as unknown as Project;

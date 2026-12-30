@@ -52,6 +52,34 @@ test.describe('Playlist', () => {
     await expect.poll(beat).toBeCloseTo(8.5, 1);
   });
 
+  test('the volume knob of one selected take turns them all, also from just under the clip', async ({ app }) => {
+    const track = 6;
+    const ids = await app.evaluate(async track => {
+      const mock = (window as unknown as { __waveMock: import('../src/api/backend').Backend }).__waveMock;
+      const out: number[] = [];
+      for (const [i, beat] of [2, 14, 26].entries()) out.push(...(await mock.importAudio({ paths: ['Take ' + (i + 1) + '.wav'], track: track + (i === 2 ? 1 : 0), beat })).clipIds);
+      const { project } = await mock.getState();
+      await mock.applyOps([{ op: 'putClips', clips: project.clips.filter(c => out.includes(c.id)).map((c, i) => ({ ...c, len: 8, gain: -2 * i })) }]);
+      const url = '/src/state/ui.ts';
+      (await import(/* @vite-ignore */ url)).setU('sel', out);
+      return out;
+    }, track);
+    const gains = async () => { const cs = (await engine(app)).project.clips; return ids.map(id => +(cs.find(c => c.id === id)!.gain ?? 0).toFixed(1)); };
+    const count = (await engine(app)).project.clips.length;
+    await expect.poll(gains).toEqual([0, -2, -4]);
+    const h = (await engine(app)).project.tracks[track].h, mid = await at(app, track, 6);
+    for (const y of [mid.y + h / 2 - 6, mid.y + h / 2 + 5]) {
+      const before = await gains();
+      await drag(app, { x: mid.x, y }, { x: mid.x, y: y - 30 });
+      await expect.poll(async () => (await gains())[0]).toBeGreaterThan(before[0]);
+      const now = await gains(), up = now[0] - before[0];
+      now.forEach((g, i) => expect(g - before[i]).toBeCloseTo(up, 0));
+    }
+    expect((await engine(app)).project.clips.length).toBe(count);
+    await app.keyboard.press(MOD + '+z'); await app.keyboard.press(MOD + '+z');
+    await expect.poll(gains).toEqual([0, -2, -4]);
+  });
+
   test('quantize audio detects pins and restores the entire map in one undo and redo', async ({ app }) => {
     const track = 6;
     await app.evaluate(async track => {

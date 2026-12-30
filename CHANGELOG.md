@@ -8,9 +8,13 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
+- **Screens that move.** Drag the Mixer, Channel Rack or Piano roll by its title bar and it floats over the Playlist, which stays full size. Drag it on to another monitor and it gets its own window there, and stays there the next time you open it.
+- **Right-click any screen** (its button, its sheet or its title bar) for a drawn menu: Full, Floating, Split or Own window.
+- **62 new sounds** in the Library: cymbals, toms, percussion, risers and impacts, more kicks, snares, claps, hats and 808s, and two loops.
+- **Copy a sound’s steps** in the Piano roll like in FL Studio: click a note, **Ctrl+C**, then **Ctrl+V** where you want it.
 - **A low delay that keeps your other apps playing.** For a USB microphone or the computer's own sound, choose **Settings → Audio → Delay → Low**. The microphone runs at about 3 ms, and your music, videos and calls still play. The old switch, which mutes other apps, is now **Lowest**.
 - **Layers.** The Mixer, Playlist, Piano roll and Channel Rack are now a stack of see-through sheets. Click one and it slides out flat; press its key or button again (**F5**, **F6**, **F7**, **F9**) to go back to the stack. **Shift+click** a second one to have both on screen. To go back to separate windows, open the **∞** menu → **Studio** and click **Layers (screens in a stack)**.
-- **New bars.** The bottom bar shows your whole song as it sounds: click or drag it to move. The top bar has small live pictures of the Mixer, Playlist, Piano roll and Channel Rack; click one to open it. Every window has a new title bar to match.
+- **New bars.** The bottom bar shows your whole song as it sounds: click or drag it to move. The buttons in it open the Playlist, Piano roll, Channel Rack and Mixer. Every window has a new title bar to match.
 - **Full screen for any screen.** Press **Shift+F11**, click the four corners at the top right, or double-click a window's title bar. **Esc** leaves.
 - **A new ∞ menu.** It opens on your last songs, each with a picture of its sound and when you saved it.
 - **Search whole PC** for plugins, in **Settings → Plugins**. It finds plugins kept outside the usual folders; click **Add** next to a folder to use them.
@@ -24,6 +28,10 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
+- **Every built-in sound is our own now.** New songs, Smart session and MIDI files start on your own drums, all 83 synth presets are rebuilt, and the recorded instruments have a voice of their own (**Plain**, in the instrument’s window, plays the bare recording). Songs you saved sound exactly as before.
+- **Bigger words everywhere**, in one plain font.
+- **A Piano roll closer to FL Studio**: larger keys, and its notes, lengths and velocities follow the last note you clicked.
+- **The screen buttons moved** to the bottom bar and take much less room. The key button there is gone; the song’s key is under **Scale** in the Piano roll.
 - Placing and dragging notes, scrolling and zooming in the Piano roll stay smooth on slow computers, also in a big song.
 - **Playing a big song stays smooth on slow computers**, also in the first seconds after you open it, while its waveforms load, and with the Mixer open while an automation moves a fader.
 - **Follow** waits when you scroll away from the playhead, and its button turns into **catch up**. Click it or press **F** to go back. Zooming no longer turns it off.
@@ -34,6 +42,11 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **Turning up several selected takes at once** from the small knob on one of them placed new takes instead.
+- **A Mixer or Channel Rack in its own window** could not open menus, pick effects or replace sounds.
+- **Both windows could freeze** when you picked something in the main window and in a screen on your other monitor at nearly the same moment.
+- A new pattern picked in one window is now picked in the others too.
+- A window dragged to the very bottom could end up behind the bottom bar, where you could not grab it again.
 - **Alt+wheel** in the Piano roll, begun beside the notes to make the rows taller, could change the velocity of a note that came under the pointer.
 - In a scrolled Piano roll, velocity handles were drawn over the **VEL**, **PAN** and **FINE** buttons.
 - The insert box in a take's window could not be clicked.

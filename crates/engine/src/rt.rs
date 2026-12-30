@@ -1441,6 +1441,8 @@ pub struct ChanRt {
     pub keys_dynamics: f32,
     /// The rest of a Keys channel's knobs, in the units the voices use.
     pub keys_knobs: KeysKnobs,
+    /// Keys: the instrument's own voice, when the channel plays it.
+    pub keys_own: Option<crate::keys_voice::Tone>,
     /// A fretted instrument's open strings (`crate::keys::InstrumentInfo::strings`), empty else.
     pub keys_strings: &'static [u8],
     /// Music Box channels: the knobs (see `crate::musicbox`; the release in seconds, the

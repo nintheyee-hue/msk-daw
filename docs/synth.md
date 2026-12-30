@@ -1,7 +1,7 @@
 # Built-in synth
 
 Channel Rack channels of kind `synth` play the engine's own polyphonic synth
-(`crates/engine/src/poly`). Project format: `{"kind": "synth", "synth": {"preset": "808 Deep" | null,
+(`crates/engine/src/poly`). Project format: `{"kind": "synth", "synth": {"preset": "Abyss 808" | null,
 "params": {"flt_cutoff": 900, ...}}}`; a missing id plays its default, unknown ids are rejected
 by `putChannel`. Projects without synth channels load unchanged (serde defaults).
 
@@ -17,7 +17,7 @@ by `putChannel`. Projects without synth channels load unchanged (serde defaults)
 - New channel: `newSynthChannel(catalog.synth, id, presetName | null)` then the `putChannel` op.
   Knob edit: `withSynthParam(...)` + `putChannel` (fast path, no timeline rebuild, held notes
   follow). Preset: `withSynthPreset(...)` + `putChannel`.
-- CLI: `synkopa channels --synth "808 Deep"`, `--ch ID --preset NAME`, `--ch ID --param ID --value V`.
+- CLI: `synkopa channels --synth "Abyss 808"`, `--ch ID --preset NAME`, `--ch ID --param ID --value V`.
 
 A `hybrid` channel runs the same engine with one more source in the voice, the recordings of a
 Synkopa Instruments instrument, and five parameters of its own (`smp_*`, which a synth channel
@@ -141,7 +141,7 @@ note-offs before note-ons at the same sample).
   Cascade 73 / 67 / 61 / 54, Bite 70 / 64 / 58 / 51 dB (the shared 2× drive dominates).
 - Analog presets (`synth_lab analog DIR`: each preset, then the same phrase flat): an audio
   model's listening review rated them 7–8.5/10, every one clearly warmer and more alive than its
-  flat version (Analog Pad 8.5, Brass, Ladder Lead, both Ladder basses 8).
+  flat version (Vintage Pad 8.5, Brass, Warm Lead, both Ladder basses 8).
 - Loudness (one 2 s note at velocity 100, C3 for 808/basses, C4 otherwise; trims set by
   measurement): −19 LUFS (808, bass, pads) / −18 LUFS (others) within ±0.1, true peak ≤ −3 dBTP;
   polyphonic presets 12 dB lower (the chord headroom).

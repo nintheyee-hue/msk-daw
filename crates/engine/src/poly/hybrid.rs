@@ -28,15 +28,18 @@ pub struct Preset {
 const SINE: f32 = 0.0;
 const TRI: f32 = 1.0;
 const SAW: f32 = 2.0;
+const SQUARE: f32 = 3.0;
 const AIR: f32 = 5.0;
 const DIGITAL: f32 = 6.0;
 const LP24: f32 = 1.0;
+const LADDER: f32 = 1.0;
 const UNI3: f32 = 1.0;
 const UNI5: f32 = 2.0;
 const JUNO: f32 = 1.0;
 const ENSEMBLE: f32 = 2.0;
 const D_1_8: f32 = 2.0;
 const D_1_8D: f32 = 3.0;
+const D_1_4: f32 = 4.0;
 // matrix sources and destinations
 const MENV: f32 = 1.0;
 const LFO1: f32 = 2.0;
@@ -78,28 +81,245 @@ fn pr(name: &'static str, category: &'static str, instrument: &'static str, kv: 
 }
 
 /// Each preset's output trim (`fx_out`, dB), set by measurement: `hybrid_lab levels` prints the
-/// value that brings the preset's probe note to the loudness target.
+/// value that brings the preset's probe note to the loudness target (it needs the recordings; without
+/// them `own_voices_keep_the_level` says how far a voice moved from the patch it is built on).
 const TRIMS: &[(&str, f32)] = &[
-    ("Glass Bell", 5.8),
-    ("Dark Chime", -0.1),
-    ("Vibe Haze", 7.6),
-    ("Felt Dream", 1.1),
-    ("Tape Piano", 5.9),
-    ("FM Glow", 4.5),
-    ("Kalimba Sky", 4.1),
-    ("Marimba Sub", 5.5),
-    ("Harp Glass", 8.5),
-    ("Lo-Fi Flute", 7.2),
-    ("Breath Pad", 3.5),
-    ("String Machine", 0.7),
-    ("Piano Pad", 5.7),
+    ("Prism Bell", 7.3),
+    ("Shadow Chime", 0.8),
+    ("Haze Vibes", 7.6),
+    ("Felt Piano", 0.3),
+    ("Tape Keys", 5.9),
+    ("Glow Keys", 8.5),
+    ("Sky Kalimba", 4.1),
+    ("Deep Marimba", 5.5),
+    ("Glass Harp", 10.9),
+    ("Dusty Flute", 7.2),
+    ("Whisper Pad", 3.5),
+    ("Strings 80", 0.7),
+    ("Piano Cloud", 5.2),
 ];
+
+/// The presets' own voices, as `own.rs` holds them for the synth: (the patch it is built on, its name,
+/// what it changes). A project keeps its channel's full patch, so older songs sound as they did.
+const OWN: &[super::own::Own] = {
+    use ix::*;
+    &[
+        (
+            "Glass Bell",
+            "Prism Bell",
+            &[
+                (O1_WAVE, TRI),
+                (O1_LEVEL, 30.0),
+                (O1_COARSE, 7.0),
+                (AN_DRIFT, 45.0),
+                (FLT_CUTOFF, 5200.0),
+                (AMP_D, 1300.0),
+                (FX_DELAY, 18.0),
+                (FX_DTIME, D_1_8D),
+                (FX_RSIZE, 4.4),
+            ],
+        ),
+        (
+            "Dark Chime",
+            "Shadow Chime",
+            &[
+                (O1_WAVE, SINE),
+                (O1_LEVEL, 30.0),
+                (O1_COARSE, -12.0),
+                (FLT_MODEL, LADDER),
+                (FLT_CUTOFF, 1300.0),
+                (FLT_DRIVE, 20.0),
+                (AMP_D, 5200.0),
+                (FX_CHORUS, 24.0),
+                (FX_REVERB, 52.0),
+            ],
+        ),
+        (
+            "Vibe Haze",
+            "Haze Vibes",
+            &[
+                (O1_WAVE, TRI),
+                (O1_COARSE, 0.0),
+                (O1_LEVEL, 34.0),
+                (L1_RATE, 3.1),
+                (FLT_CUTOFF, 2600.0),
+                (FX_DRIVE, 16.0),
+                (FX_CHORUS, 60.0),
+                (FX_REVERB, 28.0),
+            ],
+        ),
+        (
+            "Felt Dream",
+            "Felt Piano",
+            &[
+                (O1_WAVE, TRI),
+                (O1_LEVEL, 12.0),
+                (O1_COARSE, -12.0),
+                (NOISE_LEVEL, 3.0),
+                (AN_DRIFT, 40.0),
+                (FLT_CUTOFF, 2300.0),
+                (AMP_D, 3400.0),
+                (FX_DRIVE, 14.0),
+                (FX_REVERB, 26.0),
+            ],
+        ),
+        (
+            "Tape Piano",
+            "Tape Keys",
+            &[
+                (O1_LEVEL, 10.0),
+                (AN_DRIFT, 60.0),
+                (FLT_CUTOFF, 2200.0),
+                (FLT_HPF, 220.0),
+                (L2_RATE, 0.35),
+                (FX_DRIVE, 32.0),
+                (FX_CHORUS, 34.0),
+                (FX_DELAY, 10.0),
+                (FX_DTIME, D_1_4),
+            ],
+        ),
+        (
+            "FM Glow",
+            "Glow Keys",
+            &[
+                (O1_WAVE, SQUARE),
+                (O1_LEVEL, 9.0),
+                (UNI_DETUNE, 48.0),
+                (FLT_MODEL, LADDER),
+                (FLT_CUTOFF, 2500.0),
+                (FLT_ENV, 2.4),
+                (MOD_D, 480.0),
+                (AMP_S, 20.0),
+                (FX_REVERB, 24.0),
+                (FX_DELAY, 12.0),
+                (FX_DTIME, D_1_8D),
+            ],
+        ),
+        (
+            "Kalimba Sky",
+            "Sky Kalimba",
+            &[
+                (O1_WAVE, SINE),
+                (O1_LEVEL, 26.0),
+                (O1_COARSE, 0.0),
+                (FLT_CUTOFF, 3800.0),
+                (AMP_D, 1000.0),
+                (FX_DTIME, D_1_4),
+                (FX_DFB, 42.0),
+                (FX_CHORUS, 24.0),
+                (FX_REVERB, 28.0),
+            ],
+        ),
+        (
+            "Marimba Sub",
+            "Deep Marimba",
+            &[
+                (SUB_LEVEL, 30.0),
+                (O1_LEVEL, 16.0),
+                (FLT_MODEL, LADDER),
+                (FLT_CUTOFF, 3200.0),
+                (AMP_D, 520.0),
+                (FX_DRIVE, 20.0),
+                (FX_REVERB, 14.0),
+            ],
+        ),
+        (
+            "Harp Glass",
+            "Glass Harp",
+            &[
+                (O1_SHAPE, 62.0),
+                (O1_LEVEL, 20.0),
+                (O1_COARSE, 0.0),
+                (UNI_VOICES, UNI3),
+                (UNI_DETUNE, 22.0),
+                (FLT_CUTOFF, 7200.0),
+                (AMP_D, 1900.0),
+                (FX_DTIME, D_1_8D),
+                (FX_CHORUS, 34.0),
+                (FX_RSIZE, 4.0),
+            ],
+        ),
+        (
+            "Lo-Fi Flute",
+            "Dusty Flute",
+            &[
+                (O1_WAVE, TRI),
+                (O1_LEVEL, 12.0),
+                (NOISE_LEVEL, 5.0),
+                (AN_DRIFT, 65.0),
+                (FLT_CUTOFF, 1900.0),
+                (L1_RATE, 4.4),
+                (L1_RISE, 600.0),
+                (FX_DRIVE, 26.0),
+                (FX_DTIME, D_1_4),
+                (FX_REVERB, 34.0),
+            ],
+        ),
+        (
+            "Breath Pad",
+            "Whisper Pad",
+            &[
+                (O1_LEVEL, 44.0),
+                (UNI_DETUNE, 55.0),
+                (FLT_CUTOFF, 1700.0),
+                (FLT_HPF, 260.0),
+                (AMP_A, 620.0),
+                (AMP_R, 3000.0),
+                (FX_DELAY, 16.0),
+                (FX_DTIME, D_1_4),
+                (FX_RSIZE, 5.0),
+            ],
+        ),
+        (
+            "String Machine",
+            "Strings 80",
+            &[
+                (O1_WAVE, SQUARE),
+                (O1_LEVEL, 20.0),
+                (UNI_DETUNE, 42.0),
+                (FLT_MODEL, LADDER),
+                (FLT_CUTOFF, 2100.0),
+                (FLT_HPF, 140.0),
+                (AMP_A, 420.0),
+                (AMP_R, 1500.0),
+                (FX_REVERB, 44.0),
+            ],
+        ),
+        (
+            "Piano Pad",
+            "Piano Cloud",
+            &[
+                (O1_WAVE, TRI),
+                (O1_LEVEL, 26.0),
+                (UNI_VOICES, UNI5),
+                (UNI_DETUNE, 38.0),
+                (FLT_CUTOFF, 1000.0),
+                (AMP_A, 180.0),
+                (AMP_S, 70.0),
+                (FX_CHORUS, 44.0),
+                (FX_DELAY, 14.0),
+                (FX_DTIME, D_1_4),
+                (FX_RSIZE, 5.2),
+            ],
+        ),
+    ]
+};
+
+/// The name a preset goes by now.
+pub fn current_name(name: &str) -> &str {
+    OWN.iter().find(|(base, ..)| *base == name).map_or(name, |(_, own, _)| own)
+}
 
 /// Every factory preset, in menu order.
 pub fn all() -> &'static [Preset] {
     static ALL: LazyLock<Vec<Preset>> = LazyLock::new(|| {
         let mut v = build();
         for p in v.iter_mut() {
+            let (_, name, voice) = OWN.iter().find(|(base, ..)| *base == p.name).expect("every preset has its own voice");
+            p.name = name;
+            for &(i, v) in *voice {
+                p.patch[i] = v;
+            }
             let trim = TRIMS.iter().find(|(n, _)| *n == p.name).unwrap_or_else(|| panic!("{}: no trim", p.name)).1;
             p.patch[ix::FX_OUT] = trim;
         }
@@ -109,6 +329,7 @@ pub fn all() -> &'static [Preset] {
 }
 
 pub fn by_name(name: &str) -> Option<&'static Preset> {
+    let name = current_name(name);
     all().iter().find(|p| p.name == name)
 }
 
@@ -484,6 +705,56 @@ pub fn preset_state(name: &str) -> Option<HybridState> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::keys::{bank_from, KeysBank};
+    use crate::poly::{lab, SynthInst};
+    use crate::sources::Audio;
+    use crate::synth::Dest;
+
+    /// A stand-in instrument: a dying tone with overtones, recorded at C4.
+    fn stand_in() -> KeysBank {
+        let sr = 44_100u32;
+        let mut d = Vec::with_capacity(sr as usize * 8);
+        for i in 0..sr * 4 {
+            let t = i as f32 / sr as f32;
+            let v: f32 = (1..=12)
+                .map(|h| (std::f32::consts::TAU * 261.63 * h as f32 * t).sin() / h as f32 * (-t * (0.7 + 0.35 * h as f32)).exp())
+                .sum();
+            d.extend([v * 0.3, v * 0.3]);
+        }
+        bank_from("<region> sample=c lokey=0 hikey=127 pitch_keycenter=60", vec![("c", Audio::from_stereo(d, sr, 2))]).unwrap()
+    }
+
+    /// A preset's own voice changes its colour, not how loud it is beside the others: the trims were
+    /// set with the real recordings, the change from the patch it is built on is checked here.
+    #[test]
+    fn own_voices_keep_the_level() {
+        // the trims of the patches they are built on, measured with the recordings
+        let base_trim = [5.8, -0.1, 7.6, 1.1, 5.9, 4.5, 4.1, 5.5, 8.5, 7.2, 3.5, 0.7, 5.7];
+        assert_eq!(base_trim.len(), all().len());
+        let bank = stand_in();
+        let loud = |patch: &Patch| {
+            let mut s = SynthInst::new(1, *patch, 44_100.0);
+            s.note(0, 88_200, 60, 100.0 / 127.0, Dest::Click);
+            let (mut l, mut r) = (vec![0f32; 176_400], vec![0f32; 176_400]);
+            for (l, r) in l.chunks_mut(64).zip(r.chunks_mut(64)) {
+                s.render_layered(l, r, 120.0, Some(&bank));
+            }
+            lab::loudness(&l, &r, 44_100.0).0
+        };
+        let mut off = vec![];
+        for ((base, own), trim) in build().iter().zip(all()).zip(base_trim) {
+            assert_eq!(current_name(base.name), own.name);
+            let mut b = base.patch;
+            b[ix::FX_OUT] = trim;
+            let d = loud(&own.patch) - loud(&b);
+            println!("{}: {d:+.1} dB", own.name);
+            // (the stand-in is within about 3 dB of a real recording)
+            if d.abs() > 3.0 {
+                off.push(own.name);
+            }
+        }
+        assert!(off.is_empty(), "{off:?}");
+    }
 
     #[test]
     fn presets_are_complete_and_named_once() {

@@ -12,6 +12,7 @@ import { topFloating } from './winOrder';
 import { isCanvasLook } from '../ui/theme';
 import { DETACHED } from '../lib/detached';
 import { floatPane } from './docking';
+import { openOwn, toggleOwn } from './windowSync';
 
 let saved: Arrange | null = null, savedPlugs = new Set<number>();
 
@@ -77,6 +78,7 @@ export function mixFront() {
 }
 /** Show the Mixer (docked: open its panel; floating: open the window in front). */
 export function showMixer() {
+  if (openOwn('mixer')) return;
   // Infinite Canvas: the Mixer is a drawer that slides up over the Playlist (a floating window
   // the look pins to the bottom), so a docked one floats out first
   if (isCanvasLook() && !DETACHED && !U.layers && docked('mix')) { floatPane('mix'); return; }
@@ -100,6 +102,7 @@ export function mixFloated() {
 }
 /** F9 / the toolbar's mixer button: maximized → back; hidden → shown; floating behind → in front; else hidden. */
 export function toggleMixer() {
+  if (toggleOwn('mixer')) return;
   if (leaveMixView()) return;
   if (U.mixMin) return showMixer();
   if (!docked('mix') && topFloating()?.kind !== 'mix') return mixFront();

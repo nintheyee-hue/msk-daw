@@ -18,7 +18,7 @@ type Sub = Extract<MenuItem, { t: 'sub' }>;
 type Row = Item | Sub;
 
 /** Under each word, what is behind it. */
-const SAYS: Partial<Record<string, string>> = { 'a.mn.file': 'new, open, save, export', 'a.mn.view': 'sound card, plugins, screens', 'a.mn.edit': 'undo, clips, tools', 'a.mn.help': 'help and shortcuts' };
+const SAYS: Partial<Record<string, string>> = { 'a.mn.file': 'New, open, save, export', 'a.mn.view': 'Sound card, plugins, screens', 'a.mn.edit': 'Undo, clips, tools', 'a.mn.help': 'Help and shortcuts' };
 /** The songs shown with their picture. */
 const SHOWN = 4;
 /** The pointer has to rest on a word this long before its page opens: crossing one on the way does nothing. */
@@ -59,7 +59,7 @@ export function AppMenu(props: { menus: AppMenus; allRecent: () => MenuItem[]; d
   const run = (it: Item) => { if (it.disabled) return; closeMenu(); it.act(); };
   /** One of Project's own commands, for the row of words at the top: found by its label, so it is the same command. */
   const quick = (label: TranslationKey) => menu().find((x): x is Item => x.t === 'item' && x.label === t(label));
-  const QUICK: [string, TranslationKey][] = [['new', 'a.mn.new'], ['open', 'a.mb.open'], ['save', 'a.mn.save'], ['save as', 'a.mn.saveAs'], ['export', 'a.mb.export']];
+  const QUICK: [string, TranslationKey][] = [['New', 'a.mn.new'], ['Open', 'a.mb.open'], ['Save', 'a.mn.save'], ['Save as', 'a.mn.saveAs'], ['Export', 'a.mb.export']];
 
   const key = (e: KeyboardEvent) => {
     const at = document.activeElement as HTMLElement | null, left = !!at?.closest('.amwords');
@@ -108,7 +108,7 @@ export function AppMenu(props: { menus: AppMenus; allRecent: () => MenuItem[]; d
             <b>{t(k)}</b><small>{SAYS[k]}</small>
           </button>
         )}</For>
-        <button class="amword amdev" onClick={() => { closeMenu(); props.developer(); }}>developer</button>
+        <button class="amword amdev" onClick={() => { closeMenu(); props.developer(); }}>Developer</button>
       </div>
       <div class="ampage" role="menu">
         <Show when={deep().length} fallback={
@@ -117,18 +117,18 @@ export function AppMenu(props: { menus: AppMenus; allRecent: () => MenuItem[]; d
               <For each={QUICK}>{([word, k]) => (
                 <Show when={quick(k)}>{it => <button disabled={!!it().disabled} title={it().title ?? (it().kbd ? it().label + ' · ' + it().kbd : it().label)} onClick={() => run(it())}>{word}</button>}</Show>
               )}</For>
-              <button class="ammore" onClick={() => enter(t('a.mn.file'), menu())}>more</button>
+              <button class="ammore" onClick={() => enter(t('a.mn.file'), menu())}>More</button>
             </div>
             <Show when={songs().length} fallback={<p class="amnone">Songs you save show up here.</p>}>
-              <h5>pick up where you left off</h5>
+              <h5>Pick up where you left off</h5>
               <For each={songs()}>{(x, i) => (
                 <button class={['amsong', { on: samePath(x.r.path, S.path) || (!S.path && i() === 0) }]} title={x.r.path} disabled={U.openingProject} onClick={() => { closeMenu(); if (!samePath(x.r.path, S.path)) void A.projectOpen(x.r.path); }}>
-                  <span class="amname">{x.name}</span><time>{samePath(x.r.path, S.path) ? 'open now' : songAge(x.r.savedMs ?? 0)}</time>
+                  <span class="amname">{x.name}</span><time>{samePath(x.r.path, S.path) ? 'Open now' : songAge(x.r.savedMs ?? 0)}</time>
                   <Thumb v={thumbOf(x.r)} />
                 </button>
               )}</For>
             </Show>
-            <button class="ammore amall" onClick={() => enter(t('a.mb.recent'), props.allRecent())}>all recent songs</button>
+            <button class="ammore amall" onClick={() => enter(t('a.mb.recent'), props.allRecent())}>All recent songs</button>
           </Show>
         }>
           <button class="amback" onClick={back}><Icon d="M15 6l-6 6 6 6" size={13} sw={1.8} />{deep()[deep().length - 1].label}</button>

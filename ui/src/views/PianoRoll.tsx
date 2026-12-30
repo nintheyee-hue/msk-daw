@@ -86,7 +86,7 @@ const LANE_SHOW_AT = 300;
 /** Steps past the pattern's end the roll lets you scroll to and draw in (the pattern grows). */
 const ROOM = 64;
 /** Key height (px): default (about FL's density) and the vertical zoom's limits. */
-const ROW_H = 20, ROW_MIN = 6, ROW_MAX = 40; // Infinite: rows a little larger by default
+const ROW_H = 26, ROW_MIN = 6, ROW_MAX = 110; // a key's height: FL's roll goes from a thin strip to a row as tall as a pad
 /** Time zoom limits, relative to the fit-the-pattern width. */
 const Z_MIN = 0.5, Z_MAX = 8;
 const TOOLS: { id: Tool; key: string; label: Parameters<typeof t>[0]; icon: string; tip: Parameters<typeof t>[0] }[] = [
@@ -122,6 +122,8 @@ const [lastTrig, setLastTrig] = createSignal(false);
 const setLastLen = (len: number, trig = false) => { setLastLenRaw(len); setLastTrig(trig); };
 /** Velocity of the last note touched: new notes take it, like the length (FL). 1 = full, stored as none. */
 const [lastVel, setLastVel] = createSignal(1);
+/** Its pan and fine tune, the same way. */
+let lastLevels: Pick<Note, 'pan' | 'fine'> = {};
 const [rollTool, setRollToolRaw] = createSignal<Tool>('draw');
 /** The roll's tool; the app bar's tools (U.tool) follow it where they have the same one (update 29). */
 /** The roll's tools the Playlist has too: the app bar shows the same one. */
@@ -713,7 +715,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     tool: () => rollTool(),
     sel: () => sel(), setSel,
     lastLen: () => lastLen(), lastTrig: () => lastTrig(), setLastLen,
-    lastVel: () => lastVel(), setLastVel,
+    lastVel: () => lastVel(), setLastVel, lastLevels: () => lastLevels, setLastLevels: l => { lastLevels = l; },
     slideMode: () => slideMode() && slidePlays(),
     commitNotes,
     notesOp: notes => putNotes(pt(), [...notes]),
@@ -1331,7 +1333,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   }
   return (
     <PanelFrame name={t('a.mn.roll')} {...patGeom('rollWin')} z={props.z} class="rollwin" minW={560} minH={300} compactH={380} docked={props.docked} dockId="roll" front={rollFront} onKey={onKey} onHeadDbl={toggleRollMax}
-      controls={<WinControls dock={paneDock('roll')} max={U.layers && !DETACHED ? sheetMax() : props.docked ? undefined : { on: U.rollMax, toggle: toggleRollMax }}
+      controls={<WinControls dock={paneDock('roll')} max={U.layers && !DETACHED && props.docked ? sheetMax() : props.docked ? undefined : { on: U.rollMax, toggle: toggleRollMax }}
         close={{ tip: t(props.docked ? 'b.dk.closeRoll' : 'b.pe.close'), act: closeRoll }} />}
       head={<>
         <span class="wintitle">Piano roll</span>
@@ -1438,7 +1440,7 @@ function Roll(props: { z: number; docked?: boolean }) {
             </span>
           </label>
         </Show>
-        <span class="note mono" style={{ 'align-self': 'center', 'font-size': '10px', color: 'var(--fg5)' }}>{sel().size ? t('b.pe.nSel', { n: sel().size }) : notesText(chanNotes().length)}{t('b.pe.newNote', { len: lastLenText() })}</span>
+        <span class="note mono" style={{ 'align-self': 'center', 'font-size': '12.5px', color: 'var(--fg5)' }}>{sel().size ? t('b.pe.nSel', { n: sel().size }) : notesText(chanNotes().length)}{t('b.pe.newNote', { len: lastLenText() })}</span>
       </div>
       <div class="rollgrid">
         <div class="ovrow" style={{ 'padding-left': KW + 'px' }}>

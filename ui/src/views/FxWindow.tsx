@@ -19,7 +19,7 @@ import { onFxFrame, tele } from '../state/telemetry';
 import { openMenu, say, U, type PlugWin } from '../state/ui';
 import { keyMenu } from '../state/sidechain';
 import { closeEditor, editorOpen, isNoEditor, knownWithoutEditor, openEditor } from '../state/pluginWindows';
-import { dblCheck, moveWindow, track } from '../ui/drag';
+import { dblCheck, moveWindow, track, lowestTop } from '../ui/drag';
 import { addFrameTask, fitCanvas, fonts } from '../ui/frameLoop';
 import { FXMETA, CloseIcon } from '../ui/icons';
 import { DeviceIcon, fxDevice, pluginDevice } from '../ui/deviceIcons';
@@ -141,7 +141,7 @@ export { moveWindow };
  * window is pulled back so its title bar is on screen and, if it fits, its bottom too.
  */
 function keepPlugsOnScreen() {
-  const W = window.innerWidth, H = window.innerHeight;
+  const W = window.innerWidth, H = lowestTop(0);
   for (const p of U.plugs) {
     const el = document.querySelector<HTMLElement>(`[data-fxwin="${p.fxId}"]`);
     const h = el?.offsetHeight ?? 200;
@@ -1321,7 +1321,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
                     <For each={p().options} keyed={false}>{(o, oi) => <option value={String(oi)}>{o().label}</option>}</For>
                   </select>
                 </Show>
-                <span class="mono ell" style={{ 'font-size': '10px', color: 'var(--fg2)', 'text-align': 'right' }} title={isAutomated(target) ? t('d.ui.knob.auto') : p().display}>
+                <span class="mono ell" style={{ 'font-size': '12.5px', color: 'var(--fg2)', 'text-align': 'right' }} title={isAutomated(target) ? t('d.ui.knob.auto') : p().display}>
                   <Show when={isAutomated(target)}>● </Show>{p().display}
                 </span>
               </div>

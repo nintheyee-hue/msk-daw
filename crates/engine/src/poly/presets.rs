@@ -8,6 +8,7 @@
 
 use std::sync::LazyLock;
 
+use super::own::OWN;
 use super::params::{defaults, ix, Patch};
 
 pub const CATEGORIES: &[&str] = &["808", "Bas", "Pluck", "Lead", "Pad", "Klawisze", "Dzwonki", "Dęte/Smyczki", "Arp", "Lo-fi", "FX"];
@@ -51,9 +52,11 @@ pub const LEGACY_NAMES: &[(&str, &str)] = &[
     ("Uderzenie", "Impact"),
 ];
 
-/// The current name of preset `name` (an old Polish name maps to its English one).
+/// The current name of preset `name`: an old Polish name maps to its English one, and that to the
+/// name of its own voice (`own.rs`).
 pub fn current_name(name: &str) -> &str {
-    LEGACY_NAMES.iter().find(|(old, _)| *old == name).map_or(name, |(_, new)| new)
+    let name = LEGACY_NAMES.iter().find(|(old, _)| *old == name).map_or(name, |(_, new)| new);
+    OWN.iter().find(|(base, ..)| *base == name).map_or(name, |(_, own, _)| own)
 }
 
 pub struct Preset {
@@ -74,77 +77,77 @@ impl Preset {
 }
 
 // waves
-const SINE: f32 = 0.0;
-const TRI: f32 = 1.0;
-const SAW: f32 = 2.0;
-const SQR: f32 = 3.0;
-const AIR: f32 = 5.0;
-const DIGITAL: f32 = 6.0;
-const BASIC: f32 = 8.0;
-const FORMANT: f32 = 9.0;
-const HARM: f32 = 10.0;
-const SYNCW: f32 = 11.0;
-const GROWL: f32 = 12.0;
-const COMB: f32 = 13.0;
+pub(super) const SINE: f32 = 0.0;
+pub(super) const TRI: f32 = 1.0;
+pub(super) const SAW: f32 = 2.0;
+pub(super) const SQR: f32 = 3.0;
+pub(super) const AIR: f32 = 5.0;
+pub(super) const DIGITAL: f32 = 6.0;
+pub(super) const BASIC: f32 = 8.0;
+pub(super) const FORMANT: f32 = 9.0;
+pub(super) const HARM: f32 = 10.0;
+pub(super) const SYNCW: f32 = 11.0;
+pub(super) const GROWL: f32 = 12.0;
+pub(super) const COMB: f32 = 13.0;
 // warps
-const W_SYNC: f32 = 1.0;
-const W_BEND: f32 = 2.0;
-const W_ASYM: f32 = 3.0;
-const W_FM: f32 = 4.0;
+pub(super) const W_SYNC: f32 = 1.0;
+pub(super) const W_BEND: f32 = 2.0;
+pub(super) const W_ASYM: f32 = 3.0;
+pub(super) const W_FM: f32 = 4.0;
 // filter types, voice modes
-const LP12: f32 = 0.0;
-const LP24: f32 = 1.0;
-const BP: f32 = 2.0;
+pub(super) const LP12: f32 = 0.0;
+pub(super) const LP24: f32 = 1.0;
+pub(super) const BP: f32 = 2.0;
 // filter models (see params::MODELS), oscillator phase
-const LADDER: f32 = 1.0;
-const CASCADE: f32 = 2.0;
-const BITE: f32 = 3.0;
-const FREE: f32 = 1.0;
+pub(super) const LADDER: f32 = 1.0;
+pub(super) const CASCADE: f32 = 2.0;
+pub(super) const BITE: f32 = 3.0;
+pub(super) const FREE: f32 = 1.0;
 // chorus types (see params::CHORUSES)
-const JUNO: f32 = 1.0;
-const ENSEMBLE: f32 = 2.0;
-const MONO: f32 = 1.0;
-const LEGATO: f32 = 2.0;
+pub(super) const JUNO: f32 = 1.0;
+pub(super) const ENSEMBLE: f32 = 2.0;
+pub(super) const MONO: f32 = 1.0;
+pub(super) const LEGATO: f32 = 2.0;
 // LFO waves and tempo sync (see params::SYNCS)
-const L_TRI: f32 = 1.0;
-const L_SH: f32 = 4.0;
-const S_1_1: f32 = 3.0;
-const S_1_2: f32 = 4.0;
-const S_1_8: f32 = 6.0;
-const S_1_16: f32 = 7.0;
+pub(super) const L_TRI: f32 = 1.0;
+pub(super) const L_SH: f32 = 4.0;
+pub(super) const S_1_1: f32 = 3.0;
+pub(super) const S_1_2: f32 = 4.0;
+pub(super) const S_1_8: f32 = 6.0;
+pub(super) const S_1_16: f32 = 7.0;
 // delay times (see params::DELAY_TIMES)
-const D_1_8: f32 = 2.0;
-const D_1_8D: f32 = 3.0;
-const D_1_4: f32 = 4.0;
+pub(super) const D_1_8: f32 = 2.0;
+pub(super) const D_1_8D: f32 = 3.0;
+pub(super) const D_1_4: f32 = 4.0;
 // matrix sources
-const MENV: f32 = 1.0;
-const LFO1: f32 = 2.0;
-const LFO2: f32 = 3.0;
-const VEL: f32 = 4.0;
-const RND: f32 = 6.0;
-const KEY: f32 = 7.0;
-const VIB: f32 = 8.0;
-const MAC1: f32 = 9.0;
-const MAC2: f32 = 10.0;
+pub(super) const MENV: f32 = 1.0;
+pub(super) const LFO1: f32 = 2.0;
+pub(super) const LFO2: f32 = 3.0;
+pub(super) const VEL: f32 = 4.0;
+pub(super) const RND: f32 = 6.0;
+pub(super) const KEY: f32 = 7.0;
+pub(super) const VIB: f32 = 8.0;
+pub(super) const MAC1: f32 = 9.0;
+pub(super) const MAC2: f32 = 10.0;
 // matrix destinations
-const PITCH: f32 = 0.0;
-const SH1: f32 = 3.0;
-const SH2: f32 = 4.0;
-const L2: f32 = 6.0;
-const CUT: f32 = 7.0;
-const RES: f32 = 8.0;
-const PAN: f32 = 9.0;
-const DETUNE: f32 = 10.0;
-const DRIVE: f32 = 11.0;
-const AMP: f32 = 12.0;
-const NOISE: f32 = 13.0;
-const W1: f32 = 14.0;
+pub(super) const PITCH: f32 = 0.0;
+pub(super) const SH1: f32 = 3.0;
+pub(super) const SH2: f32 = 4.0;
+pub(super) const L2: f32 = 6.0;
+pub(super) const CUT: f32 = 7.0;
+pub(super) const RES: f32 = 8.0;
+pub(super) const PAN: f32 = 9.0;
+pub(super) const DETUNE: f32 = 10.0;
+pub(super) const DRIVE: f32 = 11.0;
+pub(super) const AMP: f32 = 12.0;
+pub(super) const NOISE: f32 = 13.0;
+pub(super) const W1: f32 = 14.0;
 /// Pitch destinations: ±100 % = ±48 st.
-const fn st(semis: f32) -> f32 {
+pub(super) const fn st(semis: f32) -> f32 {
     semis / 48.0 * 100.0
 }
 /// Cutoff destination: ±100 % = ±8 octaves.
-const fn oct(o: f32) -> f32 {
+pub(super) const fn oct(o: f32) -> f32 {
     o / 8.0 * 100.0
 }
 
@@ -178,6 +181,19 @@ pub fn by_name(name: &str) -> Option<&'static Preset> {
 }
 
 fn build() -> Vec<Preset> {
+    let mut all = bases();
+    for p in &mut all {
+        let (_, name, voice) = OWN.iter().find(|(base, ..)| *base == p.name).expect("every preset has its own voice");
+        p.name = name;
+        for &(i, v) in *voice {
+            p.patch[i] = v;
+        }
+    }
+    all
+}
+
+/// The patches the presets are built on.
+fn bases() -> Vec<Preset> {
     use ix::*;
     vec![
         // ------------------------------------------------ 808 / sub

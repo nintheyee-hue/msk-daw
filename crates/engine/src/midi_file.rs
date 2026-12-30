@@ -519,28 +519,28 @@ pub fn instrument_for(program: Option<u8>, keys: bool) -> Instrument {
     let synth = |preset| Instrument::Synth { preset };
     match p {
         0..=3 if keys => Instrument::Keys,
-        0..=3 => synth("Keys Soft"),
-        4 | 5 => synth("EP FM"),
-        6 | 7 => synth("Keys Soft"),
-        11 => synth("Vibraphone"),
-        12 | 13 => synth("Marimba"),
-        8..=15 => synth("FM Bell"),
-        16..=23 => synth("Organ"),
-        24..=31 => synth("Pluck Nylon"),
-        38 | 39 => synth("Click Bass"),
-        32..=37 => synth("Warm Bass"),
-        46 => synth("Pluck Glass"),
-        40..=51 => synth("Strings"),
-        52..=54 => synth("Pad Choir"),
-        55..=71 => synth("Brass"),
-        72..=79 => synth("Flute"),
-        81 => synth("Supersaw Hymn"),
-        80..=87 => synth("Lead Creamy"),
-        88..=95 => synth("Pad Warm"),
-        96..=103 => synth("Pad Motion"),
-        104..=111 => synth("Pluck Nylon"),
-        112..=119 => synth("FM Bell"),
-        _ => synth("Wind Noise"),
+        0..=3 => synth("Pillow Keys"),
+        4 | 5 => synth("Electric Keys"),
+        6 | 7 => synth("Pillow Keys"),
+        11 => synth("Vibes"),
+        12 | 13 => synth("Wood Marimba"),
+        8..=15 => synth("Chime Bell"),
+        16..=23 => synth("Drawbar Organ"),
+        24..=31 => synth("Nylon Pick"),
+        38 | 39 => synth("Knock Bass"),
+        32..=37 => synth("Velvet Bass"),
+        46 => synth("Crystal Pluck"),
+        40..=51 => synth("Silk Strings"),
+        52..=54 => synth("Angel Choir"),
+        55..=71 => synth("Gold Brass"),
+        72..=79 => synth("Air Flute"),
+        81 => synth("Anthem Saw"),
+        80..=87 => synth("Cream Lead"),
+        88..=95 => synth("Blanket Pad"),
+        96..=103 => synth("Tide Pad"),
+        104..=111 => synth("Nylon Pick"),
+        112..=119 => synth("Chime Bell"),
+        _ => synth("Wind Sweep"),
     }
 }
 
@@ -565,42 +565,42 @@ pub fn program_for_category(category: &str) -> u8 {
 /// The standard-library sample that plays a General MIDI drum key, and its GM name.
 pub fn drum_for(key: u8) -> (&'static str, &'static str) {
     match key {
-        35 => ("kick-studio.flac", "Acoustic Bass Drum"),
-        36 => ("kick-808.flac", "Bass Drum"),
-        37 => ("sidestick-studio.flac", "Side Stick"),
-        38 => ("snare-studio.flac", "Snare"),
-        39 => ("clap-808.flac", "Hand Clap"),
-        40 => ("snare-808-snappy.flac", "Electric Snare"),
-        41 => ("tom-studio-floor.flac", "Low Floor Tom"),
-        42 => ("hat-808-closed.flac", "Closed Hi-hat"),
-        43 => ("tom-808-low.flac", "High Floor Tom"),
-        44 => ("hat-808-pedal.flac", "Pedal Hi-hat"),
-        45 => ("tom-studio-low.flac", "Low Tom"),
-        46 => ("hat-808-open.flac", "Open Hi-hat"),
-        47 => ("tom-808-mid.flac", "Low-Mid Tom"),
-        48 => ("tom-808-high.flac", "Hi-Mid Tom"),
-        49 | 57 => ("crash-studio.flac", "Crash Cymbal"),
-        50 => ("tom-studio-high.flac", "High Tom"),
-        51 | 59 => ("ride-studio.flac", "Ride Cymbal"),
-        52 => ("cymbal-808-bright.flac", "Chinese Cymbal"),
-        53 => ("ride-bell-studio.flac", "Ride Bell"),
-        54 => ("tambourine.flac", "Tambourine"),
-        55 => ("cymbal-808-short.flac", "Splash Cymbal"),
-        56 => ("cowbell-808.flac", "Cowbell"),
-        58 => ("cabasa.flac", "Vibraslap"),
-        60 => ("bongo-high.flac", "Hi Bongo"),
-        61 => ("bongo-low.flac", "Low Bongo"),
-        62 => ("conga-808-high.flac", "Mute Hi Conga"),
-        63 => ("conga-808-mid.flac", "Open Hi Conga"),
-        64 => ("conga-808-low.flac", "Low Conga"),
-        69 => ("cabasa.flac", "Cabasa"),
-        70 => ("maracas-808.flac", "Maracas"),
-        75 => ("claves-808.flac", "Claves"),
-        76 | 77 => ("woodblock.flac", "Wood Block"),
-        80 | 81 => ("triangle.flac", "Triangle"),
-        82 => ("shaker.flac", "Shaker"),
-        k if k < 35 => ("kick-808-click.flac", "Percussion"),
-        _ => ("conga.flac", "Percussion"),
+        35 => ("own-kick-dusty.flac", "Acoustic Bass Drum"),
+        36 => ("own-kick-round.flac", "Bass Drum"),
+        37 => ("own-rim-side.flac", "Side Stick"),
+        38 => ("own-snare-wood.flac", "Snare"),
+        39 => ("own-clap-crowd.flac", "Hand Clap"),
+        40 => ("own-snare-snap.flac", "Electric Snare"),
+        41 => ("own-tom-floor.flac", "Low Floor Tom"),
+        42 => ("own-hat-steel.flac", "Closed Hi-hat"),
+        43 => ("own-tom-round.flac", "High Floor Tom"),
+        44 => ("own-hat-pedal.flac", "Pedal Hi-hat"),
+        45 => ("own-tom-low.flac", "Low Tom"),
+        46 => ("own-open-steel.flac", "Open Hi-hat"),
+        47 => ("own-tom-mid.flac", "Low-Mid Tom"),
+        48 => ("own-tom-tight.flac", "Hi-Mid Tom"),
+        49 | 57 => ("own-crash-gold.flac", "Crash Cymbal"),
+        50 => ("own-tom-high.flac", "High Tom"),
+        51 | 59 => ("own-ride.flac", "Ride Cymbal"),
+        52 => ("own-china.flac", "Chinese Cymbal"),
+        53 => ("own-ride-bell.flac", "Ride Bell"),
+        54 => ("own-tambourine.flac", "Tambourine"),
+        55 => ("own-crash-short.flac", "Splash Cymbal"),
+        56 => ("own-cowbell.flac", "Cowbell"),
+        58 => ("own-cabasa.flac", "Vibraslap"),
+        60 => ("own-bongo-high.flac", "Hi Bongo"),
+        61 => ("own-bongo-low.flac", "Low Bongo"),
+        62 => ("own-conga-high.flac", "Mute Hi Conga"),
+        63 => ("own-conga-mid.flac", "Open Hi Conga"),
+        64 => ("own-conga-low.flac", "Low Conga"),
+        69 => ("own-cabasa.flac", "Cabasa"),
+        70 => ("own-maraca.flac", "Maracas"),
+        75 => ("own-clave.flac", "Claves"),
+        76 | 77 => ("own-woodblock.flac", "Wood Block"),
+        80 | 81 => ("own-triangle.flac", "Triangle"),
+        82 => ("own-shaker.flac", "Shaker"),
+        k if k < 35 => ("own-kick-knock.flac", "Percussion"),
+        _ => ("own-conga-mid.flac", "Percussion"),
     }
 }
 
@@ -617,9 +617,9 @@ pub fn drum_key_for(file: &str) -> u8 {
         37
     } else if has("clap") {
         39
-    } else if has("snare") || has("cajon") {
+    } else if has("snare") || has("cajon") || has("snap") {
         38
-    } else if has("hat") && has("open") {
+    } else if has("open") {
         46
     } else if has("hat") && has("pedal") {
         44
@@ -637,7 +637,7 @@ pub fn drum_key_for(file: &str) -> u8 {
         63
     } else if has("bongo") {
         60
-    } else if has("shaker") || has("maracas") {
+    } else if has("shaker") || has("maraca") {
         70
     } else if has("tambourine") {
         54
@@ -918,8 +918,8 @@ mod tests {
     #[test]
     fn instruments_and_drums_map_both_ways() {
         assert_eq!(instrument_for(None, true), Instrument::Keys);
-        assert_eq!(instrument_for(Some(0), false), Instrument::Synth { preset: "Keys Soft" });
-        assert_eq!(instrument_for(Some(33), true), Instrument::Synth { preset: "Warm Bass" });
+        assert_eq!(instrument_for(Some(0), false), Instrument::Synth { preset: "Pillow Keys" });
+        assert_eq!(instrument_for(Some(33), true), Instrument::Synth { preset: "Velvet Bass" });
         let presets: Vec<&str> = crate::poly::presets::all().iter().map(|p| p.name).collect();
         for p in 0..=127u8 {
             if let Instrument::Synth { preset } = instrument_for(Some(p), false) {

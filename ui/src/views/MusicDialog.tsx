@@ -91,7 +91,7 @@ export function MusicDialog() {
                   <div class="row" style={{ 'justify-content': 'space-between' }}>
                     <span class="tag9">{t('d.music.tempo')}</span>
                     <Show when={r().tempo}>
-                      {tp => <span class="mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{t('d.music.confidence', { n: Math.round(tp().confidence * 100) })}</span>}
+                      {tp => <span class="mono" style={{ 'font-size': '12.5px', color: 'var(--fg4)' }}>{t('d.music.confidence', { n: Math.round(tp().confidence * 100) })}</span>}
                     </Show>
                   </div>
                   <Show when={r().tempo} fallback={<span class="note">{t('d.music.notempo')}</span>}>
@@ -105,8 +105,8 @@ export function MusicDialog() {
                               return (
                                 <button class={['smallbtn', { primary: on() }]} style={{ height: '28px', padding: '0 10px', display: 'flex', 'align-items': 'center', gap: '6px' }}
                                   onClick={() => setSelBpm(c.bpm)}>
-                                  <span class="mono" style={{ 'font-weight': 600, 'font-size': '13px' }}>{c.bpm.toFixed(2)}</span>
-                                  <span style={{ 'font-size': '10px', opacity: 0.75 }}>{tag()}</span>
+                                  <span class="mono" style={{ 'font-weight': 600, 'font-size': '15px' }}>{c.bpm.toFixed(2)}</span>
+                                  <span style={{ 'font-size': '12.5px', opacity: 0.75 }}>{tag()}</span>
                                 </button>
                               );
                             }}
@@ -131,7 +131,7 @@ export function MusicDialog() {
                     <span class="tag9">{t('d.music.key')}</span>
                     <Show when={r().key}>
                       {k => (
-                        <span class="mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>
+                        <span class="mono" style={{ 'font-size': '12.5px', color: 'var(--fg4)' }}>
                           {t('d.music.confidence', { n: Math.round(k().confidence * 100) })}
                           <Show when={Math.abs(k().tuningCents) >= 3}>
                             {t('d.music.tuning', { sign: k().tuningCents > 0 ? '+' : '−', n: Math.abs(Math.round(k().tuningCents)) })}
@@ -150,8 +150,8 @@ export function MusicDialog() {
                               return (
                                 <button class={['smallbtn', { primary: on() }]} style={{ height: '28px', padding: '0 10px', display: 'flex', 'align-items': 'center', gap: '6px' }}
                                   onClick={() => setSelKey(c)}>
-                                  <span style={{ 'font-weight': 600, 'font-size': '13px' }}>{keyLabel(c.root, c.minor)}</span>
-                                  <span class="mono" style={{ 'font-size': '10px', opacity: 0.75 }}>{i() === 0 ? '1.' : i() + 1 + '.'}</span>
+                                  <span style={{ 'font-weight': 600, 'font-size': '15px' }}>{keyLabel(c.root, c.minor)}</span>
+                                  <span class="mono" style={{ 'font-size': '12.5px', opacity: 0.75 }}>{i() === 0 ? '1.' : i() + 1 + '.'}</span>
                                 </button>
                               );
                             }}
@@ -167,7 +167,7 @@ export function MusicDialog() {
                               return (
                                 <div style={{ display: 'flex', 'flex-direction': 'column', 'align-items': 'center', gap: '3px', height: '100%', 'justify-content': ' flex-end' }}>
                                   <div style={{ width: '100%', height: Math.round(v() * 28) + 'px', 'border-radius': '2px', background: isRoot() ? 'var(--blue)' : 'var(--line3)' }} />
-                                  <span class="mono" style={{ 'font-size': '10px', color: isRoot() ? 'var(--fg-hi)' : 'var(--fg4)', 'font-weight': isRoot() ? 700 : 500 }}>{nm}</span>
+                                  <span class="mono" style={{ 'font-size': '12.5px', color: isRoot() ? 'var(--fg-hi)' : 'var(--fg4)', 'font-weight': isRoot() ? 700 : 500 }}>{nm}</span>
                                 </div>
                               );
                             }}

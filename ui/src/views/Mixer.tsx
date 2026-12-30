@@ -24,7 +24,7 @@ import { locateMatches } from '../state/locate';
 import { MiniKnob } from '../ui/Knob';
 import { heardInserts, insName, S } from '../state/store';
 import { tele } from '../state/telemetry';
-import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
+import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, docked } from '../state/ui';
 import { resting } from '../state/sheetRest';
 import { dragCursor, KNOB_TRAVEL, knobDblPress, knobDrag, lockDrag, track } from '../ui/drag';
 import { addFrameTask, fitCanvas } from '../ui/frameLoop';
@@ -785,9 +785,9 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
           <Show when={!f().bypass}><CpuTag share={fxCpu(f().id)} /></Show>
         </span>
         <Show when={S.fxErrors[f().id]} fallback={
-          <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : tName(info().name) + (info().mod ? ' *' : '')}</span>
+          <span class="ell mono" style={{ 'font-size': '12.5px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : tName(info().name) + (info().mod ? ' *' : '')}</span>
         }>
-          {e => <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--red)' }} title={unsafeReason(e()) ?? e()}>{tr(unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
+          {e => <span class="ell mono" style={{ 'font-size': '12.5px', color: 'var(--red)' }} title={unsafeReason(e()) ?? e()}>{tr(unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
         </Show>
       </div>
       {/* MSK: every effect has its Mix, outside plugins too (the engine blends dry and wet for any slot) */}
@@ -1344,7 +1344,7 @@ function FxChain() {
           <div class={['hd', { grab: ins().fx.length > 0 }]} title={ins().fx.length ? tr('c.mix.chainDragTip') : ''} onPointerDown={e => chainDown(e, ins())}>
             <span style={{ width: '8px', height: '8px', 'border-radius': '2px', background: ins().color }} />
             <span class="ell" style={{ flex: 1, font: '600 11px var(--sans)', color: 'var(--fg-hi)' }}>{insName(ins())}</span>
-            <span class="mono ell" style={{ 'font-size': '10px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
+            <span class="mono ell" style={{ 'font-size': '12.5px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
             <button class="chainbtn" title={tr('e.fxc.btnTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openChainMenu(r.left, r.bottom + 4, ins()); }}>{tr('e.fxc.btn')}</button>
           </div>
           {/* FL: the track's audio input is the first thing in its inspector (not on the master) */}
@@ -1435,7 +1435,7 @@ function MixControls() {
   return (
     <WinControls
       dock={paneDock('mix')}
-      max={U.layers && !U.mixView && !DETACHED ? sheetMax() : { on: U.mixView, toggle: toggleMixView }}
+      max={U.layers && !U.mixView && !DETACHED && docked('mix') ? sheetMax() : { on: U.mixView, toggle: toggleMixView }}
       close={{ tip: tr('c.mv.hideTip'), act: hideMixer }} />
   );
 }
@@ -1489,7 +1489,7 @@ export function MixDockPane() {
 /** The floating Mixer: the same window frame as the Channel Rack and the Piano roll. */
 export function MixerWindow(props: { z: number }) {
   return (
-    <PanelFrame name={tr('c.mv.mixer')} geom={() => U.mixWin} setGeom={g => setU('mixWin', w => ({ ...w, ...g }))} z={props.z} class={U.mixFree ? 'mixwin free' : 'mixwin'} dockId="mix" minW={480} minH={260}
+    <PanelFrame name={tr('c.mv.mixer')} geom={() => U.mixWin} setGeom={g => setU('mixWin', w => ({ ...w, ...g }))} z={props.z} class={U.mixFree || U.layers ? 'mixwin free' : 'mixwin'} dockId="mix" minW={480} minH={260}
       front={mixFront} onHeadDbl={toggleMixView} head={<MixHead />} controls={<MixControls />}>
       {/* PanelFrame keeps its content behind an error boundary */}
       <div class="mixer floating">

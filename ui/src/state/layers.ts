@@ -6,15 +6,18 @@
 // What is open is still what it always was (`U.rackWin`, `U.rollWin`, `U.mixMin`, `U.plHidden`), so
 // every button, shortcut and menu that opens or closes a screen works on the sheets without knowing
 // them. One watcher here keeps `U.sheets` in step: a screen that opens slides out and the one before
-// it goes back in the stack. While Layers is on `docked()` is true for every panel: none floats.
+// it goes back in the stack. A screen can also be lifted out by its title bar and float over the open
+// one (state/lift.ts): it is then no sheet, and `docked()` is false for it.
+import type { JSX } from '@solidjs/web';
 import { batch, createDetachedRoot, effect, watch } from '../lib/reactive';
 import { DETACHED } from '../lib/detached';
 import { clamp } from '../lib/format';
 import { nextSheets, parseLayers, SHARE_MAX, SHARE_MIN, SHEETS, type LayersSaved, type PanelsOpen, type SheetId } from '../lib/layers';
 import type { PaneId } from '../lib/dock';
 import { detachPane, paneName } from './docking';
-import { hideMixer, leaveMixView, showMixer } from './mixView';
-import { closeRack, closeRoll, openRack, openRoll } from './pattern';
+import { hideMixer, leaveMixView, mixFront, showMixer } from './mixView';
+import { isLifted, lifted, liftPane, liftSize, liftState, restoreLift, settleAll, settlePane } from './lift';
+import { closeRack, closeRoll, openRack, openRoll, rackFront, rollFront } from './pattern';
 import { openMenu, say, setU, U, type MenuItem } from './ui';
 import { t } from '../lib/i18n';
 import { detachWindow } from './windowSync';
@@ -40,7 +43,7 @@ const partner: Record<SheetId, SheetId> = { playlist: 'mix', mix: 'playlist', ro
 /** Slide a sheet out (the Mix view gives way to it). */
 export function openSheet(id: SheetId) {
   leaveMixView();
-  if (SHOWN[id]()) return;
+  if (SHOWN[id]()) { if (lifted(id)) (id === 'mix' ? mixFront : id === 'rack' ? rackFront : rollFront)(); return; }
   if (id === 'playlist') setU('plHidden', false);
   else if (id === 'mix') showMixer();
   else {
@@ -68,9 +71,12 @@ export function openBeside(id: SheetId) {
 export function alone(id: SheetId) { for (const s of [...U.sheets]) if (s !== id) closeSheet(s); }
 /** A title bar's button: bring the other screen in under this one, or have this one alone again. */
 export function togglePair(id: SheetId) { if (U.sheets.length > 1) alone(id); else openBeside(partner[id]); }
-/** Every sheet back in the stack: the whole of it shows. */
+/** The open screens go back in the stack; what floats stays. */
+export function closeSheets() { leaveMixView(); for (const id of [...U.sheets]) closeSheet(id); }
+/** Every screen back in the stack, the lifted ones too: the whole of it shows. */
 export function showStack() {
   leaveMixView();
+  settleAll();
   batch(() => { setU({ plHidden: true, mixMin: true, mixFree: false }); closeRack(); closeRoll(); });
 }
 /** F5 with no window to tuck away: the Playlist comes out, or goes back. */
@@ -93,7 +99,7 @@ function enter(open: readonly SheetId[], was: PanelsOpen) {
   before = was;
   leaveMixView();
   batch(() => {
-    setU({ layers: true, sheets: [...open], plHidden: !open.includes('playlist'), mixMin: !open.includes('mix'), mixFree: false });
+    setU({ layers: true, sheets: [...open], lift: [], plHidden: !open.includes('playlist'), mixMin: !open.includes('mix'), mixFree: false });
     if (!open.includes('rack')) closeRack();
     if (!open.includes('roll')) closeRoll();
   });
@@ -104,7 +110,7 @@ function leave() {
   before = null;
   leaveMixView();
   closeRack(); closeRoll();
-  setU({ layers: false, sheets: [], sheetFull: false, plHidden: !b.playlist, mixMin: true });
+  setU({ layers: false, sheets: [], lift: [], sheetFull: false, plHidden: !b.playlist, mixMin: true });
   if (b.mix) showMixer();
   if (b.roll) openRoll();
   if (b.rack) openRack();
@@ -120,9 +126,9 @@ export function startLayers() {
   let s: LayersSaved;
   try { s = parseLayers(localStorage.getItem(KEY)); } catch { s = parseLayers(null); }
   setU('sheetShare', s.share);
-  if (s.on) enter(s.open, s.before ?? panels());
+  if (s.on) { enter(s.open, s.before ?? panels()); restoreLift(s.lift); }
   createDetachedRoot(() => {
-    watch(() => (U.layers ? SHEETS.filter(id => SHOWN[id]()).join() : ''), key => {
+    watch(() => (U.layers ? SHEETS.filter(id => SHOWN[id]() && !lifted(id)).join() : ''), key => {
       if (!U.layers) return;
       const now = key ? (key.split(',') as SheetId[]) : [], next = nextSheets(U.sheets, now, beside);
       // a screen that gives way to the one opening closes without a message of its own
@@ -136,7 +142,7 @@ export function startLayers() {
       if (!next.length) setU('sheetFull', false);
     });
     effect(() => {
-      const v: LayersSaved = { on: U.layers, open: [...U.sheets], share: U.sheetShare, before: U.layers ? before : null };
+      const v: LayersSaved = { on: U.layers, open: [...U.sheets], share: U.sheetShare, before: U.layers ? before : null, lift: U.layers ? liftState() : [] };
       try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window */ }
     });
   });
@@ -148,36 +154,60 @@ function releaseFocus(open: readonly SheetId[]) {
   if (id && !open.includes(id)) ae!.blur();
 }
 
-/** What a panel's title bar offers on a right-click while Layers is on (in place of where to dock it). */
+// ---------------------------------------------------------------- where a screen can go (its right-click menu)
+
+/** How a screen is placed now; null while it is in the stack or closed. */
+export function screenPlace(id: SheetId): 'full' | 'float' | 'split' | null {
+  if (lifted(id)) return SHOWN[id]() ? 'float' : null;
+  return !sheetOpen(id) ? null : U.sheets.length > 1 ? 'split' : 'full';
+}
+export const screenShown = (id: SheetId) => screenPlace(id) != null;
+/** On its own over the window. */
+export function screenAlone(id: SheetId) { if (lifted(id)) settlePane(id as PaneId); if (sheetOpen(id)) alone(id); else openSheet(id); }
+/** Floating over the open screen, in the middle of the window (or where it floated last). */
+export function screenFloat(id: SheetId) {
+  if (id === 'playlist') return;
+  if (lifted(id)) return openSheet(id);
+  leaveMixView();
+  const s = liftSize(id);
+  liftPane(id, { ...s, x: Math.round((window.innerWidth - s.w) / 2), y: Math.round(Math.max(60, (window.innerHeight - s.h) / 2)) });
+}
+/** The screen a split shows under it: the one that is there, else the one it was last split with. */
+export const splitWith = (id: SheetId): SheetId => (sheetOpen(id) ? U.sheets.find(s => s !== id) : undefined) ?? partner[id] ?? (id === 'playlist' ? 'mix' : 'playlist');
+export function screenWith(id: SheetId, other: SheetId) {
+  for (const s of [id, other]) if (lifted(s)) settlePane(s as PaneId);
+  if (!sheetOpen(id)) openSheet(id);
+  alone(id); openBeside(other);
+}
+export const screenOwn = (id: SheetId) => (id === 'playlist' ? detachWindow('playlist', undefined, () => setU('plHidden', true)) : detachPane(id as PaneId));
+export function closeScreen(id: SheetId) { if (lifted(id)) { if (id === 'mix') hideMixer(); else if (id === 'rack') closeRack(); else closeRoll(); } else closeSheet(id); }
+
+/** The same as plain menu entries (the command list has them by name). */
 export function layerMenu(id: SheetId): MenuItem[] {
-  const main = U.sheets.length > 1 && sheetOpen(id);
+  const at = screenPlace(id);
   return [
-    { t: 'item', label: 'Only this screen', checked: sheetOpen(id) && !main, act: () => { if (sheetOpen(id)) alone(id); else openSheet(id); } },
-    ...SHEETS.filter(o => o !== id).map(o => ({
-      t: 'item' as const, label: 'Together with ' + sheetName(o), checked: main && sheetOpen(o),
-      act: () => { if (main && sheetOpen(o)) return; if (!sheetOpen(id)) openSheet(id); alone(id); openBeside(o); },
-    })),
-    { t: 'item', label: 'Back to the stack', kbd: SHEET_KEY[id], disabled: !sheetOpen(id), act: () => closeSheet(id) },
+    { t: 'item', label: 'Only this screen', checked: at === 'full', act: () => screenAlone(id) },
+    ...(id === 'playlist' ? [] : [{ t: 'item' as const, label: 'Floating', checked: at === 'float', act: () => screenFloat(id) }]),
+    ...SHEETS.filter(o => o !== id).map(o => ({ t: 'item' as const, label: 'Together with ' + sheetName(o), checked: at === 'split' && sheetOpen(o), act: () => screenWith(id, o) })),
+    { t: 'item', label: 'Back to the stack', kbd: SHEET_KEY[id], disabled: !at, act: () => { if (lifted(id)) settlePane(id as PaneId); closeSheet(id); } },
     { t: 'sep' },
-    { t: 'item', label: 'Detach (own window)', title: 'Open ' + sheetName(id) + ' in its own window: drag it onto another monitor', act: () => (id === 'playlist' ? detachWindow('playlist', undefined, () => setU('plHidden', true)) : detachPane(id as PaneId)) },
+    { t: 'item', label: 'Detach (own window)', title: 'Open ' + sheetName(id) + ' in its own window: drag it onto another monitor', act: () => screenOwn(id) },
   ];
 }
-/** Right-click on a sheet in the stack. */
-export function openSheetMenu(x: number, y: number, id: SheetId) {
-  const main = U.sheets[0];
-  openMenu(x, y, [
-    { t: 'title', label: sheetName(id) },
-    { t: 'item', label: 'Open', kbd: SHEET_KEY[id], act: () => openSheet(id) },
-    ...(main ? [{ t: 'item' as const, label: 'Open under ' + sheetName(main), title: 'Both on screen (Shift+click does the same)', act: () => openBeside(id) }] : []),
-    ...layerMenu(id).slice(-2),
-  ], 190);
+/** The drawn menu (views/ScreenMenu.tsx registers itself: this file draws nothing). */
+let face: ((id: SheetId) => JSX.Element) | null = null;
+export function setScreenMenuFace(f: typeof face) { face = f; }
+/** Right-click on a screen's button, its sheet or its title bar; `more`: the panel's own choices, under it. */
+export function openSheetMenu(x: number, y: number, id: SheetId, more: MenuItem[] = []) {
+  openMenu(x, y, [...(face ? [{ t: 'el' as const, el: () => face!(id) }] : [{ t: 'title' as const, label: sheetName(id) }, ...layerMenu(id)]), ...more], 220 + more.length * 28, 'scrmenu');
 }
 /** The title bar's button (where the dock button is without Layers). */
 export function pairButton(id: PaneId) {
+  if (isLifted(id)) return { docked: false, toggle: () => settlePane(id), icon: 'M4 5h16v14H4z M12 8v7 M9 12l3 3 3-3', tip: 'Put it back with the other screens' };
   const two = U.sheets.length > 1, other = two ? U.sheets.find(s => s !== id) : partner[id];
   return {
     docked: two, toggle: () => togglePair(id), icon: two ? 'M4 5h16v14H4z' : 'M4 5h16v14H4z M4 13h16',
-    tip: two ? 'Only this screen' : 'Show ' + sheetName(other ?? 'playlist') + ' under this one · right-click: pick another',
+    tip: two ? 'Only this screen' : 'Show ' + sheetName(other ?? 'playlist') + ' under this one · drag the title bar to float it',
   };
 }
 

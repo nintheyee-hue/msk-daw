@@ -20,7 +20,7 @@ import { noteName } from '../lib/pitch';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { commit } from '../state/edit';
-import { chanById, chanOp, setKeysArticulation, setKeysInstrument } from '../state/pattern';
+import { chanById, chanOp, setKeysArticulation, setKeysInstrument, setKeysOwn } from '../state/pattern';
 import { say } from '../state/ui';
 import { Knob } from '../ui/Knob';
 
@@ -315,6 +315,16 @@ export function KeysPanel(props: { c: KeysChannel }) {
                     {a.name}
                   </button>
                 )}</For>
+              </div>
+            </div>
+          </Show>
+
+          <Show when={cur()?.ownVoice}>
+            <div class="kart">
+              <span class="lab">{t('b.kp.own')}</span>
+              <div class="seg" role="radiogroup" aria-label={t('b.kp.own')}>
+                <button class={{ on: !!keys().own }} role="radio" aria-checked={keys().own ? 'true' : 'false'} title={t('b.kp.ownOnTip')} onClick={() => setKeysOwn(props.c.id, true)}>{t('b.kp.ownOn')}</button>
+                <button class={{ on: !keys().own }} role="radio" aria-checked={keys().own ? 'false' : 'true'} title={t('b.kp.ownOffTip')} onClick={() => setKeysOwn(props.c.id, false)}>{t('b.kp.ownOff')}</button>
               </div>
             </div>
           </Show>

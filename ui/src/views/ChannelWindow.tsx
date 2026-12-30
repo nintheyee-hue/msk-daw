@@ -2,6 +2,7 @@ import { AudibilityLight } from '../ui/AudibilityLight';
 // Channel settings window (FL "Channel settings"): click a Channel Rack name to see what makes
 // the sound — the synth, Synkopa Instruments or a hosted VST3 instrument (its editor and parameters) — plus level,
 // pan, root key, mixer routing and a keyboard to play it.
+import { DETACHED } from '../lib/detached';
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { effect } from '../lib/reactive';
@@ -84,6 +85,8 @@ export function toggleChannelWindow(id: Id, settings = false) {
   if (!kind) return;
   if (kind === 'plugin' && !settings) { togglePlugin(id, () => toggleChannelWindow(id, true)); return; }
   if (settings && chanWin()?.id === id) return;
+  // from a detached Channel Rack or Mixer: a window of its own too, not one cut off by theirs
+  if (DETACHED && DETACHED !== 'chan' && DETACHED !== 'editor') { detachWindow('chan', String(id)); return; }
   if (chanWin()?.id === id) { closeChannelWindow(); return; }
   const width = kind === 'synth' || kind === 'hybrid' ? 900 : kind === 'keys' ? 980 : kind === 'musicbox' ? 700 : kind === 'plugin' ? 560 : Math.min(620, window.innerWidth - 20);
   // beside the Channel Rack: the floating window, or the docked panel's place on screen

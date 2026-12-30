@@ -158,7 +158,7 @@ function Preview() {
       g.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
       g.fillRect(Math.round((b - b0) * xs), 0, 1, H);
     }
-    g.fillStyle = col('--fg5', '#808a99'); g.font = '10px ' + (col('--mono', 'monospace'));
+    g.fillStyle = col('--fg5', '#808a99'); g.font = '12.5px ' + (col('--mono', 'monospace'));
     for (let k = lo; k <= hi; k++) if (((k % 12) + 12) % 12 === 0) g.fillText(noteName(k), 3, y(k) + ky - 2);
     // the notes
     const start = p?.start ?? 0;

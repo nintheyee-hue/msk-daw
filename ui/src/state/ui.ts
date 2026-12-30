@@ -1,4 +1,5 @@
 // UI-only state (not saved, not undone).
+import { DETACHED } from '../lib/detached';
 import { createRoot } from 'solid-js';
 import { createSignal, createStore, effect } from '../lib/reactive';
 import { t } from '../lib/i18n';
@@ -128,6 +129,8 @@ export interface UiState {
   rollWin: PatWin | null;
   /** Layers is on (`state/layers.ts`): the screens are sheets of one stack, `sheets` the ones out of it (none, one, or two with `sheetShare` of the height for the first); `sheetOver`: the one a dragged sound is held over. */
   layers: boolean; sheets: SheetId[]; sheetShare: number; sheetOver: SheetId | null;
+  /** Layers: the screens lifted out of the stack by their title bar; they float over the open one. */
+  lift: PaneId[];
   /** The open sheet fills the window: only the bar along the bottom stays (Esc goes back). */
   sheetFull: boolean;
   /** Which panels (Channel Rack, Piano roll, Mixer) are docked and where (`lib/dock.ts`); the others float. */
@@ -184,7 +187,7 @@ export const [U, setU] = createStore<UiState>({
   headW: 138, pickW: 220, pickOpen: true, browserTab: 'patterns', plHidden: false,
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], rackWin: null, rollWin: null,
-  layers: false, sheets: [], sheetShare: 0.6, sheetOver: null, sheetFull: false,
+  layers: false, sheets: [], lift: [], sheetShare: 0.6, sheetOver: null, sheetFull: false,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
   rackGraph: null, rollLaneH: 92, patPlaying: false, takesOpen: {}, compSel: null, autoSel: null, zTop: 1, marquee: null,
   playing: false, previewing: false, previewPath: null, stretchMode: false,
@@ -203,6 +206,7 @@ try { setU(parseLayout(localStorage.getItem(LAYOUT_KEY))); } catch { /* private 
 try { if (!localStorage.getItem('inf.plHead')) { setU('headW', 138); localStorage.setItem('inf.plHead', '1'); } } catch { /* private window */ }
 const geo = (w: PatWin): Geo => ({ x: w.x, y: w.y, w: w.w, h: w.h });
 createRoot(() => effect(() => {
+  if (DETACHED) return; // a window of its own must not write over the main window's layout
   const s = JSON.stringify({ tool: U.tool, snap: U.snap, bw: U.bw, follow: U.follow, mixMin: U.mixMin, headW: U.headW, pickW: U.pickW, pickOpen: U.pickOpen, browserTab: U.browserTab, browserSec: U.browserSec,
     dock: U.dock, paneSize: U.paneSize, dockHome: U.dockHome, rollMax: U.rollMax, rollLaneH: U.rollLaneH,
     // the floating place: live while the window is open (a restart with it open keeps it), else where it closed
@@ -211,8 +215,8 @@ createRoot(() => effect(() => {
 }));
 /** A floating window at stack place `z` is tucked behind the workspace (see `plugsHidden`). */
 export const tucked = (z: number | undefined) => U.plugsHidden && (z ?? 0) <= U.tuckZ;
-/** The panel is docked (anywhere); otherwise it floats as a window when open. In Layers every panel is a sheet of the main window: none floats. */
-export const docked = (id: PaneId) => U.layers || isDocked(U.dock, id);
+/** The panel is docked (anywhere); otherwise it floats as a window when open. In Layers a panel is a sheet of the main window, unless it was lifted out of the stack. */
+export const docked = (id: PaneId) => (U.layers ? !U.lift.includes(id) : isDocked(U.dock, id));
 export const say = (msg: string) => { readoutPristine = false; setU('readout', msg); };
 export const closeMenu = () => { if (U.menu) setU('menu', null); };
 // ---- update 30: a popup detached (its ⧉, like FL's): a floating copy that stays open until its ✕

@@ -207,7 +207,7 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
     g.beginPath(); g.arc(hx, hy, on ? 7 : big ? 6 : 5, 0, Math.PI * 2);
     g.fillStyle = on ? T.fgHi : big ? VERB_COLOR : T.viz; g.fill();
     g.strokeStyle = on ? T.fgHi : VERB_COLOR; g.lineWidth = 2; g.stroke();
-    g.font = big ? '600 13px "Geist Mono Variable", "Geist Mono", monospace' : MONO10;
+    g.font = big ? '600 13px "Infinite Text", "Fira Sans", sans-serif' : MONO10;
     g.fillStyle = on || big ? T.fgHi : T.fg3; g.textAlign = 'center';
     g.fillText(lab[k], hx, hy - (big ? 12 : 10));
   }

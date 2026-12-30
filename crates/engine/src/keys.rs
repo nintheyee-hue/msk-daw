@@ -117,7 +117,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "grand-piano",
         name: "Infinite Grand",
         category: Category::Piano,
-        description: "Yamaha C5 concert grand: nine dynamic layers, key-release noises",
+        description: "Concert grand: nine dynamic layers, key-release noises",
         kit: KIT_ID,
         bundled: true,
         credit: "Salamander Grand Piano V3 by Alexander Holm",
@@ -162,7 +162,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "cp80",
         name: "Infinite Electric Grand",
         category: Category::Electric,
-        description: "Yamaha's stringed electric grand: bright, glassy 80s ballads",
+        description: "Stringed electric grand: bright, glassy 80s ballads",
         kit: "e-pianos",
         bundled: false,
         credit: "Yamaha CP80 by Greg Sullivan (SFZ mapping by kinwie)",
@@ -177,7 +177,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "pianet",
         name: "Infinite Pluck Keys",
         category: Category::Electric,
-        description: "Hohner's plucked-reed piano: soft, woody, short",
+        description: "Plucked-reed piano: soft, woody, short",
         kit: "e-pianos",
         bundled: false,
         credit: "Hohner Pianet T by Greg Sullivan (SFZ mapping by kinwie)",
@@ -267,7 +267,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "hollow-body-guitar",
         name: "Infinite Hollow Guitar",
         category: Category::Guitar,
-        description: "Gretsch Anniversary hollow body, clean: chords, rhythm and lines; staccato for short notes",
+        description: "Hollow body, clean: chords, rhythm and lines; staccato for short notes",
         kit: "hollow-body-guitar",
         bundled: false,
         credit: "Black And Green Guitars by Karoryfer Samples",
@@ -282,7 +282,7 @@ pub const CATALOG: &[InstrumentInfo] = &[
         id: "jazz-guitar",
         name: "Infinite Jazz Guitar",
         category: Category::Guitar,
-        description: "Höfner Club archtop, warm and round: jazz comping and mellow melodies",
+        description: "Archtop, warm and round: jazz comping and mellow melodies",
         kit: "jazz-guitar",
         bundled: false,
         credit: "Black And Green Guitars by Karoryfer Samples",
@@ -539,6 +539,8 @@ pub struct KeysBank {
     release: Vec<Vec<u16>>,
     pub sw_range: Option<(u8, u8)>,
     pub sw_default: Option<u8>,
+    /// The instrument's own voice (`crate::keys_voice`), for the channels that ask for it.
+    pub voice: Option<&'static crate::keys_voice::Voice>,
 }
 
 /// The recording, cut to [`MAX_SECONDS`] with a fade so the cut is not heard. A recording
@@ -678,13 +680,13 @@ impl KeysBank {
                 list[k as usize].push(i as u16);
             }
         }
-        Ok(Self { zones, samples, attack, release, sw_range: inst.sw_range, sw_default: inst.sw_default })
+        Ok(Self { zones, samples, attack, release, sw_range: inst.sw_range, sw_default: inst.sw_default, voice: None })
     }
 
     /// Loads a catalog instrument whose recordings are in `dir`.
     pub fn load_instrument(info: &InstrumentInfo, dir: &Path) -> Result<Self, String> {
         let inst = sfz::parse(info.sfz, dir)?;
-        Self::load_parsed(inst, dir)
+        Ok(Self { voice: crate::keys_voice::of(info.id), ..Self::load_parsed(inst, dir)? })
     }
 
     /// Loads an `.sfz` file and the recordings it names (relative to its folder).

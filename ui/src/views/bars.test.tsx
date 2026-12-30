@@ -53,7 +53,7 @@ describe('the menu behind the logo', () => {
   it('the row of words runs the same commands; what cannot run now is off', async () => {
     await open();
     const quick = $$('.amquick button');
-    expect(quick.map(b => b.textContent)).toEqual(['new', 'save', 'more']);
+    expect(quick.map(b => b.textContent)).toEqual(['New', 'Save', 'More']);
     expect((quick[1] as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(quick[0]); expect(ran).toEqual(['New project']);
   });
@@ -120,9 +120,9 @@ describe('the song along the bottom', () => {
   });
 });
 
-describe('the screens in the top bar', () => {
-  const show = async () => { const { ScreenPics } = await import('./ScreenPics'); render(() => <ScreenPics />); await breathe(); };
-  const pic = (id: string) => $(`.scrpic[data-sheet="${id}"]`);
+describe('the screens in the bottom bar', () => {
+  const show = async () => { const { ScreenSwitch } = await import('./ScreenSwitch'); render(() => <ScreenSwitch />); await breathe(); };
+  const pic = (id: string) => $(`.scrbtn[data-sheet="${id}"]`);
   it('Layers: a click opens one, Shift+click puts it under the open one, a click on the open one shows them all', async () => {
     L.startLayers(); if (!ui.U.layers) L.toggleLayers(); L.showStack(); settle();
     await show();
@@ -133,7 +133,27 @@ describe('the screens in the top bar', () => {
     fireEvent.click(pic('rack')); settle(); expect(ui.U.sheets).toEqual([]);
     fireEvent.click(pic('roll')); fireEvent.click($('.scrall')); settle(); expect(ui.U.sheets).toEqual([]);
   });
-  it('without Layers the same pictures show and hide the panels, and "all" is gone', async () => {
+  it('the right-click menu places a screen: full, floating over the Playlist, split, and closed', async () => {
+    L.startLayers(); if (!ui.U.layers) L.toggleLayers(); L.showStack(); settle();
+    const { ScreenMenu } = await import('./ScreenMenu');
+    const { cleanup } = await import('@solidjs/testing-library');
+    const act = async (id: 'mix' | 'playlist', name: string | RegExp) => {
+      render(() => <ScreenMenu id={id} />); await breathe();
+      const b = $$('.screenmenu button').find(x => (typeof name === 'string' ? x.textContent === name : name.test(x.textContent!)))!;
+      fireEvent.click(b); settle(); cleanup();
+    };
+    await act('mix', 'Full'); expect(ui.U.sheets).toEqual(['mix']);
+    await act('mix', 'Floating'); expect(ui.U.lift).toEqual(['mix']); expect(ui.U.sheets).toEqual(['playlist']); expect(ui.U.mixMin).toBe(false);
+    render(() => <ScreenMenu id="mix" />); await breathe();
+    expect($$('.smways button[aria-pressed="true"]').map(b => b.textContent)).toEqual(['Floating']); cleanup();
+    await act('mix', 'Split'); expect(ui.U.lift).toEqual([]); expect(ui.U.sheets).toContain('mix'); expect(ui.U.sheets).toHaveLength(2);
+    await act('mix', /^Close/); expect(ui.U.sheets).not.toContain('mix');
+    // the Playlist is what the others float over
+    render(() => <ScreenMenu id="playlist" />); await breathe();
+    expect($$('.smways button').map(b => b.textContent)).toEqual(['Full', 'Split', 'Own window']);
+    L.showStack(); settle();
+  });
+  it('without Layers the same buttons show and hide the panels, and "all" is gone', async () => {
     if (ui.U.layers) L.toggleLayers(); settle();
     await show();
     expect($('.scrall')).toBeNull();

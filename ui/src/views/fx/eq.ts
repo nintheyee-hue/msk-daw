@@ -264,18 +264,18 @@ export class EqViz implements Viz {
         g.save(); g.shadowColor = rgba(col, b.on ? 0.95 : 0.4); g.shadowBlur = i === sel ? 18 : 11;
         g.beginPath(); g.arc(x, y, r + 1, 0, Math.PI * 2); g.fillStyle = '#0b0f17'; g.fill(); g.restore();
         g.beginPath(); g.arc(x, y, r + 1, 0, Math.PI * 2); g.strokeStyle = b.on ? col : rgba(col, 0.45); g.lineWidth = i === sel ? 3 : 2.2; g.stroke();
-        g.fillStyle = b.on ? col : rgba(col, 0.6); g.font = '700 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+        g.fillStyle = b.on ? col : rgba(col, 0.6); g.font = '700 11px "Infinite Text", "Fira Sans", sans-serif'; g.fillText(String(i + 1), x, y + 0.5);
       } else {
         g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.fillStyle = rgba(T.viz, 0.7); g.fill();
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
         if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = T.viz; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
         if (i === sel) { g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
-        g.fillStyle = b.on ? T.onBand : col; g.font = '600 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+        g.fillStyle = b.on ? T.onBand : col; g.font = '600 11px "Infinite Text", "Fira Sans", sans-serif'; g.fillText(String(i + 1), x, y + 0.5);
       }
       const pl = placeOf(b);
       if (pl !== 'stereo' || b.dynamic) {
         const tag = (pl !== 'stereo' ? PLACE_SHORT[pl] : '') + (b.dynamic ? 'D' : '');
-        g.font = '700 8px "Geist Mono Variable", monospace';
+        g.font = '700 10px "Infinite Text", "Fira Sans", sans-serif';
         const tw = g.measureText(tag).width + 5, bx = x + r - 1, by = y - r - 6;
         g.fillStyle = pl !== 'stereo' ? PLACE_COLOR[pl] : col; g.beginPath(); g.roundRect(bx, by, tw, 10, 2.5); g.fill();
         g.fillStyle = T.onBand; g.fillText(tag, bx + tw / 2, by + 5.5);

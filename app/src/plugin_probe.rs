@@ -386,12 +386,12 @@ fn refusal(v: &Verdict) -> Result<(), String> {
             "{UNSAFE}it crashed Infinite Audios when it was loaded anyway, so it is not loaded again.              Update the plugin, or load it anyway once more at your own risk."
         )),
         Verdict::Crashed { why } => Err(format!(
-            "{UNSAFE}it crashed in Synkopa's safety check ({}), so it was not loaded: loaded here it would close Synkopa. \
+            "{UNSAFE}it crashed in Infinite Audios' safety check ({}), so it was not loaded: loaded here it would close the program. \
              Update the plugin, or load it anyway at your own risk.",
             how_it_died(why)
         )),
         Verdict::Hung => Err(format!(
-            "{UNSAFE}it did not finish loading within {} s in Synkopa's safety check (it may be waiting for a licence \
+            "{UNSAFE}it did not finish loading within {} s in Infinite Audios' safety check (it may be waiting for a licence \
              window), so it was not loaded. Load it anyway if you expect it to take that long.",
             TIMEOUT.as_secs()
         )),

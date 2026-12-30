@@ -36,7 +36,7 @@ export const MOCK_LV2: Record<string, MockLv2> = {
   },
   'urn:example:lv2:fixed-block-gate': {
     name: 'Fixed-Block Gate', vendor: 'Example', category: 'Gate', bundle: 'fixed-gate.lv2',
-    unsupported: 'it needs host features Synkopa does not provide: fixedBlockLength',
+    unsupported: 'it needs host features Infinite Audios does not provide: fixedBlockLength',
     ports: [],
   },
   'urn:example:lv2:crashy-vinyl': {

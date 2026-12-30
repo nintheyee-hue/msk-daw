@@ -12,6 +12,7 @@ import { t as tl } from '../lib/i18n';
 import { createStore } from '../lib/reactive';
 import type { Id, LyricPage, Notebook } from '../api/types';
 import { clamp } from '../lib/format';
+import { lowestTop } from '../ui/drag';
 import { emptyNotebook, movePage, notebookHash, withPage } from '../lib/notebook';
 import { commit } from './edit';
 import { allocId, S } from './store';
@@ -65,7 +66,7 @@ export const curPage = (): LyricPage | undefined => pages().find(p => p.id === N
 export function fitGeom() {
   const g = NB.geom, W = window.innerWidth, H = window.innerHeight;
   const w = clamp(g.w, 300, Math.max(300, W - 20)), h = clamp(g.h, 240, Math.max(240, H - 20));
-  setNB('geom', { w, h, x: clamp(g.x, 80 - w, W - 80), y: clamp(g.y, 0, H - 40) });
+  setNB('geom', { w, h, x: clamp(g.x, 80 - w, W - 80), y: clamp(g.y, 0, lowestTop()) });
 }
 export function openNotebook() {
   // never moved: beside the right edge of the window as it is now, not as it was when the app started

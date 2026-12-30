@@ -95,7 +95,7 @@ export class InfFastDistViz implements Viz {
     }
     g.strokeStyle = '#ffb648'; g.lineWidth = 2.2; g.stroke();
     meters(g, 14, H, this.p.pk, '#ffb648');
-    g.font = 'italic 700 15px ' + 'var(--sans, sans-serif)'; g.fillStyle = 'rgba(255,255,255,.18)';
+    g.font = 'italic 700 17px ' + 'var(--sans, sans-serif)'; g.fillStyle = 'rgba(255,255,255,.18)';
     g.fillText('FAST DIST ' + (b ? 'B' : 'A'), 52, H - 12);
   }
 }

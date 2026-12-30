@@ -57,12 +57,23 @@ export function track(move: (e: PointerEvent) => void, up?: ((e: PointerEvent) =
   window.addEventListener('pointercancel', u);
 }
 
+/** The bottom bar's height (`.botbar` in bars.css), for places set before the bar is drawn. */
+export const BAR_H = 68;
+/**
+ * The lowest a window's top may go: `title` px of it stay in reach above the bottom bar, which lies in
+ * front of every window (let go lower, its title bar was behind the bar and could not be grabbed again).
+ */
+export function lowestTop(title = 40): number {
+  const bar = document.querySelector('.botbar')?.getBoundingClientRect();
+  return Math.max(0, (bar && bar.height > 0 ? Math.min(bar.top, window.innerHeight) : window.innerHeight) - title);
+}
+
 /** Move a fixed window by its header. */
 export function moveWindow(e: PointerEvent, get: () => { x: number; y: number; w: number }, set: (x: number, y: number) => void) {
   if (e.button !== 0 || (e.target as HTMLElement).closest('button,select,input,.miniknob')) return;
   e.preventDefault();
-  const sx = e.clientX, sy = e.clientY, o = { ...get() };
-  track(ev => set(clamp(o.x + ev.clientX - sx, 80 - o.w, window.innerWidth - 80), clamp(o.y + ev.clientY - sy, 0, window.innerHeight - 40)), null, 'grabbing');
+  const sx = e.clientX, sy = e.clientY, o = { ...get() }, low = lowestTop();
+  track(ev => set(clamp(o.x + ev.clientX - sx, 80 - o.w, window.innerWidth - 80), clamp(o.y + ev.clientY - sy, 0, low)), null, 'grabbing');
 }
 
 /** How far (px) the pointer may travel between or during the two presses of a double click. */

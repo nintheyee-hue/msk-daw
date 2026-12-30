@@ -1,6 +1,6 @@
 /* Layers (views/LayersStage.tsx): the screens as a stack of see-through sheets. Only where a screen lies
    and how it moves is set here: what is on it keeps its own look. */
-.layarea { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.layarea { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: clip; /* never scrolled: the closed screens wait below it */ }
 .sheet { position: absolute; transform-origin: 0 0; transition: transform .46s cubic-bezier(.3, .8, .25, 1), translate .18s ease-out, opacity .25s linear; outline: none; }
 .sheet > .sheetbody { position: absolute; inset: 0; display: flex; min-width: 0; min-height: 0; }
 .sheet > .sheetbody > * { flex: 1; min-width: 0; min-height: 0; }
@@ -23,8 +23,33 @@
 @keyframes sheetdot { from { opacity: 0; } to { opacity: 1; } }
 
 .sheetname { position: absolute; z-index: 6; display: flex; align-items: center; gap: 10px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: 500 17px var(--inf-sans, 'DM Sans', sans-serif); color: var(--inf-fg2, #c9c6c0); white-space: nowrap; }
+  font: 500 18px var(--inf-sans, 'Infinite Text', sans-serif); color: var(--inf-fg2, #c9c6c0); white-space: nowrap; }
 .sheetname > i { flex: 1; min-width: 8px; height: 1px; background: currentColor; opacity: .35; }
 .sheetname:hover, .sheetname.over { color: var(--inf-accent, #e9b872); }
 .sheetsplit { position: absolute; z-index: 5; }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } .sheetlines path, .sheetlines circle { animation: none; } }
+
+/* ---- a screen's right-click menu: the ways to place it, drawn (views/ScreenMenu.tsx) ---- */
+:root:root:root:root:root .menu.scrmenu { width: max-content; max-width: 340px; padding: 0 0 6px; border-radius: 3px; border: 1px solid #26272b; background: #101114; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+:root:root:root:root:root .menu.scrmenu::before, .menu.scrmenu > .mdetach { display: none; }
+.screenmenu { font: 400 14px 'Infinite Text', sans-serif; color: #8b8e95; }
+.smhead { display: flex; align-items: baseline; justify-content: space-between; padding: 11px 16px 9px; }
+.smhead b { font: 500 19px 'Infinite Text', sans-serif; color: #eceded; }
+.smhead span, .smclose span + span { font-size: 13px; color: #63666d; }
+.screenmenu button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.smways { display: flex; padding: 0 8px; }
+.smways button { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 7px 9px; position: relative; font-size: 13px; white-space: nowrap; }
+.smways svg { display: block; }
+.smframe { stroke: #4a4d54; }
+.smsong { stroke: #4a4d54; stroke-width: 2; }
+.smme { fill: #5d6068; }
+.smways button:hover, .smwith button:hover, .smclose:hover { color: #eceded; }
+.smways button:hover .smme { fill: #9a9da4; }
+.smways button.on, .smwith button.on { color: var(--inf-accent, #e9b872); }
+.smways button.on .smme { fill: var(--inf-accent, #e9b872); }
+.smways button.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: currentColor; }
+.smwith { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; padding: 9px 16px; border-top: 1px solid #1d1e22; white-space: nowrap; }
+.smwith > span { color: #63666d; }
+.smwith button { padding: 0; }
+.smclose { display: flex; justify-content: space-between; width: 100%; padding: 8px 16px; border-top: 1px solid #1d1e22 !important; }
+.screenmenu button:focus-visible { outline: 1px solid var(--inf-accent, #e9b872); outline-offset: -1px; }

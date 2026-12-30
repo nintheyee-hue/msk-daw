@@ -45,7 +45,7 @@ function keyWord(w: string, next?: string): [number, boolean] | null {
 export function nameTags(stem: string, folder = '') {
   const w = words(stem);
   let bpm: [number, boolean] | null = null, key: [number, boolean] | null = null, kind: 'loop' | 'oneShot' | null = null;
-  const kindOf = (l: string) => (/^(loops?|grooves?)$/.test(l) ? 'loop' : /^(oneshots?|shots?|hits?|stabs?)$/.test(l) ? 'oneShot' : null);
+  const kindOf = (l: string) => (/^(loops?|grooves?)$/.test(l) ? 'loop' : /^(oneshots?|shots?|hits?|stabs?|risers?|impacts?)$/.test(l) ? 'oneShot' : null);
   w.forEach((word, i) => {
     const l = word.toLowerCase(), next = w[i + 1], prev = w[i - 1]?.toLowerCase();
     kind ??= kindOf(l);

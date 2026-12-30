@@ -122,7 +122,7 @@ export function Flight() {
       x.beginPath(); x.moveTo(cx - half(z), y); x.lineTo(cx + half(z), y); x.stroke();
       if (sec && z > 0.5) {
         const fs = Math.max(9, 30 * n);
-        x.font = `300 ${fs}px "DM Sans", sans-serif`; x.fillStyle = SECTION_COLORS[secs.indexOf(sec) % SECTION_COLORS.length];
+        x.font = `300 ${fs}px "Infinite Text", "Fira Sans", sans-serif`; x.fillStyle = SECTION_COLORS[secs.indexOf(sec) % SECTION_COLORS.length];
         x.globalAlpha = Math.min(1, n * 2.2); x.fillText(sec.name, cx + half(z) + 22 * n, y - 70 * n); x.globalAlpha = 1;
       }
     }
@@ -160,7 +160,7 @@ export function Flight() {
     }
     x.globalAlpha = 1;
     // lane names at the car
-    x.font = '11px "DM Sans", sans-serif'; x.textAlign = 'center';
+    x.font = '13px "Infinite Text", "Fira Sans", sans-serif'; x.textAlign = 'center';
     ls.forEach((t, i) => { x.fillStyle = S.project.tracks[t]?.color ?? '#888'; x.globalAlpha = 0.8; x.fillText(S.project.tracks[t]?.name ?? '', X(i, -1.4), h - 6); });
     x.globalAlpha = 1; x.textAlign = 'start';
     // the bar you are in: a band across the road
