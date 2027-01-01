@@ -52,7 +52,7 @@ import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
   AudioToMidiArgs, ClipSample, AudioToMidiResult,
   PreviewWave,
-  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, ChordModelStatus, ChordQuality, ChordSegment, ChordsToPatternResult, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, ProjectOutline, RecentProject, Source, StateDto, Track, TransportDto, PluginFailed, PluginInfo, PluginParam, PluginPcSearch, PluginRef, PluginScan, PluginCrashSuspect, RelinkCandidate,
+  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, ChordModelStatus, ChordQuality, ChordSegment, ChordsToPatternResult, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, ProjectOutline, RecentProject, Source, StateDto, Track, TransportDto, PluginFailed, PluginInfo, PluginParam, PluginPcSearch, PluginRef, PluginScan, PluginCrashSuspect, RelinkCandidate, RelinkSearch,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
 } from './types';
 import { exportRange, exportSeconds, patternProject, patternSilent, safeFileStem, stemInserts, uniqueFileStems } from '../lib/export';
@@ -1709,7 +1709,7 @@ export class MockBackend implements Backend {
     this.emit('state', this.dto());
   }
   private fileExists(path: string) { return !this.moved.has(path) && /^([a-z]:[\\/]|[\\/])/i.test(path) && /\.(wav|flac|ogg|oga|mp3|wv)$/i.test(path); }
-  async relinkSources(items: { sourceId: Id; path: string }[]) {
+  async relinkSources(items: { sourceId: Id; path: string }[], undo = true) {
     await delay(20);
     for (const it of items) {
       const s = this.p.sources.find(x => x.id === it.sourceId);
@@ -1720,10 +1720,22 @@ export class MockBackend implements Backend {
     if (!out.some(r => r.error == null)) throw new Error(out.map(r => r.error).join('; '));
     const prev = structuredClone(this.p);
     for (const r of out) if (r.error == null) this.p.sources.find(x => x.id === r.sourceId)!.path = r.path;
-    this.pushUndo(prev); this.changed();
+    if (undo) this.pushUndo(prev);
+    this.changed();
     return out;
   }
-  async relinkSearch(folder: string) {
+  /** The app looks by itself in the Library's folders (the engine's `relink_known`): no undo step. */
+  async relinkKnown() {
+    const out: RelinkSearch = { relinked: [], candidates: {}, notFound: [], scanned: 0, truncated: false };
+    for (const f of this.folders) {
+      const r = await this.relinkSearch(f, false);
+      out.relinked.push(...r.relinked); out.scanned += r.scanned;
+    }
+    const missing = this.missing();
+    out.notFound = this.p.sources.filter(s => s.id in missing).map(s => s.id);
+    return out;
+  }
+  async relinkSearch(folder: string, undo = true) {
     await delay(60);
     const under = (p: string) => p.toLowerCase().startsWith(folder.replace(/[\\/]+$/, '').toLowerCase());
     const candidates: Record<string, RelinkCandidate[]> = {}, notFound: Id[] = [], take: { sourceId: Id; path: string }[] = [];
@@ -1737,7 +1749,7 @@ export class MockBackend implements Backend {
       const best = unambiguous(found);
       if (best) take.push({ sourceId: s.id, path: best.path }); else candidates[s.id] = found;
     }
-    const relinked = take.length ? await this.relinkSources(take) : [];
+    const relinked = take.length ? await this.relinkSources(take, undo) : [];
     return { relinked, candidates, notFound, scanned, truncated: false };
   }
   /** Tests: what the next folder / file dialog returns (null = cancelled). */

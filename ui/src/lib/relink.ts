@@ -1,10 +1,30 @@
 // Ranking of files found for a missing source, as crates/engine/src/relink.rs does it (the mock
 // backend searches with it; the dialog labels candidates with the same notions).
-import type { RelinkCandidate } from '../api/types';
+import type { Id, Project, RelinkCandidate } from '../api/types';
 
 const parts = (p: string) => p.split(/[\\/]+/).filter(Boolean);
 const base = (p: string) => parts(p).pop() ?? '';
 const stem = (name: string) => name.replace(/\.[^.]*$/, '');
+
+/** Sources something in the song plays: a clip, a take, a sampler channel, a Convolver, a tuning reference. */
+export function usedSources(p: Project): Set<Id> {
+  const out = new Set<Id>();
+  for (const c of p.clips) {
+    if (c.kind === 'audio') out.add(c.ref);
+    const ref = c.tune?.reference;
+    if (ref && !ref.melody) out.add(ref.source);
+  }
+  for (const cp of p.comps ?? []) for (const k of cp.takes) out.add(k.ref);
+  for (const c of p.channels ?? []) if (c.kind === 'sample') out.add(c.source);
+  for (const m of p.inserts) for (const f of m.fx) if (f.impulse != null) out.add(f.impulse);
+  return out;
+}
+/** The missing sources the song needs: one nothing plays any more is no reason to warn. */
+export function missingUsed(p: Project, missing: Record<string, string>): Id[] {
+  if (!Object.keys(missing).length) return [];
+  const used = usedSources(p);
+  return p.sources.filter(s => s.id in missing && used.has(s.id)).map(s => s.id);
+}
 
 /** File name of a stored path (either separator). */
 export const fileName = base;

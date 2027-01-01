@@ -51,7 +51,7 @@ function Tune808Panel(props: { id: Id }) {
             <span style={{ flex: 1 }} />
             <button type="button" class="inf-prod-btn gold" onClick={apply}>{inTune() ? '✓ In tune' : 'TUNE IT'}</button>
           </div>
-          <div class="inf-prod-note">{inTune() ? 'Already in tune. Ctrl+Click the channel to hear it.' : `Off by ${Math.abs(tp()!.offCents)} cents. Sets Transpose ${tp()!.semi > 0 ? '+' : ''}${tp()!.semi} and Fine ${tp()!.fine > 0 ? '+' : ''}${tp()!.fine} c. Ctrl+Z undoes it.`}</div>
+          <div class="inf-prod-note">{inTune() ? 'Already in tune. Alt+click the channel to hear it.' : `Off by ${Math.abs(tp()!.offCents)} cents. Sets Transpose ${tp()!.semi > 0 ? '+' : ''}${tp()!.semi} and Fine ${tp()!.fine > 0 ? '+' : ''}${tp()!.fine} c. Ctrl+Z undoes it.`}</div>
         </Show>
       </Show>
     </div>

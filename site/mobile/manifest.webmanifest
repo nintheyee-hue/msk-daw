@@ -1,0 +1,16 @@
+{
+  "name": "Infinite Audios Mobile",
+  "short_name": "Infinite",
+  "description": "Pick a beat or bring your own, and stack your voice over it.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "img/icon-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "img/icon-1024.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}

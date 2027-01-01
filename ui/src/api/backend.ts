@@ -272,6 +272,8 @@ export interface Backend {
   relinkSources(items: { sourceId: Id; path: string }[]): Promise<Relinked[]>;
   /** Finds the missing sources' files in `folder` (and below) by name; relinks the unambiguous ones of the remembered length. */
   relinkSearch(folder: string): Promise<RelinkSearch>;
+  /** Finds the files of a just opened song by itself, where the user keeps samples (the Library's folders, next to recent songs). No undo step. */
+  relinkKnown(): Promise<RelinkSearch>;
   /** Native folder dialog (starting in `start`); null when cancelled. */
   pickFolder(start?: string): Promise<string | null>;
   /** Native "open file" dialog for one audio file (starting in `start`); null when cancelled. */
@@ -690,6 +692,7 @@ export function tauriBackend(): Backend {
     extractStemsCloud: (clipId, stems, token) => invoke('extract_stems_cloud', { clipId, stems, token }),
     stemsCancel: () => invoke('stems_cancel'),
     relinkSources: async items => (await invoke<{ relinked: Relinked[] }>('relink_sources', { args: { items } })).relinked,
+    relinkKnown: async () => (await invoke<{ search: RelinkSearch }>('relink_known')).search,
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,
     async pickFolder(start) {
       const r = await invoke<string | null>('plugin:dialog|open', { options: { directory: true, multiple: false, defaultPath: start ?? undefined } });

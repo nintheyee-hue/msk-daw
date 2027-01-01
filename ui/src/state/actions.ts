@@ -3,6 +3,7 @@ import { batch, createSignal } from '../lib/reactive';
 import { shownFloating } from './winOrder';
 import { be } from '../api/backend';
 import { t, tName } from '../lib/i18n';
+import { missingUsed } from '../lib/relink';
 import { PLUGIN_FORMAT_LABEL, VOL_UNITY, type AnyBuiltinKind, type PluginInfo, type PluginScan, chanFuncDefault, type Channel, type Clip, type Fx, type Id, type Insert, type Op, type RecoveredProject, type Track, unsafeReason } from '../api/types';
 import { clampMove, duplicateSpan, insertTrackOps, moveClips, moveTrackOps, muteOps, newClip, pasteClips, sliceClip, swapTrackOps, TOTAL } from '../lib/clipOps';
 import { parseViews, rememberView, viewFor } from '../lib/projView';
@@ -300,13 +301,22 @@ export async function projectOpen(path?: string, draftId?: string, withoutPlugin
     closeStart(); // opened with Ctrl+O, from the menu or by its file: the song shows, not the opening screen over it
     const openedPath = S.path ?? t('d.ui.unnamed');
     say(r.warnings.length ? t('d.act.openedwarn', { path: openedPath, n: r.warnings.length, first: r.warnings[0] }) : t('d.act.opened', { path: openedPath }));
-    offerRelink();
+    void offerRelink();
   } catch (e) { say(t('d.act.openfail', { err: String(e) })); }
   finally { setU('openingProject', false); void refreshRecent(); }
 }
-/** A project just loaded with audio files missing: show them with the ways to find them. */
-export function offerRelink() {
-  if (Object.keys(S.missing).length) setU('missingOpen', true);
+/** A project just loaded with audio files missing: the app looks where the user keeps samples
+ *  first; only what the song plays and it could not find is shown, with the ways to find it. */
+export async function offerRelink() {
+  if (!Object.keys(S.missing).length) return;
+  const load = projectLoads;
+  let found: Id[] = [];
+  try { found = (await be().relinkKnown()).relinked.filter(r => !r.error).map(r => r.sourceId); }
+  catch { /* the window below still offers the search by hand */ }
+  if (projectLoads !== load) return; // another song was opened meanwhile
+  if (found.length) say(t('d.miss.auto', { n: found.length }));
+  // the reply can be here before the state that clears `missing`
+  if (missingUsed(S.project, S.missing).some(id => !found.includes(id))) setU('missingOpen', true);
 }
 /** File → New from template: a fresh unnamed project with the template's content (asks about
  *  unsaved changes first; the outgoing unnamed sketch is kept as a draft, like a new project).
@@ -332,7 +342,7 @@ export async function templateNew(name: string): Promise<boolean> {
     afterProjectLoad();
     closeStart();
     await refreshRecent();
-    offerRelink();
+    void offerRelink();
     say(t('d.act.tplnew', { name }));
     return true;
   } catch (e) { say(t('d.act.newfail', { err: String(e) })); return false; }
@@ -428,7 +438,7 @@ export async function offerRecovery() {
       void refreshRecent();
       say(res.warnings.length ? t('d.act.openedwarn', { path: r.project ?? t('d.ui.unnamed'), n: res.warnings.length, first: res.warnings[0] })
         : r.project ? t('d.act.recoveredNamed', { name: r.project.split(/[\\/]/).pop()! }) : t('d.act.recovered'));
-      offerRelink();
+      void offerRelink();
     } catch (e) { say(t('d.act.recoverfail', { err: String(e) })); }
     return;
   }
@@ -465,7 +475,10 @@ function loadProjViews() { try { return parseViews(localStorage.getItem(PROJ_VIE
 function rememberProjView(path: string) {
   try { localStorage.setItem(PROJ_VIEWS_KEY, JSON.stringify(rememberView(loadProjViews(), path, { pat: U.pat, selCh: U.selCh, start: U.start }))); } catch { /* private window */ }
 }
+/** Counts the projects loaded: work started for one must not land on the next. */
+let projectLoads = 0;
 function afterProjectLoad() {
+  projectLoads++;
   clearPeaks();
   forgetAuditioned();
   // an armed learn belonged to the previous project. Its bindings got their pickup anchors

@@ -40,10 +40,33 @@ describe('missing audio', () => {
     // the open replaced the project: import the kick again into it, as the saved song would have it
     await mock.importAudio({ paths: [KICK], track: 0, beat: 0 });
     await sync();
-    A.offerRelink();
+    await A.offerRelink();
     expect(Object.keys(store.S.missing)).toEqual([String(kickId())]);
     expect(ui.U.missingOpen).toBe(true);
     await expect(mock.sourcePeaks(kickId())).rejects.toThrow();
+  });
+
+  it('a sound still in one of the Library folders is found without asking, and not as an undo step', async () => {
+    const id = kickId(), now = 'C:\\Users\\michal\\Music\\Samples\\Drums\\kick.wav';
+    mock.simulateMovedFiles({ [KICK]: [now] });
+    await sync();
+    const undoable = store.S.canUndo, label = store.S.undoLabel;
+    await A.offerRelink();
+    expect(ui.U.missingOpen).toBe(false);
+    await sync();
+    expect(store.S.missing).toEqual({});
+    expect(store.S.project.sources.find(s => s.id === id)!.path).toBe(now);
+    expect([store.S.canUndo, store.S.undoLabel]).toEqual([undoable, label]);
+  });
+
+  it('a lost sound nothing plays any more opens no window', async () => {
+    const id = kickId();
+    await mock.applyOps([{ op: 'removeClips', ids: store.S.project.clips.filter(c => c.kind === 'audio' && c.ref === id).map(c => c.id) }]);
+    mock.simulateMovedFiles({ [KICK]: [] });
+    await sync();
+    expect(store.S.missing[id]).toBeDefined();
+    await A.offerRelink();
+    expect(ui.U.missingOpen).toBe(false);
   });
 
   it('a folder search relinks the unambiguous file as one undo step', async () => {

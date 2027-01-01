@@ -13,7 +13,7 @@ import {
   QUALITY_STOPS, qualityIndex, qualityText, songEnd, stemInserts, wavePath,
   type ExportEncoding,
 } from '../lib/export';
-import type { Id, Project } from '../api/types';
+import type { Id, KeysInstrument, Project } from '../api/types';
 import type { AutoTailResult, ExportAudioOptions, ExportProgress } from '../api/types';
 import { S } from '../state/store';
 import { say, setU, U } from '../state/ui';
@@ -171,6 +171,39 @@ function ExportDialog() {
 
   const close = () => { if (!busy()) setU('exportOpen', false); };
 
+  // ---- instruments the song plays whose recordings are not on this computer: the engine
+  // refuses a bounce that would leave them silent, so they are fetched from here
+  const [need, setNeed] = createSignal<KeysInstrument[]>([]);
+  const [getting, setGetting] = createSignal<{ kit: string; name: string; p: number } | null>(null);
+  let gone = false;
+  onCleanup(() => { gone = true; });
+  const findNeed = async () => {
+    const list = (await be().keysStatus()).instruments.filter(i => i.state === 'missing' && !i.installed);
+    if (!gone) setNeed(list);
+    return list.length > 0;
+  };
+  onMount(() => {
+    void findNeed().catch(() => {});
+    const un = be().on('library-progress', p => {
+      const g = getting();
+      if (g && p.id === g.kit && p.total) setGetting({ ...g, p: Math.min(1, p.done / p.total) });
+    });
+    onCleanup(() => void un.then(f => f()));
+  });
+  const fetchNeed = async () => {
+    if (getting() || busy()) return;
+    setErr(null);
+    try {
+      for (const i of need()) {
+        setGetting({ kit: i.kit, name: i.name, p: 0 });
+        await be().libraryInstall(i.kit);
+      }
+      if (gone) return;
+      setNeed([]); setGetting(null);
+      void start();
+    } catch (e) { if (!gone) { setErr(String(e)); setGetting(null); } }
+  };
+
   const start = async () => {
     if (busy() || (stems() && nFiles() === 0) || songEmpty()) return;
     setBusy(true); setU('exportBusy', true); setErr(null); setProg(null);
@@ -212,7 +245,8 @@ function ExportDialog() {
     } catch (e) {
       setU('exportBusy', false);
       if (!U.exportOpen) return;
-      setErr(String(e));
+      const needs = String(e).includes('KEYS_MISSING') && await findNeed().catch(() => false);
+      if (!needs) setErr(String(e));
       setBusy(false); setProg(null);
     }
   };
@@ -352,12 +386,22 @@ function ExportDialog() {
               </div>
             </Show>
             <Show when={!songEmpty() && stems() && nFiles() === 0}><div class="note err">{t('a.ex.stemsNone')}</div></Show>
+            <Show when={need().length}>
+              <div class="note err row exnote" role="status">
+                <Show when={getting()} fallback={<>
+                  <span>{t('a.ex.need', { name: need().map(i => i.name).join(', ') })}</span>
+                  <button class="smallbtn" disabled={songEmpty() || (stems() && nFiles() === 0)} onClick={() => void fetchNeed()}>{t('a.ex.needGet', { size: fmtBytes(need().reduce((n, i) => n + i.bytes, 0)) })}</button>
+                </>}>
+                  {g => <span>{t('a.ex.needBusy', { name: g().name, p: Math.floor(g().p * 100) })}</span>}
+                </Show>
+              </div>
+            </Show>
             <Show when={err()}><div class="note err">{err()}</div></Show>
           </div>
           <div class="dlgfoot exfoot">
             <span class="exfile mono" title={stems() ? stemNames().join(', ') : songName()}>{stems() ? t('a.ex.sumFiles', { n: nFiles() }) : songName()}</span>
             <button class="smallbtn" onClick={cancel}>{t('a.ex.cancel')}</button>
-            <button class="smallbtn primary" data-autofocus disabled={(stems() && nFiles() === 0) || songEmpty()} onClick={() => void start()}>{stems() ? t('a.ex.goStems') : t('a.ex.go')}</button>
+            <button class="smallbtn primary" data-autofocus disabled={(stems() && nFiles() === 0) || songEmpty() || !!getting()} onClick={() => void start()}>{stems() ? t('a.ex.goStems') : t('a.ex.go')}</button>
           </div>
         </Show>
       </div>

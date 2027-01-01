@@ -187,3 +187,39 @@ fn a_sampler_channel_of_a_relinked_source_plays_again() {
     assert!(e.state().missing.is_empty());
     assert!(e.source_peaks(srcs[0], false, false).is_some_and(|p| !p.is_empty()));
 }
+
+/// A song opened from another folder than it was saved in: its samples stayed where they were.
+#[test]
+fn a_moved_song_finds_its_samples_where_they_stayed() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("Downloads");
+    write(&home.join("Kit/Drums/kick.wav"), 1.0, 0.3);
+    let e = Engine::new(dry(Project::empty()), Arc::new(NoPlugins));
+    e.import_audio(&[home.join("Kit/Drums/kick.wav")], Some((0, 0.0))).unwrap();
+    e.save(&home.join("song.msk")).unwrap();
+    let away = root.path().join("usb/song.msk");
+    std::fs::create_dir_all(away.parent().unwrap()).unwrap();
+    std::fs::copy(home.join("song.msk"), &away).unwrap();
+
+    let e = Engine::new(dry(Project::empty()), Arc::new(NoPlugins));
+    assert_eq!(e.open(&away).unwrap().len(), 1, "the sample is not next to the moved song");
+    let r = e.relink_known(std::slice::from_ref(&home), &[]);
+    assert_eq!((r.relinked.len(), r.not_found.len()), (1, 0));
+    let st = e.state();
+    assert!(st.missing.is_empty());
+    assert!(st.dirty && !st.can_undo, "saving keeps the path, and Ctrl+Z does not silence the song");
+    assert!((level(&e) - 0.3).abs() < 0.02);
+}
+
+#[test]
+fn a_known_folder_is_searched_by_name_and_another_take_is_left_alone() {
+    let (e, root, src) = moved_project("known");
+    // the same name and folder, another length: not the song's sound
+    write(&root.path().join("vault/samples/Drums/kick.wav"), 2.0, 0.1);
+    let r = e.relink_known(&[root.path().join("vault")], &[root.path().join("vault")]);
+    assert!(r.relinked.is_empty());
+    assert_eq!(r.not_found, [src]);
+    let r = e.relink_known(&[], &[root.path().join("nowhere"), root.path().join("moved")]);
+    assert_eq!(r.relinked.len(), 1);
+    assert!((level(&e) - 0.3).abs() < 0.02);
+}

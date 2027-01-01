@@ -6,7 +6,7 @@ import { createSignal, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { Id, RelinkCandidate, RelinkSearch, Source } from '../api/types';
 import { t } from '../lib/i18n';
-import { fileName, folderOf } from '../lib/relink';
+import { fileName, folderOf, missingUsed } from '../lib/relink';
 import { enqueue } from '../state/edit';
 import { S } from '../state/store';
 import { say, setU, U } from '../state/ui';
@@ -23,7 +23,7 @@ export function MissingAudio() {
   const [notFound, setNotFound] = createSignal<Set<Id>>(new Set());
   let searchBtn: HTMLButtonElement | undefined;
 
-  const rows = createMemo(() => S.project.sources.filter(s => s.id in S.missing));
+  const rows = createMemo(() => { const ids = new Set(missingUsed(S.project, S.missing)); return S.project.sources.filter(s => ids.has(s.id)); });
   const relinkable = () => rows().filter(s => !s.path.startsWith(LIB_SCHEME));
   const close = () => setU('missingOpen', false);
   // a fresh round each time the dialog opens (or another project is loaded under it)
@@ -35,7 +35,7 @@ export function MissingAudio() {
     const parts = [];
     if (clips) parts.push(t('d.miss.clips', { n: clips }));
     if (chans) parts.push(t('d.miss.chans', { n: chans }));
-    return parts.join(' · ') || t('d.miss.unused');
+    return parts.join(' · ') || t('d.miss.other');
   };
 
   /** Runs one relink request after the queued edits, reporting failures in the status line. */
@@ -158,7 +158,7 @@ export function MissingAudio() {
 
 /** The toolbar chip: shown while sources are missing, opens the dialog. */
 export function MissingChip() {
-  const n = () => Object.keys(S.missing).length;
+  const n = createMemo(() => missingUsed(S.project, S.missing).length);
   return (
     <Show when={n()}>
       <button class="updchip misschip" title={t('d.miss.chipTip')} onClick={() => setU('missingOpen', true)}>{t('d.miss.chip', { n: n() })}</button>

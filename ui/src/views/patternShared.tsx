@@ -11,14 +11,14 @@ import { commit } from '../state/edit';
 import { pickInsert, type InsertChoice } from '../ui/InsertPicker';
 import { toggleChannelWindow } from './ChannelWindow';
 import {
-  addBar, addHybrid, addKeys, addMusicBox, addPlugin, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, curPat, deleteChannel,
+  addBar, addHybrid, addKeys, addMusicBox, addPlugin, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, cloneChannels, curPat, deleteChannel,
   deletePattern, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putChannelLoop, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, setChannel, setCurPattern, splitByChannel,
-  rollMoved,
+  rollMoved, deleteSelectedChannels, transposeRack,
 } from '../state/pattern';
 import { arrVersion, insName, S } from '../state/store';
 import { midiOutputs } from '../state/midi';
 import { openMenu, openRename, say, setU, U, type MenuItem, type PatWin } from '../state/ui';
-import { synthCategoryGlyph } from '../ui/menuIcons';
+import { synthCategoryGlyph, type MenuGlyph } from '../ui/menuIcons';
 import { channelDevice, pluginDevice } from '../ui/deviceIcons';
 import { theme } from '../ui/theme';
 import { freezeChannel, midiExport, midiImport, unfreezeChannel } from '../state/actions';
@@ -142,7 +142,7 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
     tiles: [
       { label: t('b.cm.wPiano'), icon: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8', title: t('b.cm.wPiano') + ' (F7)', act: () => openRoll(c.id) },
       { label: t('b.cm.wReplace'), icon: 'M4 8h14l-3-3 M20 16H6l3 3', title: t('b.cm.replaceTip'), act: () => openSpacePicker(c.id) },
-      { label: t('b.cm.wPreview'), icon: 'M8 5l11 7-11 7z', title: t('b.pe.preview') + ' (' + t('b.pe.ctrlClick') + ')', act: () => audition(c.id, undefined, 0.8, true) },
+      { label: t('b.cm.wPreview'), icon: 'M8 5l11 7-11 7z', title: t('b.pe.preview') + ' (' + t('b.pe.altClick') + ')', act: () => audition(c.id, undefined, 0.8, true) },
       { label: t('b.cm.wClone'), icon: 'M8 8h11v11H8z M5 16V5h11', act: () => cloneChannel(c) },
       { label: t('b.cm.wImport'), icon: 'M12 4v11 M7 10l5 5 5-5 M5 20h14', title: t('d.midi.mnImportChTip'), act: () => void midiImport({ into: { pattern: pt.id, ch: c.id } }) },
       { label: t('b.cm.wOutput'), icon: 'M12 20V9 M7 14l5-5 5 5 M5 4h14', title: t('b.st.outMidi'), act: (mx, my) => sub(midiOutItems(c, mx, my))(mx, my) },
@@ -171,7 +171,7 @@ export function chanListMenu(c: Channel, x: number, y: number, clipboardItems: M
     } },
     { t: 'sec', label: t('b.cm.play'), color: '#22d3b6' },
     { t: 'item', label: 'Piano roll', kbd: 'F7', act: () => openRoll(c.id) },
-    { t: 'item', label: t('b.pe.preview'), kbd: t('b.pe.ctrlClick'), act: () => audition(c.id, undefined, 0.8, true) },
+    { t: 'item', label: t('b.pe.preview'), kbd: t('b.pe.altClick'), act: () => audition(c.id, undefined, 0.8, true) },
     { t: 'sec', label: t('b.cm.sound'), color: '#b9a6ff' },
     { t: 'item', label: t('b.cm.replace'), title: t('b.cm.replaceTip'), act: () => openSpacePicker(c.id) },
     { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
@@ -181,6 +181,7 @@ export function chanListMenu(c: Channel, x: number, y: number, clipboardItems: M
       : { t: 'item', label: 'Freeze', title: 'Render this channel to audio and put its plugin to sleep: no CPU, no lag', disabled: !S.project.patterns.some(p => p.notes.some(n => n.ch === c.id)), act: () => void freezeChannel(c) },
     { t: 'sec', label: t('b.cm.notes'), color: '#fbbf24' },
     ...clipboardItems,
+    { t: 'sub', label: t('b.pe.transpose'), glyph: UP_DOWN, items: transposeItems([c], x, y) },
     { t: 'chips', label: t('b.pe.fillEvery'), options: fills.map(({ step }) => String(step)), active: -1,
       optionLabels: fills.map(({ label }) => label),
       pick: i => edit(fillEvery(pt.notes, c.id, span, fills[i].step), t('b.pe.fill')) },
@@ -200,6 +201,49 @@ export function chanListMenu(c: Channel, x: number, y: number, clipboardItems: M
     { t: 'sep' },
     { t: 'item', label: t('b.pe.delete'), danger: true, act: () => deleteChannel(c) },
   ], 560, 'chmenu', c.color);
+}
+
+const arrow = (d: string): MenuGlyph => ({ vb: '0 0 24 24', d, stroke: true });
+const UP = arrow('M12 19V5 M6 11l6-6 6 6'), DOWN = arrow('M12 5v14 M6 13l6 6 6-6'), UP_DOWN = arrow('M8 4v16 M4 8l4-4 4 4 M16 20V4 M12 16l4 4 4-4'), TYPE = arrow('M4 20h4L19 9l-4-4L4 16z');
+/** Transpose: a semitone or an octave either way, or a typed amount, here or in every pattern. */
+export function transposeItems(cs: Channel[], x: number, y: number): MenuItem[] {
+  const ids = new Set(cs.map(c => c.id)), has = (p: Pattern) => p.notes.some(n => ids.has(n.ch));
+  const ask = (all: boolean) => openRename(x, y, '', v => {
+    const n = Number(v.trim().replace('−', '-'));
+    if (!Number.isInteger(n) || n === 0 || Math.abs(n) > 127) { say(t('b.rk.trBad')); return; }
+    transposeRack(cs, n, all);
+  }, t('b.rk.trAskTitle'));
+  const rows = (all: boolean, off: boolean): MenuItem[] => [
+    ...([[1, 'b.rk.trUp', 'Shift+↑'], [-1, 'b.rk.trDown', 'Shift+↓'], [12, 'b.rk.trOctUp', 'Ctrl+↑'], [-12, 'b.rk.trOctDown', 'Ctrl+↓']] as const)
+      .map(([n, key, kbd]): MenuItem => ({ t: 'item', label: t(key), glyph: n > 0 ? UP : DOWN, kbd: all ? undefined : kbd, disabled: off, act: () => transposeRack(cs, n, all) })),
+    { t: 'item', label: t('b.rk.trAsk'), glyph: TYPE, disabled: off, act: () => ask(all) },
+  ];
+  const cur = curPat();
+  return [
+    { t: 'sec', label: t('b.rk.trHere') }, ...rows(false, !cur || !has(cur)),
+    { t: 'sec', label: t('b.rk.trEvery') }, ...rows(true, !S.project.patterns.some(has)),
+  ];
+}
+
+/** Right-click on one of several selected channels: what can be done to all of them at once. */
+export function channelsMenu(cs: Channel[], x: number, y: number, clipboardItems: MenuItem[]) {
+  const pt = curPat(); if (!pt) return;
+  const ids = new Set(cs.map(c => c.id));
+  openMenu(x, y, [
+    { t: 'title', label: t('b.rk.nChannels', { n: cs.length }) },
+    { t: 'sec', label: t('b.cm.notes'), color: '#fbbf24' },
+    ...clipboardItems,
+    { t: 'sub', label: t('b.pe.transpose'), glyph: UP_DOWN, items: transposeItems(cs, x, y) },
+    { t: 'item', label: t('b.pe.clear'), disabled: !pt.notes.some(n => ids.has(n.ch)), act: () => {
+      let notes: Note[] = pt.notes;
+      for (const id of ids) notes = clearChannel(notes, id);
+      commit([putNotes(pt, notes)], t('b.pe.clearCh'));
+    } },
+    { t: 'sec', label: t('b.cm.organise'), color: '#f472b6' },
+    { t: 'item', label: t('b.rk.cloneN', { n: cs.length }), act: () => cloneChannels(cs) },
+    { t: 'sep' },
+    { t: 'item', label: t('b.rk.deleteN', { n: cs.length }), danger: true, act: deleteSelectedChannels },
+  ], 300, 'chmenu');
 }
 
 /** FL 20.1's channel looping, as menu items: off, or the cell repeats to fill the pattern.

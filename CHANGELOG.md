@@ -8,6 +8,11 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
+- **Transpose in the Channel Rack.** Right-click a channel and choose **Transpose**: a semitone, an octave or any amount, in this pattern or in all of them. **Shift+↑ / ↓** and **Ctrl+↑ / ↓** do it from the keyboard.
+- **Work on several channels at once.** Hold **Ctrl** and drag over them or click their names, then right-click one to copy, paste, transpose, clone or delete them all. **Alt+click** now plays a channel.
+- **Songs find their own sounds.** Open a song from a new folder or another computer, and sounds you already have on this one are found for you. Sounds the song no longer uses are not reported missing.
+- **Export downloads what it needs.** If a song plays an instrument that is not on this computer yet, the Export window gets it and carries on.
+- **Make songs on your phone.** Infinite Audios for iPhone and Android, sized for your thumb: the Playlist, Piano roll, Channel rack and Mixer. Make a beat, play it on pads or bring your own, then stack your voice over it. Load your own drum kits and FL Studio presets, hear yourself while you record, and auto-tune to any key with your own speed and detune. Then send it to your computer and open it here with every sound, word and take still editable. See **Make songs on your phone** in the guide.
 - **Screens that move.** Drag the Mixer, Channel Rack or Piano roll by its title bar and it floats over the Playlist, which stays full size. Drag it on to another monitor and it gets its own window there, and stays there the next time you open it.
 - **Right-click any screen** (its button, its sheet or its title bar) for a drawn menu: Full, Floating, Split or Own window.
 - **62 new sounds** in the Library: cymbals, toms, percussion, risers and impacts, more kicks, snares, claps, hats and 808s, and two loops.

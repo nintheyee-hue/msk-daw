@@ -323,7 +323,7 @@ impl Engine {
         }
         // the relink belongs to the project it was validated on: an edit or open during the
         // decode refuses it, so it cannot land on same-id sources of a replaced project
-        self.commit_relinks(loaded, Some(at_rev)).map(|mut relinked| {
+        self.commit_relinks(loaded, Some(at_rev), true).map(|mut relinked| {
             out.append(&mut relinked);
             out
         })
@@ -333,7 +333,14 @@ impl Engine {
     /// audio that gets committed (a search's length check keeps ruling over what a re-decode
     /// would find). `expect_rev`: the project revision the relinks were picked against —
     /// a different project now refuses the whole batch, and the caller starts over.
-    fn commit_relinks(&self, loaded: Vec<(Id, String, Arc<Audio>)>, expect_rev: Option<u64>) -> Result<Vec<Relinked>, EngineError> {
+    /// `undo`: false for what the app finds by itself as a project opens, where a first
+    /// Ctrl+Z must not silence the song again.
+    fn commit_relinks(
+        &self,
+        loaded: Vec<(Id, String, Arc<Audio>)>,
+        expect_rev: Option<u64>,
+        undo: bool,
+    ) -> Result<Vec<Relinked>, EngineError> {
         let mut c = self.core.lock();
         for (id, ..) in &loaded {
             let Some(s) = c.project.sources.iter().find(|s| s.id == *id) else {
@@ -377,11 +384,72 @@ impl Engine {
             }
             out.push(Relinked { source_id: id, path, error: None, length_differs });
         }
-        push_undo(&mut c, before, Some("Relink audio".into()));
+        if undo {
+            push_undo(&mut c, before, Some("Relink audio".into()));
+        }
         c.revision += 1;
         self.sync(&mut c, Dirty { timeline: true, ..Default::default() });
         self.changed(c);
         Ok(out)
+    }
+
+    /// The missing sources a file can be found for (id, stored path, length), with the
+    /// revision they belong to.
+    fn relinkable(&self) -> (Vec<(Id, String, f64)>, u64) {
+        let c = self.core.lock();
+        let missing = missing_sources(&c);
+        let wanted = c
+            .project
+            .sources
+            .iter()
+            .filter(|s| missing.contains_key(&s.id) && !s.path.starts_with(crate::factory::SCHEME))
+            .map(|s| (s.id, s.path.clone(), s.dur))
+            .collect();
+        (wanted, c.revision)
+    }
+
+    /// Finds the missing sources' files without asking, as a project opens (slow; call off the
+    /// UI thread): first the stored path's end in each of `places` (the song moved and its
+    /// samples did not), then by name below each of `folders` (the user's sample folders).
+    /// Only a file of the remembered length is taken. Not an undo step; the project is left
+    /// changed, so saving keeps the paths. An edit made meanwhile stops the search.
+    pub fn relink_known(&self, places: &[PathBuf], folders: &[PathBuf]) -> RelinkSearch {
+        let mut out = RelinkSearch { relinked: vec![], candidates: HashMap::new(), not_found: vec![], scanned: 0, truncated: false };
+        let (wanted, rev) = self.relinkable();
+        let mut take: Vec<(Id, String, Arc<Audio>)> = vec![];
+        for (id, old, dur) in &wanted {
+            for p in crate::relink::in_places(places, old) {
+                let shown = p.display().to_string();
+                // several sources of one file (a cut or doubled sound) share one decode
+                let audio = match take.iter().find(|t| t.1 == shown) {
+                    Some(t) => Ok(t.2.clone()),
+                    None => Audio::load(&p).map(Arc::new),
+                };
+                if let Ok(a) = audio {
+                    if crate::relink::same_length(*dur, a.seconds()) {
+                        take.push((*id, shown, a));
+                        break;
+                    }
+                }
+            }
+        }
+        if !take.is_empty() {
+            match self.commit_relinks(take, Some(rev), false) {
+                Ok(r) => out.relinked = r,
+                Err(_) => return out,
+            }
+        }
+        for folder in folders.iter().filter(|f| f.is_dir()) {
+            if self.relinkable().0.is_empty() {
+                break;
+            }
+            let Ok(r) = self.search_folder(folder, false) else { break };
+            out.relinked.extend(r.relinked);
+            out.scanned += r.scanned;
+            out.truncated |= r.truncated;
+        }
+        out.not_found = self.relinkable().0.into_iter().map(|w| w.0).collect();
+        out
     }
 
     /// Looks for the missing sources' files under `folder` (slow: walks it and decodes the
@@ -389,23 +457,16 @@ impl Engine {
     /// name and has the remembered length is relinked (all of them as one undo step); the
     /// others are returned as candidates for the user to choose from.
     pub fn relink_search(&self, folder: &Path) -> Result<RelinkSearch, EngineError> {
+        self.search_folder(folder, true)
+    }
+
+    fn search_folder(&self, folder: &Path, undo: bool) -> Result<RelinkSearch, EngineError> {
         if !folder.is_dir() {
             return Err(EngineError::Msg(format!("{}: not a folder", folder.display())));
         }
         // `wanted` and the revision it was scanned at come from one lock hold: the lengths
         // the search validates against belong to exactly the revision the relink commits on
-        let (wanted, scan_rev): (Vec<(Id, String, f64)>, u64) = {
-            let c = self.core.lock();
-            let missing = missing_sources(&c);
-            let wanted = c
-                .project
-                .sources
-                .iter()
-                .filter(|s| missing.contains_key(&s.id) && !s.path.starts_with(crate::factory::SCHEME))
-                .map(|s| (s.id, s.path.clone(), s.dur))
-                .collect();
-            (wanted, c.revision)
-        };
+        let (wanted, scan_rev) = self.relinkable();
         let names: Vec<(Id, String)> = wanted.iter().map(|w| (w.0, w.1.clone())).collect();
         let found = crate::relink::search(folder, &names, crate::relink::Limits::default());
         let mut candidates = found.candidates;
@@ -426,7 +487,7 @@ impl Engine {
                 }
             }
         }
-        let relinked = if take.is_empty() { vec![] } else { self.commit_relinks(take, Some(scan_rev))? };
+        let relinked = if take.is_empty() { vec![] } else { self.commit_relinks(take, Some(scan_rev), undo)? };
         for r in relinked.iter().filter(|r| r.error.is_none()) {
             candidates.remove(&r.source_id);
         }

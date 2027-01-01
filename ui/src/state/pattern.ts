@@ -18,7 +18,7 @@ import { keysInstrument } from '../lib/keysCatalog';
 import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Clip, type Channel, type Fx, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
-import { barOf, barsText, burnChannelLoop, cloneNotes, loopStepsOf, notesText, setChannelLoop, stepsOf } from '../lib/pattern';
+import { barOf, barsText, burnChannelLoop, cloneNotes, loopStepsOf, notesText, setChannelLoop, stepsOf, transposeChannels } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { fitOnScreen, rackFitWidth } from '../lib/rack';
 import { dockKeyAction } from '../lib/layout';
@@ -332,6 +332,12 @@ export function toggleChannelSelected(id: Id) {
   // the anchor (the Piano roll's channel) stays a selected one
   if (anchor == null || !next.includes(anchor)) setU('selCh', next[next.length - 1]);
   setU('chSel', next.length > 1 ? next : []);
+}
+/** Selects exactly these channels (Ctrl+drag over the rack); the Piano roll's channel stays one of them. */
+export function selectChannels(ids: Id[]) {
+  if (!ids.length) return;
+  if (U.selCh == null || !ids.includes(U.selCh)) setU('selCh', ids[0]);
+  setU('chSel', ids.length > 1 ? ids : []);
 }
 /** The selected Channel Rack channels, in rack order: the multi-selection, else the selected channel (as the rack highlights it; none without channels). */
 export function selectedChannels(): Channel[] {
@@ -908,6 +914,58 @@ export async function cloneChannel(c: Channel) {
   commit(ops, t('b.st.cloneCh'));
   selectChannel(id);
   say(c.kind === 'plugin' ? `Cloned ${c.name} as a fresh copy (default sound): pick the patch again in its window` : t('b.st.cloned', { name: c.name }));
+}
+/** Clones several channels with their steps, each below its original, as one undo step; the clones are selected. */
+export function cloneChannels(cs: Channel[]) {
+  if (!cs.length) return;
+  if (cs.length === 1) return void cloneChannel(cs[0]);
+  const order = channels().map(c => c.id), ids = new Map<Id, Id>(), ops: Op[] = [];
+  [...cs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).forEach((c, k) => {
+    const id = allocId(); ids.set(c.id, id);
+    // a plugin's clone starts fresh, see cloneChannel
+    let src = c;
+    if (c.kind === 'plugin') { const { state: _drop, ...rest } = c.plugin; src = { ...c, plugin: rest }; }
+    ops.push(chanOp({ ...src, id, name: c.name + ' 2', mute: false, solo: false }, {}, order.indexOf(c.id) + 1 + k));
+  });
+  for (const pt of S.project.patterns) {
+    let notes = rawOf(pt).notes as Note[];
+    const loops = { ...rawOf(pt).channelLoops };
+    let looped = false;
+    for (const [from, to] of ids) {
+      if (notes.some(n => n.ch === from)) notes = cloneNotes(notes, from, to);
+      if (loops[String(from)] != null) { loops[String(to)] = loops[String(from)]; looped = true; }
+    }
+    if (notes === rawOf(pt).notes && !looped) continue;
+    const op = putNotes(pt, notes) as Extract<Op, { op: 'putPattern' }>;
+    if (looped) op.pattern.channelLoops = loops;
+    ops.push(op);
+  }
+  commit(ops, t('b.st.cloneCh'));
+  const made = [...ids.values()];
+  selectChannel(made[0]); setU('chSel', made);
+  say(t('b.st.cloned', { name: cs.map(c => c.name).join(', ') }));
+}
+/**
+ * Moves the channels' notes `semis` semitones up or down, in the pattern shown or in every
+ * pattern, as one undo step. They move together: if a note would leave the keyboard, none does.
+ */
+export function transposeRack(cs: Channel[], semis: number, everyPattern = false) {
+  if (!cs.length || !semis) return;
+  const cur = curPat(), ids = new Set(cs.map(c => c.id));
+  const pats = (everyPattern ? S.project.patterns : cur ? [cur] : []).filter(p => p.notes.some(n => ids.has(n.ch)));
+  const names = cs.length > 3 ? t('b.rk.nChannels', { n: cs.length }) : cs.map(c => c.name).join(', ');
+  // a frozen channel plays its recording: its notes would move without being heard
+  const frozen = cs.find(c => c.func?.frozen);
+  if (frozen) { say(t('b.rk.trFrozen', { name: frozen.name })); return; }
+  if (!pats.length) { say(everyPattern ? t('b.rk.trNone', { name: names }) : t('b.rk.noNotes', { name: names, pat: cur?.name ?? '' })); return; }
+  const ops: Op[] = [];
+  for (const p of pats) {
+    const notes = transposeChannels(rawOf(p).notes, cs, semis);
+    if (!notes) { say(t('b.rk.trRange', { name: names })); return; }
+    ops.push(putNotes(p, notes));
+  }
+  commit(ops, t('b.pe.transpose'));
+  say(t('b.rk.trSaid', { name: names, n: (semis > 0 ? '+' : '') + semis, where: everyPattern ? t('b.rk.trAll') : cur?.name ?? '' }));
 }
 export function deleteChannel(c: Channel) {
   const used = S.project.patterns.filter(pt => pt.notes.some(n => n.ch === c.id)).length;

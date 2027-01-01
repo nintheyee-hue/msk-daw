@@ -65,6 +65,27 @@ fn portable(path: &str) -> PathBuf {
     path.split(['/', '\\']).filter(|c| !c.is_empty()).collect()
 }
 
+/// Files the stored path `old` may be now, when only the folder above it changed (the song
+/// moved, or came from another computer): the path's end, the longest first, in each of
+/// `places`. A few `stat`s per source, no walk. A path of several parts is never cut down to
+/// the bare file name: that is what [`search`] ranks.
+pub fn in_places(places: &[PathBuf], old: &str) -> Vec<PathBuf> {
+    let all: Vec<&str> = old.split(['/', '\\']).filter(|c| !c.is_empty() && *c != ".").collect();
+    // nothing above a `..` or a drive can be joined to another folder
+    let from = all.iter().rposition(|c| *c == ".." || c.contains(':')).map_or(0, |i| i + 1);
+    let parts = &all[from..];
+    let mut out: Vec<PathBuf> = vec![];
+    for cut in 0..parts.len().saturating_sub(1).max(usize::from(!parts.is_empty())) {
+        let tail: PathBuf = parts[cut..].iter().collect();
+        for p in places.iter().map(|d| d.join(&tail)) {
+            if !out.contains(&p) && p.is_file() {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
 /// Looks for the files of `wanted` (source id, old path) under `root`.
 pub fn search(root: &Path, wanted: &[(u64, String)], limits: Limits) -> Found {
     struct Want {
@@ -216,6 +237,25 @@ mod tests {
         assert!(few.truncated);
         let all = search(d.path(), &[(1, "/old/hat.wav".into())], Limits::default());
         assert_eq!(all.candidates[&1].len(), 1);
+    }
+
+    #[test]
+    fn a_path_is_found_in_a_known_place_by_its_longest_end() {
+        let d = tempfile::tempdir().unwrap();
+        let (kit, other) = (d.path().join("Downloads/Kit/808/a.wav"), d.path().join("Samples/808/a.wav"));
+        touch(&kit);
+        touch(&other);
+        let places = [d.path().join("Samples"), d.path().join("Downloads")];
+        // relative to a song that used to be in Downloads
+        assert_eq!(in_places(&places, r"Kit\808\a.wav"), [kit.clone(), other.clone()]);
+        // the same kit on a computer with another user name
+        assert_eq!(in_places(&places, r"C:\Users\me\Downloads\Kit\808\a.wav")[0], kit);
+        assert_eq!(in_places(&places, r"..\..\Kit\808\a.wav")[0], kit);
+        // a bare name inside a longer path is not enough
+        touch(&d.path().join("Samples/b.wav"));
+        assert!(in_places(&places, r"Kit\808\b.wav").is_empty());
+        assert_eq!(in_places(&places, "b.wav").len(), 1);
+        assert!(in_places(&places, "").is_empty());
     }
 
     #[test]

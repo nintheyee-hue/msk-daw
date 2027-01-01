@@ -12,18 +12,19 @@ import { createMemo, For, Show, untrack } from 'solid-js';
 import { EqPanel } from './StripEq';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { TOTAL_BEATS, VOL_UNITY, type Channel, type Id } from '../api/types';
+import { TOTAL_BEATS, VOL_UNITY, type Channel, type Id, type Note } from '../api/types';
 import { clamp, panText, volText } from '../lib/format';
-import { barsText, cellsBetween, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, stepAt, stepX, stepsIn, isRollRow, keyOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf, type ChannelClip } from '../lib/pattern';
+import { barsText, cellsBetween, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, stepAt, stepX, stepsIn, isRollRow, keyOf, pasteRows, type RackClip, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf } from '../lib/pattern';
 import { moveIndex, rackMoveIndex, rackSnapWidth } from '../lib/rack';
 import { noteName } from '../lib/pitch';
+import { pageZoom } from '../lib/pageZoom';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { commit, Gesture } from '../state/edit';
 import {
   addBar, RACK_MIN_W, stepPad, stepW, audition, chanById, chanKindLabel, chanOp, channels, closeRack, curPat, openRoll, patOp, playStep, putNotes, RACK_LEFT, RACK_FRAME_X, RACK_ROW, RACK_SEL_W,
   rackFront, rackPlaceFor, removeBar, selChan, selectChannel, selectChannelRange, toggleChannelSelected, isChannelSelected, scrollPattern, chanAudible,
-  rackChannels, rackFilter, setRackFilter, selectedChannels, deleteSelectedChannels, newPattern, setCurPattern,
+  rackChannels, rackFilter, setRackFilter, selectedChannels, deleteSelectedChannels, transposeRack, selectChannels, newPattern, setCurPattern,
 } from '../state/pattern';
 import * as A from '../state/actions';
 import { arrVersion, rawOf, S } from '../state/store';
@@ -48,14 +49,14 @@ import { prefs } from '../state/prefs';
 import { insertBoxClick, insertBoxDown, wheelInsert } from '../ui/InsertPicker';
 import { ChannelLed, toggleChannelWindow } from './ChannelWindow';
 import { drawKeyGraph, drawLane, drawRack, drawRackHead, type RackGeo, laneColor } from './patternDraw';
-import { addChannelMenu, chanMenu, chanInsertChoice, insertMenu, insLabel, insTitle, patGeom, patternItemMenu, useDataVersion, useSize } from './patternShared';
+import { addChannelMenu, chanMenu, channelsMenu, chanInsertChoice, insertMenu, insLabel, insTitle, patGeom, patternItemMenu, useDataVersion, useSize } from './patternShared';
 
 const GRAPH_H = 92;
 const GRAPH_ICON = 'M4 20V10 M9 20V4 M14 20v-7 M19 20V8';
 /** Key graph range around the channel's root (FL's note pitch graph: ± one octave). */
 const KEY_SPAN = 12;
-/** The rack's clipboard (Ctrl+C / X / V): one channel's notes, kept apart from the playlist's clips. */
-let rackClip: ChannelClip | null = null;
+/** The rack's clipboard (Ctrl+C / X / V): the selected channels' notes, kept apart from the playlist's clips. */
+let rackClip: RackClip | null = null;
 
 /** The Channel Rack window (shown while `U.rackWin` is set and the project has a pattern). `docked`: laid out left of the Playlist. */
 /**
@@ -152,13 +153,14 @@ function Rack(props: { z: number; docked?: boolean }) {
   })));
 
   const cellAt = (e: PointerEvent | MouseEvent) => {
-    const r = cv.getBoundingClientRect(), G = geo();
-    return { row: Math.floor((e.clientY - r.top + G.sy) / RACK_ROW), step: stepAt(e.clientX - r.left + G.sx, G.cw) };
+    const r = cv.getBoundingClientRect(), G = geo(), z = pageZoom();
+    return { row: Math.floor(((e.clientY - r.top) / z + G.sy) / RACK_ROW), step: stepAt((e.clientX - r.left) / z + G.sx, G.cw) };
   };
   const gridDown = (e: PointerEvent) => {
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
     const G = geo(), { row, step } = cellAt(e), c = chans()[row];
+    if (c && e.button === 0 && (e.ctrlKey || e.metaKey)) { startSelect(c, e); return; } // Ctrl+drag selects rows, lights no steps
     if (!c || step < 0 || step >= G.steps) return;
     selectChannel(c.id);
     if (rollRows().has(c.id) && step < G.end) {
@@ -185,7 +187,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     let notes = setStep(before, c.id, step, on);
     if (notes !== before) editMark(gridWrap, stepX(step, G.cw) - G.sx + 2, row * RACK_ROW - G.sy + RACK_ROW - 5, Math.max(2, G.cw - 4), 2);
     g.update([putNotes(pt(), notes)]);
-    // FL: lighting a step is silent (Ctrl+click on the channel's name plays it); hearing a pitch is the Piano roll's job
+    // FL: lighting a step is silent (Alt+click on the channel's name plays it); hearing a pitch is the Piano roll's job
     let last = { row, step };
     track(ev => {
       const q = cellAt(ev);
@@ -219,14 +221,14 @@ function Rack(props: { z: number; docked?: boolean }) {
     if (mode === 'shift' && roll) { say(t('b.rk.shiftRoll', { name: c.name })); return; }
     if (mode === 'pan' && !panPlays()) { say(t('b.rk.panPlugin', { name: c.name })); return; }
     if (e.altKey && mode !== 'key') {
-      const G0 = geo(), r0 = graphCv.getBoundingClientRect(), s = stepAt(e.clientX - r0.left + G0.sx, G0.cw), ns = rawOf(pt()).notes;
+      const G0 = geo(), r0 = graphCv.getBoundingClientRect(), s = stepAt((e.clientX - r0.left) / pageZoom() + G0.sx, G0.cw), ns = rawOf(pt()).notes;
       const out = mode === 'vel' ? setVelAt(ns, c.id, s, 1) : mode === 'pan' ? setPanAt(ns, c.id, s, 0) : setShiftAt(ns, c.id, s, 0);
       commit([putNotes(pt(), out)], t('b.rk.resetStep'));
       say(t('b.rk.resetStepDone', { name: c.name, n: s + 1 }));
       return;
     }
-    const G = geo(), r = graphCv.getBoundingClientRect();
-    const at = (ev: PointerEvent) => ({ s: stepAt(ev.clientX - r.left + G.sx, G.cw), f: clamp(1 - (ev.clientY - r.top - 6) / (r.height - 9), 0, 1) });
+    const G = geo(), r = graphCv.getBoundingClientRect(), z = pageZoom();
+    const at = (ev: PointerEvent) => ({ s: stepAt((ev.clientX - r.left) / z + G.sx, G.cw), f: clamp(1 - ((ev.clientY - r.top) / z - 6) / (r.height / z - 9), 0, 1) });
     const g = new Gesture(mode === 'vel' ? 'Velocity' : mode === 'pan' ? t('b.rk.panGest') : mode === 'shift' ? t('b.rk.shiftGest') : t('b.rk.keyGest'));
     let notes = rawOf(pt()).notes, last = at(e);
     const keyFor = (f: number) => clamp(Math.round(c.root - KEY_SPAN + f * 2 * KEY_SPAN), 0, 127);
@@ -257,7 +259,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   const hbar = () => { const m = maxScroll(), w = size().w, G = geo(); if (!m.x) return null; const total = gridW(G.steps, G.cw); return { left: scroll().x / total * w, width: Math.max(24, w / total * w) }; };
   const hbarDown = (e: PointerEvent) => {
     e.preventDefault(); e.stopPropagation();
-    const sx = e.clientX, x0 = scroll().x, G = geo(), k = gridW(G.steps, G.cw) / size().w;
+    const sx = e.clientX, x0 = scroll().x, G = geo(), k = gridW(G.steps, G.cw) / size().w / pageZoom();
     track(ev => setScroll(s => ({ ...s, x: clamp(x0 + (ev.clientX - sx) * k, 0, maxScroll().x) })), null, 'grabbing');
   };
   const swingG: { g: Gesture | null } = { g: null };
@@ -341,29 +343,42 @@ function Rack(props: { z: number; docked?: boolean }) {
       setU('rackWin', v => v && { ...v, x: pl.x, w: pl.w });
     });
   });
-  /** Ctrl+C / X / V: copy, cut, paste the selected channel's notes in the current pattern (FL). */
-  const editClipboard = (c: Channel, k: 'c' | 'x' | 'v') => {
+  const namesOf = (cs: Channel[]) => cs.length > 3 ? t('b.rk.nChannels', { n: cs.length }) : cs.map(c => c.name).join(', ');
+  /** Ctrl+C / X / V: copy, cut, paste the selected channels' notes in the current pattern (FL). */
+  const editClipboard = (cs: Channel[], k: 'c' | 'x' | 'v') => {
     const p = pt();
-    const notes = rawOf(p).notes;
+    let notes = rawOf(p).notes as Note[];
     if (k === 'v') {
       if (!rackClip) { say(t('b.rk.clipEmpty')); return; }
-      commit([putNotes(p, pasteChannelNotes(notes, c.id, rackClip))], t('b.rk.gestPaste'));
-      say(t('b.rk.pasted', { notes: notesText(rackClip.length), name: c.name, pat: p.name }));
+      const rows = pasteRows(rackClip, cs.map(c => c.id), id => !!chanById(id));
+      if (!rows.length) { say(t('b.rk.clipGone')); return; }
+      for (const r of rows) notes = pasteChannelNotes(notes, r.ch, r.notes);
+      commit([putNotes(p, notes)], t('b.rk.gestPaste'));
+      say(t('b.rk.pasted', { notes: notesText(rows.reduce((n, r) => n + r.notes.length, 0)), name: namesOf(rows.map(r => chanById(r.ch)!)), pat: p.name }));
       return;
     }
-    const clip = copyChannelNotes(notes, c.id);
-    if (!clip.length) { say(t('b.rk.noNotes', { name: c.name, pat: p.name })); return; }
+    const clip: RackClip = cs.map(c => ({ ch: c.id, notes: copyChannelNotes(notes, c.id) })).filter(r => r.notes.length);
+    if (!clip.length) { say(t('b.rk.noNotes', { name: namesOf(cs), pat: p.name })); return; }
     rackClip = clip;
-    if (k === 'x') commit([putNotes(p, clearChannel(notes, c.id))], t('b.rk.gestCut'));
-    say(t(k === 'x' ? 'b.rk.cut' : 'b.rk.copied', { notes: notesText(clip.length), name: c.name, pat: p.name }));
+    if (k === 'x') {
+      for (const r of clip) notes = clearChannel(notes, r.ch);
+      commit([putNotes(p, notes)], t('b.rk.gestCut'));
+    }
+    const name = namesOf(clip.map(r => chanById(r.ch)!)), count = notesText(clip.reduce((n, r) => n + r.notes.length, 0));
+    say(t(k === 'x' ? 'b.rk.cut' : clip.length > 1 ? 'b.rk.copiedMany' : 'b.rk.copied', { notes: count, name, pat: p.name }));
   };
   const openChannelMenu = (c: Channel, e: MouseEvent) => {
     e.preventDefault();
-    selectChannel(c.id);
-    chanMenu(c, e.clientX, e.clientY, [
-      { t: 'item', label: t('b.rk.copyNotes'), kbd: 'Ctrl+C', disabled: !pt().notes.some(n => n.ch === c.id), act: () => editClipboard(c, 'c') },
-      { t: 'item', label: t('b.rk.gestPaste'), kbd: 'Ctrl+V', disabled: rackClip == null, act: () => editClipboard(c, 'v') },
-    ]);
+    // a right-click on one of several selected channels keeps them: the menu acts on all
+    const several = U.chSel.length > 1 && isChannelSelected(c.id);
+    if (!several) selectChannel(c.id);
+    const cs = several ? selectedChannels() : [c], ids = new Set(cs.map(x => x.id));
+    const clip: MenuItem[] = [
+      { t: 'item', label: t('b.rk.copyNotes'), kbd: 'Ctrl+C', disabled: !pt().notes.some(n => ids.has(n.ch)), act: () => editClipboard(cs, 'c') },
+      { t: 'item', label: t('b.rk.gestPaste'), kbd: 'Ctrl+V', disabled: rackClip == null, act: () => editClipboard(cs, 'v') },
+    ];
+    if (several) channelsMenu(cs, e.clientX, e.clientY, clip);
+    else chanMenu(c, e.clientX, e.clientY, clip);
   };
   let shiftPreview: ReturnType<typeof rowPreview> | undefined;
   let shiftTimer: ReturnType<typeof setTimeout>;
@@ -397,13 +412,43 @@ function Rack(props: { z: number; docked?: boolean }) {
   };
   rackKeys.move = moveChannel;
   onCleanup(() => { if (rackKeys.move === moveChannel) rackKeys.move = null; });
+  /**
+   * Ctrl+drag: every channel the pointer passes joins the selection, and leaves it again when
+   * the pointer comes back. Ctrl+click without a drag adds the channel or takes it out.
+   */
+  const startSelect = (c: Channel, e: PointerEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    gridWrap.closest<HTMLElement>('.patwin')?.focus({ preventScroll: true });
+    const had = selectedChannels().map(x => x.id), was = had.includes(c.id);
+    if (!was) toggleChannelSelected(c.id);
+    let swept = false, last = c.id;
+    const sweep = (ev: PointerEvent) => {
+      const list = chans(), from = list.findIndex(x => x.id === c.id);
+      const y = (ev.clientY - gridWrap.getBoundingClientRect().top) / pageZoom() + scroll().y;
+      const at = clamp(Math.floor(y / RACK_ROW), 0, list.length - 1);
+      if (from < 0 || (!swept && at === from) || list[at].id === last) return;
+      swept = true; last = list[at].id;
+      const keep = new Set([...had, ...list.slice(Math.min(from, at), Math.max(from, at) + 1).map(x => x.id)]);
+      selectChannels(channels().filter(x => keep.has(x.id)).map(x => x.id));
+    };
+    const scroller = edgeScroller(() => gridWrap.getBoundingClientRect(), (_dx, dy) => {
+      const y = clamp(scroll().y + dy, 0, maxScroll().y);
+      if (y === scroll().y) return false;
+      setScroll(s => ({ ...s, y }));
+      return true;
+    }, sweep, { y: true });
+    track(ev => { sweep(ev); if (swept) scroller.move(ev); }, () => {
+      scroller.stop();
+      if (!swept && was) toggleChannelSelected(c.id);
+    }, 'default');
+  };
   const startChannelMove = (c: Channel, e: PointerEvent) => {
     if (e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     const body = gridWrap.parentElement;
     const slotAt = (ev: PointerEvent) => {
       if (!gridWrap.isConnected || document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.rackbody') !== body) return null;
-      const y = ev.clientY - gridWrap.getBoundingClientRect().top + scroll().y;
+      const y = (ev.clientY - gridWrap.getBoundingClientRect().top) / pageZoom() + scroll().y;
       return clamp(Math.round(y / RACK_ROW), 0, chans().length);
     };
     // Row indices can change while dragging. Resolve the channel again at drop time.
@@ -441,8 +486,14 @@ function Rack(props: { z: number; docked?: boolean }) {
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x' || k === 'v')) {
       e.preventDefault(); e.stopPropagation();
-      const c = selCh();
-      if (c) editClipboard(c, k);
+      const cs = selectedChannels();
+      if (cs.length) editClipboard(cs, k);
+      return;
+    }
+    // as in the Piano roll: Shift+↑ / ↓ moves the selected channels' notes a semitone, Ctrl+↑ / ↓ an octave
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && e.shiftKey !== (e.ctrlKey || e.metaKey)) {
+      e.preventDefault(); e.stopPropagation();
+      transposeRack(selectedChannels(), (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 1 : 12));
       return;
     }
     const shiftSteps = (d: number) => {
@@ -555,7 +606,7 @@ function Rack(props: { z: number; docked?: boolean }) {
         <div class="rackbody" onWheel={wheel}>
           <div class="rackleft" style={{ width: RACK_LEFT + 'px' }}>
             <div style={{ transform: `translateY(${-scroll().y}px)` }}>
-              <For each={chans()}>{c => <ChanRow c={c} onMenu={openChannelMenu} onMove={startChannelMove} />}</For>
+              <For each={chans()}>{c => <ChanRow c={c} onMenu={openChannelMenu} onMove={startChannelMove} onSelect={startSelect} />}</For>
               <div class="crow addrow" style={{ height: RACK_ROW + 'px' }}>
                 {/* Infinite: just a + (mockup board 3), its menu: the instruments, their sounds, samples, plugins */}
                 <button class="smallbtn addch plus" title={t('b.pe.addChTitle')} aria-label={t('b.pe.addChTitle')}
@@ -577,7 +628,7 @@ function Rack(props: { z: number; docked?: boolean }) {
               (typing keyboard, MIDI, the piano roll) without opening its window */}
           <div class="racksel" style={{ width: RACK_SEL_W + 'px' }}>
             <div style={{ transform: `translateY(${-scroll().y}px)` }}>
-              <For each={chans()}>{c => <SelLight c={c} />}</For>
+              <For each={chans()}>{c => <SelLight c={c} onSelect={startSelect} />}</For>
             </div>
           </div>
           <Show when={moveSlot() != null}>
@@ -629,17 +680,17 @@ function Rack(props: { z: number; docked?: boolean }) {
   );
 }
 
-/** One select light (FL): click = this channel, Shift = a range, Ctrl+Shift = one more or one less. */
-function SelLight(props: { c: Channel }) {
+/** One select light (FL): click = this channel, Shift = a range, Ctrl = one more or one less, Ctrl+drag = all it passes. */
+function SelLight(props: { c: Channel; onSelect: (c: Channel, e: PointerEvent) => void }) {
   const on = () => isChannelSelected(props.c.id);
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    if (e.ctrlKey || e.metaKey) return props.onSelect(props.c, e);
     // the rack takes the keyboard (arrows, clipboard) like a click anywhere else in it: the
     // window's own focus handler does not see this press
     (e.currentTarget as HTMLElement).closest<HTMLElement>('.patwin')?.focus({ preventScroll: true });
     e.preventDefault(); e.stopPropagation();
-    if (e.shiftKey) return (e.ctrlKey || e.metaKey) ? toggleChannelSelected(props.c.id) : selectChannelRange(props.c.id);
-    if (e.ctrlKey || e.metaKey) return toggleChannelSelected(props.c.id);
+    if (e.shiftKey) return selectChannelRange(props.c.id);
     selectChannel(props.c.id);
   };
   return (
@@ -650,7 +701,7 @@ function SelLight(props: { c: Channel }) {
   );
 }
 
-function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => void; onMove: (c: Channel, e: PointerEvent) => void }) {
+function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => void; onMove: (c: Channel, e: PointerEvent) => void; onSelect: (c: Channel, e: PointerEvent) => void }) {
   const c = () => props.c;
   const sel = () => isChannelSelected(c().id);
   const audible = () => chanAudible(c(), channels());
@@ -665,16 +716,17 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
   const nameDown = (e: PointerEvent) => {
     if (e.button === 2) { e.stopPropagation(); props.onMenu(c(), e); return; }
     if (e.button !== 0) return;
-    // Shift+click: a range of channels, Shift+Ctrl+click: one more or one less (to route them to the mixer, Ctrl+L)
-    if (e.shiftKey) { e.stopPropagation(); return (e.ctrlKey || e.metaKey) ? toggleChannelSelected(c().id) : selectChannelRange(c().id); }
+    // Ctrl+click: one channel more or one less, Ctrl+drag: all it passes, Shift+click: a range (to copy, transpose or route them together)
+    if (e.ctrlKey || e.metaKey) return props.onSelect(c(), e);
+    if (e.shiftKey) { e.stopPropagation(); return selectChannelRange(c().id); }
     selectChannel(c().id);
-    if (e.ctrlKey || e.metaKey) { audition(c().id, undefined, 0.8, true); return; }
+    if (e.altKey) { audition(c().id, undefined, 0.8, true); return; }
     // FL: every click opens / closes the channel's window; the Piano roll is F7, the mini roll or the menu
     toggleChannelWindow(c().id);
   };
   return (
     <div class={['crow', { sel: sel(), muted: !audible(), frozen: !!c().func?.frozen, hasfz: c().kind !== 'sample' }]} data-ch={c().id} style={{ height: RACK_ROW + 'px', '--cc': c().color }}
-      onPointerDown={e => { if (e.button === 0 && !e.shiftKey) selectChannel(c().id); }}
+      onPointerDown={e => { if (e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) selectChannel(c().id); }}
       onContextMenu={e => props.onMenu(c(), e)}>
       <span class="cstrip" style={{ color: c().color }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />
       <ChannelLed channel={c} />

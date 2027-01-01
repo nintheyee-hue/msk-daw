@@ -38,6 +38,7 @@
             <li><a href="basics.html">How Synkopa works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html" aria-current="page">Save &amp; recover projects</a></li>
+            <li><a href="mobile.html">Make songs on your phone</a></li>
           </ul>
           <p><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#build"/></svg>Build a song</p>
           <ul>
@@ -169,7 +170,8 @@
 
         <section>
           <h2 id="relink">Fix missing audio</h2>
-          <p>If you move, rename or delete an audio file a project uses, its clips play silence and show <strong>FILE MISSING</strong>. Synkopa opens the <strong>Missing audio</strong> window when you open such a project, and the top bar shows a <strong>missing</strong> count until you fix it. Point Synkopa at the files and the song plays again.</p>
+          <p>If you open a song from a new folder, or bring it back from another computer, Synkopa looks for its sounds by itself: in the folders you added to the Library, next to your recent songs, and in your Downloads, Music, Documents and Desktop folders. It takes a file only when its length matches too, and the status line says how many it found. Save the song to keep them.</p>
+          <p>What it cannot find plays silence, and its clips show <strong>FILE MISSING</strong>. Synkopa opens the <strong>Missing audio</strong> window with the sounds your song still uses, and the top bar shows a <strong>missing</strong> count until you fix it. Point Synkopa at the files and the song plays again.</p>
           <ol>
             <li>If the window is closed, click the <strong>missing</strong> count in the top bar.<span class="result">The <strong>Missing audio</strong> window lists each missing file and how many clips use it.</span></li>
             <li>If you moved a whole folder, click <strong>Search folder…</strong> and choose the folder the files are in now.<span class="result">Synkopa looks through it and its subfolders and relinks each file it finds once, with the right length.</span></li>

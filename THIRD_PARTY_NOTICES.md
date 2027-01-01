@@ -40,6 +40,10 @@ Not third-party: files named `msk-*` are the sounds of Infinite Audios (by MSK),
 Library lists only these two; the third-party files above stay inside the program so that songs
 saved with them keep playing.
 
+The phone version (`site/mobile/sounds`) ships unchanged copies of some of these files, chosen by
+`scripts/build-mobile-sounds.mjs`, and the Fira Sans font under the SIL Open Font License
+(`site/mobile/FiraSans-OFL.txt`).
+
 The files are edited (silence trimmed, tails faded, peaks normalised, pitched ones tuned,
 `bass-808-drive.flac` saturated, re-encoded as FLAC) by
 `scripts/make-factory-library.py`; the exact source of each is pinned in `assets-manifest.json`.

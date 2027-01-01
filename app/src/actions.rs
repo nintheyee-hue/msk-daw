@@ -1481,9 +1481,16 @@ pub fn missing(app: &dyn Host) -> Value {
 
 /// Points missing (or any non-library) sources at files again, as one undo step:
 /// `{folder}` searches a folder and relinks the unambiguous matches (the rest come back as
-/// `candidates`); `{items: [{sourceId, path}]}` or `{sourceId, path}` relinks those files.
+/// `candidates`); `{items: [{sourceId, path}]}` or `{sourceId, path}` relinks those files;
+/// `{places, folders}` finds them without asking and without an undo step, as a project opens
+/// (see [`wave_engine::Engine::relink_known`]).
 pub fn relink(app: &dyn Host, a: &Value) -> R<Value> {
     let e = app.engine();
+    if let (Some(places), Some(folders)) = (arg(a, "places"), arg(a, "folders")) {
+        let paths = |v: &Value| serde_json::from_value::<Vec<PathBuf>>(v.clone()).map_err(|x| format!("folders: {x}"));
+        let r = e.relink_known(&paths(places)?, &paths(folders)?);
+        return Ok(json!({ "search": r, "revision": e.revision() }));
+    }
     if let Some(folder) = arg(a, "folder").and_then(Value::as_str) {
         let r = e.relink_search(Path::new(folder)).map_err(|x| x.to_string())?;
         return Ok(json!({ "search": r, "revision": e.revision() }));

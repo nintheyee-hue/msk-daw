@@ -442,6 +442,7 @@ const shortcutGroups = (): [string, [string, string][]][] => [
     [t('a.sc.83'), t('a.sc.84')],
     [t('a.sc.85'), t('a.sc.86')],
     [t('a.sc.selCh'), t('a.sc.selChKeys')],
+    [t('a.sc.trCh'), 'Shift + ↑ ↓ · Ctrl + ↑ ↓'],
     [t('a.sc.150'), 'Alt + ↑ ↓'],
     [t('a.sc.151'), 'Ctrl+C · X · V'],
     [t('a.sc.152'), t('a.sc.153')],

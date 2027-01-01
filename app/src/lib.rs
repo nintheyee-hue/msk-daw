@@ -760,6 +760,44 @@ async fn relink_search(app: St<'_>, args: Value) -> R<Value> {
     tauri::async_runtime::spawn_blocking(move || actions::relink(&*a, &json!({ "folder": folder }))).await.map_err(es)?
 }
 
+/// Where a moved song's samples may still be: the song's folder, the user's sample folders and
+/// the folders they are in, the folders of recent songs, and the user's own folders.
+fn sample_places(song: Option<&std::path::Path>, folders: &[String], recent: &[String], home: &[PathBuf]) -> Vec<PathBuf> {
+    let above = |p: &str| std::path::Path::new(p).parent().map(PathBuf::from);
+    let all = song
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .into_iter()
+        .chain(folders.iter().map(PathBuf::from))
+        .chain(folders.iter().filter_map(|f| above(f)))
+        .chain(recent.iter().filter_map(|r| above(r)))
+        .chain(home.iter().cloned());
+    let mut out: Vec<PathBuf> = vec![];
+    for p in all {
+        if !p.as_os_str().is_empty() && !out.contains(&p) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// Finds a just opened project's missing files by itself, where the user keeps samples.
+#[tauri::command]
+async fn relink_known(app: St<'_>, handle: AppHandle) -> R<Value> {
+    let (folders, recent) = {
+        let s = app.settings.lock();
+        (s.folders.clone(), s.recent.clone())
+    };
+    let dirs = handle.path();
+    let home: Vec<PathBuf> =
+        [dirs.download_dir(), dirs.audio_dir(), dirs.document_dir(), dirs.desktop_dir()].into_iter().filter_map(Result::ok).collect();
+    let song = app.engine.state().path.map(PathBuf::from);
+    let places = sample_places(song.as_deref(), &folders, &recent, &home);
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::relink(&*a, &json!({ "places": places, "folders": folders })))
+        .await
+        .map_err(es)?
+}
+
 #[tauri::command]
 async fn clip_sample(app: St<'_>, clip_id: u64) -> R<Value> {
     let a = app.inner().clone();
@@ -2296,6 +2334,7 @@ pub fn run(project_arg: Option<&str>) {
             missing_sources,
             relink_sources,
             relink_search,
+            relink_known,
             midi,
             fx_chain,
             mix_assist,

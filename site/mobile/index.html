@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Infinite Audios Mobile</title>
+<meta name="description" content="Pick a beat or bring your own, and stack your voice over it. Free, works offline, and opens in Infinite Audios on your computer.">
+<meta name="theme-color" content="#0f1013">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Infinite">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-256.png">
+<link rel="apple-touch-icon" href="img/icon-256.png">
+<link rel="preload" href="FiraSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="app.css">
+<style>
+#open { position: fixed; inset: 0; z-index: 99; overflow: hidden; background: radial-gradient(120% 90% at 50% 45%, #16171b 0, #0a0b0d 62%, #060607 100%); color: #f1efeb; text-align: center; font-family: 'Infinite Text', system-ui, sans-serif; transition: opacity .35s, visibility .35s; }
+#open.out { opacity: 0; visibility: hidden; }
+#open canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#open div { position: absolute; left: 0; right: 0; opacity: 0; }
+#open .word { top: 56%; font-size: min(36px, 9.4vw); line-height: 1.2; letter-spacing: .3em; padding-left: .3em; }
+#open .by { top: calc(56% + 54px); font-size: 14px; letter-spacing: .32em; padding-left: .32em; color: #a4abb7; }
+</style>
+</head>
+<body>
+<div id="open" role="img" aria-label="Infinite Audios is opening"><canvas></canvas><div class="word">INFINITE</div><div class="by">AUDIOS BY MSK</div></div>
+<script>
+// The loading screen of the desktop app, sized for a phone: a waveform draws across and folds into the
+// infinity mark. It stays until the app is ready and the mark is drawn. A tap skips the rest of the drawing.
+(function () {
+  var LONG = 2800, el = document.getElementById('open'), cv = el.querySelector('canvas'), g = cv.getContext('2d');
+  var word = el.querySelector('.word'), by = el.querySelector('.by'), W, H, ready = false, gone = false, t0 = performance.now();
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, skip = still;
+  var COLS = ['#f27a4a', '#f4b63f', '#a99ae0', '#ee7fb4', '#63c987', '#5fa3f3', '#f4b63f'];
+  function size() { var d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  function seg(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+  function ease(x) { return 1 - Math.pow(1 - x, 3); }
+  function inf(u, r) { var s = Math.sin(u), c = Math.cos(u), d = 1 + s * s; return [W / 2 + r * c / d, H * .4 + r * s * c / d * 1.15]; }
+  function wave(x) { return Math.pow(Math.abs(Math.sin(x * .055)), 1.6) * (.55 + .45 * Math.sin(x * .013 + 1.3)); }
+  function draw(t) {
+    var N = 220, p1 = ease(seg(t, .1, 1.1)), p2 = ease(seg(t, 1.1, 2)), fade = seg(t, 1, 1.6), R = Math.min(W * .36, H * .3), pts = [], i, k;
+    g.clearRect(0, 0, W, H);
+    for (i = 0; i <= N; i++) {
+      k = i / N;
+      var x = W * .05 + k * W * .9, q = inf(Math.PI / 2 + k * Math.PI * 2, R);
+      pts.push([x + (q[0] - x) * p2, H * .4 + (q[1] - H * .4) * p2, wave(k * 900) * H * .1 * (.4 + .6 * Math.sin(Math.PI * k)) * (1 - p2)]);
+    }
+    var up = Math.floor(N * p1);
+    if (up > 1) {
+      var gr = g.createLinearGradient(W * .05, 0, W * .95, 0);
+      COLS.forEach(function (c, j) { gr.addColorStop(j / (COLS.length - 1), c); });
+      g.beginPath();
+      for (i = 0; i <= up; i++) g.lineTo(pts[i][0], pts[i][1] - pts[i][2]);
+      for (i = up; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1] + pts[i][2]);
+      g.closePath(); g.globalAlpha = .8 * (1 - fade); g.fillStyle = gr; g.fill(); g.globalAlpha = 1;
+      g.beginPath();
+      for (i = 0; i <= up; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokeStyle = '#f4b63f'; g.lineWidth = 1.6 + 2.6 * p2; g.lineCap = g.lineJoin = 'round';
+      g.shadowColor = 'rgba(244, 182, 63, .7)'; g.shadowBlur = 8 + 12 * p2; g.stroke(); g.shadowBlur = 0;
+    }
+    if (t > 2 && !still) for (k = 0; k < 26; k++) {
+      var p = inf(Math.PI / 2 + (t - 2) * 2.6 - k * .045, R);
+      g.beginPath(); g.arc(p[0], p[1], 3 * (1 - k / 26), 0, Math.PI * 2); g.fillStyle = 'rgba(255, 245, 225, ' + .9 * (1 - k / 26) * seg(t, 2, 2.3) + ')'; g.fill();
+    }
+    word.style.opacity = ease(seg(t, 1.5, 2.2)); by.style.opacity = ease(seg(t, 1.8, 2.4));
+  }
+  function leave() { gone = true; el.classList.add('out'); setTimeout(function () { removeEventListener('resize', size); el.remove(); }, 400); }
+  function tick() {
+    if (gone) return;
+    var ms = performance.now() - t0;
+    draw(still ? 2.5 : ms / 1000);
+    if (ready && (skip || ms > LONG)) leave(); else requestAnimationFrame(tick);
+  }
+  size(); addEventListener('resize', size);
+  el.onclick = function () { skip = true; };
+  window.opened = function () { ready = true; };
+  window.addEventListener('error', function () { ready = true; }); // never keep a broken page hidden
+  tick();
+})();
+</script>
+<div id="app"><noscript>Turn on JavaScript to make music here.</noscript></div>
+<div id="say" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

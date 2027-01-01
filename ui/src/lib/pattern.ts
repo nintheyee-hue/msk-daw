@@ -454,6 +454,18 @@ export function pasteChannelNotes(notes: readonly Note[], ch: Id, clip: ChannelC
   return [...notes.filter(n => n.ch !== ch), ...clip.filter(n => n.step + n.len <= TOTAL_BEATS * 4 + EPS).map(n => ({ ...n, ch }))];
 }
 
+/** The Channel Rack's clipboard: the notes of one or several channels, in rack order. */
+export type RackClip = { ch: Id; notes: ChannelClip }[];
+/**
+ * Where each copied row goes: one row into every selected channel; several into as many
+ * selected channels, in order, else back into the channels they came from (the next pattern).
+ */
+export function pasteRows(clip: RackClip, selected: readonly Id[], exists: (id: Id) => boolean): RackClip {
+  if (clip.length === 1) return selected.map(ch => ({ ch, notes: clip[0].notes }));
+  if (clip.length === selected.length) return clip.map((r, i) => ({ ch: selected[i], notes: r.notes }));
+  return clip.filter(r => exists(r.ch));
+}
+
 /**
  * A row with held notes or chords needs the mini piano roll. Triggers off the 16th grid (a
  * triplet written in the Piano roll) stay steps, drawn at their place inside the cell.
@@ -605,6 +617,23 @@ export function transpose(notes: readonly Note[], idx: readonly number[], semis:
   const d = Math.max(-Math.min(...keys), Math.min(127 - Math.max(...keys), semis));
   const out = notes.slice();
   for (const i of idx) out[i] = { ...notes[i], p: keyOf(notes[i], chan) + d };
+  return out;
+}
+
+/**
+ * Transposes every note of the channels `chans` in the pattern by `semis`. Null when a note
+ * would leave the keyboard (0..127): the channels move together or not at all.
+ */
+export function transposeChannels(notes: readonly Note[], chans: readonly Channel[], semis: number): Note[] | null {
+  const by = new Map(chans.map(c => [c.id, c]));
+  const out = notes.slice();
+  for (let i = 0; i < out.length; i++) {
+    const c = by.get(out[i].ch);
+    if (!c) continue;
+    const p = keyOf(out[i], c) + semis;
+    if (p < 0 || p > 127) return null;
+    out[i] = { ...out[i], p };
+  }
   return out;
 }
 
